@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import type { GameState } from '@/engine/gameStateMachine.types';
+import { MAP_READOUT_MAX_ELEMENTS } from '@/lib/mapDetail';
+import { ELEMENTS } from '@/lib/elements';
+import { jobBoard } from '@/test/gameFixtures';
+import { buildStarMapDetail, contractEdgeIds, elementKnowledge } from './mapDetailView';
+
+const known = (overrides: Partial<GameState> = {}): GameState => ({ ...jobBoard, ...overrides });
+const atomicOf = (symbol: string) => ELEMENTS.find((e) => e.symbol === symbol)?.atomicNumber ?? -1;
+
+describe('elementKnowledge', () => {
+  it('ranks held above discovered above never seen', () => {
+    const state = known({ cargo: { Fe: 3, Au: 0 }, discoveredElementIds: [atomicOf('Au')] });
+    expect(elementKnowledge('Fe', state)).toBe('held');
+    expect(elementKnowledge('Au', state)).toBe('discovered');
+    expect(elementKnowledge('Xe', state)).toBe('undiscovered');
+  });
+
+  it('treats a held element as held even when undiscovered', () => {
+    expect(elementKnowledge('Fe', known({ cargo: { Fe: 1 }, discoveredElementIds: [] }))).toBe(
+      'held'
+    );
+  });
+});
+
+describe('buildStarMapDetail', () => {
+  it('is deterministic from the seed and reuses its last result while inputs are unchanged', () => {
+    const first = buildStarMapDetail(known());
+    expect(buildStarMapDetail(known())).toBe(first);
+    expect(buildStarMapDetail(known({ elapsedSeconds: 99 }))).toBe(first);
+    expect(first.backdrop).toEqual(buildStarMapDetail(known({ cargo: { Fe: 1 } })).backdrop);
+  });
+
+  it('expands only revealed systems that have been scanned', () => {
+    const ids = Object.keys(jobBoard.universeNodes);
+    const scanned = ids.slice(0, 2);
+    const detail = buildStarMapDetail(known({ scannedSystemIds: scanned, revealedNodeIds: ids }));
+    expect(Object.keys(detail.systems).sort()).toEqual([...scanned].sort());
+    const hidden = buildStarMapDetail(known({ scannedSystemIds: scanned, revealedNodeIds: [] }));
+    expect(Object.keys(hidden.systems)).toEqual([]);
+  });
+
+  it('reads body elements by cargo and codex state and flags unsafe only on scanned bodies', () => {
+    const id = 'sol';
+    const bodies = jobBoard.universeBodies[id];
+    const target = bodies.find((b) => b.resourceHints.length > 0);
+    if (!target) throw new Error('fixture Sol has nothing to mine');
+    const symbol = target.resourceHints[0];
+    const unscanned = buildStarMapDetail(known({ scannedBodyIds: [], cargo: { [symbol]: 2 } }));
+    const body = unscanned.systems[id].bodies.find((b) => b.id === target.id);
+    expect(body?.scanned).toBe(false);
+    expect(body?.unsafe).toBe(false);
+    expect(body?.elements.find((e) => e.symbol === symbol)?.knowledge).toBe('held');
+    const scanned = buildStarMapDetail(known({ scannedBodyIds: [target.id] }));
+    expect(scanned.systems[id].bodies.find((b) => b.id === target.id)?.scanned).toBe(true);
+  });
+
+  it('marks a system with nothing minable so the map can fade it', () => {
+    const barren = Object.fromEntries(
+      Object.entries(jobBoard.universeBodies).map(([id, bodies]) => [
+        id,
+        bodies.map((b) => ({ ...b, resourceHints: [], minableElements: [] })),
+      ])
+    );
+    const detail = buildStarMapDetail(known({ universeBodies: barren }));
+    expect(Object.values(detail.systems).every((s) => !s.hasMineable)).toBe(true);
+    expect(Object.values(buildStarMapDetail(known()).systems).some((s) => s.hasMineable)).toBe(
+      true
+    );
+  });
+
+  it('lists a port only for spaceport systems, held first, capped with a hidden count', () => {
+    const everything = ELEMENTS.map((e) => e.atomicNumber);
+    const detail = buildStarMapDetail(
+      known({ discoveredElementIds: everything, cargo: { Au: 5 } })
+    );
+    const ports = Object.values(detail.systems).filter((s) => s.port);
+    expect(ports.length).toBeGreaterThan(0);
+    for (const system of Object.values(detail.systems)) {
+      expect(system.port !== null).toBe(jobBoard.universeNodes[system.systemId].hasSpaceport);
+    }
+    const port = ports[0].port;
+    expect(port?.elements).toHaveLength(MAP_READOUT_MAX_ELEMENTS);
+    expect(port?.elements[0]).toMatchObject({ symbol: 'Au', knowledge: 'held' });
+    expect(port?.hiddenCount).toBe(everything.length - MAP_READOUT_MAX_ELEMENTS);
+    expect(port?.elements.every((e) => e.bid > 0)).toBe(true);
+  });
+
+  it('never lists undiscovered elements at a port', () => {
+    const detail = buildStarMapDetail(known({ discoveredElementIds: [], cargo: {} }));
+    const port = Object.values(detail.systems).find((s) => s.port)?.port;
+    expect(port).toEqual({ elements: [], hiddenCount: 0 });
+  });
+});
+
+describe('contractEdgeIds', () => {
+  const contract = (destinationSystemId: string) =>
+    ({
+      id: 'c1',
+      destinationSystemId,
+      originSystemId: 'sol',
+    }) as GameState['activeContracts'][number];
+
+  it('is empty with no active contract', () => {
+    expect(contractEdgeIds(known({ activeContracts: [] }))).toEqual([]);
+  });
+
+  it('lists the lanes of the shortest known path to the destination', () => {
+    const edge = jobBoard.universeEdges.find((e) => e.sourceId === 'sol');
+    if (!edge) throw new Error('fixture Sol has no lane');
+    const ids = contractEdgeIds(known({ activeContracts: [contract(edge.targetId)] }));
+    expect(ids).toContain(edge.id);
+  });
+
+  it('adds nothing for a contract whose destination is where the ship already is', () => {
+    expect(contractEdgeIds(known({ activeContracts: [contract('sol')] }))).toEqual([]);
+  });
+
+  it('dedupes lanes shared by several contracts', () => {
+    const edge = jobBoard.universeEdges.find((e) => e.sourceId === 'sol');
+    if (!edge) throw new Error('fixture Sol has no lane');
+    const ids = contractEdgeIds(
+      known({ activeContracts: [contract(edge.targetId), contract(edge.targetId)] })
+    );
+    expect(ids.filter((id) => id === edge.id)).toHaveLength(1);
+  });
+});

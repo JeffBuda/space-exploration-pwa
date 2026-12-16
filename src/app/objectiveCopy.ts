@@ -20,6 +20,7 @@ function travelDetail(objective: Extract<Objective, { kind: 'TRAVEL_TO' }>): str
   const cost = `${formatEnergyNeeded(objective.energyCost)} EN`;
   if (objective.reason === 'CONTRACT') return `Delivery destination · ${cost}`;
   if (objective.reason === 'FRONTIER') return `Unscanned frontier · ${cost}`;
+  if (objective.reason === 'FINANCE') return `Port to sell cargo · ${cost}`;
   if (objective.newSymbols.length === 0) return `Nothing new known · ${cost}`;
   return `${symbolList(objective.newSymbols)} · ${cost}`;
 }
@@ -34,6 +35,16 @@ export function describeObjective(objective: Objective, names: ObjectiveNames): 
       };
     case 'COMPLETE_CONTRACT':
       return { title: 'Deliver your contract', detail: 'Turn it in here for the payout.' };
+    case 'TAKE_LOAN':
+      return {
+        title: 'Take a bank loan',
+        detail: 'Credits are low — borrow at the spaceport bank before the next bills land.',
+      };
+    case 'SELL_CARGO':
+      return {
+        title: 'Sell your cargo',
+        detail: `Sell ${objective.quantity} ${objective.symbol} at the spaceport.`,
+      };
     case 'MINE':
       return {
         title: `Mine ${names.body(objective.bodyId)}`,

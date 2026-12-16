@@ -17,6 +17,7 @@ import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { classify } from './classify-changes.mjs';
+import { GIT_EXECUTABLE } from './guards/shared.mjs';
 
 export const DEFAULT_BASE = 'origin/main';
 export const LOG_DIR = 'artifacts/verify';
@@ -128,7 +129,7 @@ export function slowTestEnv(files) {
 
 function gitLines(args) {
   return new Promise((resolve, reject) => {
-    execFile('git', args, { maxBuffer: MAX_LOG_BYTES }, (error, stdout) => {
+    execFile(GIT_EXECUTABLE, args, { maxBuffer: MAX_LOG_BYTES }, (error, stdout) => {
       if (error) reject(error);
       else resolve(stdout.split('\n').filter((line) => line !== ''));
     });

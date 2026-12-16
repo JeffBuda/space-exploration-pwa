@@ -14,8 +14,8 @@ import { hubSeed } from './helpers/phaseScenarios';
 
 const INPUT_NAME = 'Message to StarBot';
 
-async function openChat(page: Page) {
-  await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+async function openChat(page: Page, seed = hubSeed) {
+  await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
   await openComms(page, 'StarBot');
   const input = page.getByRole('textbox', { name: INPUT_NAME });
   // Voice-first composer: engines with Web Speech show "Tap to Speak" and keep
@@ -174,7 +174,10 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
   test('suggestion strip: starters, prefix completions, tap keeps focus, 44px chips', async ({
     page,
   }) => {
-    const input = await openChat(page);
+    // No plotted route: with hubSeed's route to its neighbour already plotted, the
+    // planner blocks every `select` (each path doubles back), so no completion is
+    // offered — suggestions are only shown when they really plan in this state.
+    const input = await openChat(page, { ...hubSeed, activeRoute: [] });
     await expect(input).toHaveAttribute('placeholder', 'Type a command… try "help"');
 
     // Empty draft: one-tap starters in the single row above the input.
@@ -205,6 +208,13 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     await input.fill('select kepler');
     await expect(page.locator('[aria-label="Suggested commands"]')).toHaveCount(0);
     await expectCleanLayout(page, 'suggestion strip hidden for free text');
+
+    // With the hubSeed route plotted, every `select` doubles back over it, so the
+    // planner blocks them all and the strip offers no completions for the prefix.
+    const routedInput = await openChat(page, hubSeed);
+    await routedInput.click();
+    await routedInput.fill('sel');
+    await expect(page.getByRole('button', { name: 'select <system>' })).toHaveCount(0);
   });
 
   test('the shell never scrolls; only the chat feed does', async ({ page }) => {

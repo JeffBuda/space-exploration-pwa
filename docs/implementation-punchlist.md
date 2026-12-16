@@ -194,6 +194,14 @@ workflows/**`) that runs on `main` push/schedule and opens or
 > user-facing output (grep), minigame contract suite green, one
 > Storybook story per changed element updated.
 
+> **Done (2026-12-15):** `MinigameResults` headlines the game's first summary line
+> (humanized outcome when a game summarized nothing) with win/lose styling kept; the
+> results dock reads `Claim and continue` for a live win and `Continue` otherwise
+> (losses and practice runs); the instructions descriptor gained `startLabel`, set by
+> every game (Scanr: `Scan`), falling back to `Play`; mining badges read `{n} in
+cargo` and `0 Energy/min while mining` (the `StatusBar` default matches). Pinning
+> unit tests and the e2e specs/helpers updated; engine/sim untouched.
+
 ### P-04 — React P0-2: effect-budget guard
 
 > Prompt: Add the ratchet that stops `useEffect` growth. Baseline at
@@ -211,6 +219,14 @@ workflows/**`) that runs on `main` push/schedule and opens or
 > branch only if the guard passes without weakening any existing check.
 > Acceptance: `npm run guards` passes and fails on a deliberately seeded
 > extra effect in a scratch copy; no production source changes.
+
+**Done (2026-12-15):** `scripts/guards/effectBudget.mjs` +
+`effect-baseline.json` (38 call sites in 26 production files, matching the
+audit) wired into `scripts/guards/run.mjs`; decreases pass, rises and
+unbaselined new files fail, and `--update-effect-budget` rewrites the
+baseline while flagging new/raised entries. Landed on the approved-prefix
+branch `guards/p04-effect-budget` (the `scripts/guards/**` protected-config
+rule requires it) with no production source changes.
 
 ### P-05 — React P2-6: shell-level error boundary
 
@@ -270,6 +286,21 @@ report. Acceptance: deploy workflow downloads `app-dist`by`<merge-sha>`, rebuild
 > required (documented in-file, e.g. iframe/canvas limits), leave it and
 > keep its justification comment. Acceptance: zero unjustified synthetic
 > clicks remain; `npm run test:e2e` green on touched specs.
+
+**Done (2026-12-15):** all 8 residual sites replaced with real locator
+clicks (`elemental-ui.spec.ts`, `probes.spec.ts`, `chaos.spec.ts`,
+`job-board.spec.ts`, `uat-core-loops.spec.ts`, `helpers/scanMinigame.ts`),
+including the rapid cadence loops and the SVG map-node click — all touched
+specs green on Chromium + WebKit. Left as documented non-click dispatches:
+`visibilitychange` and slider `input` events, which have no real-gesture
+equivalent. Recurrence is blocked by the new `no-synthetic-clicks` custom
+ESLint rule (`eslint-rules/no-synthetic-clicks.cjs`, scoped to
+`tests/e2e/**`, tests in `scripts/guards/no-synthetic-clicks.test.mjs`),
+which bans `dispatchEvent('click')`/`MouseEvent('click')` dispatch and DOM
+`.click()` inside `evaluate` callbacks; justified exceptions need a
+reasoned `eslint-disable-next-line`. Landed on the approved-prefix branch
+`slop-guard/p08-no-synthetic-clicks` (the protected-config rule requires
+it for `eslint.config.js`/`eslint-rules/**`).
 
 ### P-09 — BT-8 + BT-9: spacing contracts + adversarial fixtures
 

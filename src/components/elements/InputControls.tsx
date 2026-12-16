@@ -255,7 +255,6 @@ export function FileInput({
         hidden
         onChange={handleFileChange}
         disabled={disabled}
-        aria-hidden="true"
       />
     </div>
   );

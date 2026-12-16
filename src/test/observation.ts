@@ -35,6 +35,7 @@ export function baseObservation(overrides: Partial<Observation> = {}): Observati
     market: [],
     contractOffers: [],
     deliverableContractIds: [],
+    activeLoanCount: 0,
     ...overrides,
   };
 }

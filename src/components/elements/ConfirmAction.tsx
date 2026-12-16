@@ -5,6 +5,10 @@ import { ModalSheet } from '@/components/elements/ModalSheet';
 export interface ConfirmActionProps {
   /** Trigger button label. */
   label: string;
+  /** Greys the trigger out; its reason belongs in the caller's own text beside it. */
+  disabled?: boolean;
+  /** Accessible name for the trigger when `label` alone is not enough. */
+  ariaLabel?: string;
   /** Trigger button variant. */
   variant?: ComponentProps<typeof ActionButton>['variant'];
   /** Extra classes for the trigger button. */
@@ -29,6 +33,8 @@ export interface ConfirmActionProps {
  */
 export function ConfirmAction({
   label,
+  disabled,
+  ariaLabel,
   variant = 'ghost',
   className,
   title,
@@ -48,6 +54,8 @@ export function ConfirmAction({
       <ActionButton
         variant={variant}
         className={className}
+        disabled={disabled}
+        aria-label={ariaLabel}
         onClick={() => {
           setOpen(true);
         }}

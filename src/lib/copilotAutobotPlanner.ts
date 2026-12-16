@@ -48,6 +48,7 @@ function charterBlockedPhase(phase: GamePhase): boolean {
     case 'IN_TRANSIT':
     case 'MINIGAME':
     case 'ORBITING_BODY':
+    case 'SPACEPORT_BANK':
     case 'SPACEPORT_JOB_BOARD':
     case 'SPACEPORT_MARKET':
     case 'SPACEPORT_WELCOME':

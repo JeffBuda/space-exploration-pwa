@@ -16,6 +16,7 @@ import announcerOwnership from './eslint-rules/announcer-ownership.cjs';
 import minigameDeterminism from './eslint-rules/minigameDeterminism.cjs';
 import minigameUiBans from './eslint-rules/minigameUiBans.cjs';
 import portability from './eslint-rules/portableLayers.cjs';
+import noSyntheticClicks from './eslint-rules/no-synthetic-clicks.cjs';
 
 /** The shell around the engine: persistence, hooks, components and their stories. */
 const SHELL_LAYERS = ['db', 'hooks', 'components', 'stories'];
@@ -622,6 +623,18 @@ export default tseslint.config(
           message: 'DB layer must not use sessionStorage — use IndexedDB only',
         },
       ],
+    },
+  },
+  // ---- E2E interactions must be real: synthetic clicks skip hit-testing (P-08) ----
+  {
+    files: ['tests/e2e/**/*.ts'],
+    plugins: {
+      'no-synthetic-clicks': {
+        rules: { 'no-synthetic-clicks': noSyntheticClicks },
+      },
+    },
+    rules: {
+      'no-synthetic-clicks/no-synthetic-clicks': 'error',
     },
   },
   // ---- E2E test restrictions ----

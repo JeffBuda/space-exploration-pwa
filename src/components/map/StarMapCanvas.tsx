@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { GAME_CONSTANTS } from '@/engine/constants';
 import { computeTransitPose } from '@/engine/routeEngine';
 import { useStarMapViewport } from '@/hooks/useStarMapViewport';
 import type {
@@ -9,18 +10,14 @@ import type {
 } from '@/engine/mapTypes';
 import { MapModeSwitcher } from './MapModeSwitcher';
 import { ZoomControls } from './ZoomControls';
-import { RouteEdgeLayer } from './RouteEdgeLayer';
-import { StarNodeLayer } from './StarNodeLayer';
-import { TransitMarker } from './TransitMarker';
-import { ProbeMarkerLayer } from './ProbeMarkerLayer';
 import type { ProbeMarkerView } from '@/lib/probeView';
 import { RecenterButton } from './RecenterButton';
+import { StarMapScene } from './StarMapScene';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
-import type { LaneIntelView, MapLens } from '@/lib/mapLens';
-import { MapLensPills } from './MapLensPills';
 import { AutobotPill } from './AutobotPill';
 import type { AutobotPillView } from '@/lib/autobotView';
-import { MAP_LABEL_MIN_ZOOM } from '@/lib/desktopPrefs';
+import type { StarMapDetail } from '@/lib/mapDetail';
+import { mapZoomTier } from '@/lib/mapZoomTier';
 
 /** The AutoBot pill floating over the viewport top, or nothing while no charter runs. */
 function AutobotOverlay({
@@ -54,10 +51,8 @@ export interface StarMapCanvasProps {
   probeMarkers?: readonly ProbeMarkerView[];
   /** Per-star tags (★ Codex target, PORT, unscanned); omit to show PORT / unscanned only. */
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
-  lens?: MapLens;
-  onLensChange?: (lens: MapLens) => void;
-  /** Per-lane intel for the Risk lens, by edge id. */
-  laneIntel?: Readonly<Record<string, LaneIntelView>>;
+  /** Zoom-tier detail (backdrop, expanded systems, contract lanes); omit for the plain map. */
+  detail?: StarMapDetail;
   /** AutoBot status pill overlay, shown while a charter is on the books. */
   autobot?: AutobotPillView | null;
   onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
@@ -83,11 +78,9 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     probeMarkers = [],
     piratedEdgeIds = [],
     nodeTags,
-    lens = 'route',
-    onLensChange,
+    detail,
     autobot = null,
     onAutobotAction,
-    laneIntel,
     onModeChange,
     onEditModeNodeTap,
     onInfoModeNodeTap,
@@ -111,6 +104,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     shouldIgnoreTap,
     showLabels,
     transform,
+    viewportSize,
     zoomBy,
   } = useStarMapViewport({ nodes, currentLocationId, insetBottomPx, shipFocus });
 
@@ -131,18 +125,19 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
   const onWheel = useCallback(
     (e: React.WheelEvent<HTMLDivElement>) => {
       e.preventDefault();
-      const delta = e.deltaY > 0 ? -0.25 : 0.25;
-      zoomBy(delta, localPoint(e.clientX, e.clientY));
+      const factor = e.deltaY > 0 ? 1 / GAME_CONSTANTS.MAP_ZOOM_STEP : GAME_CONSTANTS.MAP_ZOOM_STEP;
+      zoomBy(factor, localPoint(e.clientX, e.clientY));
     },
     [zoomBy, localPoint]
   );
 
-  const nodeList = Object.values(nodes);
+  const tier = mapZoomTier(transform.scale);
 
   return (
     <div
       data-testid="star-map-canvas"
-      data-low-zoom={transform.scale < MAP_LABEL_MIN_ZOOM}
+      data-low-zoom={tier === 'sector'}
+      data-zoom-tier={tier}
       className="flex h-full min-h-[300px] w-full flex-1 touch-none flex-col overflow-hidden bg-background font-sans text-foreground select-none xl:min-h-0"
     >
       <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-2 py-1.5">
@@ -153,7 +148,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             <RecenterButton onClick={recenterOnShip} />
           </div>
         </div>
-        {onLensChange ? <MapLensPills lens={lens} onLensChange={onLensChange} /> : null}
       </div>
       <div
         ref={containerRef}
@@ -168,37 +162,26 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         <AutobotOverlay autobot={autobot} onAutobotAction={onAutobotAction} />
         <svg className="h-full w-full">
           {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}
-          <g data-testid="star-map-scene">
-            <RouteEdgeLayer
-              edges={edges}
-              piratedEdgeIds={piratedEdgeIds}
-              nodes={nodes}
-              routeAnchorId={routeAnchorId}
-              activeRoute={activeRoute}
-              showLabels={showLabels}
-              lens={lens}
-              laneIntel={laneIntel}
-              activeTransit={activeTransit}
-              projection={projection}
-            />
-            <StarNodeLayer
-              nodes={nodeList}
-              currentLocationId={currentLocationId}
-              activeRoute={activeRoute}
-              inspectedNodeId={inspectedNodeId}
-              showLabels={showLabels}
-              hitSlopSize={hitSlopSize}
-              onNodeTap={handleNodeTap}
-              activeTransit={activeTransit}
-              projection={projection}
-              nodeTags={nodeTags}
-              lens={lens}
-            />
-            {activeTransit ? (
-              <TransitMarker transit={activeTransit} nodes={nodes} projection={projection} />
-            ) : null}
-            <ProbeMarkerLayer markers={probeMarkers} nodes={nodes} projection={projection} />
-          </g>
+          <StarMapScene
+            nodes={nodes}
+            edges={edges}
+            detail={detail}
+            currentLocationId={currentLocationId}
+            routeAnchorId={routeAnchorId}
+            activeRoute={activeRoute}
+            inspectedNodeId={inspectedNodeId}
+            activeTransit={activeTransit}
+            piratedEdgeIds={piratedEdgeIds}
+            probeMarkers={probeMarkers}
+            nodeTags={nodeTags}
+            projection={projection}
+            tier={tier}
+            zoom={transform.scale}
+            viewport={viewportSize}
+            showLabels={showLabels}
+            hitSlopSize={hitSlopSize}
+            onNodeTap={handleNodeTap}
+          />
         </svg>
       </div>
     </div>

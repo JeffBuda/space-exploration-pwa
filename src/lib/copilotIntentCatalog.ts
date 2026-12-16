@@ -22,6 +22,7 @@ import { PHASE_INTENTS } from './copilotPhaseIntents';
 import type { CopilotCommand } from './copilotTypes';
 import {
   CONTRACT_INTENTS,
+  LOAN_INTENTS,
   SLOT_ENTITY_TYPE,
   type IntentDefinition,
   type SemanticIntentId,
@@ -304,6 +305,7 @@ const CORE: readonly IntentDefinition[] = [
     phaseHints: ['STAR_SYSTEM_HUB'],
   },
   ...CONTRACT_INTENTS,
+  ...LOAN_INTENTS,
   ...ROUTE_INTENTS,
 ];
 

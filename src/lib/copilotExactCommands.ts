@@ -61,6 +61,7 @@ export const LIST_TOPICS: readonly string[] = [
   'income',
   'finances',
   'goals',
+  'loans',
   'codex',
   'mine',
   'probes',
@@ -174,6 +175,22 @@ export const EXACT_COMMANDS: readonly ExactCommand[] = [
     ],
   },
   {
+    id: 'list_loans',
+    command: { kind: 'loans' },
+    readOnly: true,
+    inputs: [
+      'loans',
+      'debt',
+      'bank',
+      'loan status',
+      'interest',
+      'ls loans',
+      'list loans',
+      'show loans',
+      'loan offers',
+    ],
+  },
+  {
     id: 'list_moons',
     command: { kind: 'local_moons' },
     readOnly: true,
@@ -204,6 +221,19 @@ export const EXACT_COMMANDS: readonly ExactCommand[] = [
     inputs: ['new run', 'start over', 'restart run'],
   },
   {
+    // Bare "bank" is the loan report (`list_loans`); opening the screen needs a verb.
+    id: 'open_bank',
+    command: { kind: 'bank_open' },
+    readOnly: false,
+    inputs: ['open bank', 'enter bank', 'go to bank', 'visit bank'],
+  },
+  {
+    id: 'leave_bank',
+    command: { kind: 'bank_leave' },
+    readOnly: false,
+    inputs: ['leave bank', 'exit bank', 'close bank'],
+  },
+  {
     id: 'play_cargo_snag',
     command: { kind: 'play_cargo_snag' },
     readOnly: false,
@@ -224,6 +254,11 @@ export const EXACT_REWRITES: readonly ExactRewrite[] = [
     id: 'list_commands',
     rewrite: 'help',
     inputs: ['command list', 'commands list', 'list commands', 'ls commands'],
+  },
+  {
+    id: 'help_aliases',
+    rewrite: 'help',
+    inputs: ['what can i say', 'show examples', 'how do i use starbot'],
   },
   {
     id: 'list_cargo',

@@ -1,4 +1,5 @@
-import { copilotSuggestions, type CopilotSuggestion } from '@/lib/copilotSuggestions';
+import type { GameState } from '@/engine/gameStateMachine.types';
+import { getSuggestedActions, type CopilotSuggestion } from '@/lib/copilotSuggestions';
 import {
   useRef,
   useState,
@@ -37,14 +38,16 @@ function SuggestionStrip({
   draft,
   pending,
   hidden,
+  gameState,
   onApply,
 }: {
   draft: string;
   pending: boolean;
   hidden: boolean;
+  gameState?: GameState;
   onApply: (suggestion: CopilotSuggestion) => void;
 }) {
-  const suggestions = hidden ? [] : copilotSuggestions(draft, { pending });
+  const suggestions = hidden ? [] : getSuggestedActions(gameState, { draft, pending });
   if (suggestions.length === 0) return null;
   // Chips swallow `mousedown` so tapping one never blurs a focused input.
   const keepFocus = (event: MouseEvent) => event.preventDefault();
@@ -87,6 +90,7 @@ export function ChatInputBar({
   pending,
   controlledDraft,
   onDraftChange,
+  gameState,
 }: {
   speech: SpeechRecognitionControl;
   /** Live-region node for the listening state, rendered inside the voice bar. */
@@ -100,6 +104,8 @@ export function ChatInputBar({
   /** Shell-owned draft (from `useCopilotSession`); absent in standalone stories/tests, which keep a local one. */
   controlledDraft?: string;
   onDraftChange?: (draft: string) => void;
+  /** Live ship state for phase-valid suggestions; absent in standalone stories/tests. */
+  gameState?: GameState;
 }) {
   const [localDraft, setLocalDraft] = useState('');
   const draft = controlledDraft ?? localDraft;
@@ -163,6 +169,7 @@ export function ChatInputBar({
         draft={draft}
         pending={pending}
         hidden={keyboardOpen}
+        gameState={gameState}
         onApply={applySuggestion}
       />
       {mode === 'voice' ? (

@@ -7,15 +7,26 @@ import { DISCOVERY_CONSTANTS, getEdgeTravelMetrics } from '@/engine/starMapDisco
 import { bestLocalBody, knownMapOf, nearestUnscanned, rankDestinations } from './advisor';
 import { contractGoal } from './contractRules';
 import { deliverableHere } from './contracts';
+import {
+  financeDueForValue,
+  financeGateOpen,
+  hasPortHere,
+  nearestKnownPort,
+  sellableCargo,
+  stacksValue,
+} from './finance';
 import { pathTo } from './graph';
+import { shouldBorrow } from './loanAdvice';
 import { undiscoveredSymbols } from './scoring';
 import type { KnownMap } from './types';
 
-export type TravelReason = 'CONTRACT' | 'CODEX_HINT' | 'FRONTIER';
+export type TravelReason = 'CONTRACT' | 'CODEX_HINT' | 'FRONTIER' | 'FINANCE';
 
 export type Objective =
   | { readonly kind: 'EVADE_PIRATES' }
   | { readonly kind: 'COMPLETE_CONTRACT'; readonly contractId: string }
+  | { readonly kind: 'SELL_CARGO'; readonly symbol: string; readonly quantity: number }
+  | { readonly kind: 'TAKE_LOAN' }
   | { readonly kind: 'MINE'; readonly bodyId: string; readonly newSymbols: readonly string[] }
   | { readonly kind: 'SCAN_BODY'; readonly bodyId: string; readonly newSymbols: readonly string[] }
   | {
@@ -85,7 +96,18 @@ function bodyObjective(state: GameState, body: CelestialBody): Objective | null 
 function localObjective(state: GameState): Objective | null {
   const selected = selectedBody(state);
   if (traitsOf(state).onBody) {
-    return selected ? bodyObjective(state, selected) : null;
+    const own = selected ? bodyObjective(state, selected) : null;
+    if (own) return own;
+    // The surface underfoot is exhausted: the next body in this system is the local
+    // objective (reached via takeoff/hub, which the advice draft sequences).
+    const target = bestLocalBody(state, selected?.id);
+    return target
+      ? {
+          kind: 'SCAN_BODY',
+          bodyId: target.id,
+          newSymbols: undiscoveredSymbols(state, target.resourceHints),
+        }
+      : null;
   }
   const target = bestLocalBody(state);
   if (!target) return null;
@@ -96,9 +118,31 @@ function localObjective(state: GameState): Objective | null {
   };
 }
 
+/** The bank hint: docked with the same borrowing rule the Oracle follows (see `shouldBorrow`). */
+function loanObjective(state: GameState): Objective | null {
+  return shouldBorrow(state) ? { kind: 'TAKE_LOAN' } : null;
+}
+
 function contractObjective(state: GameState, map: KnownMap): Objective | null {
   const goal = contractGoal(state, map.table);
   return goal === null ? null : travel(state, map, goal, 'CONTRACT');
+}
+
+/**
+ * The finance leg: when credits are the binding constraint, sell the hold — here at a
+ * port, or by travelling to the nearest known one. Contract reservations stay in the
+ * hold (see `sellableCargo`), and fog rules are unchanged: only revealed ports count.
+ */
+function financeObjective(state: GameState, map: KnownMap): Objective | null {
+  if (!financeGateOpen(state)) return null;
+  const stacks = sellableCargo(state);
+  const [stack] = stacks;
+  if (!financeDueForValue(state, stacksValue(stacks))) return null;
+  if (hasPortHere(state)) {
+    return { kind: 'SELL_CARGO', symbol: stack.symbol, quantity: stack.quantity };
+  }
+  const port = nearestKnownPort(state, map.table.dist);
+  return port === null ? null : travel(state, map, port, 'FINANCE');
 }
 
 function explorationObjective(state: GameState, map: KnownMap): Objective {
@@ -129,7 +173,8 @@ function inFlightObjective(state: GameState): Objective | null {
 /**
  * The one thing most worth doing now, as data. At a port or in a system a deliverable contract
  * outranks everything, and a contract target outranks a local body or a Codex hint only while the
- * contract can still be delivered (time left and, for supply orders, the cargo).
+ * contract can still be delivered (time left and, for supply orders, the cargo). When credits are
+ * the binding constraint, selling cargo outranks local discovery but not a contract delivery.
  */
 export function nextObjective(state: GameState): Objective {
   const fixed = inFlightObjective(state);
@@ -139,7 +184,8 @@ export function nextObjective(state: GameState): Objective {
   const map = knownMapOf(state);
   const onSurface = traitsOf(state).onBody;
   const contract = onSurface ? null : contractObjective(state, map);
-  return contract ?? localObjective(state) ?? explorationObjective(state, map);
+  const priority = contract ?? financeObjective(state, map) ?? loanObjective(state);
+  return priority ?? localObjective(state) ?? explorationObjective(state, map);
 }
 
 /**

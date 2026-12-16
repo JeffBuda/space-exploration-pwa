@@ -8,6 +8,7 @@ describe('shell tabs', () => {
     expect(shellTabFor('achievements')).toBe('missions');
     expect(shellTabFor('chat')).toBe('comms');
     expect(shellTabFor('log')).toBe('comms');
+    expect(shellTabFor('financials')).toBe('comms');
     expect(shellTabFor('game')).toBe('game');
     expect(shellTabFor('debug')).toBe('game');
   });
@@ -15,6 +16,7 @@ describe('shell tabs', () => {
   it('opens a tab on its first panel, or keeps the current panel when it already belongs there', () => {
     expect(panelForShellTab('comms', 'nav')).toBe('chat');
     expect(panelForShellTab('comms', 'log')).toBe('log');
+    expect(panelForShellTab('comms', 'financials')).toBe('financials');
     expect(panelForShellTab('nav', 'log')).toBe('nav');
     expect(panelForShellTab('game', 'nav')).toBe('game');
     expect(panelForShellTab('game', 'debug')).toBe('debug');

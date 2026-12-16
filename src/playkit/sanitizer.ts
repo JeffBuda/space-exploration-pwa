@@ -33,7 +33,8 @@ const SYMBOL = /->|=>|[≥≤±×%+&=@/]/g;
 const SYSTEM_ID = /\b[a-z]+-\d{3,}(?:[-:][a-z0-9]+)*\b/gi;
 const MARKDOWN = /[{}()[\]*_`#|!>~]+/g;
 const SPACES = /\s+/g;
-const SPACE_BEFORE_PUNCTUATION = /\s+([.,;:?])/g;
+// Applied after SPACES in `sanitize`, so every whitespace run is one space by then.
+const SPACE_BEFORE_PUNCTUATION = / ([.,;:?])/g;
 
 class Spoken extends SpokenText {
   constructor(readonly text: string) {

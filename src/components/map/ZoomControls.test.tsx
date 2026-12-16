@@ -9,6 +9,7 @@ vi.mock('@/engine/constants', () => ({
   GAME_CONSTANTS: {
     MIN_MAP_ZOOM: 0.5,
     MAX_MAP_ZOOM: 3.0,
+    MAP_ZOOM_STEP: 1.25,
   },
 }));
 
@@ -56,16 +57,16 @@ describe('ZoomControls', () => {
     expect(screen.getByRole('button', { name: 'Zoom in' })).not.toBeDisabled();
   });
 
-  it('calls onZoom with -0.25 when zoom out clicked', async () => {
+  it('calls onZoom with the inverse zoom step when zoom out clicked', async () => {
     render(<ZoomControls scale={1.0} onZoom={mockOnZoom} />);
     await userEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
-    expect(mockOnZoom).toHaveBeenCalledWith(-0.25);
+    expect(mockOnZoom).toHaveBeenCalledWith(1 / 1.25);
   });
 
-  it('calls onZoom with 0.25 when zoom in clicked', async () => {
+  it('calls onZoom with the zoom step when zoom in clicked', async () => {
     render(<ZoomControls scale={1.0} onZoom={mockOnZoom} />);
     await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-    expect(mockOnZoom).toHaveBeenCalledWith(0.25);
+    expect(mockOnZoom).toHaveBeenCalledWith(1.25);
   });
 
   it('does not call onZoom when disabled zoom out is clicked', async () => {

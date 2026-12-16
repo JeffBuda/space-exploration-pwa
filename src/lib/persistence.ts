@@ -27,6 +27,7 @@ import {
   isValidFinancialState,
 } from '@/lib/saveMigrations';
 import { withAutobotDefaults } from '@/lib/autobotSave';
+import { isValidLoanState } from '@/lib/saveLoanState';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';
@@ -40,6 +41,7 @@ const PHASE_SET: Readonly<Record<GamePhase, true>> = {
   SPACEPORT_WELCOME: true,
   SPACEPORT_MARKET: true,
   SPACEPORT_JOB_BOARD: true,
+  SPACEPORT_BANK: true,
   IN_TRANSIT: true,
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
@@ -217,6 +219,7 @@ function isValidRunState(state: Partial<GameState>): boolean {
     isBoolean(state.systemMenuOpen) &&
     isBoolean(state.debugConsoleOpen) &&
     isValidContractState(state) &&
+    isValidLoanState(state) &&
     isValidProbeState(state) &&
     isString(state.currentLocationId) &&
     isString(state.lastSpaceportSystemId) &&

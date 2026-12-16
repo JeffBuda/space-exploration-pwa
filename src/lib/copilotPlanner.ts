@@ -10,6 +10,7 @@ import { planExits } from './copilotExits';
 import { planFlightCommand } from './copilotFlightPlanner';
 import { planEnergyLog, planInfoCommand } from './copilotInfoPlanner';
 import { planFinanceCommand } from './copilotFinancePlanner';
+import { planLoanCommand } from './copilotLoanPlanner';
 import { planInspectCommand } from './copilotInspectPlanner';
 import { planElementPrice } from './copilotPricePlanner';
 import { planProbeDetail } from './copilotProbePlanner';
@@ -21,6 +22,7 @@ import type {
   CopilotPlan,
   FinanceCommand,
   InfoCommand,
+  LoanCommand,
   InspectCommand,
   ProbeDetailCommand,
   RouteCommand,
@@ -105,6 +107,18 @@ const CONTRACT_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'contract_complete_check',
 ]);
 
+const LOAN_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
+  'loans',
+  'bank_open',
+  'bank_leave',
+  'loan_take',
+  'loan_payoff',
+]);
+
+function isLoanCommand(command: CopilotCommand): command is LoanCommand {
+  return LOAN_KINDS.has(command.kind);
+}
+
 function isContractCommand(command: CopilotCommand): command is ContractCommand {
   return CONTRACT_KINDS.has(command.kind);
 }
@@ -128,6 +142,7 @@ export function planCopilotCommand(
   if (isInspectCommand(command)) return planInspectCommand(command, state);
   if (isProbeDetailCommand(command)) return planProbeDetail(command, state);
   if (isOnboardingCommand(command)) return planOnboardingCommand(command, state);
+  if (isLoanCommand(command)) return planLoanCommand(command, state);
   if (isContractCommand(command)) return planContractCommand(command, state);
   if (isAutobotCommand(command)) return planAutobotCommand(command, state);
   return planFlightCommand(command, state);

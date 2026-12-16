@@ -42,6 +42,8 @@ export type MinigameStage = 'ready' | 'playing' | 'done';
 /** The Instructions screen's copy for one game, rendered by the shared host component. */
 export interface MinigameInstructionsDescriptor {
   readonly title: string;
+  /** The Instructions dock's primary-button label: the game's own verb for starting (absent: `Play`). */
+  readonly startLabel?: string;
   /** What losing costs, worded up front; shown emphasized when present. */
   readonly stakes?: string;
   /** Short paragraphs: the goal and how the run ends. */

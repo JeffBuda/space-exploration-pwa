@@ -10,11 +10,25 @@ const summary: EndGameSummary = {
   systemsVisited: 8,
   bodiesLanded: 3,
   contractsCompleted: 1,
+  totalLoanBorrowedCredits: 250,
   totalCreditsEarned: 1234.9,
   durationLabel: '1d 2h 0m 5s',
 };
 
 describe('EndGameScreen', () => {
+  it('shows total borrowed bank-loan principal in the summary', () => {
+    render(
+      <EndGameScreen
+        outcome="BANKRUPTCY"
+        headline="Bankrupt"
+        narrative="The ship is repossessed."
+        summary={summary}
+      />
+    );
+    expect(screen.getByText('Total Borrowed (Bank Loans)')).toBeInTheDocument();
+    expect(screen.getByText('250 CR')).toBeInTheDocument();
+  });
+
   it('renders the periodic table with discovered cells filled and the rest dimmed', () => {
     render(
       <EndGameScreen
@@ -51,9 +65,9 @@ describe('EndGameScreen', () => {
       .map((el) => el.textContent);
     expect(labels.at(-1)).toBe('Seed');
     expect(screen.getByText('sol-prime-001')).toBeInTheDocument();
-    const credits = screen.getByText(/CR$/);
-    expect(credits.textContent?.replace(/[^\d]/g, '')).toBe('1234');
-    expect(credits.textContent).not.toMatch(/\.\d/);
+    const credits = screen.getByText('Total Credits Earned').parentElement;
+    expect(credits?.textContent).toContain('1,234 CR');
+    expect(credits?.textContent).not.toMatch(/\.\d/);
   });
 
   it('makes the skull emblem big', () => {

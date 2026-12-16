@@ -14,11 +14,23 @@ import { createFakeFrames } from '@/test/fakeFrames';
 /**
  * The three-stage standard, locked in over every registered game (T8): non-empty instructions,
  * a won/lost summary of at most three lines, and the shared stage shell mounting Instructions
- * (full chrome, Play + Flip a Quark), Playing (chromeless, no stage CTAs) and Results (full
- * chrome, OK acknowledging the held result) for the game's real UI.
+ * (full chrome, the game's own start verb + Flip a Quark), Playing (chromeless, no stage CTAs)
+ * and Results (full chrome, headlined by the game's summary, Claim and continue acknowledging
+ * the held result) for the game's real UI.
  */
 
 const kinds = Object.keys(MINIGAME_DEFS);
+
+/** Each game's own start verb from its instructions descriptor (Scanr reads `Scan`). */
+const START_LABELS: Readonly<Record<string, string>> = {
+  CARGO_SNAG: 'Snag cargo',
+  CORE_IGNITION: 'Start Ignition',
+  MINING_PROBE_LANDER: 'Start Landing',
+  ORBITAL_PLANET_SCANR: 'Scan',
+  PASSWORD_HAXR: 'Start Breach',
+  SIGNAL_JAMMER: 'Start Jamming',
+  SOLDIERING_CIRCUIT: 'Start Routing',
+};
 
 type Binding = (typeof MINIGAME_DEFS)[MinigameKind];
 
@@ -129,31 +141,39 @@ describe('the three-stage standard over every registered game', () => {
       const flip = screen.getByRole('button', { name: /Flip a Quark/ });
       await userEvent.click(flip);
       expect(dispatch, kind).toHaveBeenCalledWith({ type: 'MINIGAME_ASSIST' });
-      await userEvent.click(screen.getByRole('button', { name: 'Play' }));
+      const startLabel = lookup(START_LABELS, kind) ?? 'Play';
+      await userEvent.click(screen.getByRole('button', { name: startLabel }));
       expect(document.querySelector('[data-chrome="none"]'), kind).not.toBeNull();
-      expect(screen.queryByRole('button', { name: 'Play' }), kind).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: startLabel }), kind).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Flip a Quark/ }), kind).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'OK' }), kind).not.toBeInTheDocument();
     }
   );
 
-  it.each(kinds)('%s mounts Results from the held result and OK acknowledges', async (kind) => {
-    const ui = uiFor(kind);
-    const binding = bindingFor(kind);
-    const dispatch = vi.fn<GameDispatch>();
-    await renderStageShell(
-      <MinigameStageShell
-        ui={ui}
-        container={containerFor(kind, dispatch)}
-        pendingResult={heldWon(binding)}
-        lastAssist={null}
-        renderChrome={renderChrome}
-      />
-    );
-    const results = await screen.findByTestId('minigame-results');
-    expect(results, kind).toHaveTextContent('You won');
-    expect(document.querySelector('[data-chrome="full"]'), kind).not.toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
-    expect(dispatch, kind).toHaveBeenCalledWith({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
-  });
+  it.each(kinds)(
+    '%s mounts Results headlined by its own summary; claiming acknowledges',
+    async (kind) => {
+      const ui = uiFor(kind);
+      const binding = bindingFor(kind);
+      const dispatch = vi.fn<GameDispatch>();
+      const held = heldWon(binding);
+      await renderStageShell(
+        <MinigameStageShell
+          ui={ui}
+          container={containerFor(kind, dispatch)}
+          pendingResult={held}
+          lastAssist={null}
+          renderChrome={renderChrome}
+        />
+      );
+      const results = await screen.findByTestId('minigame-results');
+      expect(results, kind).not.toHaveTextContent('You won');
+      expect(screen.getByRole('status'), kind).toHaveTextContent(
+        ui.summarizeHeld(held, '')[0] ?? ''
+      );
+      expect(document.querySelector('[data-chrome="full"]'), kind).not.toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Claim and continue' }));
+      expect(dispatch, kind).toHaveBeenCalledWith({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+    }
+  );
 });

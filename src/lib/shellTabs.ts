@@ -10,7 +10,7 @@ const SHELL_PANELS: Readonly<Record<ShellTabId, readonly DrawerTabId[]>> = {
   game: ['game', 'debug'],
   missions: ['achievements'],
   hold: ['cargo'],
-  comms: ['chat', 'log'],
+  comms: ['chat', 'log', 'financials'],
   nav: ['nav'],
 };
 
@@ -19,6 +19,7 @@ const PANEL_TO_TAB: Readonly<Record<DrawerTabId, ShellTabId>> = {
   cargo: 'hold',
   chat: 'comms',
   log: 'comms',
+  financials: 'comms',
   game: 'game',
   debug: 'game',
   achievements: 'missions',
@@ -45,6 +46,7 @@ const DEFAULT_TABS: DrawerTabId[] = [
   'cargo',
   'chat',
   'log',
+  'financials',
   'game',
   'achievements',
   'debug',

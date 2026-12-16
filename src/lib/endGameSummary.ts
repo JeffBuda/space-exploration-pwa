@@ -14,6 +14,8 @@ export interface EndGameSummary {
   readonly bodiesLanded: number;
   readonly contractsCompleted: number;
   readonly totalCreditsEarned: number;
+  /** Principal borrowed from spaceport banks over the whole run. */
+  readonly totalLoanBorrowedCredits: number;
   readonly durationLabel: string;
 }
 
@@ -26,6 +28,7 @@ export function buildEndGameSummary(state: GameState): EndGameSummary {
     bodiesLanded: state.landedBodyIds.length,
     contractsCompleted: state.contractsCompletedCount,
     totalCreditsEarned: Math.floor(state.totalCreditsEarned),
+    totalLoanBorrowedCredits: Math.floor(state.totalLoanBorrowedCredits),
     durationLabel: formatElapsedDurationDHMS(state.totalElapsedSeconds || state.elapsedSeconds),
   };
 }

@@ -11,11 +11,27 @@ import { normalizeCopilotInput, type NormalizedInput } from './copilotNormalizat
 import { tokenize } from './copilotTokenize';
 import type { ClauseAnalysis } from './copilotTypes';
 
+function isAlphaNumeric(ch: string): boolean {
+  const code = ch.charCodeAt(0);
+  return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+}
+
+/** Strips leading non-alphanumerics and trailing punctuation (a trailing hyphen stays). */
+function stripSurroundingPunctuation(token: string): string {
+  let start = 0;
+  while (start < token.length && !isAlphaNumeric(token.charAt(start))) start++;
+  let end = token.length;
+  while (end > start && !isAlphaNumeric(token.charAt(end - 1)) && token.charAt(end - 1) !== '-') {
+    end--;
+  }
+  return token.slice(start, end);
+}
+
 /** Case-preserved whitespace tokens with surrounding punctuation stripped. */
 export function rawTokensOf(clause: string): readonly string[] {
   return clause
     .split(/\s+/)
-    .map((token) => token.replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9-]+$/g, ''))
+    .map((token) => stripSurroundingPunctuation(token))
     .filter((token) => token !== '');
 }
 

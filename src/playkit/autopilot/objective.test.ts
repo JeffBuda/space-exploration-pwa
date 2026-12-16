@@ -4,6 +4,7 @@ import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { walk } from '@/test/autopilotWalk';
+import { buildCopilotState } from '@/test/copilotFixture';
 import { rankDestinations, knownMapOf } from './advisor';
 import { pursuableStops } from './contractRules';
 import { deliverableHere } from './contracts';
@@ -191,6 +192,80 @@ describe('nextObjective phases and rules', () => {
   });
 });
 
+describe('nextObjective finance leg (P-02)', () => {
+  const BROKE = -90; // two hours of runway against the -100 bankruptcy limit
+
+  it('sells the biggest free stack at a port market when the runway is short', () => {
+    const state = buildCopilotState({
+      gamePhase: 'SPACEPORT_MARKET',
+      credits: BROKE,
+      cargo: { Fe: 5, Au: 2 },
+    });
+    expect(nextObjective(state)).toEqual({ kind: 'SELL_CARGO', symbol: 'Au', quantity: 2 });
+  });
+
+  it('travels to the nearest known port to sell when away from one and broke', () => {
+    const state = buildCopilotState({
+      currentLocationId: 'kepler-186',
+      credits: BROKE,
+      cargo: { Au: 2 },
+    });
+    expect(nextObjective(state)).toMatchObject({
+      kind: 'TRAVEL_TO',
+      nodeId: 'sol',
+      reason: 'FINANCE',
+    });
+  });
+
+  it('does not divert from discovery on a healthy runway away from a port', () => {
+    const state = buildCopilotState({
+      currentLocationId: 'kepler-186',
+      cargo: { Au: 2 },
+    });
+    const objective = nextObjective(state);
+    expect(objective.kind).not.toBe('SELL_CARGO');
+    expect(objective.kind === 'TRAVEL_TO' && objective.reason === 'FINANCE').toBe(false);
+  });
+
+  it('moves to the next hinted body when the surface underfoot is exhausted', () => {
+    const state = buildCopilotState({
+      gamePhase: 'LANDED_MINING',
+      selectedBodyId: 'sol-earth',
+      scannedBodyIds: ['sol', 'kepler-186', 'sol-earth'],
+      discoveredElementIds: [26, 6], // Fe and C: everything Earth offered
+      universeBodies: {
+        sol: [
+          {
+            id: 'sol-earth',
+            systemId: 'sol',
+            parentBodyId: null,
+            kind: 'planet',
+            name: 'Earth',
+            safety: 'Safe',
+            resourceHints: ['Fe'],
+            minableElements: ['Fe', 'C'],
+          },
+          {
+            id: 'sol-luna',
+            systemId: 'sol',
+            parentBodyId: 'sol-earth',
+            kind: 'moon',
+            name: 'Luna',
+            safety: 'Safe',
+            resourceHints: ['Sn'],
+            minableElements: ['Sn'],
+          },
+        ],
+      },
+    });
+    expect(nextObjective(state)).toEqual({
+      kind: 'SCAN_BODY',
+      bodyId: 'sol-luna',
+      newSymbols: ['Sn'],
+    });
+  });
+});
+
 describe('visibleObjective (fog of war)', () => {
   it('lists only elements found on scanned bodies at the destination', () => {
     const base = createInitialGameState('next-strip-fog');
@@ -215,5 +290,76 @@ describe('visibleObjective (fog of war)', () => {
     const base = createInitialGameState('next-strip-fog-other');
     const objective: Objective = { kind: 'SCAN_SYSTEM' };
     expect(visibleObjective(base, objective)).toBe(objective);
+  });
+});
+
+describe('bank loan hint', () => {
+  const atPort = (overrides: Partial<GameState> = {}): GameState =>
+    buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME', credits: 9, ...overrides });
+
+  it('suggests taking a loan at a spaceport with a free slot and low credits', () => {
+    expect(nextObjective(atPort()).kind).toBe('TAKE_LOAN');
+    expect(nextObjective(atPort({ gamePhase: 'SPACEPORT_BANK' })).kind).toBe('TAKE_LOAN');
+  });
+
+  it('stays quiet when credits cover two hourly bills', () => {
+    expect(nextObjective(atPort({ credits: 10 })).kind).not.toBe('TAKE_LOAN');
+  });
+
+  it('suggests a loan even with no cash at all, since the principal pays the bills', () => {
+    expect(nextObjective(atPort({ credits: 0 })).kind).toBe('TAKE_LOAN');
+    expect(nextObjective(atPort({ credits: -40 })).kind).toBe('TAKE_LOAN');
+  });
+
+  it('does not stack a loan while payments due next hour exceed the cash on hand', () => {
+    const loan = {
+      id: 'l0',
+      offerId: 'sol-loan-1',
+      systemId: 'sol',
+      principalCredits: 240,
+      interestRate: 0.1,
+      termHours: 24,
+      totalInterestCredits: 24,
+      totalOwedCredits: 264,
+      remainingPrincipalCredits: 240,
+      interestPaidCredits: 0,
+      hoursBilled: 0,
+      secondsSinceLastBill: 3600,
+      accruedSeconds: 3600,
+      pendingLoanCredits: 0,
+      takenAtElapsedSeconds: 0,
+    };
+    const strained = atPort({ credits: 9, activeLoans: [loan] });
+    expect(nextObjective(strained).kind).not.toBe('TAKE_LOAN');
+    const idle = atPort({
+      credits: 9,
+      maintenanceElapsedSeconds: 1800,
+      activeLoans: [{ ...loan, secondsSinceLastBill: 0 }],
+    });
+    expect(nextObjective(idle).kind).toBe('TAKE_LOAN');
+  });
+
+  it('stays quiet away from a spaceport and at the loan cap', () => {
+    expect(nextObjective(atPort({ gamePhase: 'STAR_SYSTEM_HUB' })).kind).not.toBe('TAKE_LOAN');
+    const full = atPort({
+      activeLoans: Array.from({ length: 5 }, (_, i) => ({
+        id: `l${i}`,
+        offerId: 'sol-loan-1',
+        systemId: 'sol',
+        principalCredits: 100,
+        interestRate: 0.1,
+        termHours: 24,
+        totalInterestCredits: 10,
+        totalOwedCredits: 110,
+        remainingPrincipalCredits: 100,
+        interestPaidCredits: 0,
+        hoursBilled: 0,
+        secondsSinceLastBill: 0,
+        accruedSeconds: 0,
+        pendingLoanCredits: 0,
+        takenAtElapsedSeconds: 0,
+      })),
+    });
+    expect(nextObjective(full).kind).not.toBe('TAKE_LOAN');
   });
 });

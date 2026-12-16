@@ -30,6 +30,7 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   // `body_info` is constructed by the `info` resolver when the argument names a body.
   'body_info',
   // Contract kinds are constructed by the contract detector, not the verb catalog.
+  // Bank loan kinds are constructed by the loan detector the same way (`loans` rides the exact table).
   'contracts_available',
   'contracts_active',
   'contract_info',
@@ -37,6 +38,8 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   'contract_complete',
   'contract_accept_check',
   'contract_complete_check',
+  'loan_take',
+  'loan_payoff',
   // `inspect` comes from the inspection questions, which no verb lists.
   'inspect',
   // `element_price` comes from the price questions, which no verb lists.

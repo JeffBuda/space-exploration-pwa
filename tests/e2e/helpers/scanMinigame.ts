@@ -16,7 +16,7 @@ export async function playScanToWin(page: Page, bodyName: string): Promise<void>
   // Exact: the offer paragraph ("…reveal its minable elements") also substring-matches.
   const scanComplete = page.getByText('Minable Elements', { exact: true });
   const scanButton = page.getByRole('button', { name: 'Scan', exact: true });
-  const playButton = page.getByRole('button', { name: 'Play', exact: true });
+  const playButton = page.getByRole('button', { name: 'Scan', exact: true });
   const offerButton = page.getByRole('button', { name: `Scan ${bodyName}`, exact: true });
   const visible = async (locator: typeof scanButton): Promise<boolean> =>
     locator.isVisible().catch(() => false);
@@ -34,7 +34,7 @@ export async function playScanToWin(page: Page, bodyName: string): Promise<void>
       await page.waitForTimeout(250);
     }
     if (await visible(playButton)) {
-      // Instructions stage: Play starts the clock (chromeless play follows).
+      // Instructions stage: Scan starts the clock (chromeless play follows).
       await playButton.click();
     } else if (!(await visible(scanButton))) {
       if (!(await visible(offerButton))) break;
@@ -49,7 +49,7 @@ export async function playScanToWin(page: Page, bodyName: string): Promise<void>
         break;
       }
       if (!(await visible(scanButton))) break;
-      await scanButton.dispatchEvent('click', undefined, { timeout: 2000 }).catch(() => {});
+      await scanButton.click({ timeout: 2000 }).catch(() => {});
       await page.waitForTimeout(100);
     }
   }

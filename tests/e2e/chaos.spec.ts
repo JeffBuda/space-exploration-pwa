@@ -30,7 +30,7 @@ async function tapClickerUntil(
     if (await until.isVisible()) return;
     try {
       if (!(await clicker.isEnabled({ timeout: 500 }))) return;
-      await clicker.dispatchEvent('click', undefined, { timeout: 500 });
+      await clicker.click({ timeout: 500 });
     } catch {
       if (await until.isVisible()) return;
       continue;
@@ -116,7 +116,7 @@ test.describe('Chaos & Stress — Rapid Cadence Clicking (ORBITING_BODY)', () =>
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
     const landButton = page.getByRole('button', { name: 'Land', exact: true });
-    const landerScreen = page.getByRole('button', { name: 'Play', exact: true });
+    const landerScreen = page.getByRole('button', { name: 'Start Landing', exact: true });
 
     await expect(landButton).toBeVisible({ timeout: 10000 });
 

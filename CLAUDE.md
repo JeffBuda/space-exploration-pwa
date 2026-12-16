@@ -124,7 +124,7 @@ Before declaring work complete, **every agent MUST run `npm run verify` and get 
 
 - `lint`, `format` (`format:check`), `typecheck`, `knip`, `knip:prod`, `depcruise`
 - `test` (`test:coverage`, writes `coverage/lcov.info`), then `diff-coverage` (>= 85% of the executable lines you add or modify under `src/`, against `origin/main`)
-- `guards` (`--base=origin/main`: suppression ratchet, comment policy, docs-path check, minigame scope)
+- `guards` (`--base=origin/main`: suppression ratchet, effect budget, comment policy, docs-path check, minigame scope)
 
 For a stacked PR, pass the base branch: `npm run verify -- --base=<branch>`.
 

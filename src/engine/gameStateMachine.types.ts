@@ -13,10 +13,28 @@ import type {
   MinigameTuning,
 } from './minigames/minigame.types';
 
-/**
- * Milestone counters for achievement progression tracking.
- * Kept in GameState so they persist across sessions via IndexedDB.
- */
+import type {
+  ActiveContract,
+  ContractDeadlineBucket,
+  ContractDistanceTier,
+  ContractKind,
+  ContractListing,
+  ExpiredContractNotice,
+} from './contract.types';
+
+import type { ActiveLoan, LoanOffer } from './loan.types';
+
+export type { ActiveLoan, LoanOffer };
+
+export type {
+  ActiveContract,
+  ContractDeadlineBucket,
+  ContractDistanceTier,
+  ContractKind,
+  ContractListing,
+  ExpiredContractNotice,
+};
+
 export interface MilestoneCounters {
   readonly totalWarpSeconds: number;
   readonly piratesEvadedCount: number;
@@ -35,6 +53,7 @@ export type GamePhase =
   | 'SPACEPORT_WELCOME'
   | 'SPACEPORT_MARKET'
   | 'SPACEPORT_JOB_BOARD'
+  | 'SPACEPORT_BANK'
   | 'IN_TRANSIT'
   | 'PIRATE_LOSS'
   | 'ORBITING_BODY'
@@ -62,6 +81,9 @@ export type FinancialLedgerKind =
   | 'CONTRACT_DEPOSIT'
   | 'CONTRACT_PAYOUT'
   | 'PROBE_BUY'
+  | 'LOAN_TAKEN'
+  | 'LOAN_HOURLY_PAYMENT'
+  | 'LOAN_PAID_OFF'
   | 'OTHER';
 
 export interface FinancialLedgerEntry {
@@ -111,56 +133,6 @@ export interface CelestialBody {
   readonly resourceHints: readonly string[];
   /** Empty [] on barren or Unsafe bodies. */
   readonly minableElements: readonly string[];
-}
-
-// ── Spaceport contracts (Job Board) ──────────────────────────────────────────
-
-export type ContractKind = 'passenger' | 'element_supply';
-/** Local = 1–2 hops, Mid-Range = 3–4 hops, Epic = 5+ hops. */
-export type ContractDistanceTier = 'local' | 'mid_range' | 'epic';
-/** Wall-clock deadline family: sprint 5m–45m, session 2h–12h, multi-day 1d–7d, or none. */
-export type ContractDeadlineBucket = 'sprint' | 'session' | 'multi_day' | 'untimed';
-
-export interface ContractListing {
-  readonly id: string;
-  readonly kind: ContractKind;
-  readonly distanceTier: ContractDistanceTier;
-  readonly deadlineBucket: ContractDeadlineBucket;
-  /** Procedural full name when `kind === 'passenger'`. */
-  readonly passengerName?: string;
-  /** Periodic Table symbol when `kind === 'element_supply'`. */
-  readonly elementSymbol?: string;
-  /** Integer units required when `kind === 'element_supply'`. */
-  readonly elementQuantity?: number;
-  readonly originSystemId: string;
-  readonly destinationSystemId: string;
-  readonly hopCount: number;
-  /** Real wall-clock seconds allowed after acceptance; `null` = no deadline. */
-  readonly timeLimitSeconds: number | null;
-  /** Whole-integer Credit reward; scales with hop count and deadline urgency. */
-  readonly bidCredits: number;
-  /** Whole-integer upfront collateral (>= 1) charged on EVERY contract, even untimed ones. */
-  readonly depositCredits: number;
-}
-
-export interface ActiveContract extends ContractListing {
-  /** Game clock (`GameState.elapsedSeconds`) at the moment of acceptance. */
-  readonly acceptedAtElapsedSeconds: number;
-  /** Wall-clock seconds left; `null` for a contract with no deadline (never expires). */
-  readonly remainingSeconds: number | null;
-}
-
-export interface ExpiredContractNotice {
-  readonly id: string;
-  readonly kind: ContractKind;
-  /** Passenger full name or "{qty} {Symbol}". */
-  readonly title: string;
-  readonly originSystemId: string;
-  readonly destinationSystemId: string;
-  readonly depositCredits: number;
-  readonly bidCredits: number;
-  /** Whole seconds on the game clock (`GameState.elapsedSeconds`) when it expired. */
-  readonly expiredAtTick: number;
 }
 
 export interface GameState {
@@ -247,6 +219,10 @@ export interface GameState {
   contractsCompletedCount: number;
   /** Set exactly while `gamePhase === 'END_GAME'`; null otherwise. */
   endGameOutcome: EndGameOutcome | null;
+  /** Active bank loans (at most `MAX_ACTIVE_LOANS`); default `[]` on older saves. */
+  activeLoans: readonly ActiveLoan[];
+  /** Cumulative principal ever borrowed this run, for the end-game summary. */
+  totalLoanBorrowedCredits: number;
 
   // ── Arcade minigames ───────────────────────────────────────────────────────
   /** Arcade minigames: attempt counters, the active run's seeded key, the latest assist roll. */
@@ -369,6 +345,10 @@ export type GameAction =
   | { type: 'LEAVE_MARKET' }
   | { type: 'ENTER_JOB_BOARD' }
   | { type: 'LEAVE_JOB_BOARD' }
+  | { type: 'ENTER_BANK' }
+  | { type: 'LEAVE_BANK' }
+  | { type: 'TAKE_LOAN'; payload: { offerId: string } }
+  | { type: 'PAYOFF_LOAN'; payload: { loanId: string } }
   | { type: 'ACCEPT_CONTRACT'; payload: { contract: ContractListing } }
   | { type: 'COMPLETE_CONTRACT'; payload: { contractId: string } }
   | { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE'; payload?: { contractId?: string } }

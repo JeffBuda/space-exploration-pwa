@@ -260,6 +260,55 @@ export function normalizeUnicodeDashes(text: string): string {
   return text.replace(/[\u2010-\u2015]/g, '-');
 }
 
+/** Drops a trailing run of the given punctuation characters. */
+export function stripTrailingPunctuation(text: string, punctuation: string): string {
+  let end = text.length;
+  while (end > 0 && punctuation.includes(text.charAt(end - 1))) end--;
+  return text.slice(0, end);
+}
+
+/** The two halves of a "head at|in tail" subject, split on the preposition. */
+export interface ScopedSubject {
+  readonly head: string;
+  readonly tail: string;
+}
+
+const SCOPED_PREPOSITIONS: readonly string[] = ['at', 'in'];
+
+/** Where the tail starts when the preposition separator opens at `headEnd`, or -1. */
+function scopedTailStart(text: string, headEnd: number): number {
+  let i = headEnd;
+  if (i >= text.length || !/\s/.test(text.charAt(i))) return -1;
+  while (i < text.length && /\s/.test(text.charAt(i))) i++;
+  const preposition = SCOPED_PREPOSITIONS.find((word) => text.startsWith(word, i));
+  if (preposition === undefined) return -1;
+  i += preposition.length;
+  const spacesStart = i;
+  if (i >= text.length || !/\s/.test(text.charAt(i))) return -1;
+  while (i < text.length && /\s/.test(text.charAt(i))) i++;
+  if (i < text.length) return i;
+  // Trailing spaces only: the tail is the final character, as a greedy `\s+` left it.
+  return text.length - spacesStart >= 2 ? text.length - 1 : -1;
+}
+
+/** Split on the first "at|in" separator (with a non-empty head), or null. */
+export function firstScopedSubject(text: string): ScopedSubject | null {
+  for (let headEnd = 1; headEnd < text.length; headEnd++) {
+    const tailStart = scopedTailStart(text, headEnd);
+    if (tailStart !== -1) return { head: text.slice(0, headEnd), tail: text.slice(tailStart) };
+  }
+  return null;
+}
+
+/** Split on the last "at|in" separator, or null. */
+export function lastScopedSubject(text: string): ScopedSubject | null {
+  for (let headEnd = text.length - 1; headEnd >= 0; headEnd--) {
+    const tailStart = scopedTailStart(text, headEnd);
+    if (tailStart !== -1) return { head: text.slice(0, headEnd), tail: text.slice(tailStart) };
+  }
+  return null;
+}
+
 function normalizeText(text: string): string {
   let result = expandContractions(text);
 
@@ -290,7 +339,7 @@ function normalizeText(text: string): string {
   result = result.replace(/(\w)\s+-\s+(\w)/g, '$1-$2');
 
   // Drop trailing sentence punctuation the parser would otherwise treat as part of the last word.
-  return result.replace(/[.!?]+$/, '').trim();
+  return stripTrailingPunctuation(result, '.!?').trim();
 }
 
 /** Openers that ask whether the player may do something. Removed only from questions, which never run. */

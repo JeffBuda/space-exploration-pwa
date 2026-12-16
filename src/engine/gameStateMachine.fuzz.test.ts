@@ -29,6 +29,7 @@ import {
 } from './gameStateMachine';
 import { resolveOfflineProgression } from './offlineProgression';
 import { generatePortContractCatalog } from './contractEngine';
+import { getPortLoanOffers } from './loans';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { PROBE_DIRECTIONS } from './probeEngine';
 import { routeAnchorId } from './routeEngine';
@@ -250,6 +251,20 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   }),
   ENTER_JOB_BOARD: bare('ENTER_JOB_BOARD'),
   LEAVE_JOB_BOARD: bare('LEAVE_JOB_BOARD'),
+  ENTER_BANK: bare('ENTER_BANK'),
+  LEAVE_BANK: bare('LEAVE_BANK'),
+  TAKE_LOAN: ({ s, i }) => ({
+    type: 'TAKE_LOAN',
+    payload: {
+      offerId: i.junk
+        ? 'bogus-offer'
+        : (getPortLoanOffers(s, s.currentLocationId)[i.a % 3]?.id ?? 'bogus-offer'),
+    },
+  }),
+  PAYOFF_LOAN: ({ s }) => ({
+    type: 'PAYOFF_LOAN',
+    payload: { loanId: s.activeLoans[0]?.id ?? 'no-such-loan' },
+  }),
   ACCEPT_CONTRACT: ({ s, i }) => ({
     type: 'ACCEPT_CONTRACT',
     payload: {
@@ -483,6 +498,7 @@ const startArb = fc.constantFrom(...START_VARIANTS);
 // ── Runner ───────────────────────────────────────────────────────────────────
 
 const visitedPhases = new Set<GamePhase>();
+let playCount = 0;
 
 function applyStep(state: GameState, step: Step): GameState {
   const frozen = deepFreeze(state);
@@ -496,6 +512,7 @@ function applyStep(state: GameState, step: Step): GameState {
 }
 
 function play(seed: string, variant: StartVariant, steps: readonly Step[]): void {
+  playCount += 1;
   let state = startState(seed, variant);
   assertInvariants(state);
   steps.forEach((step, index) => {
@@ -527,10 +544,12 @@ describe('gameReducer fuzz', { timeout: FUZZ_TIMEOUT_MS }, () => {
   });
 
   it(`keeps every invariant across ${NUM_RUNS} random action sequences`, () => {
+    const before = playCount;
     fc.assert(
       fc.property(seedArb, startArb, fc.array(intentArb, { maxLength: MAX_STEPS }), play),
       fcOptions
     );
+    expect(playCount - before, 'every generated sequence actually played').toBe(NUM_RUNS);
   });
 
   it(`keeps every invariant when sequences interleave offline jumps (${NUM_RUNS} runs)`, () => {
@@ -538,10 +557,12 @@ describe('gameReducer fuzz', { timeout: FUZZ_TIMEOUT_MS }, () => {
       { weight: 4, arbitrary: intentArb },
       { weight: 1, arbitrary: offlineArb }
     );
+    const before = playCount;
     fc.assert(
       fc.property(seedArb, startArb, fc.array(stepArb, { maxLength: MAX_STEPS }), play),
       fcOptions
     );
+    expect(playCount - before, 'every generated sequence actually played').toBe(NUM_RUNS);
   });
 });
 

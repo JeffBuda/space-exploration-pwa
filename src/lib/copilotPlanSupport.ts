@@ -20,6 +20,7 @@ export const SPACEPORT_PHASES: ReadonlySet<GamePhase> = new Set([
   'SPACEPORT_WELCOME',
   'SPACEPORT_MARKET',
   'SPACEPORT_JOB_BOARD',
+  'SPACEPORT_BANK',
 ]);
 
 export function plural(count: number, word: string): string {

@@ -90,10 +90,11 @@ export function rankDestinations(
 }
 
 /** The safe-or-not local body (by pre-scan hints) with the most undiscovered weight. */
-export function bestLocalBody(state: GameState): CelestialBody | null {
+export function bestLocalBody(state: GameState, excludeBodyId?: string): CelestialBody | null {
   const bodies = state.universeBodies[state.currentLocationId] ?? [];
   let best: { body: CelestialBody; weight: number } | null = null;
   for (const body of bodies) {
+    if (body.id === excludeBodyId) continue;
     const weight = weightOf(undiscoveredSymbols(state, body.resourceHints));
     if (weight > 0 && (best === null || weight > best.weight)) best = { body, weight };
   }

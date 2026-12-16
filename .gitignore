@@ -15,3 +15,4 @@ reports/mutation/
 /artifacts/
 # Written by scripts/generate-snapshot.mjs for local reading; never committed
 /docs/CODEBASE_SNAPSHOT.md
+.vitest-reports/

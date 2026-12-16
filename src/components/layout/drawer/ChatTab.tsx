@@ -156,6 +156,7 @@ export function ChatTab(props: Partial<ChatTabProps> = {}) {
         pending={chat.pendingMessageId !== null}
         controlledDraft={props.draft}
         onDraftChange={props.onDraftChange}
+        gameState={chat.state}
       />
     </div>
   );

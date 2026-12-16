@@ -27,6 +27,8 @@ import {
   type FinancialAlertNotice,
   type FinancialLedgerEntry,
   type FinancialLedgerKind,
+  type LoanOffer,
+  type ActiveLoan,
 } from './gameStateMachine.types';
 import { INITIAL_AUTOBOT_CHARTER } from './autobotCharter';
 import {
@@ -101,6 +103,12 @@ import {
   handleDebugSetEnergy,
   handleDebugSetBankruptcyLimit,
 } from './gameStateMachine.contracts';
+import {
+  handleEnterBank,
+  handleLeaveBank,
+  handleTakeLoan,
+  handlePayoffLoan,
+} from './gameStateMachine.loans';
 
 // Re-export the public API from a single module.
 export type {
@@ -117,6 +125,8 @@ export type {
   FinancialAlertNotice,
   FinancialLedgerEntry,
   FinancialLedgerKind,
+  LoanOffer,
+  ActiveLoan,
 };
 
 // ── Initial state ────────────────────────────────────────────────────────────
@@ -218,6 +228,10 @@ const envFreeHandlers: HandlerTable = {
   LEAVE_MARKET: handleLeaveMarket,
   ENTER_JOB_BOARD: handleEnterJobBoard,
   LEAVE_JOB_BOARD: handleLeaveJobBoard,
+  ENTER_BANK: handleEnterBank,
+  LEAVE_BANK: handleLeaveBank,
+  TAKE_LOAN: (state, action) => handleTakeLoan(state, action),
+  PAYOFF_LOAN: (state, action) => handlePayoffLoan(state, action),
   ACCEPT_CONTRACT: (state, action) => handleAcceptContract(state, action),
   COMPLETE_CONTRACT: (state, action) => handleCompleteContract(state, action),
   DISMISS_EXPIRED_CONTRACT_NOTICE: (state, action) =>

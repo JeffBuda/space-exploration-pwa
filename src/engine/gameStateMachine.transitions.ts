@@ -349,6 +349,7 @@ export function handleTick(env: EngineEnv, state: GameState, action: GameAction)
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
     case 'SPACEPORT_JOB_BOARD':
+    case 'SPACEPORT_BANK':
     case 'MINIGAME':
     case 'PIRATE_LOSS':
     case 'END_GAME':

@@ -24,6 +24,7 @@ import { helpCommandForTokens } from './copilotHelp';
 import { planCopilotCommand } from './copilotPlanner';
 import { resolveCommand, type Resolved } from './copilotResolution';
 import { analyzeClause, type ClauseAnalysisResult } from './copilotClauseAnalysis';
+import { splitOnSentenceBreaks } from './copilotClauses';
 import type {
   ClauseAnalysis,
   OnboardingCommand,
@@ -33,6 +34,7 @@ import type {
 import { resolveAutobotLine } from './copilotAutobotParser';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { resolveInspectionQuestion } from './copilotInspectionParser';
+import { loanProposalFor } from './copilotLoanIntents';
 import { resolveLocatorQuestion } from './copilotLocatorParser';
 import { resolvePriceQuestion } from './copilotPriceParser';
 import { resolveProbeQuestion } from './copilotProbeParser';
@@ -58,9 +60,6 @@ import { CANCEL_WORDS, CONFIRM_WORDS } from './copilotVocabulary';
 
 export type { ParsedCopilotProposal };
 export { SELF_LOCATION_ALIASES } from './copilotSubjectless';
-
-/** Same sentence break as `segmentRequest`: a decimal point (`2.5`) never splits a clause. */
-const SENTENCE_SPLIT = /[;\n]+|[.!?]+(?=\s|$)/;
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
@@ -264,13 +263,46 @@ function parseClause(clause: string, state: GameState): ParsedCopilotProposal | 
  * (`copilotExactCommands`) is read first. Returns `null` when no clause holds a known command
  * verb or onboarding question. Pure: never touches `state`.
  */
+/** The clause a pre-parser claims before the verb scan, or null for the ordinary clause path. */
+function preParserProposal(
+  clause: string,
+  state: GameState,
+  contractOrder: ContractListOrder | null
+): ParsedCopilotProposal | null {
+  const autobot = resolveAutobotLine(clause, state);
+  if (autobot) {
+    const audit = preParserAudit(intentIdOf(autobot));
+    return proposalFromResolution(clause.trim(), autobot, state, undefined, undefined, audit);
+  }
+  const onboarding = detectOnboardingCommand(clause);
+  if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
+  const probeQuestion = resolveProbeQuestion(clause);
+  if (probeQuestion) return proposalFromResolution(clause.trim(), probeQuestion, state);
+  const inspection = resolveInspectionQuestion(clause, state);
+  if (inspection) return proposalFromResolution(clause.trim(), inspection, state);
+  const located = resolveLocatorQuestion(clause, state);
+  if (located) return proposalFromResolution(clause.trim(), located, state);
+  const price = resolvePriceQuestion(clause, state);
+  if (price) return proposalFromResolution(clause.trim(), price, state);
+  const helpCommand = helpCommandForTokens(tokenize(clause));
+  const helpAct = normalizeCopilotInput(clause).speechAct;
+  if (helpCommand !== null && (helpAct === 'COMMAND' || helpAct === 'QUESTION')) {
+    return proposalFromResolution(clause.trim(), { command: helpCommand, note: null }, state);
+  }
+  const loan = loanProposalFor(clause, state);
+  if (loan) return loan;
+  const contract = contractProposalFor(clause, state, contractOrder);
+  if (contract) return contract;
+  return null;
+}
+
 export function parseCopilotCommand(
   input: string,
   state: GameState,
   contractOrder: ContractListOrder | null = null
 ): ParsedCopilotProposal | null {
   const titled = protectContractTitles(input);
-  for (const typed of titled.split(SENTENCE_SPLIT)) {
+  for (const typed of splitOnSentenceBreaks(titled)) {
     const exact = matchExactCommand(typed);
     if (exact?.kind === 'command') {
       const intentId = intentsForCommand(exact.command.kind).at(0)?.id ?? null;
@@ -284,28 +316,8 @@ export function parseCopilotCommand(
       );
     }
     const clause = exact?.text ?? typed;
-    const autobot = resolveAutobotLine(clause, state);
-    if (autobot) {
-      const audit = preParserAudit(intentIdOf(autobot));
-      return proposalFromResolution(clause.trim(), autobot, state, undefined, undefined, audit);
-    }
-    const onboarding = detectOnboardingCommand(clause);
-    if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
-    const probeQuestion = resolveProbeQuestion(clause);
-    if (probeQuestion) return proposalFromResolution(clause.trim(), probeQuestion, state);
-    const inspection = resolveInspectionQuestion(clause, state);
-    if (inspection) return proposalFromResolution(clause.trim(), inspection, state);
-    const located = resolveLocatorQuestion(clause, state);
-    if (located) return proposalFromResolution(clause.trim(), located, state);
-    const price = resolvePriceQuestion(clause, state);
-    if (price) return proposalFromResolution(clause.trim(), price, state);
-    const helpCommand = helpCommandForTokens(tokenize(clause));
-    const helpAct = normalizeCopilotInput(clause).speechAct;
-    if (helpCommand !== null && (helpAct === 'COMMAND' || helpAct === 'QUESTION')) {
-      return proposalFromResolution(clause.trim(), { command: helpCommand, note: null }, state);
-    }
-    const contract = contractProposalFor(clause, state, contractOrder);
-    if (contract) return contract;
+    const claimed = preParserProposal(clause, state, contractOrder);
+    if (claimed) return claimed;
     const proposal = parseClause(clause, state);
     if (proposal) return proposal;
   }

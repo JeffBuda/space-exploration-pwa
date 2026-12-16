@@ -5,6 +5,7 @@ import { ChatTab, type ChatTabProps } from './ChatTab';
 import type { GameTabProps } from './GameTab';
 import { LazyDebugTab, LazyGameTab } from './LazyGamePanels';
 import { LogTab } from './LogTab';
+import { FinancialsTab } from './FinancialsTab';
 import type { MinigameDebugProps } from '@/lib/minigameDebug.types';
 import { AchievementsTab } from './AchievementsTab';
 import type { DrawerTabId } from '@/lib/featureFlags';
@@ -21,11 +22,12 @@ import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 import { type ContractAlertEntry, type LogEntry } from './logFormat';
 import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
-import type { LaneIntelView } from '@/lib/mapLens';
+import type { StarMapDetail } from '@/lib/mapDetail';
 import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import type { RouteSheetView } from '@/lib/routeSheetView';
-import type { AutobotPillView } from '@/lib/autobotView';
+import type { AutobotControls } from '@/lib/autobotView';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
+import type { FinancialsView } from '@/lib/financialsView';
 
 export interface BottomDrawerTabData {
   /** Nav tab: map nodes/edges for RouteTab */
@@ -64,6 +66,8 @@ export interface BottomDrawerTabData {
   financialLedger?: readonly FinancialLedgerEntry[];
   financialAlerts?: readonly FinancialAlertNotice[];
   onDismissFinancialAlert?: (alertId: string) => void;
+  /** Financials tab: the balance sheet and hourly outlook, computed on demand. */
+  financials?: FinancialsView;
   bankruptcyCreditLimit?: number;
   onSetBankruptcyCreditLimit?: (limitCredits: number) => void;
   game?: GameTabProps;
@@ -112,8 +116,8 @@ export interface BottomDrawerTabData {
   piratedEdgeIds?: readonly string[];
   /** Nav tab: per-star map tags (★ Codex target, PORT, unscanned). */
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
-  /** Nav tab: per-lane intel for the Risk lens, by edge id. */
-  laneIntel?: Readonly<Record<string, LaneIntelView>>;
+  /** Nav tab: zoom-tier map detail (backdrop, expanded systems, contract lanes). */
+  mapDetail?: StarMapDetail;
   /** Nav tab: the planned route's peek sheet content. */
   routeSheet?: RouteSheetView | null;
   /** Nav tab: Launch Probe control and in-flight probe markers. */
@@ -122,8 +126,7 @@ export interface BottomDrawerTabData {
   /** Nav tab: the ship's live position on its active lane, or null when parked. */
   activeTransit?: ActiveTransitVisual | null;
   /** Nav tab: AutoBot status pill overlay, or null while no charter runs. */
-  autobot?: AutobotPillView | null;
-  onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
+  autobot?: AutobotControls;
 }
 
 function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
@@ -133,7 +136,7 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       edges={data.edges}
       piratedEdgeIds={data.piratedEdgeIds}
       nodeTags={data.nodeTags}
-      laneIntel={data.laneIntel}
+      mapDetail={data.mapDetail}
       routeSheet={data.routeSheet}
       currentLocationId={data.currentLocationId}
       routeAnchorId={data.routeAnchorId}
@@ -157,8 +160,8 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       probeLaunch={data.probeLaunch}
       probeMarkers={data.probeMarkers}
       activeTransit={data.activeTransit}
-      autobot={data.autobot}
-      onAutobotAction={data.onAutobotAction}
+      autobot={data.autobot?.view}
+      onAutobotAction={data.autobot?.onAction}
     />
   );
 }
@@ -228,6 +231,8 @@ export function renderDrawerPanel(
           onDismissFinancialAlert={data.onDismissFinancialAlert}
         />
       );
+    case 'financials':
+      return <FinancialsTab view={data.financials} />;
     case 'game':
       return renderGamePanel(data);
     case 'achievements':

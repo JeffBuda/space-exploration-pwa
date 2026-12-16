@@ -93,9 +93,9 @@ describe('INTENT_LEDGER classification', () => {
     expect(INTENT_LEDGER.ADVANCE_MINING).toBe('internal');
   });
 
-  it('classifies all 56 actions', () => {
+  it('classifies all 60 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(56);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(60);
   });
 });
 

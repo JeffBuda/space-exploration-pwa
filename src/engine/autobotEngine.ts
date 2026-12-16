@@ -66,6 +66,8 @@ function phaseGate(state: Readonly<GameState>): AutoBotDecision | null {
       return hold('Waiting for you to leave the market');
     case 'SPACEPORT_JOB_BOARD':
       return hold('Waiting for you to leave the job board');
+    case 'SPACEPORT_BANK':
+      return hold('Waiting for you to leave the bank');
     case 'MINIGAME':
       return minigameGate(state);
     case 'IN_TRANSIT':

@@ -59,6 +59,7 @@ const PHASE_TABLE: Record<GamePhase, true> = {
   SPACEPORT_WELCOME: true,
   SPACEPORT_MARKET: true,
   SPACEPORT_JOB_BOARD: true,
+  SPACEPORT_BANK: true,
   IN_TRANSIT: true,
   PIRATE_LOSS: true,
   ORBITING_BODY: true,
@@ -264,6 +265,7 @@ const PHASE_STATES: Record<GamePhase, GameState> = {
   SPACEPORT_WELCOME: make({ gamePhase: 'SPACEPORT_WELCOME', cargo: { Fe: 4 }, credits: 50 }),
   SPACEPORT_MARKET: make({ gamePhase: 'SPACEPORT_MARKET', cargo: { Fe: 4 }, credits: 50 }),
   SPACEPORT_JOB_BOARD: make({ gamePhase: 'SPACEPORT_JOB_BOARD', cargo: { Fe: 4 }, credits: 50 }),
+  SPACEPORT_BANK: make({ gamePhase: 'SPACEPORT_BANK', cargo: { Fe: 4 }, credits: 50 }),
   IN_TRANSIT: transit({ cargo: { Fe: 4 }, credits: 50 }),
   MINIGAME: transit({
     gamePhase: 'MINIGAME',
@@ -337,6 +339,10 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   LEAVE_MARKET: { type: 'LEAVE_MARKET' },
   ENTER_JOB_BOARD: { type: 'ENTER_JOB_BOARD' },
   LEAVE_JOB_BOARD: { type: 'LEAVE_JOB_BOARD' },
+  ENTER_BANK: { type: 'ENTER_BANK' },
+  LEAVE_BANK: { type: 'LEAVE_BANK' },
+  TAKE_LOAN: { type: 'TAKE_LOAN', payload: { offerId: 'sol-loan-1' } },
+  PAYOFF_LOAN: { type: 'PAYOFF_LOAN', payload: { loanId: 'no-such-loan' } },
   ACCEPT_CONTRACT: {
     type: 'ACCEPT_CONTRACT',
     payload: {
@@ -477,9 +483,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (56 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(56);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(56);
+  it('the action table covers the whole GameAction union (60 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(60);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(60);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -513,6 +519,10 @@ describe('GamePhase reachability (all 13 phases)', () => {
     s = go(s, { type: 'ENTER_JOB_BOARD' });
     expect(s.gamePhase).toBe('SPACEPORT_JOB_BOARD');
     s = go(s, { type: 'LEAVE_JOB_BOARD' });
+    s = go(s, { type: 'ENTER_BANK' });
+    expect(s.gamePhase).toBe('SPACEPORT_BANK');
+    s = go(s, { type: 'LEAVE_BANK' });
+    expect(s.gamePhase).toBe('SPACEPORT_WELCOME');
     s = go(s, { type: 'ENTER_MARKET' });
     expect(s.gamePhase).toBe('SPACEPORT_MARKET');
     s = go(s, { type: 'LEAVE_MARKET' });
@@ -2304,6 +2314,29 @@ describe('job board actions', () => {
     expect(run(board(), { type: 'LEAVE_JOB_BOARD' }).gamePhase).toBe('SPACEPORT_WELCOME');
     expect(run(board(), { type: 'ENTER_JOB_BOARD' }).gamePhase).toBe('SPACEPORT_JOB_BOARD');
     expect(run(port, { type: 'LEAVE_JOB_BOARD' })).toBe(port);
+  });
+
+  it('ENTER_BANK / LEAVE_BANK only move between the port and the bank', () => {
+    const port = make({ gamePhase: 'SPACEPORT_WELCOME', credits: 500 });
+    expect(run(port, { type: 'ENTER_BANK' }).gamePhase).toBe('SPACEPORT_BANK');
+    const bank = make({ gamePhase: 'SPACEPORT_BANK', credits: 500 });
+    expect(run(bank, { type: 'LEAVE_BANK' }).gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(run(bank, { type: 'ENTER_BANK' })).toBe(bank);
+    expect(run(port, { type: 'LEAVE_BANK' })).toBe(port);
+  });
+
+  it('TAKE_LOAN credits the principal and PAYOFF_LOAN settles it in full', () => {
+    const bank = make({ gamePhase: 'SPACEPORT_BANK', credits: 500 });
+    const taken = run(bank, { type: 'TAKE_LOAN', payload: { offerId: 'sol-loan-1' } });
+    expect(taken.activeLoans).toHaveLength(1);
+    expect(taken.credits).toBeGreaterThan(500);
+    expect(taken.totalLoanBorrowedCredits).toBe(taken.activeLoans[0].principalCredits);
+    const settled = run(taken, {
+      type: 'PAYOFF_LOAN',
+      payload: { loanId: taken.activeLoans[0].id },
+    });
+    expect(settled.activeLoans).toHaveLength(0);
+    expect(settled.credits).toBe(500);
   });
 
   it('ACCEPT_CONTRACT → COMPLETE_CONTRACT round-trips the deposit and pays bid + deposit', () => {

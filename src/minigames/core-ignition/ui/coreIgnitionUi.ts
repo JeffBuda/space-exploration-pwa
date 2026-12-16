@@ -17,6 +17,7 @@ const VIEW: MinigameView<
   sim: CORE_IGNITION_SIM,
   instructions: {
     title: 'Core Ignition',
+    startLabel: 'Start Ignition',
     body: [
       'Hold the reactor in its ignition band until it has banked the burn target inside the window. A breach or a quench ends the run early.',
     ],
@@ -34,7 +35,7 @@ const VIEW: MinigameView<
   View: CoreIgnitionHostView,
 };
 
-/** Core Ignition on the host: the reactor screen; Play and Flip a Quark live in the stage shell. */
+/** Core Ignition on the host: the reactor screen; start verb and Flip a Quark live in the stage shell. */
 export const CORE_IGNITION_UI = createMinigameUi(VIEW, {
   roll: (threshold = CORE_IGNITION.D100_SUCCESS_THRESHOLD) =>
     `Flip a Quark (${threshold}+ ignites)`,

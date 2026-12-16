@@ -80,7 +80,6 @@ describe('RouteEdgeLayer split progress edge', () => {
         nodes={NODES}
         routeAnchorId="sol"
         activeRoute={['aaa']}
-        showLabels={false}
         activeTransit={activeTransit}
       />
     );
@@ -110,12 +109,11 @@ describe('RouteEdgeLayer split progress edge', () => {
         nodes={NODES}
         routeAnchorId="sol"
         activeRoute={['aaa']}
-        showLabels
         activeTransit={transit(0.5)}
       />
     );
-    expect(screen.queryByText(/10 LY/, { selector: 'text' })).toBeInTheDocument();
-    expect(screen.getAllByText(/10 LY/)).toHaveLength(1);
+    expect(screen.queryByText(/10\.0 LY/, { selector: 'text' })).toBeInTheDocument();
+    expect(screen.getAllByText(/10\.0 LY/)).toHaveLength(1);
   });
 
   it('draws unsplit lanes when the ship is parked', () => {
@@ -189,7 +187,6 @@ describe('TransitMarker projection', () => {
           nodes={NODES}
           routeAnchorId="sol"
           activeRoute={[]}
-          showLabels
           activeTransit={transit(0.5)}
           projection={projection}
         />

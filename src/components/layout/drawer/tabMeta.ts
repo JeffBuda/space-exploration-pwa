@@ -1,5 +1,15 @@
 import type { ElementType } from 'react';
-import { Bug, FileText, Map, MessageSquare, Package, Rocket, Save, Trophy } from 'lucide-react';
+import {
+  Bug,
+  FileText,
+  Map,
+  MessageSquare,
+  Package,
+  Rocket,
+  Save,
+  Scale,
+  Trophy,
+} from 'lucide-react';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import type { ShellTabId } from '@/lib/shellTabs';
 
@@ -9,6 +19,7 @@ export const TAB_ICONS: Record<DrawerTabId, ElementType> = {
   cargo: Package,
   chat: MessageSquare,
   log: FileText,
+  financials: Scale,
   game: Save,
   achievements: Trophy,
   debug: Bug,
@@ -19,6 +30,7 @@ export const TAB_LABELS: Record<DrawerTabId, string> = {
   cargo: 'Cargo',
   chat: 'StarBot',
   log: 'Log',
+  financials: 'Financials',
   game: 'Game',
   achievements: 'Goals',
   debug: 'Debug',
