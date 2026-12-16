@@ -11,7 +11,7 @@
  * serialization so the pure layers stay framework-free.
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
-import { MINIGAME_KINDS } from '@/game/minigameKinds';
+import { LEGACY_PHASES, MINIGAME_KINDS } from '@/game/minigameKinds';
 import {
   isValidDebugState,
   isValidMinigamesState,
