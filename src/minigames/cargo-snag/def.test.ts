@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MINIGAME } from '@/engine/constants';
 import { createInitialGameState } from '@/engine/gameStateMachine';
-import { marketAt } from '@/engine/portMarkets';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { gameReducer } from '@/game/gameReducer';
 import { ELEMENTS } from '@/lib/elements';
@@ -49,11 +48,7 @@ describe('Cargo Snag live start', () => {
     expect(active.kind).toBe('CARGO_SNAG');
     expect(active.practice).toBeUndefined();
     expect(active.subject).toBe(port.currentLocationId);
-    const listedSymbols = Object.keys(marketAt(port.portMarkets, port.currentLocationId).prices);
-    expect(active.course).toEqual({
-      portId: port.currentLocationId,
-      listedSymbols: listedSymbols.join(','),
-    });
+    expect(active.course).toEqual({ portId: port.currentLocationId });
     expect(started.minigames.attempts).toEqual({
       [`CARGO_SNAG::${port.currentLocationId}`]: 1,
     });

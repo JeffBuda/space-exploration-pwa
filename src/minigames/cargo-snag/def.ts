@@ -5,7 +5,6 @@ import {
   type MinigameEntry,
   type MinigameOutcomeInfo,
 } from '@/engine/minigames/bind';
-import { marketAt } from '@/engine/portMarkets';
 import { applyOutcome } from '@/engine/minigames/outcome';
 import type { Effect } from '@/engine/minigames/outcome.types';
 import { cargoSnagConfigFor } from './config';
@@ -22,12 +21,7 @@ const cargoSnagStartable = (state: GameState): boolean => state.gamePhase === 'S
 const cargoSnagEntry = (state: GameState): MinigameEntry => ({
   context: state.currentLocationId,
   subject: state.currentLocationId,
-  course: {
-    portId: state.currentLocationId,
-    listedSymbols: Object.keys(marketAt(state.portMarkets, state.currentLocationId).prices).join(
-      ','
-    ),
-  },
+  course: { portId: state.currentLocationId },
 });
 
 /** Both endings return to the port the run launched from. */
