@@ -48,9 +48,9 @@ export interface StarMapViewportApi {
   hitSlopSize: number;
   /** Re-center the viewport on the ship. */
   recenterOnShip: () => void;
-  /** Zoom by a delta (clamped to min/max) around `anchor` (container px); defaults to the
-   *  centre of the visible map area. */
-  zoomBy: (delta: number, anchor?: MapPoint) => void;
+  /** Multiply the zoom by `factor` (clamped to min/max) around `anchor` (container px);
+   *  defaults to the centre of the visible map area. */
+  zoomBy: (factor: number, anchor?: MapPoint) => void;
   /** Container-local point under a pointer / wheel event (for cursor-anchored zoom). */
   localPoint: (clientX: number, clientY: number) => MapPoint;
   /** Pointer down handler — start panning / pinch. */
@@ -118,7 +118,7 @@ function computeFitTransform(bounds: WorldBounds, size: ViewportSize): ViewportT
   const fitScale = Math.min(availW / spanX, availH / spanY);
   const scale = Math.min(
     Math.max(fitScale, GAME_CONSTANTS.MIN_MAP_ZOOM),
-    GAME_CONSTANTS.MAX_MAP_ZOOM
+    GAME_CONSTANTS.MAP_FIT_MAX_ZOOM
   );
   const centerX = (bounds.minX + bounds.maxX) / 2;
   const centerY = (bounds.minY + bounds.maxY) / 2;
@@ -219,9 +219,9 @@ export function useStarMapViewport({
   }, [nodes, currentLocationId, shipFocus, viewportSize, transform, clampTransform]);
 
   const zoomBy = useCallback(
-    (delta: number, anchor?: MapPoint) => {
+    (factor: number, anchor?: MapPoint) => {
       const center = { x: viewportSize.width / 2, y: (viewportSize.height - insetBottom) / 2 };
-      setTransform((t) => clampTransform(zoomAround(t, t.scale + delta, anchor ?? center)));
+      setTransform((t) => clampTransform(zoomAround(t, t.scale * factor, anchor ?? center)));
     },
     [clampTransform, viewportSize, insetBottom]
   );

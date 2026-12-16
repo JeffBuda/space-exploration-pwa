@@ -40,7 +40,12 @@ export const GAME_CONSTANTS = {
 
   // ── Map viewport ─────────────────────────────────────────────────────
   MIN_MAP_ZOOM: 0.1,
-  MAX_MAP_ZOOM: 3.0,
+  /** Deep enough to separate a planet's moons and read a starport's stock. */
+  MAX_MAP_ZOOM: 10,
+  /** Auto-fit never opens deeper than this, however small the known cluster is. */
+  MAP_FIT_MAX_ZOOM: 3.0,
+  /** One +/- tap or wheel notch multiplies (or divides) the zoom by this. */
+  MAP_ZOOM_STEP: 1.25,
   PIXELS_PER_LY: 24,
   MIN_TOUCH_TARGET_PX: 44,
   PAN_PADDING_PX: 160,

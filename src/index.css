@@ -407,7 +407,7 @@
 }
 
 /*
- * Star Map labels (every viewport, not just the desktop deck): under 0.7x
+ * Star Map labels (every viewport, not just the desktop deck): under 0.75x
  * (data-low-zoom on the canvas) crowded star names and lane pills fade out so they stop
  * overlapping. The current system, route stops/hops and the node under the pointer stay
  * readable. Labels are drawn at a clamped screen size, never scaled with the zoom, so

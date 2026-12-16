@@ -2,7 +2,7 @@ import { lyToCanvasPx } from '@/engine/constants';
 import { cn } from '@/lib/utils';
 import { lookup } from '@/lib/records';
 import { nodeTag, type MapNodeTag } from '@/lib/mapNodeTags';
-import type { MapLens } from '@/lib/mapLens';
+import type { StarMapDetail } from '@/lib/mapDetail';
 import { IDENTITY_PROJECTION, type MapProjection } from '@/lib/mapProjection';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { ActiveTransitVisual, StarNode } from '@/engine/mapTypes';
@@ -26,7 +26,8 @@ export interface StarNodeLayerProps {
   projection?: MapProjection;
   /** Per-star tags from the app; when omitted each star falls back to PORT / unscanned. */
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
-  lens?: MapLens;
+  /** Scanned systems and their bodies; without it every star reads from its own node flags. */
+  detail?: StarMapDetail;
 }
 
 interface StarNodeMarkerProps {
@@ -42,6 +43,25 @@ interface StarNodeMarkerProps {
   nodeTags: Readonly<Record<string, MapNodeTag>> | undefined;
   isDimmed: boolean;
   onNodeTap: (nodeId: string) => void;
+}
+
+function ariaLabelFor(props: StarNodeMarkerProps): string {
+  const flags = [
+    props.isCurrent ? ' (Current Location)' : '',
+    props.isDeparted ? ' (Departed)' : '',
+    props.isDestination ? ' (Destination, locked)' : '',
+  ];
+  return `${props.node.name}${flags.join('')}`;
+}
+
+/** Barren systems fade back, but the ship, planned stops and the inspected star never do. */
+function markerClass(props: StarNodeMarkerProps): string {
+  const essential = props.isCurrent || props.isSelected || props.isInspected;
+  return cn(
+    'cursor-pointer touch-none transition-opacity',
+    props.isDimmed && !essential && 'opacity-40',
+    props.showLabels && props.isCurrent ? 'pointer-events-auto' : undefined
+  );
 }
 
 /** One star: an unscaled touch target at the projected position, glyphs at a clamped size. */
@@ -68,13 +88,9 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
     <g
       transform={`translate(${at.x}, ${at.y})`}
       onClick={handleClick}
-      className={cn(
-        'cursor-pointer touch-none transition-opacity',
-        props.isDimmed && 'opacity-35',
-        props.showLabels && isCurrent ? 'pointer-events-auto' : undefined
-      )}
+      className={markerClass(props)}
       role="button"
-      aria-label={`${node.name}${isCurrent ? ' (Current Location)' : ''}${isDeparted ? ' (Departed)' : ''}${isDestination ? ' (Destination, locked)' : ''}`}
+      aria-label={ariaLabelFor(props)}
     >
       {/* Screen-px >=44x44 invisible iOS thumb hitbox: zoom never shrinks or grows it. */}
       <rect
@@ -101,14 +117,15 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
   );
 }
 
-/** The Codex lens keeps ★ targets in focus and the Ports lens keeps ports; others fade back. */
-function isDimmedByLens(
-  node: StarNode,
-  lens: MapLens,
-  nodeTags: StarNodeLayerProps['nodeTags']
-): boolean {
-  if (lens === 'codex') return (nodeTags ? lookup(nodeTags, node.id)?.tone : undefined) !== 'codex';
-  return lens === 'ports' && !node.hasSpaceport;
+/** A scanned system with nothing to mine fades back so worthwhile systems stand out. */
+function isBarren(node: StarNode, detail: StarMapDetail | undefined): boolean {
+  return detail !== undefined && lookup(detail.systems, node.id)?.hasMineable === false;
+}
+
+/** Without scan data a star keeps its own frontier flag; with it, unscanned means needs-scan. */
+function withScanState(node: StarNode, detail: StarMapDetail | undefined): StarNode {
+  if (!detail) return node;
+  return { ...node, isFrontier: lookup(detail.systems, node.id) === undefined };
 }
 
 export function StarNodeLayer({
@@ -122,14 +139,14 @@ export function StarNodeLayer({
   activeTransit,
   projection = IDENTITY_PROJECTION,
   nodeTags,
-  lens = 'route',
+  detail,
 }: StarNodeLayerProps) {
   return (
     <>
       {nodes.map((node) => (
         <StarNodeMarker
           key={node.id}
-          node={node}
+          node={withScanState(node, detail)}
           // While flying, the TransitMarker is the ship; no system is "current".
           isCurrent={node.id === currentLocationId && activeTransit === null}
           isSelected={activeRoute.includes(node.id)}
@@ -140,7 +157,7 @@ export function StarNodeLayer({
           hitSlopSize={hitSlopSize}
           projection={projection}
           nodeTags={nodeTags}
-          isDimmed={isDimmedByLens(node, lens, nodeTags)}
+          isDimmed={isBarren(node, detail)}
           onNodeTap={onNodeTap}
         />
       ))}

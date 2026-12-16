@@ -1,52 +1,45 @@
 import { describe, expect, it } from 'vitest';
-import type { LaneIntelView } from '@/lib/mapLens';
 import { laneAppearance, type LaneAppearanceInput } from './laneAppearance';
 
-const unknown: LaneIntelView = { kind: 'unknown', prior: '≈ 1 in 8' };
-const clear: LaneIntelView = { kind: 'clear', prior: '≈ 1 in 8' };
-
 const base: LaneAppearanceInput = {
-  distanceLY: 3.5,
+  distanceLY: 4.24,
+  tier: 'nav',
   isActive: false,
   isPirated: false,
-  lens: 'route',
-  intel: unknown,
+  isContract: false,
 };
 
 describe('laneAppearance', () => {
-  it('shows only the length outside the Risk lens, never the prior', () => {
-    expect(laneAppearance(base).label).toBe('3.5 LY');
-    expect(laneAppearance({ ...base, lens: undefined }).label).toBe('3.5 LY');
-  });
-
-  it('marks a known-pirated lane red with a skull in every lens', () => {
-    for (const lens of ['route', 'risk', 'codex'] as const) {
-      const look = laneAppearance({ ...base, isPirated: true, lens });
-      expect(look.label).toBe('☠ 3.5 LY');
-      expect(look.stroke).toBe('hsl(var(--destructive))');
+  it('writes whole light-years in the sector overview and one decimal closer in', () => {
+    expect(laneAppearance({ ...base, tier: 'sector' }).label).toBe('4 LY');
+    for (const tier of ['nav', 'system', 'deep'] as const) {
+      expect(laneAppearance({ ...base, tier }).label).toBe('4.2 LY');
     }
   });
 
-  it('in the Risk lens shows known-clear lanes green and unknown lanes with their prior', () => {
-    expect(laneAppearance({ ...base, lens: 'risk', intel: clear })).toMatchObject({
-      label: '✓ 3.5 LY',
-      stroke: 'hsl(var(--color-success))',
-    });
-    expect(laneAppearance({ ...base, lens: 'risk' })).toMatchObject({
-      label: '≈ 1 in 8 ☠',
-      stroke: 'hsl(var(--border))',
-    });
-    expect(laneAppearance({ ...base, lens: 'risk', intel: undefined }).label).toBe('3.5 LY');
-  });
-
-  it('uses the route colour for a planned lane', () => {
+  it('colours a plain lane muted, a planned lane primary, a pirated lane red', () => {
+    expect(laneAppearance(base).stroke).toBe('hsl(var(--border))');
     expect(laneAppearance({ ...base, isActive: true }).stroke).toBe('hsl(var(--primary))');
+    expect(laneAppearance({ ...base, isPirated: true }).stroke).toBe('hsl(var(--destructive))');
   });
 
-  it('fades lanes off the plan in the Codex and Ports lenses only', () => {
-    expect(laneAppearance({ ...base, lens: 'codex' }).opacity).toBe(0.35);
-    expect(laneAppearance({ ...base, lens: 'ports' }).opacity).toBe(0.35);
-    expect(laneAppearance({ ...base, lens: 'ports', isActive: true }).opacity).toBe(1);
-    expect(laneAppearance({ ...base, lens: 'risk' }).opacity).toBe(1);
+  it('gives a contract lane the contract colour even when it is also planned or pirated', () => {
+    for (const extra of [{}, { isActive: true }, { isPirated: true }]) {
+      expect(laneAppearance({ ...base, ...extra, isContract: true }).stroke).toBe(
+        'hsl(var(--accent))'
+      );
+    }
+  });
+
+  it('never puts contract or pirate state in the label text', () => {
+    const label = laneAppearance({ ...base, isContract: true, isPirated: true }).label;
+    expect(label).toBe('4.2 LY');
+  });
+
+  it('keeps labels on lanes that are planned, contract or pirated at any length', () => {
+    expect(laneAppearance(base).isEssential).toBe(false);
+    expect(laneAppearance({ ...base, isActive: true }).isEssential).toBe(true);
+    expect(laneAppearance({ ...base, isContract: true }).isEssential).toBe(true);
+    expect(laneAppearance({ ...base, isPirated: true }).isEssential).toBe(true);
   });
 });
