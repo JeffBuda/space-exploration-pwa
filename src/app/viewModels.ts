@@ -11,18 +11,25 @@ import { cycleDurationForRarity, getElementBySymbol, type CelestialBody } from '
 import { resolveHudTitle } from '@/lib/hudTitle';
 import { presentationOf } from '@/game/minigamePresentation';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
-import { formatLogEntry, type LogEntry, type LogNames } from '@/components/layout/drawer/logFormat';
+import { dropRepeatedAutoBotHolds } from '@/components/layout/drawer/logAutobot';
+import {
+  formatLogEntry,
+  type LogEntry,
+  type LogNames,
+  type RawLogEntry,
+} from '@/components/layout/drawer/logFormat';
 import type { HelpBarAlert } from '@/components/elements/HelpBar';
 import { type ProbesView } from '@/lib/probeView';
 import { downloadTextFile } from '@/lib/downloadFile';
 
 /** Player-facing Log rows for the raw transition log; noise entries (taps, toggles) drop out. */
 export function buildLogEntries(entries: readonly LogEntryRecord[], names: LogNames): LogEntry[] {
-  return entries.flatMap((entry) => {
-    const row = formatLogEntry(
-      { ...entry, action: entry.action as { type: string; payload?: Record<string, unknown> } },
-      names
-    );
+  const raw: RawLogEntry[] = entries.map((entry) => ({
+    ...entry,
+    action: entry.action as RawLogEntry['action'],
+  }));
+  return dropRepeatedAutoBotHolds(raw).flatMap((entry) => {
+    const row = formatLogEntry(entry, names);
     return row ? [row] : [];
   });
 }

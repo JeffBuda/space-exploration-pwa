@@ -128,6 +128,28 @@ describe('stateLogger tick filtering', () => {
     expect(entries[1].context).toMatchObject({ selectedBodyId: 'sol:b1', hopToId: null });
   });
 
+  it('adds energy and credits to AutoBot entries only, and logs the exact payload', () => {
+    const { entries, reducer } = collectEntries();
+    const hub = freshState({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 61, credits: 77 });
+    const started = reducer(hub, {
+      type: 'START_AUTOBOT_CHARTER',
+      payload: { objective: 'SURVEY_SYSTEMS' },
+    });
+    reducer(started, {
+      type: 'RECORD_AUTOBOT_STEP',
+      payload: { actionType: 'SELECT_BODY', target: 'sol:p0', reason: 'Orbiting' },
+    });
+    reducer(hub, { type: 'TAKE_OFF' });
+    expect(entries[0].context).toMatchObject({ locationId: 'sol', energy: 61, credits: 77 });
+    expect(entries[1].action).toEqual({
+      type: 'RECORD_AUTOBOT_STEP',
+      payload: { actionType: 'SELECT_BODY', target: 'sol:p0', reason: 'Orbiting' },
+    });
+    expect(entries[1].context).toMatchObject({ energy: 61, credits: 77 });
+    expect(entries[2].context).not.toHaveProperty('energy');
+    expect(entries[2].context).not.toHaveProperty('credits');
+  });
+
   it('does not mutate the frozen input state', () => {
     const { reducer } = collectEntries();
     const state = deepFreeze(

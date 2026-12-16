@@ -1,4 +1,5 @@
-import type { ActiveContract, GameState } from '@/engine/gameStateMachine.types';
+import { INITIAL_AUTOBOT_CHARTER } from '@/engine/autobotCharter';
+import type { ActiveContract, AutoBotMode, GameState } from '@/engine/gameStateMachine.types';
 import { isUndockGateTriggered } from '@/engine/gameStateMachine.minigames';
 import { launchProbe } from '@/engine/probeEngine';
 import { gameReducer } from '@/game/gameReducer';
@@ -25,7 +26,16 @@ export type ReferenceScenario =
   | 'endgame_victory'
   | 'saved_route'
   | 'ambush_run'
-  | 'travelled';
+  | 'travelled'
+  | 'autobot_active'
+  | 'autobot_paused';
+
+/** A charter on the books in `mode`, so AutoBot's pause, resume and stop have something to change. */
+function withCharter(mode: AutoBotMode): GameState {
+  return buildCopilotState({
+    autobot: { ...INITIAL_AUTOBOT_CHARTER, mode, statusReason: 'Charter started: Survey systems' },
+  });
+}
 
 const SCANNED_EARTH = { selectedBodyId: 'sol-earth', scannedBodyIds: ['sol-earth'] } as const;
 
@@ -164,6 +174,8 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
       universeBodies: { ...base.universeBodies, hawking: [planet, moon] },
     });
   },
+  autobot_active: () => withCharter('ACTIVE'),
+  autobot_paused: () => withCharter('PAUSED'),
   board: () => withPorts({ gamePhase: 'SPACEPORT_JOB_BOARD' }),
   delivery: () =>
     withPorts({

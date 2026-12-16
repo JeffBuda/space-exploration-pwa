@@ -10,6 +10,7 @@
  *
  * Zero state mutation: copy-on-write only.
  */
+import { AUTOBOT_ACTION_TYPES } from './autobotCharter';
 import type { GameAction, GameState, GamePhase } from './gameStateMachine.types';
 import type { MinigameKind } from './minigames/minigame.types';
 import { normalizeLog } from './minigames/replay';
@@ -24,6 +25,9 @@ export interface LogContext {
   /** Origin and target of the hop under way, when there is one. */
   readonly hopFromId: string | null;
   readonly hopToId: string | null;
+  /** The ship's energy and credits; kept only on AutoBot entries, which report them as telemetry. */
+  readonly energy?: number;
+  readonly credits?: number;
 }
 
 /** A submitted minigame log is logged as counts, so the 1000-entry ring stays small. */
@@ -118,13 +122,16 @@ function summarizeAction(state: GameState, action: GameAction): LoggedAction {
   return { type: action.type, payload: { kind, events: log.events.length, steps: log.steps } };
 }
 
-function snapshotContext(state: GameState): LogContext {
-  return {
+function snapshotContext(state: GameState, action: GameAction): LogContext {
+  const place: LogContext = {
     locationId: state.currentLocationId,
     selectedBodyId: state.selectedBodyId,
     hopFromId: state.activeHop?.fromNodeId ?? null,
     hopToId: state.activeHop?.toNodeId ?? null,
   };
+  return AUTOBOT_ACTION_TYPES.has(action.type)
+    ? { ...place, energy: state.currentEnergy, credits: state.credits }
+    : place;
 }
 
 function hasMilestoneDiff(prev: GameState, next: GameState): boolean {
@@ -172,7 +179,7 @@ export function withStateTransitionLogging(
         fromPhase,
         toPhase,
         stateDiff: computeStateDiff(state, next),
-        context: snapshotContext(next),
+        context: snapshotContext(next, action),
       };
       const entry = executionTimer
         ? { ...baseEntry, executionTimeMs: executionTimer() }

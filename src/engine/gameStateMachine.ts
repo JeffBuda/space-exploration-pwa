@@ -28,6 +28,13 @@ import {
   type FinancialLedgerEntry,
   type FinancialLedgerKind,
 } from './gameStateMachine.types';
+import { INITIAL_AUTOBOT_CHARTER } from './autobotCharter';
+import {
+  handleRecordAutoBotStep,
+  handleSetAutoBotMode,
+  handleStartAutoBotCharter,
+  handleUpdateAutoBotOrders,
+} from './gameStateMachine.autobot';
 import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { GAME_CONSTANTS } from './constants';
 import { generateUniverseFromSeed } from './universeGenerator';
@@ -169,6 +176,7 @@ export function createInitialGameState(seed: string): GameState {
     minigames: INITIAL_MINIGAMES,
     debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
+    autobot: INITIAL_AUTOBOT_CHARTER,
   };
 }
 
@@ -243,6 +251,18 @@ const envFreeHandlers: HandlerTable = {
       state,
       action.type === 'DISMISS_FINANCIAL_ALERT' ? action.payload?.alertId : undefined
     ),
+  START_AUTOBOT_CHARTER: (state, action) =>
+    action.type === 'START_AUTOBOT_CHARTER'
+      ? handleStartAutoBotCharter(state, action.payload)
+      : state,
+  UPDATE_AUTOBOT_ORDERS: (state, action) =>
+    action.type === 'UPDATE_AUTOBOT_ORDERS'
+      ? handleUpdateAutoBotOrders(state, action.payload)
+      : state,
+  SET_AUTOBOT_MODE: (state, action) =>
+    action.type === 'SET_AUTOBOT_MODE' ? handleSetAutoBotMode(state, action.payload) : state,
+  RECORD_AUTOBOT_STEP: (state, action) =>
+    action.type === 'RECORD_AUTOBOT_STEP' ? handleRecordAutoBotStep(state, action.payload) : state,
 };
 
 // ── Reducer ──────────────────────────────────────────────────────────────────
@@ -265,6 +285,8 @@ const BANKRUPT_ALLOWED_ACTIONS: ReadonlySet<GameAction['type']> = new Set([
   'DEBUG_RESET_MINIGAME_PARAMS',
   'DISMISS_FINANCIAL_ALERT',
   'ACK_DISCOVERY',
+  'SET_AUTOBOT_MODE',
+  'UPDATE_AUTOBOT_ORDERS',
 ]);
 
 export function createGameReducer(env: EngineEnv) {

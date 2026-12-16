@@ -42,6 +42,7 @@ const APP_MATCH = [
   'tests/e2e/market.spec.ts',
   'tests/e2e/lane-intel.spec.ts',
   'tests/e2e/map-layout.spec.ts',
+  'tests/e2e/autobot-pill.spec.ts',
   'tests/e2e/mobile-viewport.spec.ts',
   'tests/e2e/iphone15-full-height.spec.ts',
   'tests/e2e/route-risk.spec.ts',

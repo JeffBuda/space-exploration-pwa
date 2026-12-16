@@ -13,6 +13,7 @@ import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
 import type { LaneIntelView, MapLens } from '@/lib/mapLens';
 import type { RouteSheetView } from '@/lib/routeSheetView';
+import type { AutobotPillView } from '@/lib/autobotView';
 import { RoutePeek } from '@/components/map/RoutePeek';
 import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
 import type {
@@ -48,6 +49,9 @@ interface NavTabProps extends NavTabConfigProps {
   probeMarkers?: readonly ProbeMarkerView[];
   /** Ship mid-lane (IN_TRANSIT / PIRATE_ENCOUNTER), or null/omitted when parked. */
   activeTransit?: ActiveTransitVisual | null;
+  /** AutoBot status pill overlay on the map, or null while no charter runs. */
+  autobot?: AutobotPillView | null;
+  onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
 }
 
 function RouteErrorBanner({ children }: { children: React.ReactNode }) {
@@ -75,6 +79,8 @@ interface NavScrollAreaProps {
   piratedEdgeIds?: readonly string[];
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
   laneIntel?: Readonly<Record<string, LaneIntelView>>;
+  autobot?: AutobotPillView | null;
+  onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
 }
 
 /** Scrollable region of the Nav tab: star map canvas, then the route planner. */
@@ -92,6 +98,8 @@ function NavScrollArea({
   piratedEdgeIds,
   nodeTags,
   laneIntel,
+  autobot,
+  onAutobotAction,
 }: NavScrollAreaProps) {
   const [mode, setMode] = useState<MapInteractionMode>('edit_route');
   const [lens, setLens] = useState<MapLens>('route');
@@ -120,6 +128,8 @@ function NavScrollArea({
           inspectedNodeId={inspectedId}
           probeMarkers={probeMarkers}
           activeTransit={activeTransit}
+          autobot={autobot}
+          onAutobotAction={onAutobotAction}
           onModeChange={setMode}
           onEditModeNodeTap={handleEditTap}
           onInfoModeNodeTap={setInspectedId}
@@ -178,6 +188,8 @@ export function NavTab(props: NavTabProps) {
         probeLaunch={props.probeLaunch}
         probeMarkers={props.probeMarkers}
         activeTransit={props.activeTransit}
+        autobot={props.autobot}
+        onAutobotAction={props.onAutobotAction}
       />
       {props.routeError ? (
         <div className="shrink-0">

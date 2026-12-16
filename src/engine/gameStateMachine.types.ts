@@ -261,6 +261,10 @@ export interface GameState {
   knownClearEdgeIds: readonly string[];
   /** The latest first-time element discovery, until acknowledged. Absent in older saves. */
   lastDiscovery?: DiscoveryRecord | null;
+
+  // ── AutoBot ────────────────────────────────────────────────────────────────
+  /** The autonomous survey charter and its standing orders; `IDLE` until one is started. */
+  autobot: AutoBotCharter;
 }
 
 export type DiscoverySource = 'MINING' | 'MARKET';
@@ -282,6 +286,75 @@ export interface DebugSetMinigameParam {
   readonly kind: MinigameKind;
   readonly paramId: string;
   readonly value: number;
+}
+
+// ── AutoBot (autonomous survey & recon) ──────────────────────────────────────
+
+/** `HOLDING` is a hold the player asked for; `PAUSED` is AutoBot stopping itself or being stopped by a rule. */
+export type AutoBotMode = 'IDLE' | 'ACTIVE' | 'HOLDING' | 'PAUSED' | 'COMPLETED';
+
+export type AutoBotObjective =
+  'SURVEY_SYSTEMS' | 'SCAN_CURRENT_SYSTEM' | 'SCAN_LOCAL_BODIES' | 'ROUTE_AND_SCAN';
+
+export type AutoBotBodyFilter = 'ALL' | 'PLANETS_ONLY';
+
+/** Rules that outlive a charter: they apply to the next charter until the player changes them. */
+export interface AutoBotStandingOrders {
+  /** Energy (EN) AutoBot keeps in the tank after every scan and warp it starts. */
+  readonly minEnergyReserve: number;
+  readonly scanSystems: boolean;
+  readonly scanBodies: boolean;
+  readonly bodyFilter: AutoBotBodyFilter;
+  readonly stopOnSafeBody: boolean;
+  readonly stopOnUnsafeBody: boolean;
+  /** Warps one charter may engage before it completes. */
+  readonly maxHops: number;
+}
+
+export interface AutoBotCharter {
+  readonly id: string;
+  readonly mode: AutoBotMode;
+  readonly objective: AutoBotObjective;
+  /** The system a `ROUTE_AND_SCAN` charter travels to. */
+  readonly targetSystemId?: string;
+  /** Systems a `SURVEY_SYSTEMS` charter surveys, the one it starts in included. */
+  readonly targetSystemCount: number;
+  readonly systemsSurveyedCount: number;
+  readonly bodiesScannedCount: number;
+  readonly hopsTakenCount: number;
+  /** Systems whose duties this charter finished, in order. */
+  readonly visitedCharterSystemIds: readonly string[];
+  /** The latest reason AutoBot is acting, holding, paused or done; shown on the pill and in chat. */
+  readonly statusReason: string;
+  /** The game action AutoBot dispatched last; cleared when the player resumes. */
+  readonly lastEmittedActionType?: GameAction['type'];
+  /** The scanned body whose stop rule the player already reviewed, so a resume does not re-pause on it. */
+  readonly stopAcknowledgedBodyId?: string;
+  readonly orders: AutoBotStandingOrders;
+}
+
+/** What the planner wants next. Only `DISPATCH` carries a game action. */
+export type AutoBotDecision =
+  | { readonly kind: 'DISPATCH'; readonly action: GameAction; readonly reason: string }
+  | { readonly kind: 'HOLD'; readonly reason: string }
+  | { readonly kind: 'PAUSE'; readonly reason: string }
+  | { readonly kind: 'COMPLETE'; readonly reason: string };
+
+/** The part of a charter the player (or StarBot) chooses when starting one. */
+export interface AutoBotLaunch {
+  readonly objective: AutoBotObjective;
+  readonly targetSystemId?: string;
+  readonly targetSystemCount?: number;
+  readonly orders?: Partial<AutoBotStandingOrders>;
+}
+
+/** One step AutoBot took, written to the state and the Log: the game action it sent and why. */
+export interface AutoBotStepRecord {
+  /** The game action dispatched this step; null for a hold. */
+  readonly actionType: GameAction['type'] | null;
+  /** The body or system the action addressed. */
+  readonly target?: string;
+  readonly reason: string;
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -363,7 +436,11 @@ export type GameAction =
   | { type: 'DEBUG_SET_MINIGAME_PARAM'; payload: DebugSetMinigameParam }
   | { type: 'DEBUG_RESET_MINIGAME_PARAMS'; payload: { kind?: MinigameKind; paramId?: string } }
   | { type: 'START_MINIGAME'; payload: { kind: MinigameKind } }
-  | { type: 'DEBUG_START_MINIGAME'; payload: { kind: MinigameKind; practice?: boolean } };
+  | { type: 'DEBUG_START_MINIGAME'; payload: { kind: MinigameKind; practice?: boolean } }
+  | { type: 'START_AUTOBOT_CHARTER'; payload: AutoBotLaunch }
+  | { type: 'UPDATE_AUTOBOT_ORDERS'; payload: Partial<AutoBotStandingOrders> }
+  | { type: 'SET_AUTOBOT_MODE'; payload: { mode: AutoBotMode; reason: string } }
+  | { type: 'RECORD_AUTOBOT_STEP'; payload: AutoBotStepRecord };
 
 /** One leg about to be flown: its destination, energy cost and warp duration. */
 export interface TransitLegInput {

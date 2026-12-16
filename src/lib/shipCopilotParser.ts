@@ -30,6 +30,7 @@ import type {
   ParsedCopilotProposal,
   ProposalAudit,
 } from './copilotTypes';
+import { resolveAutobotLine } from './copilotAutobotParser';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { resolveInspectionQuestion } from './copilotInspectionParser';
 import { resolveLocatorQuestion } from './copilotLocatorParser';
@@ -76,6 +77,13 @@ function preParserAudit(
   score: number | null = null
 ): ProposalAudit {
   return { selectedIntentId, selectionPath: 'pre_parser', score, resolvedVia: 'exact' };
+}
+
+/** The catalog intent of a resolved command, for the audit of a clause a pre-parser claimed. */
+function intentIdOf(resolved: Resolved): string | null {
+  return 'command' in resolved
+    ? (intentsForCommand(resolved.command.kind).at(0)?.id ?? null)
+    : null;
 }
 
 /** The proposal for one resolved command, or for the reason it could not be resolved. */
@@ -276,6 +284,11 @@ export function parseCopilotCommand(
       );
     }
     const clause = exact?.text ?? typed;
+    const autobot = resolveAutobotLine(clause, state);
+    if (autobot) {
+      const audit = preParserAudit(intentIdOf(autobot));
+      return proposalFromResolution(clause.trim(), autobot, state, undefined, undefined, audit);
+    }
     const onboarding = detectOnboardingCommand(clause);
     if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
     const probeQuestion = resolveProbeQuestion(clause);

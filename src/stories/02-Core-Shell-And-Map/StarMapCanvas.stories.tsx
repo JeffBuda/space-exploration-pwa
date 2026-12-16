@@ -25,6 +25,8 @@ import {
   run,
 } from './explorationScenarios';
 import { gameReducer } from '@/game/gameReducer';
+import { AUTOBOT_PLAYER_CONTROLS } from '@/engine/autobotCharter';
+import { autobotPillView } from '@/lib/autobotView';
 
 /**
  * Storybook drives the REAL engine: `createInitialGameState` generates the sector
@@ -80,6 +82,21 @@ const KNOWN_PIRATE_LANE: GameState = {
     .flatMap((edge) => (edge.sourceId === 'sol' || edge.targetId === 'sol' ? [edge.id] : []))
     .slice(0, 1),
 };
+
+/** A charter on the books at Sol, so the AutoBot pill floats over the map. */
+const withAutobot = (mode: 'ACTIVE' | 'HOLDING' | 'PAUSED'): GameState => ({
+  ...INITIAL,
+  autobot: {
+    ...INITIAL.autobot,
+    mode,
+    objective: 'SURVEY_SYSTEMS',
+    targetSystemCount: 3,
+    statusReason: mode === 'ACTIVE' ? 'Warping to the next unscanned system' : 'Held by player',
+  },
+});
+
+const AUTOBOT_ACTIVE: GameState = withAutobot('ACTIVE');
+const AUTOBOT_HOLDING: GameState = withAutobot('HOLDING');
 
 interface StarMapDemoProps {
   start?: GameState;
@@ -145,6 +162,10 @@ function StarMapDemo({
         mode={mode}
         inspectedNodeId={inspectedId}
         activeTransit={activeTransit}
+        autobot={autobotPillView(state)}
+        onAutobotAction={(control) =>
+          dispatch({ type: 'SET_AUTOBOT_MODE', payload: AUTOBOT_PLAYER_CONTROLS[control] })
+        }
         onModeChange={setMode}
         onEditModeNodeTap={(id) => {
           const plan = planEditModeTap(state, id);
@@ -432,6 +453,32 @@ export const _16_CodexLens: Story = {
     docs: {
       description: {
         story: 'The ★ Codex lens fades every star that holds no new element, so targets stand out.',
+      },
+    },
+  },
+};
+
+export const _17_AutobotActive: Story = {
+  name: '17_AutobotActive',
+  args: { start: AUTOBOT_ACTIVE },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The AutoBot pill floats at the top of the map viewport while a charter runs: mode, objective, progress and the latest reason, with a Pause button. Tapping Pause dispatches SET_AUTOBOT_MODE through the demo reducer.',
+      },
+    },
+  },
+};
+
+export const _18_AutobotHold: Story = {
+  name: '18_AutobotHold',
+  args: { start: AUTOBOT_HOLDING },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'AUTOBOT HOLD while the charter is held by the player; the pill button offers Resume instead of Pause.',
       },
     },
   },

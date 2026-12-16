@@ -9,6 +9,7 @@ export type ReferenceGroup =
   | 'Surface and mining'
   | 'Port and trading'
   | 'Probes'
+  | 'AutoBot'
   | 'Contracts'
   | 'Inspection'
   | 'Questions and advice'

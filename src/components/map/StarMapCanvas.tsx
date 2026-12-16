@@ -18,7 +18,25 @@ import { RecenterButton } from './RecenterButton';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
 import type { LaneIntelView, MapLens } from '@/lib/mapLens';
 import { MapLensPills } from './MapLensPills';
+import { AutobotPill } from './AutobotPill';
+import type { AutobotPillView } from '@/lib/autobotView';
 import { MAP_LABEL_MIN_ZOOM } from '@/lib/desktopPrefs';
+
+/** The AutoBot pill floating over the viewport top, or nothing while no charter runs. */
+function AutobotOverlay({
+  autobot,
+  onAutobotAction,
+}: {
+  autobot: AutobotPillView | null;
+  onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
+}) {
+  if (autobot === null || onAutobotAction === undefined) return null;
+  return (
+    <div className="pointer-events-none absolute inset-x-2 top-2 z-10">
+      <AutobotPill view={autobot} onAction={onAutobotAction} />
+    </div>
+  );
+}
 
 export interface StarMapCanvasProps {
   nodes: Record<string, StarNode>;
@@ -40,6 +58,9 @@ export interface StarMapCanvasProps {
   onLensChange?: (lens: MapLens) => void;
   /** Per-lane intel for the Risk lens, by edge id. */
   laneIntel?: Readonly<Record<string, LaneIntelView>>;
+  /** AutoBot status pill overlay, shown while a charter is on the books. */
+  autobot?: AutobotPillView | null;
+  onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
   onModeChange: (mode: MapInteractionMode) => void;
   onEditModeNodeTap: (nodeId: string) => void;
   onInfoModeNodeTap: (nodeId: string) => void;
@@ -64,6 +85,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     nodeTags,
     lens = 'route',
     onLensChange,
+    autobot = null,
+    onAutobotAction,
     laneIntel,
     onModeChange,
     onEditModeNodeTap,
@@ -142,6 +165,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         onPointerCancel={handlePointerUp}
         onWheel={onWheel}
       >
+        <AutobotOverlay autobot={autobot} onAutobotAction={onAutobotAction} />
         <svg className="h-full w-full">
           {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}
           <g data-testid="star-map-scene">
