@@ -10,7 +10,6 @@ import { useKeyboardTracker } from '@/hooks/useKeyboardTracker';
 import { useViewportGapRecovery } from '@/hooks/useViewportGapRecovery';
 import { useViewportDiagnostics } from '@/hooks/useViewportDiagnostics';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
-import { useAutoBotDriver } from '@/hooks/useAutoBotDriver';
 import { useWallClockMs } from '@/hooks/useWallClockMs';
 import { useRouteHandlers } from '@/hooks/useRouteHandlers';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
@@ -208,11 +207,6 @@ export const App = () => {
   });
 
   const { requestEngageWarp, transitConfirmModal } = useConfirm(state, summary, handleEngageWarp);
-  useAutoBotDriver({
-    state,
-    dispatch,
-    overlayOpen: welcomeBack !== null || transitConfirmModal !== null,
-  });
 
   const view: HubView = {
     dispatch,

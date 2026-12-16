@@ -44,15 +44,34 @@ test.describe('AutoBot pill (iOS portrait 390x844)', () => {
     await expect(pill).toContainText('Survey systems');
 
     const viewport = await page.getByTestId('star-map-viewport').boundingBox();
-    const pillBox = await pill.boundingBox();
-    if (!viewport || !pillBox) throw new Error('missing pill or viewport box');
+    if (!viewport) throw new Error('missing viewport box');
+    // AutoBot steps on its tick, so boxes can be mid-render; poll for each one.
+    interface Box {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    }
+    const boxOf = async (locate: () => Promise<Box | null>): Promise<Box> => {
+      let found: Box | null = null;
+      await expect
+        .poll(async () => {
+          found = await locate();
+          return found !== null;
+        })
+        .toBe(true);
+      if (!found) throw new Error('missing bounding box');
+      return found;
+    };
+    const pillBox = await boxOf(() => pill.boundingBox());
     expect(pillBox.y).toBeGreaterThanOrEqual(viewport.y);
     expect(pillBox.x + pillBox.width).toBeLessThanOrEqual(390);
 
     const canvas = page.getByTestId('star-map-canvas');
     for (const name of ['Edit Route', 'Zoom in', 'Re-center Ship']) {
-      const box = await canvas.getByRole('button', { name, exact: true }).boundingBox();
-      if (!box) throw new Error(`${name} has no bounding box`);
+      const box = await boxOf(() =>
+        canvas.getByRole('button', { name, exact: true }).boundingBox()
+      );
       expect(box.y + box.height).toBeLessThanOrEqual(viewport.y + 0.5);
       expect(pillBox.y).toBeGreaterThanOrEqual(box.y + box.height - 0.5);
     }
