@@ -1,0 +1,14 @@
+# PyBot gates
+
+The scope guard (`scripts/guards/pybotScopeGuard.mjs`, Phase 0c) reads this file from the **base branch** of a
+PR, so a PR can never approve its own gate. Only the owner changes a status, in a PR on a `pybot/` branch that
+the owner merges. See [PLAN.md](PLAN.md#gates) for what each gate unlocks and the evidence to review.
+
+| Gate | Status  | Approved by | Date | Evidence |
+| ---- | ------- | ----------- | ---- | -------- |
+| G1   | pending |             |      |          |
+| G2   | pending |             |      |          |
+| G3   | pending |             |      |          |
+
+Allowed statuses: `pending`, `approved`. The guard accepts only the exact word `approved` in the Status column
+of the row whose first cell is the gate id. Any other text counts as `pending`.

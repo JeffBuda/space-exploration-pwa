@@ -1,0 +1,46 @@
+# PyBot roadmap (deferred ideas)
+
+Everything here was considered and deliberately postponed, by the owner or by the plan, so v1 stays small.
+Each item says what unlocks it. Nothing here is committed work.
+
+## IDE features the owner deferred [Owner, PB-073]
+
+| Idea             | What it is                                                                                              | Unlocked by                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Step debugger    | Breakpoints, step into and over, watch variables, a visible call stack                                  | v1 IDE done                  |
+| Fast-forward     | "Run until credits exceed 1,000", "run until the next fault", with tick-invariance proofs for each skip | S4-3 harness                 |
+| Replay           | Rebuild a run from the action log and scrub through it                                                  | Phase 4 action log           |
+| Seed benchmark   | Run one script on fifty seeds and chart wins, time to win and faults                                    | S5-2 harness                 |
+| Script sharing   | Export a signed bundle; a curated gallery                                                               | A decision on trust (PB-063) |
+| IDE offline mode | A service worker scoped to `/pybot-ide/`                                                                | v1 IDE done                  |
+| Mobile editor    | Edit scripts on the phone (CodeMirror 6 in the PWA is 98 KB gzipped against a 40 KB chunk limit)        | OQ-14 decision               |
+
+## Language ladder
+
+See [LANGUAGE.md](LANGUAGE.md#10-the-ladder-after-v1): keyword arguments and defaults, ternary, comprehensions,
+f-strings, slicing, chained comparison, lambda, `try/except` with `on_error`, `wake_in`, closures. Each step needs
+its goldens, adversarial cases, fuzzer support and matrix row.
+
+## Runtime and game ideas
+
+| Idea                         | What it is                                                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `wake_in(seconds)`           | A timer the script can set. Example use: "check the market again in 90 seconds". The `wakeAt` slot is already reserved |
+| Limp mode                    | On a fault in an idle game, switch to a built-in safe routine that stops expensive behaviour but keeps bills paid      |
+| Script permissions and tiers | Capabilities (spend, loans, probes) unlocked by progression; every limit already lives in `PYBOT_LIMITS` [PB-007]      |
+| Multiple scripts             | A primary script plus event handlers for specific phases                                                               |
+| Telemetry history            | `history.credits(last=10)` for trend-following scripts, with a size cap                                                |
+| Script contests              | A fixed seed and a leaderboard of score per instruction                                                                |
+| Shared event hooks           | `on_arrival`, `on_discovery`, `on_ambush`                                                                              |
+| `TIME_SKIP_CLICK` verb       | A paced, capped time skip if the owner decides scripts may speed time up (OQ-02)                                       |
+| Endless mode verbs           | `continue_endless()` after the win (OQ-03)                                                                             |
+| PyBot minigames              | A minigame designed for scripts, where the script, not the d100 roll, is the player                                    |
+
+## Testing ideas
+
+| Idea                             | What it is                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Evolutionary fuzz harness        | A long-running search for scripts that find reducer exploits or crash the VM; research-grade, not a repository test |
+| Scheduled deep differential fuzz | A weekly workflow with `setup-python` 3.12 running the L4 fuzzer for 30 minutes                                     |
+| Mutation score gate              | Turning Stryker advisory results into a required check, which the repository rules forbid today                     |
+| Visual regression                | Rejected by repository rule (no pixel snapshots)                                                                    |

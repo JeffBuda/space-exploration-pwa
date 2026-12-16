@@ -1,0 +1,465 @@
+# PyBot implementation plan
+
+A phased, resumable plan. Each **story** is sized to finish in one focused session, names the **model and
+effort level** to use, and says which automated tests prove it ([TESTING.md](TESTING.md)). Decision ids are in
+[DECISIONS.md](DECISIONS.md); the mobile game is never touched before gate G2 ([README.md](README.md)).
+
+```mermaid
+flowchart LR
+  P0a["0a Reducer hardening"] --> P0b["0b Registry"]
+  P0b --> P0c["0c Guard + lint + test infra"]
+  P0c --> P1["1 Grammar, Check"]
+  P1 --> P2["2 VM"]
+  P2 --> P3["3 Host"]
+  P3 --> P4["4 Runner"]
+  P4 --> P5["5 Reference script"]
+  P5 --> G1{{"G1"}}
+  G1 --> P6["6 IDE"]
+  P6 --> P7["7 Deploy"]
+  P7 --> G2{{"G2"}}
+  G2 --> P8["8 Mobile integration"]
+  P8 --> G3{{"G3"}}
+```
+
+## How to use this plan
+
+1. Take the first story in the status table whose dependencies are done. One story per session; start the
+   session fresh (the story card below is self-contained, so no earlier chat is needed).
+2. Set the model and effort named in the story's row **before** starting (`/model`, then `/effort`).
+3. Work test-first where the story says so, iterate with only `npx tsc --noEmit` and the touched test files
+   (repository Verification Budget), run the **sabotage check** on new test files, then run
+   `npm run verify` once ([TESTING.md](TESTING.md#the-sabotage-check-the-local-stand-in-for-stryker)).
+4. Open a Draft PR on the branch kind in the story's row, with `pr-audit-handoff` run once.
+5. Update the status table in this file in the same PR so the next session can resume.
+
+### The story card (the prompt every story follows)
+
+```text
+STORY <id>: <title>             BRANCH: <prefix>/<slug>            MODEL: <model>, effort <level>
+Read first: CLAUDE.md, docs/pybot/{README,DECISIONS,<files named in the story>}.md. Nothing else is needed.
+Preconditions: <stories and gates that must be done>
+Scope (may change): <paths>        Out of scope (must not change): <paths, by branch kind>
+Do: <numbered steps>
+Test charter: <behaviours, invariants, hostile cases, oracle for each>   <- written by the stronger model
+Done when: tests listed in the TESTING matrix row are green; sabotage results written in the PR; npm run verify is green.
+Stop and report if: <guard or lint blocks you; an owner question appears; two fix attempts fail at the same gate>.
+```
+
+## Model and effort guide
+
+You asked which model and thinking level each story needs on the $20 Pro plan, and whether "Haiku for tests,
+Opus for the first push" is right. Short answer: **half right.** The rule that gets the most out of a small
+allowance is below, then the table and the corrections.
+
+### Relative cost
+
+Anthropic's list prices per million tokens (the Claude 5 family, cached in the `claude-api` reference on
+2026-11-03):
+
+| Model      | Input | Output | Relative to Sonnet 5.5   |
+| ---------- | ----- | ------ | ------------------------ |
+| Haiku 5.5  | $0.10 | $0.50  | 0.05 times (20x cheaper) |
+| Sonnet 5.5 | $2    | $10    | 1 time                   |
+| Opus 5.5   | $4    | $20    | 2 times                  |
+| Fable 5.2  | $8    | $40    | 4 times                  |
+
+Two honest caveats. First, the Pro plan is a usage allowance, not a per-token bill, and this repository has
+no document that says how fast each model drains it. Treat the ratios as a **proxy** and measure the first
+two stories with Claude Code's usage view (OQ-24). Second, **effort multiplies cost**: thinking tokens are
+billed as output, so `high` on a hard task can cost several times `low`. Effort is a cost lever as big as the
+model choice.
+
+### The rule
+
+> **Spend the expensive model where no machine can tell you the answer is wrong. Spend the cheap model where
+> a machine can.**
+
+Where an oracle exists (CPython goldens, the compiler, a property test, the scope-guard table, the existing
+reducer suites), a cheaper model that loops until the oracle is green is the best value, because the oracle
+catches its mistakes for free. Where none exists (reducer semantics, a state machine's invariants, save
+migrations, what a test should check), pay for the stronger model once and get it right.
+
+### Corrections to the starting assumption
+
+| Your assumption                                | Verdict          | Why, and what to do instead                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Haiku for test authoring                       | **Mostly right** | Haiku is excellent for the bulk: writing hundreds of table rows, golden-corpus programs (CPython produces the answers, not the model), one scenario per verb, Playwright flows from a journey table. It is the wrong choice for deciding **what** to test. With no human QA, a missing or weak test is the costliest failure. So a stronger model writes the **test charter** (cases, invariants, hostile inputs, oracle), Haiku writes the bodies, and the sabotage check plus mutation score verify strength. |
+| Opus for the initial push, as much as possible | **Change it**    | Opus is 2x Sonnet per token and at high effort uses more tokens, so "as much as possible" burns the allowance fast. The design is already paid for (this folder). Use Opus for **four** stories only (S0a-1, S2-1, S4-2, S8-1): high blast radius and no automatic oracle. Everything else is Sonnet or Haiku.                                                                                                                                                                                                  |
+| (not asked) Fable 5.2                          | **Never**        | 4x Sonnet. Not worth it for any story here.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| (not asked) `xhigh` and `max` effort           | **Avoid**        | Claude Code may default to `xhigh`. Set `/effort` explicitly. The plan uses `low`, `medium` and `high` only.                                                                                                                                                                                                                                                                                                                                                                                                    |
+
+If Opus is not available to your plan in Claude Code, run those four stories on Sonnet at `high` and add a
+second pass with `/code-review high` on the diff.
+
+### Effort levels used here
+
+| Effort   | Use for                                                                                        |
+| -------- | ---------------------------------------------------------------------------------------------- |
+| `low`    | Mechanical edits with an oracle: renames, doc paragraphs, generated files, formatting fixes    |
+| `medium` | The default: implementing against a clear spec, writing tests from a charter                   |
+| `high`   | Judgment-heavy work: security-sensitive code, state machines, scope analysis, writing charters |
+
+### Habits that save the most
+
+1. **One story per fresh session.** Context is re-read on every step, so a long session costs more than two
+   short ones. The story card and the status table make a clean restart free.
+2. **Quote, do not paste.** Link a doc section; never paste whole docs, logs or diffs into chat. Read
+   `artifacts/verify/<gate>.log` with grep for the failing lines.
+3. **Escalate once, then stop.** If a cheap model is still red at the same gate after two fix attempts, switch
+   up one model for that gate only, then drop back. Do not loop.
+4. **No subagents or delegates** unless a story asks (project memory: cap delegates at 2, prefer in-context
+   work). Each starts cold and re-derives context.
+5. **Do not run `npm run verify` repeatedly.** Once per PR plus one re-run after a batch of fixes
+   (repository rule).
+6. **Spread Opus stories** across different days instead of running them back to back.
+7. **Record the cost.** Each status row has a column for what the story actually took; adjust this table after
+   the first two stories (OQ-24).
+
+## Definition of done for every story
+
+A story is done only when **all** of these are true (this is PB-083, the no-manual-QA rule):
+
+- [ ] Its row in the [feature matrix](TESTING.md#feature-to-test-matrix) exists, and every `●` layer for that
+      feature has tests that pass in CI.
+- [ ] A test charter existed **before** the code, and each new test cites a charter line.
+- [ ] The sabotage check is recorded for each new test file in the PR description.
+- [ ] Every earlier test still passes (nothing was deleted, skipped or loosened to make room).
+- [ ] If the story fixes a bug, a test that failed before the fix is included.
+- [ ] If the story adds an oracle-backed behaviour, its golden or fuzz cases were committed first.
+- [ ] `npm run verify` is green and diff coverage is at least 85 percent.
+- [ ] The PR is on the right branch kind and the scope guard passes (once it exists).
+- [ ] The quality guard passes: no effects, no hook off the allowlist, budgets met, no new baseline entry unless the owner approved it first ([QUALITY.md](QUALITY.md)).
+- [ ] The status table below is updated.
+
+## Gates
+
+Gates are owner decisions recorded in [GATES.md](GATES.md). The scope guard reads the **base branch's** copy,
+so a PR cannot approve its own gate.
+
+| Gate | When                     | Evidence the owner reviews                                                                                                                       | Unlocks                                 |
+| ---- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| G1   | After Phase 5            | Acceptance test green on all fixed seeds; weekly mutation report for `src/pybot`; corpus sizes; open questions closed                            | Phase 6 publish and `pybot-deploy/` PRs |
+| G2   | After Phase 7            | IDE reachable at its Pages URL (automated smoke green); game bundle byte-identical per the bundle proof; the `pwaManifest.ts` one-liner reviewed | `pybot-integration/` branches (Phase 8) |
+| G3   | After Phase 8 (flag off) | Flag-off proof; iPhone-profile Playwright green; optional owner check on the real iPhone                                                         | Enabling the flag in a tiny PR          |
+
+## Phase 0a: reducer hardening
+
+**Branch kind:** `fix/` (ordinary engine bug fixes, independent of PyBot, landed now) [Owner, PB-010].
+**Why first:** the reducer must not trust client-computed actions ([SAFETY.md](SAFETY.md#phase-0-reducer-audit)).
+**Rule for all four:** the game must behave exactly as before for the UI. Each fix ships a table test of the
+payloads the UI really sends.
+
+| ID    | Story                                                                                                                                              | Build model, effort | Tests model, effort                                  | Review                                | Size |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------- | ------------------------------------- | ---- |
+| S0a-1 | As the engine, I derive the first warp leg and the spaceport flags myself and bound `TICK` and `TIME_SKIP_CLICK` deltas, so a payload cannot cheat | **Opus 5.5, high**  | Sonnet 5.5, medium (charter by Opus)                 | Sonnet 5.5, high, `/code-review high` | M    |
+| S0a-2 | As the engine, I derive the pirate toll and make `ADVANCE_MINING` unreachable from outside, so cargo cannot be minted or duplicated                | Sonnet 5.5, high    | Haiku 5.5, medium                                    | none beyond CI                        | M    |
+| S0a-3 | As the engine, I register `DEBUG_*` handlers only in developer mode, so production cannot set credits or energy                                    | Sonnet 5.5, medium  | Haiku 5.5, medium                                    | none beyond CI                        | S    |
+| S0a-4 | As a maintainer, I have a hostile-payload property suite over every action and phase, so future actions cannot reintroduce these bugs              | Sonnet 5.5, high    | Haiku 5.5, medium (UI-payload table from call sites) | Sonnet 5.5, medium                    | M    |
+
+- **S0a-1 charter:** warp with payload cost 0, 0.0001, NaN, negative, larger than energy all leave state unchanged
+  or use the engine's own value; a docking payload that disagrees with the universe is rejected; a `TICK`
+  of 1e12 seconds is bounded (the bound must still allow a backgrounded tab and the offline resolver, which
+  does not use `TICK`; confirm in the code before choosing the bound, and ask the owner if two bounds are
+  defensible). Oracle: the hostile suite (S0a-4) plus the UI-payload equivalence table.
+- **S0a-2 charter:** `stolenCargo = {}` still charges the toll; a negative quantity never adds cargo; direct
+  `ADVANCE_MINING` from outside the tick path is a no-op; the real mining cycle still produces cargo (existing
+  `mining.test.ts` and fuzz stay green).
+- **S0a-3 charter:** the developer panel e2e (`tests/e2e/game-tab-developer-panel.spec.ts`) still passes with
+  developer mode on; with it off, `DEBUG_SET_CREDITS` leaves state identical. Check how the composition root
+  and `featureFlags` expose developer mode before choosing the switch.
+- **S0a-4 charter:** the invariants listed under "Reducer hostile-payload suite" in TESTING.md.
+- **Stop and report if** a fix would change a payload the UI sends (that is a UI change, outside this phase).
+
+## Phase 0b: command registry
+
+**Branch kind:** `feat/`. **Depends on:** nothing (can follow 0a in parallel). [Owner, PB-012, staged]
+
+| ID    | Story                                                                                                                              | Build model, effort | Tests model, effort | Review             | Size |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------- | ------------------ | ---- |
+| S0b-1 | As a maintainer, I have one typed `COMMANDS` constant that says who may call each action and its Python binding, so nothing drifts | Sonnet 5.5, medium  | Haiku 5.5, medium   | Sonnet 5.5, medium | M    |
+| S0b-2 | As a maintainer, a parity test fails if the registry and `INTENT_LEDGER` disagree, or an action has no entry                       | Haiku 5.5, medium   | (is the test)       | Sonnet 5.5, low    | S    |
+
+- `src/engine/commands.ts` exports `COMMANDS ... as const satisfies Record<GameAction['type'], CommandSpec>`.
+  Entries carry `callers` (`ui`, `starbot`, `autobot`), `risk`, `args`, and an **optional** `pybot` field on its
+  own line holding the Python name. **Default deny:** an engine PR that adds an action leaves `pybot` out, so
+  PyBot cannot call it until a `pybot/` PR adds the line (PB-100). This also keeps the scope guard workable.
+- Metadata first, legality and planning stay in the playkit ledger (staged, [Owner]). No behaviour change.
+- **Charter:** every key of `GameAction['type']` has an entry (compile-time and runtime); every action the ledger
+  marks `internal` has no `pybot` field except `MINIGAME_ACKNOWLEDGE_RESULT` (OQ-10); every ledger intent maps to
+  exactly one registry entry; a table lists the excluded set from [API.md](API.md#never-exposed).
+
+## Phase 0c: scope guard and lint rules
+
+Three branch kinds, because the files are protected ([CLAUDE.md](../../CLAUDE.md) "Protected Guardrail Files").
+**Depends on:** 0b merged (so the registry exists to guard). **Owner approval needed** for guardrail edits.
+
+| ID     | Story                                                                                                                                                                                                          | Branch    | Build model, effort | Tests model, effort | Review             | Size |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------- | ------------------- | ------------------ | ---- |
+| S0c-1  | As a maintainer, `pybotScopeGuard.mjs` fails a PR that mixes PyBot and non-PyBot paths, and a bundle-proof check fails if the PWA mentions PyBot                                                               | `guards/` | Sonnet 5.5, high    | Haiku 5.5, medium   | Sonnet 5.5, medium | M    |
+| S0c-2  | As a maintainer, ESLint (with `eslint-plugin-functional`) and dependency-cruiser enforce the import rules, the hook allowlist, the functional rules and the 40/8/3 budgets for `src/pybot` and `src/pybot-ide` | `lint/`   | Sonnet 5.5, high    | Haiku 5.5, medium   | Sonnet 5.5, medium | L    |
+| S0c-3  | As an agent, CLAUDE.md and AGENTS.md describe the PyBot program, branch kinds and scope                                                                                                                        | `docs/`   | Haiku 5.5, low      | (docs only)         | Sonnet 5.5, low    | S    |
+| S0c-4a | As a maintainer, CI runs the IDE Playwright job and the mutation workflows include `src/pybot/**` (workflow files)                                                                                             | `guards/` | Sonnet 5.5, medium  | (CI itself)         | Sonnet 5.5, low    | S    |
+| S0c-4b | As a maintainer, `stryker.config.mjs`, `scripts/mutation-targets.mjs` and per-glob coverage floors cover `src/pybot/**`                                                                                        | `pybot/`  | Sonnet 5.5, medium  | Haiku 5.5, low      | none               | S    |
+| S0c-5  | As the owner, `pybotRatchet.mjs` counts effects, imperative mounts, other hooks, throws and mutation by AST against a zero baseline, so I approve every exception                                              | `guards/` | Sonnet 5.5, high    | Haiku 5.5, medium   | Sonnet 5.5, medium | M    |
+
+- **S0c-1 spec:** implement exactly the algorithm in [SAFETY.md](SAFETY.md#scope-guard); read the base branch's
+  `GATES.md` with `git show <base>:docs/pybot/GATES.md`; wire into `scripts/guards/run.mjs`; add
+  `scripts/guards/pybotBundleProof.mjs`. **Charter:** a table of branch kind x path set x expected verdict (at
+  least 40 rows: each kind with allowed paths, each forbidden path, renames across territory, shared-file
+  diffs with and without `pybot`, dependency allowlist, gate pending vs approved, base-branch copy used); git
+  fixtures created in temp repos. Oracle: the table.
+- **S0c-2 spec:** the import rules and the no-`Date`/`Math.random`/timers rule from SAFETY.md, and everything in
+  [QUALITY.md](QUALITY.md): the hook allowlist for `src/pybot-ide`, `eslint-plugin-functional` with the confined-file
+  overrides, the 40/8/3 budgets, `switch-exhaustiveness-check`, the hard zeros (`as`, `!`, suppressions, loops outside
+  `vm/`), and the exclusion of the generated parser. Install the plugin first and run it over a sample; if a rule
+  blocks a genuine need, **stop and bring the owner the rule, the code and a proposed loosening** (OQ-27).
+  **Charter:** for every rule a pair of fixture files that must fail and must pass, run with `RuleTester` (or the
+  repository's pattern in `eslint-rules/`).
+- **S0c-5 spec:** `scripts/guards/pybotRatchet.mjs`, wired into `scripts/guards/run.mjs`, plus
+  `scripts/guards/pybot-ratchet-baseline.json` (all zero except the approved `vm/fault.ts` throw, the `vm/run.ts` catch
+  and the `vm/meter.ts` mutation). Count by TypeScript AST as described in [QUALITY.md](QUALITY.md). **Charter:** a
+  table of baseline x source snippet x verdict: `useEffect`, `React.useEffect`, an aliased import, an effect held in a
+  variable, a ref callback, a hook off the allowlist, a second `throw`, a baseline entry with no reason, an approved
+  file renamed, the head's baseline edited (must be ignored in favour of the base's); a canary fixture that must fail.
+- **S0c-4a note:** workflow files cannot be run locally. Verify by the PR's own CI run and `actionlint` if
+  available; do **not** deploy anything to verify.
+- The design PR's own branch (`t3/pybot-design-spec`) predates the guard and is fine.
+
+## Phase 1: grammar, AST and Check
+
+**Branch kind:** `pybot/`. **Depends on:** 0c. Output: `src/pybot/{grammar,ast,check}/`, a Peggy grammar file,
+the committed generated parser.
+
+| ID   | Story                                                                                                                               | Build model, effort | Tests model, effort                           | Review             | Size |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------- | ------------------ | ---- |
+| S1-1 | As a player, my Python source is parsed into a typed AST (indentation pre-pass plus Peggy), with limits against parser bombs        | Sonnet 5.5, high    | Haiku 5.5, medium (programs; ASTs by CPython) | Sonnet 5.5, medium | L    |
+| S1-2 | As a player, Check tells me in plain English about any unsupported or wrong construct, with line and column, before I run           | Sonnet 5.5, high    | Haiku 5.5, medium                             | Sonnet 5.5, medium | L    |
+| S1-3 | As a maintainer, `npm run pybot:sync` regenerates the parser and CI fails if the committed file is stale                            | Haiku 5.5, medium   | (is the test)                                 | Sonnet 5.5, low    | S    |
+| S1-4 | As a maintainer, `scripts/pybot/golden.py` turns programs into committed CPython 3.12 expected output, with an append-only manifest | Sonnet 5.5, medium  | Haiku 5.5, medium (writes the programs)       | Sonnet 5.5, low    | M    |
+
+- **S1-1 charter:** for every program in the corpus the PyBot AST equals CPython's `ast.parse` on the accepted
+  subset (compared through a normaliser script run once to produce committed JSON); tabs rejected; nesting
+  bombs (10,000 `(`) fail fast under a time and size limit; every "parse wide" construct yields a named node.
+- **S1-2 charter:** one test per message in [LANGUAGE.md](LANGUAGE.md); scope analysis (local vs global, the
+  `UnboundLocalError` case) compared with CPython's `symtable`; `main` must exist with no parameters; only
+  whitelisted imports; reserved host names cannot be assigned.
+- Order: S1-4 first (the oracle), then S1-1, S1-2, S1-3.
+
+## Phase 2: the VM
+
+**Branch kind:** `pybot/`. **Depends on:** Phase 1. The biggest phase. Output: `src/pybot/vm/`.
+
+| ID   | Story                                                                                                                                | Build model, effort                                               | Tests model, effort                                                  | Review             | Size |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------ | ---- |
+| S2-1 | As a player, my statements and expressions run with values, frames, instruction metering and an error model, so simple programs work | **Opus 5.5, high**                                                | Sonnet 5.5, medium (charter by Opus), Haiku 5.5, medium for goldens  | Sonnet 5.5, high   | L    |
+| S2-2 | As a player, numbers behave exactly like Python's (checked ints, floats, `//`, `%`, `**`, `round`, parsing, float printing)          | Sonnet 5.5, medium                                                | Haiku 5.5, medium                                                    | Sonnet 5.5, medium | L    |
+| S2-3 | As a player, strings, lists, tuples, dicts and their methods and views behave like Python's                                          | Sonnet 5.5, medium                                                | Haiku 5.5, medium                                                    | Sonnet 5.5, low    | L    |
+| S2-4 | As a player, the builtins, `math` and the import whitelist work                                                                      | Haiku 5.5, medium (escalate to Sonnet 5.5 after two red attempts) | Haiku 5.5, medium                                                    | Sonnet 5.5, low    | M    |
+| S2-5 | As a player, `random` returns exactly CPython's numbers, with saved and restored state                                               | Sonnet 5.5, medium                                                | Haiku 5.5, medium                                                    | Sonnet 5.5, low    | M    |
+| S2-6 | As a player, runaway or hostile programs fault cleanly: budgets, size caps, memory rules, rollback, error line and stack             | Sonnet 5.5, high                                                  | Sonnet 5.5, medium (adversarial charter), Haiku 5.5, medium (bodies) | Sonnet 5.5, medium | L    |
+| S2-7 | As a maintainer, a differential fuzzer compares random programs with CPython and minimises every difference into the corpus          | Sonnet 5.5, medium                                                | Haiku 5.5, medium                                                    | Sonnet 5.5, low    | M    |
+
+- **S2-1 (Opus) deliverable:** the value representation (the int-vs-float tag), the evaluator skeleton, the
+  metering hook on every node, the exception hierarchy with CPython names, and a test charter for S2-2 to S2-6.
+  Keep the file small and split by concern (ESLint budgets: 200 lines per function). Write the charter first and
+  express it as `describe` and test names in the test files, not as comments (repository comment policy).
+- **Oracle for S2-2 to S2-5:** the golden corpus (CPython) plus the differential fuzzer. Because the oracle
+  is strong, Haiku may do the bulk of the tests; Sonnet implements.
+- **S2-5 charter:** for 200 seeds, 1,000 draws of each call match CPython exactly; shuffle and sample match for
+  sizes 0 to 50; a save/restore of state mid-sequence continues identically; a faulted run restores the state.
+- **S2-6 charter:** every row of the adversarial corpus in SAFETY.md with its exact fault; counters are
+  monotonic; a fault leaves no trace (property); `__proto__`-style keys are inert.
+
+## Phase 3: the host
+
+**Branch kind:** `pybot/`. **Depends on:** Phase 2 and S0b-1. Output: `src/pybot/host/`.
+
+| ID   | Story                                                                                                                                     | Build model, effort | Tests model, effort                                           | Review             | Size |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------- | ------------------ | ---- |
+| S3-1 | As a player, my script reads a fog-safe, read-only, lazy projection of the game built from `observe()`                                    | Sonnet 5.5, high    | Sonnet 5.5, medium (fog property), Haiku 5.5, medium (fields) | Sonnet 5.5, medium | L    |
+| S3-2 | As a player, returned commands are planned through the registry and rejected if they would change nothing (shadow reducer call)           | Sonnet 5.5, high    | Haiku 5.5, medium (one scenario per verb)                     | Sonnet 5.5, medium | L    |
+| S3-3 | As a player, native queries answer route and market questions cheaply                                                                     | Sonnet 5.5, medium  | Haiku 5.5, medium (slow reference implementation)             | Sonnet 5.5, low    | M    |
+| S3-4 | As a player, a prelude of step helpers (`survey_step`, `mine_step`, `trade_step`, `travel_step`, `minigame_step`, `sort_by`) is available | Sonnet 5.5, medium  | Haiku 5.5, medium                                             | Sonnet 5.5, low    | M    |
+
+- **S3-1 charter:** scrambling every hidden field of the state leaves the projection unchanged; hidden and
+  nonexistent ids give byte-identical errors; records are frozen; the projection field list equals the tables in
+  [API.md](API.md); no reference to `GameState` escapes.
+- **S3-2 charter:** each verb in API.md: legal state gives the expected action list, illegal state gives a
+  rejection with a clear message, wrong argument types fault; the host never accepts a payload argument.
+  Verify OQ-10 and OQ-11 in the code and record the answers in DECISIONS.md.
+
+## Phase 4: the runner
+
+**Branch kind:** `pybot/`. **Depends on:** Phase 3. Output: `src/pybot/runner/`, a headless harness in tests.
+
+| ID   | Story                                                                                                                                    | Build model, effort | Tests model, effort                    | Review             | Size |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------- | ------------------ | ---- |
+| S4-1 | As a player, my script runs when something I care about changes, plus every 10 game-seconds, and never twice in the same instant         | Sonnet 5.5, high    | Haiku 5.5, medium (charter in SPEC.md) | Sonnet 5.5, medium | M    |
+| S4-2 | As a player, a run either commits a command and memory together or leaves everything untouched, with safe-idle behaviour and arbitration | **Opus 5.5, high**  | Sonnet 5.5, medium                     | Sonnet 5.5, high   | L    |
+| S4-3 | As a maintainer, a headless harness plays the game at the real tick cadence, with tick-invariance proof for any fast-forward             | Sonnet 5.5, high    | Haiku 5.5, medium                      | Sonnet 5.5, medium | M    |
+
+- **S4-2 deliverable:** `step()` exactly as in [SPEC.md](SPEC.md#4-a-run-step-by-step); the fault table; the
+  per-phase safe-idle table as data with a test per row; AutoBot exclusivity; captain override; the offline
+  wake run. **Charter:** fault at every possible point leaves state, memory and RNG deep-equal to before
+  (property); a command and its commit are one unit; a rejected command faults once and stops; PyBot never emits
+  a command in a phase the registry forbids.
+- **S4-3:** reuse the tick cadence from `tickCadenceMs`; any skip-ahead is allowed only with a test that the
+  fingerprint trace equals the step-by-step trace (see `src/engine/tickInvariance.test.ts`).
+
+## Phase 5: reference script
+
+**Branch kind:** `pybot/`. **Depends on:** Phase 4. [Owner, PB-005]
+
+| ID   | Story                                                                                                                                    | Build model, effort                                       | Tests model, effort | Review             | Size |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------- | ------------------ | ---- |
+| S5-1 | As a player, I have a reference script that wins the game using only PyBot commands                                                      | Sonnet 5.5, high                                          | (S5-2)              | Sonnet 5.5, medium | L    |
+| S5-2 | As a maintainer, an acceptance test runs the reference script on five fixed seeds and requires a win, no faults and a stable result hash | Haiku 5.5, medium (template: `endgameSimulation.test.ts`) | (is the test)       | Sonnet 5.5, low    | M    |
+
+- Keep iteration cheap: run only the acceptance file, print one line per seed (phase reached, credits, fault),
+  never the full log. If the script cannot win because the API lacks a verb, **stop and report** instead of
+  adding a verb outside Phase 3.
+- Seeds are chosen when the story starts and recorded here (OQ-20).
+
+**Gate G1** follows ([Gates](#gates)).
+
+## Phase 6: PyBotIDE
+
+**Branch kind:** `pybot/`. **Depends on:** G1. Output: `pybot-ide/`, `src/pybot-ide/`, `vite.pybot-ide.config.ts`,
+`playwright.pybot-ide.config.ts`, `tests/pybot/ide/`.
+
+| ID   | Story                                                                                                                            | Build model, effort                                    | Tests model, effort                   | Review             | Size |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------- | ------------------ | ---- |
+| S6-1 | As a developer, the IDE builds and previews on its own (Vite config, scripts, shell from elemental components, soft size budget) | Sonnet 5.5, medium                                     | Haiku 5.5, medium                     | Sonnet 5.5, low    | M    |
+| S6-2 | As a player, I edit with colours, four-space Tab, auto-indent and live Check squiggles (CodeMirror 6)                            | Sonnet 5.5, medium                                     | Haiku 5.5, medium                     | Sonnet 5.5, low    | L    |
+| S6-3 | As a player, my scripts persist in a versioned IndexedDB library with import and export                                          | Haiku 5.5, medium                                      | (Haiku 5.5, medium, `fake-indexeddb`) | Sonnet 5.5, low    | M    |
+| S6-4 | As a player, I start from a new seed or an imported save and see "What the script sees" beside a labelled "Engine truth"         | Sonnet 5.5, medium                                     | Haiku 5.5, medium                     | Sonnet 5.5, low    | M    |
+| S6-5 | As a player, I run a Trial run or Step and see the command, memory, console, and a fault with line, stack and a copyable dump    | Sonnet 5.5, medium                                     | Haiku 5.5, medium                     | Sonnet 5.5, low    | M    |
+| S6-6 | As a maintainer, Playwright journeys cover the IDE's core flows against the production build                                     | Haiku 5.5, medium (Sonnet 5.5, medium to debug flakes) | (is the test)                         | Sonnet 5.5, medium | M    |
+| S6-7 | As a player, the language and API reference appears in the IDE, generated from the same tables as these docs                     | Haiku 5.5, low                                         | Haiku 5.5, low                        | none               | S    |
+
+- New elemental primitives get a Storybook story first (CLAUDE.md). Use elemental components only.
+- **Effect-free by construction.** Follow the technique table in [QUALITY.md](QUALITY.md#how-the-ide-works-with-no-effects):
+  one `useReducer` root, event handlers for persistence and runs, `use(promise)` for the initial load, CodeMirror owns its
+  text, and exactly one counted ref callback for the editor mount, which needs the owner's `guards/` approval first. If a
+  case is not in the table, stop and ask.
+- **S6-6** implements the thirteen journeys in [TESTING.md](TESTING.md#browser-uat-for-the-ide-l10). Selectors use
+  roles and text. Use one port variable (like `E2E_PORT`), never a hard-coded port.
+
+## Phase 7: deploy
+
+**Branch kinds:** `guards/` for the workflow, `pybot-deploy/` for the service-worker line (needs G1).
+**Depends on:** Phase 6, G1. [PB-098]
+
+| ID   | Story                                                                                                                                  | Branch          | Build model, effort | Tests model, effort | Review             | Size |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------- | ------------------- | ------------------ | ---- |
+| S7-1 | As a maintainer, the deploy workflows build the IDE and copy it to `dist/pybot-ide/` (nothing is published by the PR itself)           | `guards/`       | Sonnet 5.5, medium  | (CI run)            | Sonnet 5.5, low    | S    |
+| S7-2 | As a maintainer, the service worker cannot hijack `/pybot-ide/`, proved by a deployed-path Playwright test, and the bundle proof is on | `pybot-deploy/` | Sonnet 5.5, medium  | Haiku 5.5, medium   | Sonnet 5.5, medium | S    |
+| S7-3 | As a maintainer, a read-only smoke script checks the live IDE URL after a deploy                                                       | `pybot/`        | Haiku 5.5, low      | Haiku 5.5, low      | none               | S    |
+
+- Land S7-1 and S7-2 together or S7-2 first (the denylist is harmless alone), never S7-1 alone: with the copy
+  but no denylist, the IDE URL would show the game.
+- Do not trigger a real deploy to test. The deployed-path test serves the combined `dist/` locally.
+
+**Gate G2** follows. It records that the game bundle was byte-identical and the one mobile-side line was reviewed.
+
+## Phase 8: mobile integration
+
+**Branch kind:** `pybot-integration/` (needs G2). **Depends on:** G2. Flag off by default. This is the only
+phase that touches `GameState`, the save format and mobile UI.
+
+| ID   | Story                                                                                                                                                                          | Build model, effort                                         | Tests model, effort                                         | Review             | Size |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------- | ------------------ | ---- |
+| S8-1 | As a player, my save holds PyBot's state, old saves load unchanged, and the reducer applies `PYBOT_STEP` as one atomic action                                                  | **Opus 5.5, high**                                          | Sonnet 5.5, medium (save-fuzz charter), Haiku 5.5, medium   | Sonnet 5.5, high   | L    |
+| S8-2 | As a player, a plain driver function (no new hook, no effect) runs PyBot on ticks and on wake from the existing tick path, with captain override and AutoBot exclusivity wired | Sonnet 5.5, high                                            | Haiku 5.5, medium                                           | Sonnet 5.5, medium | M    |
+| S8-3 | As a player, I see a Comms sub-tab (StarBot, PyBot, Log) and a Star Map status pill                                                                                            | Sonnet 5.5, medium                                          | Haiku 5.5, medium (RTL, stories, iPhone-profile Playwright) | Sonnet 5.5, low    | L    |
+| S8-4 | As a player, I control PyBot from StarBot with `pybot status`, `activate`, `deactivate`, `test`, `reset memory`, `list scripts`, `pybot log`                                   | Sonnet 5.5, medium (follow the `new-starbot-command` skill) | Haiku 5.5, medium                                           | Sonnet 5.5, low    | M    |
+| S8-5 | As a player, wins earned under PyBot are labelled "Automated" in the end-game summary                                                                                          | Haiku 5.5, medium                                           | Haiku 5.5, medium                                           | Sonnet 5.5, low    | S    |
+| S8-6 | As an owner, a `wip` feature flag keeps everything off, and tests prove the game is unchanged with it off                                                                      | Sonnet 5.5, medium                                          | Haiku 5.5, medium                                           | Sonnet 5.5, medium | M    |
+
+- **S8-1 charter:** a save from before PyBot loads and round-trips unchanged; a fuzzed `pybot` slice (wrong
+  types, huge memory, bad version) never crashes the loader (it resets the slice to IDLE); `PYBOT_STEP` applies
+  the command and the commit together or neither; a gameplay action outside `PYBOT_STEP` pauses PyBot; the
+  reducer imports nothing from `src/pybot` (it stays language-blind: the driver passes data in).
+  Verify the save scheduler writes the compound action as one save.
+- **S8-6:** with the flag off, the existing Playwright and Vitest suites pass unchanged and a test asserts
+  no PyBot element renders. Decide OQ-14 (CodeMirror in the PWA or paste/import only) with the owner here.
+- **G3** follows: the owner's optional device check, then a tiny PR flips the flag.
+
+## Status
+
+Update this table in each PR. "Cost" is the actual share of a weekly allowance, so the model table can be tuned
+(OQ-24).
+
+| Story  | Status      | PR  | Cost | Notes |
+| ------ | ----------- | --- | ---- | ----- |
+| S0a-1  | not started |     |      |       |
+| S0a-2  | not started |     |      |       |
+| S0a-3  | not started |     |      |       |
+| S0a-4  | not started |     |      |       |
+| S0b-1  | not started |     |      |       |
+| S0b-2  | not started |     |      |       |
+| S0c-1  | not started |     |      |       |
+| S0c-2  | not started |     |      |       |
+| S0c-3  | not started |     |      |       |
+| S0c-4a | not started |     |      |       |
+| S0c-4b | not started |     |      |       |
+| S0c-5  | not started |     |      |       |
+| S1-4   | not started |     |      |       |
+| S1-1   | not started |     |      |       |
+| S1-2   | not started |     |      |       |
+| S1-3   | not started |     |      |       |
+| S2-1   | not started |     |      |       |
+| S2-2   | not started |     |      |       |
+| S2-3   | not started |     |      |       |
+| S2-4   | not started |     |      |       |
+| S2-5   | not started |     |      |       |
+| S2-6   | not started |     |      |       |
+| S2-7   | not started |     |      |       |
+| S3-1   | not started |     |      |       |
+| S3-2   | not started |     |      |       |
+| S3-3   | not started |     |      |       |
+| S3-4   | not started |     |      |       |
+| S4-1   | not started |     |      |       |
+| S4-2   | not started |     |      |       |
+| S4-3   | not started |     |      |       |
+| S5-1   | not started |     |      |       |
+| S5-2   | not started |     |      |       |
+| G1     | pending     |     |      |       |
+| S6-1   | not started |     |      |       |
+| S6-2   | not started |     |      |       |
+| S6-3   | not started |     |      |       |
+| S6-4   | not started |     |      |       |
+| S6-5   | not started |     |      |       |
+| S6-6   | not started |     |      |       |
+| S6-7   | not started |     |      |       |
+| S7-1   | not started |     |      |       |
+| S7-2   | not started |     |      |       |
+| S7-3   | not started |     |      |       |
+| G2     | pending     |     |      |       |
+| S8-1   | not started |     |      |       |
+| S8-2   | not started |     |      |       |
+| S8-3   | not started |     |      |       |
+| S8-4   | not started |     |      |       |
+| S8-5   | not started |     |      |       |
+| S8-6   | not started |     |      |       |
+| G3     | pending     |     |      |       |
+
+**Totals:** 48 stories, plus three gates. Built by Opus 4, Sonnet 36, Haiku 8. Phase 2 and Phase 8 hold the largest costs.
+
+## Proposed CLAUDE.md and AGENTS.md paragraph (story S0c-3)
+
+Not edited by this design PR. Proposed text:
+
+> ## PyBot Program
+>
+> PyBot (in-game Python automation) and PyBotIDE follow `docs/pybot/`. Read `docs/pybot/README.md` and
+> `docs/pybot/PLAN.md` before touching it. PyBot territory is `src/pybot/`, `src/pybot-ide/`, `pybot-ide/`,
+> `docs/pybot/`, `scripts/pybot/`, `tests/pybot/`, `vite.pybot-ide.config.ts` and
+> `playwright.pybot-ide.config.ts`. A PR that changes PyBot territory must be on a `pybot/` branch and may not
+> change the engine, components, hooks, lib or minigames; any other branch may not change PyBot territory.
+> `scripts/guards/pybotScopeGuard.mjs` enforces this, and ESLint and `depcruise` enforce the import
+> direction (`src/pybot` is pure; nothing outside imports it before the Phase 8 integration). Do not add a
+> PyBot reference to the mobile game before gate G2 in `docs/pybot/GATES.md`. Every PyBot story ships its own
+> automated tests across the pyramid in `docs/pybot/TESTING.md`; there is no manual QA. PyBot code is a functional core: no `useEffect` or other
+> unapproved hook, no `as`, `!`, suppressions or mutation outside the confined files, and every exception is approved by
+> the owner through a `guards/` PR that raises `scripts/guards/pybot-ratchet-baseline.json` (`docs/pybot/QUALITY.md`).
