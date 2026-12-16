@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveParams } from '@/engine/minigames/params';
-import { getPortMarket } from '@/lib/market';
-import { CARGO_SNAG } from './constants';
+import { CARGO_SNAG, CARGO_SNAG_ELEMENTS } from './constants';
 import { cargoSnagConfigFor } from './config';
 import { CARGO_SNAG_PARAMS } from './params';
 
@@ -42,16 +41,28 @@ describe('Cargo Snag layout', () => {
     expect(config.mismatchHighlightSteps).toBe(30);
   });
 
-  it('hides only elements the course port prices, and a courseless run hides the same pool', () => {
-    const portId = 'sol';
-    const courseless = cargoSnagConfigFor('port-pool-check');
-    const atPort = cargoSnagConfigFor('port-pool-check', undefined, { portId });
-    const priced = getPortMarket(portId).prices;
-    expect(atPort.elements.every((element) => element.symbol in priced)).toBe(true);
+  it('hides only elements the course port lists', () => {
+    const listed = CARGO_SNAG_ELEMENTS.slice(0, CARGO_SNAG.ELEMENT_COUNT + 2).map(
+      (el) => el.symbol
+    );
+    const atPort = cargoSnagConfigFor('port-pool-check', undefined, {
+      portId: 'sol',
+      listedSymbols: listed.join(','),
+    });
+    expect(atPort.elements.every((element) => listed.includes(element.symbol))).toBe(true);
     expect(atPort.elements).toHaveLength(CARGO_SNAG.ELEMENT_COUNT);
     expect(atPort.tiles).toHaveLength(CARGO_SNAG.CARD_COUNT);
-    // Every port prices the whole pool today, so the intersection changes nothing yet.
-    expect(atPort).toEqual(courseless);
+  });
+
+  it('falls back to the full pool when the port lists too few of its elements', () => {
+    const thin = cargoSnagConfigFor('thin-port', undefined, { portId: 'sol', listedSymbols: 'H' });
+    expect(thin).toEqual(cargoSnagConfigFor('thin-port'));
+  });
+
+  it('a course without a listing hides the same full pool as a courseless run', () => {
+    expect(cargoSnagConfigFor('port-pool-check', undefined, { portId: 'sol' })).toEqual(
+      cargoSnagConfigFor('port-pool-check')
+    );
   });
 
   it('keeps a full layout for an unknown port id', () => {
