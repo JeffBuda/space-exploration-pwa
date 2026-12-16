@@ -29,4 +29,8 @@ export const INTENT_LEDGER: Record<GameAction['type'], LedgerEntry> = {
   START_MINIGAME: 'internal',
   MINIGAME_ABORT: 'internal',
   ABORT_LANDING: 'internal',
+  START_AUTOBOT_CHARTER: 'internal',
+  UPDATE_AUTOBOT_ORDERS: 'internal',
+  SET_AUTOBOT_MODE: 'internal',
+  RECORD_AUTOBOT_STEP: 'internal',
 };

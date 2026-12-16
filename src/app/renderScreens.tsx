@@ -19,6 +19,7 @@ import { MiningActionDock } from '@/components/screens/MiningScreen';
 import { SpaceportMarketActionDock } from '@/components/screens/SpaceportMarketScreen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { SpaceportJobBoardActionDock } from '@/components/contracts/SpaceportJobBoardScreen';
+import { SpaceportBankActionDock } from '@/components/screens/SpaceportBankScreen';
 import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
 import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
 import { type HelpBarControl, type HubView, type TransitView } from '@/app/shellTypes';
@@ -32,6 +33,7 @@ import {
   renderSpaceportWelcome,
   renderSpaceportWelcomeDock,
   renderSpaceportJobBoard,
+  renderSpaceportBank,
   renderSpaceportMarket,
   renderOrbitingBody,
   renderLandedMining,
@@ -246,6 +248,11 @@ export function renderShellScreen(
       return shell(
         renderSpaceportJobBoard(state, view),
         <SpaceportJobBoardActionDock onLeave={() => view.dispatch({ type: 'LEAVE_JOB_BOARD' })} />
+      );
+    case 'SPACEPORT_BANK':
+      return shell(
+        renderSpaceportBank(state, view.dispatch),
+        <SpaceportBankActionDock onLeave={() => view.dispatch({ type: 'LEAVE_BANK' })} />
       );
     case 'ORBITING_BODY': {
       const bodyId = state.selectedBodyId ?? '';

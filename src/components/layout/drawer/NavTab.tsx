@@ -11,8 +11,9 @@ import {
 } from './navTabModel';
 import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
-import type { LaneIntelView, MapLens } from '@/lib/mapLens';
+import type { StarMapDetail } from '@/lib/mapDetail';
 import type { RouteSheetView } from '@/lib/routeSheetView';
+import type { AutobotPillView } from '@/lib/autobotView';
 import { RoutePeek } from '@/components/map/RoutePeek';
 import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
 import type {
@@ -27,8 +28,8 @@ interface NavTabProps extends NavTabConfigProps {
   piratedEdgeIds?: readonly string[];
   /** Per-star map tags (★ Codex target, PORT, unscanned). */
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
-  /** Per-lane intel for the Risk lens, by edge id. */
-  laneIntel?: Readonly<Record<string, LaneIntelView>>;
+  /** Zoom-tier detail: backdrop, expanded systems, contract lanes. */
+  mapDetail?: StarMapDetail;
   /** The planned route's peek sheet content, or null when nothing is planned. */
   routeSheet?: RouteSheetView | null;
   summary?: RouteSummary;
@@ -48,6 +49,9 @@ interface NavTabProps extends NavTabConfigProps {
   probeMarkers?: readonly ProbeMarkerView[];
   /** Ship mid-lane (IN_TRANSIT / PIRATE_ENCOUNTER), or null/omitted when parked. */
   activeTransit?: ActiveTransitVisual | null;
+  /** AutoBot status pill overlay on the map, or null while no charter runs. */
+  autobot?: AutobotPillView | null;
+  onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
 }
 
 function RouteErrorBanner({ children }: { children: React.ReactNode }) {
@@ -74,7 +78,9 @@ interface NavScrollAreaProps {
   activeTransit?: ActiveTransitVisual | null;
   piratedEdgeIds?: readonly string[];
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
-  laneIntel?: Readonly<Record<string, LaneIntelView>>;
+  mapDetail?: StarMapDetail;
+  autobot?: AutobotPillView | null;
+  onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
 }
 
 /** Scrollable region of the Nav tab: star map canvas, then the route planner. */
@@ -91,10 +97,11 @@ function NavScrollArea({
   activeTransit,
   piratedEdgeIds,
   nodeTags,
-  laneIntel,
+  autobot,
+  onAutobotAction,
+  mapDetail,
 }: NavScrollAreaProps) {
   const [mode, setMode] = useState<MapInteractionMode>('edit_route');
-  const [lens, setLens] = useState<MapLens>('route');
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const handleEditTap = useCallback((id: string) => onEditModeNodeTap?.(id), [onEditModeNodeTap]);
   return (
@@ -110,9 +117,7 @@ function NavScrollArea({
           edges={config.edges}
           piratedEdgeIds={piratedEdgeIds}
           nodeTags={nodeTags}
-          lens={lens}
-          onLensChange={setLens}
-          laneIntel={laneIntel}
+          detail={mapDetail}
           currentLocationId={config.currentLocationId}
           routeAnchorId={config.routeAnchorId}
           activeRoute={config.activeRoute}
@@ -120,6 +125,8 @@ function NavScrollArea({
           inspectedNodeId={inspectedId}
           probeMarkers={probeMarkers}
           activeTransit={activeTransit}
+          autobot={autobot}
+          onAutobotAction={onAutobotAction}
           onModeChange={setMode}
           onEditModeNodeTap={handleEditTap}
           onInfoModeNodeTap={setInspectedId}
@@ -172,12 +179,14 @@ export function NavTab(props: NavTabProps) {
         isCurrentSystemScanned={props.isCurrentSystemScanned}
         piratedEdgeIds={props.piratedEdgeIds}
         nodeTags={props.nodeTags}
-        laneIntel={props.laneIntel}
+        mapDetail={props.mapDetail}
         onEditModeNodeTap={props.onEditModeNodeTap}
         onRemoveStopAtIndex={props.onRemoveStopAtIndex}
         probeLaunch={props.probeLaunch}
         probeMarkers={props.probeMarkers}
         activeTransit={props.activeTransit}
+        autobot={props.autobot}
+        onAutobotAction={props.onAutobotAction}
       />
       {props.routeError ? (
         <div className="shrink-0">

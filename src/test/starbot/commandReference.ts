@@ -4,6 +4,7 @@
  * through the real parser and session, and the coverage test that fails when a verb phrase,
  * catalog intent or whole-line command has no entry here.
  */
+import { AUTOBOT_ENTRIES } from './referenceAutobot';
 import { FLIGHT_ENTRIES } from './referenceGame';
 import { INFO_ENTRIES } from './referenceInfo';
 import { SHIP_ENTRIES } from './referenceShip';
@@ -16,6 +17,7 @@ export const REFERENCE_ENTRIES: readonly ReferenceEntry[] = [
   ...FLIGHT_ENTRIES,
   ...SURFACE_ENTRIES,
   ...INFO_ENTRIES,
+  ...AUTOBOT_ENTRIES,
   ...TALK_ENTRIES,
 ];
 

@@ -30,7 +30,7 @@ async function tapClickerUntil(
     if (await until.isVisible()) return;
     try {
       if (!(await clicker.isEnabled({ timeout: 500 }))) return;
-      await clicker.dispatchEvent('click', undefined, { timeout: 500 });
+      await clicker.click({ timeout: 500 });
     } catch {
       if (await until.isVisible()) return;
       continue;

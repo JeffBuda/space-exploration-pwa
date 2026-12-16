@@ -30,6 +30,7 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   // `body_info` is constructed by the `info` resolver when the argument names a body.
   'body_info',
   // Contract kinds are constructed by the contract detector, not the verb catalog.
+  // Bank loan kinds are constructed by the loan detector the same way (`loans` rides the exact table).
   'contracts_available',
   'contracts_active',
   'contract_info',
@@ -37,6 +38,8 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   'contract_complete',
   'contract_accept_check',
   'contract_complete_check',
+  'loan_take',
+  'loan_payoff',
   // `inspect` comes from the inspection questions, which no verb lists.
   'inspect',
   // `element_price` comes from the price questions, which no verb lists.
@@ -45,6 +48,11 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   'probe_detail',
   // `scan_frontier` is built by the scan resolver when the args name the frontier.
   'scan_frontier',
+  // AutoBot kinds are built by `copilotAutobotParser`, which claims the word "autobot".
+  'autobot_launch',
+  'autobot_orders',
+  'autobot_control',
+  'autobot_status',
   // The whole-line commands (`time`, `route`, `clear`…) are matched by their own table, not a verb.
   ...EXACT_COMMANDS.map((entry) => entry.command.kind),
 ]);
@@ -87,6 +95,7 @@ const READ_ONLY_IDS = [
   'list_menu',
   'element_price',
   'check_exits',
+  'autobot_status',
 ] as const;
 
 const MUTATING_IDS = [
@@ -116,6 +125,9 @@ const MUTATING_IDS = [
   'new_run',
   'play_cargo_snag',
   'route_load',
+  'autobot_launch',
+  'autobot_orders',
+  'autobot_control',
 ] as const;
 
 /** Look up an intent, failing the test if the catalog is missing it. */

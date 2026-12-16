@@ -17,6 +17,7 @@ const ALL_PHASES: Record<GamePhase, true> = {
   SPACEPORT_WELCOME: true,
   SPACEPORT_MARKET: true,
   SPACEPORT_JOB_BOARD: true,
+  SPACEPORT_BANK: true,
   IN_TRANSIT: true,
   PIRATE_LOSS: true,
   ORBITING_BODY: true,

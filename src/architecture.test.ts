@@ -42,6 +42,7 @@ const PHASES: Record<GamePhase, Partial<GameState>> = {
   SPACEPORT_WELCOME: {},
   SPACEPORT_MARKET: {},
   SPACEPORT_JOB_BOARD: {},
+  SPACEPORT_BANK: {},
   IN_TRANSIT: { activeHop: hop, activeRoute: [SOL_NEIGHBOR] },
   MINIGAME: {
     activeHop: hop,

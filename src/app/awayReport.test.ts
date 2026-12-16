@@ -204,3 +204,22 @@ describe('resolveAwayCta', () => {
     expect(ack).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('buildAwayReport loans', () => {
+  it('shows offline loan payments in the summary and the Lost section', () => {
+    const sections = buildAwayReport(resolution({ loanPaidCredits: 42 }), () => 'x');
+    const credits = sections
+      .find((s) => s.id === 'summary')
+      ?.rows.find((r) => r.id === 'summary-credits');
+    expect(credits?.text).toContain('42');
+    expect(credits?.detail).toContain('Loan payments -42 CR');
+    const lost = sections.find((s) => s.id === 'lost');
+    expect(lost?.rows.some((r) => r.text.includes('Loan payments deducted'))).toBe(true);
+  });
+
+  it('omits loan rows when nothing was paid while away', () => {
+    const sections = buildAwayReport(resolution({}), () => 'x');
+    const lost = sections.find((s) => s.id === 'lost');
+    expect(lost?.rows.some((r) => r.text.includes('Loan')) ?? false).toBe(false);
+  });
+});

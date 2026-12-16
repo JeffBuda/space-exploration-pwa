@@ -88,7 +88,7 @@ async function expectCrispZoomRange(page: Page) {
   const fit = await metrics(page);
   await press(page, 'Zoom out', 14); // stops at the 0.1x floor
   const far = await metrics(page);
-  await press(page, 'Zoom in', 14); // stops at the 3.0x ceiling
+  await press(page, 'Zoom in', 14); // stops at the 10x ceiling
   const close = await metrics(page);
 
   // A dense deck can auto-fit at the 3.0x ceiling, so fit may equal (never exceed) the max zoom.
@@ -101,7 +101,7 @@ async function expectCrispZoomRange(page: Page) {
   expect(close.glyphScale / far.glyphScale).toBeLessThanOrEqual(MAX_GLYPH_RATIO);
   expect(close.labelFontSize).toBe(far.labelFontSize);
   expect(close.laneStroke).toBe(far.laneStroke);
-  // Below 0.7x the CSS fade clears off-route labels (on iOS too); zoomed in they are solid.
+  // Below 0.75x (sector tier) the CSS fade clears off-route labels (on iOS too); zoomed in they are solid.
   expect(far.lowZoom).toBe(true);
   expect(far.idleLabelOpacity).toBe('0');
   expect(close.lowZoom).toBe(false);

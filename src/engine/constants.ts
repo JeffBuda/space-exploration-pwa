@@ -40,7 +40,12 @@ export const GAME_CONSTANTS = {
 
   // ── Map viewport ─────────────────────────────────────────────────────
   MIN_MAP_ZOOM: 0.1,
-  MAX_MAP_ZOOM: 3.0,
+  /** Deep enough to separate a planet's moons and read a starport's stock. */
+  MAX_MAP_ZOOM: 10,
+  /** Auto-fit never opens deeper than this, however small the known cluster is. */
+  MAP_FIT_MAX_ZOOM: 3.0,
+  /** One +/- tap or wheel notch multiplies (or divides) the zoom by this. */
+  MAP_ZOOM_STEP: 1.25,
   PIXELS_PER_LY: 24,
   MIN_TOUCH_TARGET_PX: 44,
   PAN_PADDING_PX: 160,
@@ -106,3 +111,23 @@ export const DEFAULT_BANKRUPTCY_CREDIT_LIMIT = -100;
 
 /** Financial ledger entries kept in a save; older ones fall away but `totalCreditsEarned` never does. */
 export const MAX_FINANCIAL_LEDGER_ENTRIES = 500;
+
+/** Hard cap on concurrently active bank loans; a paid-off loan frees its slot at once. */
+export const MAX_ACTIVE_LOANS = 5;
+
+/** Deterministic loan offers published by each Spaceport bank. */
+export const LOAN_OFFERS_PER_PORT = 3;
+
+/** Loan principal tiers offered by every port bank, in whole credits. */
+export const LOAN_PRINCIPAL_MIN_CREDITS = 100;
+export const LOAN_PRINCIPAL_MAX_CREDITS = 1000;
+
+/** Fixed loan terms, in hours; interest is simple over the whole term. */
+export const LOAN_TERM_HOURS_OPTIONS: readonly number[] = [24, 72, 168];
+
+/** Simple-interest rate over the full term (never per hour), as a fraction of principal. */
+export const LOAN_INTEREST_RATE_MIN = 0.05;
+export const LOAN_INTEREST_RATE_MAX = 0.25;
+
+/** Fallback cargo value per unit when no port quotes a symbol (net-worth valuation). */
+export const FALLBACK_STATIC_AVERAGE_CREDITS = 10;

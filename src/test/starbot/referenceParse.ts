@@ -19,6 +19,7 @@ const GROUPS: readonly ReferenceGroup[] = [
   'Surface and mining',
   'Port and trading',
   'Probes',
+  'AutoBot',
   'Contracts',
   'Inspection',
   'Questions and advice',
@@ -53,6 +54,10 @@ const SCENARIOS: readonly ReferenceScenario[] = [
   'flying',
   'travelled',
   'hawking',
+  'autobot_active',
+  'autobot_paused',
+  'bank',
+  'borrowed',
 ];
 
 function oneOf<T extends string>(

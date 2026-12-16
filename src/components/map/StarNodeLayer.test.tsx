@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { StarNodeLayer } from './StarNodeLayer';
 import type { StarNode } from '@/engine/mapTypes';
+import { buildSectorBackdrop } from '@/engine/sectorBackdrop';
+import type { MapSystemDetail, StarMapDetail } from '@/lib/mapDetail';
 
 const star = (id: string, extra: Partial<StarNode> = {}): StarNode => ({
   id,
@@ -19,9 +21,9 @@ const star = (id: string, extra: Partial<StarNode> = {}): StarNode => ({
 
 function renderLayer(
   nodeTags?: Parameters<typeof StarNodeLayer>[0]['nodeTags'],
-  lens?: Parameters<typeof StarNodeLayer>[0]['lens']
+  detail?: StarMapDetail
 ) {
-  render(
+  return render(
     <svg>
       <StarNodeLayer
         nodes={[
@@ -37,7 +39,7 @@ function renderLayer(
         onNodeTap={() => undefined}
         activeTransit={null}
         nodeTags={nodeTags}
-        lens={lens}
+        detail={detail}
       />
     </svg>
   );
@@ -60,24 +62,54 @@ describe('StarNodeLayer tags', () => {
   });
 });
 
-describe('StarNodeLayer lenses', () => {
+describe('StarNodeLayer scan detail', () => {
   const dimmed = (name: string) =>
     screen
       .getByRole('button', { name: new RegExp(`^${name}`, 'i') })
-      .classList.contains('opacity-35');
+      .classList.contains('opacity-40');
+  const system = (systemId: string, hasMineable: boolean): MapSystemDetail => ({
+    systemId,
+    bodies: [],
+    hasMineable,
+    port: null,
+  });
+  const detail = (systems: MapSystemDetail[]): StarMapDetail => ({
+    originalSeed: 'seed',
+    backdrop: buildSectorBackdrop('seed'),
+    systems: Object.fromEntries(systems.map((entry) => [entry.systemId, entry])),
+    contractEdgeIds: [],
+  });
 
-  it('keeps every star in focus under the route and risk lenses', () => {
-    renderLayer(undefined, 'risk');
+  it('fades a scanned system with nothing to mine, but not the ship or a mineable one', () => {
+    renderLayer(
+      undefined,
+      detail([system('sol', false), system('dock', true), system('far', false)])
+    );
+    expect(['SOL', 'DOCK', 'FAR'].map(dimmed)).toEqual([false, false, true]);
+  });
+
+  it('never fades a system just because it is unscanned', () => {
+    renderLayer(undefined, detail([system('sol', true)]));
     expect(['SOL', 'DOCK', 'FAR'].map(dimmed)).toEqual([false, false, false]);
   });
 
-  it('fades every star but the ★ targets under the Codex lens', () => {
-    renderLayer({ far: { text: '★ S', tone: 'codex' } }, 'codex');
-    expect(['SOL', 'DOCK', 'FAR'].map(dimmed)).toEqual([true, true, false]);
+  it('marks every revealed system outside the scanned set as needing a scan', () => {
+    const { container } = renderLayer(
+      undefined,
+      detail([system('sol', true), system('far', true)])
+    );
+    const rings = (name: string) =>
+      screen
+        .getByRole('button', { name: new RegExp(`^${name}`, 'i') })
+        .querySelectorAll('circle[stroke-dasharray="3 2"]').length;
+    expect(rings('DOCK')).toBe(1);
+    expect(rings('FAR')).toBe(0);
+    expect(container).toBeTruthy();
   });
 
-  it('fades every star but the ports under the Ports lens', () => {
-    renderLayer(undefined, 'ports');
-    expect(['SOL', 'DOCK', 'FAR'].map(dimmed)).toEqual([true, false, true]);
+  it('keeps the spaceport ring beside the frontier ring', () => {
+    renderLayer();
+    const dock = screen.getByRole('button', { name: /^DOCK/i });
+    expect(dock.querySelectorAll('circle[r="11"]')).toHaveLength(1);
   });
 });

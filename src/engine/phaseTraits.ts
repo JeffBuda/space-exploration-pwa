@@ -18,6 +18,7 @@ const PHASE_TRAITS: Readonly<Record<Exclude<GamePhase, 'MINIGAME'>, PhaseTraits>
   SPACEPORT_WELCOME: ROOM,
   SPACEPORT_MARKET: ROOM,
   SPACEPORT_JOB_BOARD: ROOM,
+  SPACEPORT_BANK: ROOM,
   IN_TRANSIT: { ...ROOM, cadence: 'TIMED', inTransitFamily: true },
   PIRATE_LOSS: { ...LOCKED, inTransitFamily: true },
   // Orbiting has no running timer (the scan is a minigame), so its cadence is idle.

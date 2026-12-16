@@ -29,9 +29,11 @@ import {
 } from './gameStateMachine';
 import { resolveOfflineProgression } from './offlineProgression';
 import { generatePortContractCatalog } from './contractEngine';
+import { getPortLoanOffers } from './loans';
 import { getDirectNeighborIds } from './starMapDiscovery';
 import { PROBE_DIRECTIONS } from './probeEngine';
 import { routeAnchorId } from './routeEngine';
+import { AUTOBOT_MODES, AUTOBOT_OBJECTIVES } from './autobotCharter';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { gameReducer } from '@/game/gameReducer';
@@ -249,6 +251,20 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   }),
   ENTER_JOB_BOARD: bare('ENTER_JOB_BOARD'),
   LEAVE_JOB_BOARD: bare('LEAVE_JOB_BOARD'),
+  ENTER_BANK: bare('ENTER_BANK'),
+  LEAVE_BANK: bare('LEAVE_BANK'),
+  TAKE_LOAN: ({ s, i }) => ({
+    type: 'TAKE_LOAN',
+    payload: {
+      offerId: i.junk
+        ? 'bogus-offer'
+        : (getPortLoanOffers(s, s.currentLocationId)[i.a % 3]?.id ?? 'bogus-offer'),
+    },
+  }),
+  PAYOFF_LOAN: ({ s }) => ({
+    type: 'PAYOFF_LOAN',
+    payload: { loanId: s.activeLoans[0]?.id ?? 'no-such-loan' },
+  }),
   ACCEPT_CONTRACT: ({ s, i }) => ({
     type: 'ACCEPT_CONTRACT',
     payload: {
@@ -392,6 +408,30 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   START_MINIGAME: ({ i }) => ({
     type: 'START_MINIGAME',
     payload: { kind: i.flag ? 'CARGO_SNAG' : 'SIGNAL_JAMMER' },
+  }),
+  START_AUTOBOT_CHARTER: ({ s, i }) => ({
+    type: 'START_AUTOBOT_CHARTER',
+    payload: i.junk
+      ? { objective: 'ROUTE_AND_SCAN', targetSystemId: 'no-such-node', targetSystemCount: -i.b }
+      : {
+          objective: pick(AUTOBOT_OBJECTIVES, i.a, 'SURVEY_SYSTEMS'),
+          targetSystemId: pick(s.revealedNodeIds, i.b, 'sol'),
+          targetSystemCount: 1 + (i.b % 4),
+        },
+  }),
+  UPDATE_AUTOBOT_ORDERS: ({ i }) => ({
+    type: 'UPDATE_AUTOBOT_ORDERS',
+    payload: i.junk
+      ? { minEnergyReserve: -i.b, maxHops: i.b * 1000 }
+      : { minEnergyReserve: i.b % 120, scanBodies: i.flag },
+  }),
+  SET_AUTOBOT_MODE: ({ i }) => ({
+    type: 'SET_AUTOBOT_MODE',
+    payload: { mode: pick(AUTOBOT_MODES, i.a, 'IDLE'), reason: 'fuzz' },
+  }),
+  RECORD_AUTOBOT_STEP: ({ i }) => ({
+    type: 'RECORD_AUTOBOT_STEP',
+    payload: { actionType: i.flag ? 'SCAN_CURRENT_SYSTEM' : null, reason: 'fuzz' },
   }),
 };
 

@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
 import { useKeyboardTracker } from '@/hooks/useKeyboardTracker';
 import { useViewportGapRecovery } from '@/hooks/useViewportGapRecovery';
 import { useViewportDiagnostics } from '@/hooks/useViewportDiagnostics';
@@ -28,13 +35,49 @@ import { renderDiscoveryReveal } from '@/app/renderDiscoveryReveal';
 import { useContractsShell } from '@/app/useContractsShell';
 import { scheduleDemoChunkPreload } from '@/app/preloadDemoChunks';
 
+interface DrawerArgs {
+  readonly helpBar: HelpBarControl;
+  readonly drawerState: DrawerState;
+  readonly drawerTab: DrawerTabId;
+  readonly copilot: ReturnType<typeof useCopilotSession>;
+  readonly contractAlerts: ReturnType<typeof useContractsShell>['contractAlerts'];
+  readonly onDismissContractAlert: ReturnType<typeof useContractsShell>['onDismissContractAlert'];
+  readonly unreadLogAlerts: number;
+  readonly markAlertsRead: () => void;
+  readonly setDrawerState: Dispatch<SetStateAction<DrawerState>>;
+  readonly setDrawerTab: Dispatch<SetStateAction<DrawerTabId>>;
+  readonly openStarChart: () => void;
+}
+
+/** The drawer control the shell hands to the screens: tabs, help bar, chat and contract alerts. */
+function buildDrawerControl(args: DrawerArgs): DrawerControl {
+  const { copilot, openStarChart } = args;
+  return {
+    helpBar: args.helpBar,
+    state: args.drawerState,
+    activeTab: args.drawerTab,
+    onStateChange: (next) => {
+      args.markAlertsRead();
+      args.setDrawerState(next);
+    },
+    onActiveTabChange: (next) => {
+      args.markAlertsRead();
+      args.setDrawerTab(next);
+    },
+    openStarChart,
+    contractAlerts: args.contractAlerts,
+    onDismissContractAlert: args.onDismissContractAlert,
+    unreadLogAlerts: args.unreadLogAlerts,
+    chat: { ...copilot, onViewOnMap: openStarChart },
+  };
+}
+
 // ── Root shell router ────────────────────────────────────────────────────────
 
 export const App = () => {
   useKeyboardTracker();
   useViewportGapRecovery();
-  // Warm the Developer menu and minigame chunks at idle so a fresh device can
-  // demo a minigame straight from the intro without waiting on fetches.
+  // Warm the Developer menu and minigame chunks at idle for a fresh device.
   useEffect(() => scheduleDemoChunkPreload(), []);
   useViewportDiagnostics();
   const {
@@ -55,11 +98,7 @@ export const App = () => {
   // Tick speed multiplier for testing (1x = real-time, higher = fast-forward)
   const [tickSpeedMultiplier] = useState(1);
 
-  // ── Centralized tick loop (single RAF-driven clock) ─────────────────────────
-  // Dispatches a TICK action with deltaMs/deltaSeconds into the pure reducer.
-  // All foreground time progression (transit, mining, scanning, energy regen)
-  // flows through this one loop. Supports a configurable speed multiplier for
-  // testing/fast-forwarding.
+  // Single RAF-driven clock; all timed progression flows through TICK into the pure reducer.
   useCentralizedTick({
     state,
     dispatch,
@@ -128,27 +167,19 @@ export const App = () => {
   };
   const openStarChart = () => openPanel('nav');
   const copilot = useCopilotSession(state, dispatch);
-  const drawer: DrawerControl = {
+  const drawer = buildDrawerControl({
     helpBar,
-    state: drawerState,
-    activeTab: drawerTab,
-    onStateChange: (next) => {
-      markAlertsRead();
-      setDrawerState(next);
-    },
-    onActiveTabChange: (next) => {
-      markAlertsRead();
-      setDrawerTab(next);
-    },
-    openStarChart,
+    drawerState,
+    drawerTab,
+    copilot,
     contractAlerts,
     onDismissContractAlert,
     unreadLogAlerts,
-    chat: {
-      ...copilot,
-      onViewOnMap: openStarChart,
-    },
-  };
+    markAlertsRead,
+    setDrawerState,
+    setDrawerTab,
+    openStarChart,
+  });
 
   const summary = computeRouteSummary(
     mapNodes,

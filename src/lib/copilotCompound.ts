@@ -3,11 +3,13 @@
  * limit or an exclusion in one line. Each clause is read by the existing parser and
  * planners. Read-only clauses are answered at once. At most one change becomes a proposal
  * for the usual confirmation, and any clause that cannot be read blocks every proposal.
- * Returns null for a line that is not compound, so a single command keeps its path.
+ * Returns null for a line that is not compound, so a single command keeps its path. A line about
+ * AutoBot is never split: "route to Vega and scan" is one AutoBot order, not two commands.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { lookup } from '@/lib/records';
 import { type ConversationOption, isReferableType } from './copilotConversation';
+import { isAutobotLine } from './copilotAutobotParser';
 import { type Clause, segmentRequest } from './copilotClauses';
 import {
   isEnergyGated,
@@ -325,6 +327,7 @@ export function planCompoundRequest(
   state: GameState,
   nowMs?: number
 ): CompoundPlan | null {
+  if (isAutobotLine(text)) return null;
   const segmentation = segmentRequest(text);
   const items = segmentation.clauses.map((clause) => readClause(clause, state));
   if (!items.some(isCommandItem)) return null;

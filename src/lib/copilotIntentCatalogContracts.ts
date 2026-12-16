@@ -83,7 +83,16 @@ export type SemanticIntentId =
   | 'continue_endless'
   | 'new_run'
   | 'play_cargo_snag'
-  | 'route_load';
+  | 'route_load'
+  | 'autobot_launch'
+  | 'autobot_orders'
+  | 'autobot_control'
+  | 'autobot_status'
+  | 'list_loans'
+  | 'open_bank'
+  | 'leave_bank'
+  | 'take_loan'
+  | 'payoff_loan';
 
 export interface IntentDefinition {
   /** Stable intent id, separate from any raw command verb. */
@@ -103,8 +112,9 @@ export interface IntentDefinition {
   /** Phases where this intent is plausible; a ranking signal only. */
   readonly phaseHints?: readonly GamePhase[];
   /**
-   * True when only the whole-line table in `copilotExactCommands` can reach this intent. The
-   * classifier never ranks it, so its words cannot change how any other sentence is read.
+   * True when only the whole-line table in `copilotExactCommands`, or a pre-parser that claims its
+   * own unique word (`copilotAutobotParser`), can reach this intent. The classifier never ranks it,
+   * so its words cannot change how any other sentence is read.
    */
   readonly exactOnly?: boolean;
 }
@@ -189,5 +199,26 @@ export const CONTRACT_INTENTS: readonly IntentDefinition[] = [
     aliases: ['can i complete'],
     readOnly: true,
     commandKind: 'contract_complete_check',
+  },
+];
+
+/** Bank loan intents: the read is a whole-line command; take/payoff carry a 1-based index. */
+export const LOAN_INTENTS: readonly IntentDefinition[] = [
+  {
+    id: 'take_loan',
+    examples: ['take loan {quantity}', 'take the loan {quantity}'],
+    aliases: ['take loan', 'borrow loan'],
+    optionalSlots: ['quantity'],
+    readOnly: false,
+    commandKind: 'loan_take',
+    phaseHints: ['SPACEPORT_WELCOME', 'SPACEPORT_BANK'],
+  },
+  {
+    id: 'payoff_loan',
+    examples: ['payoff loan {quantity}', 'repay loan {quantity}', 'pay off loan {quantity}'],
+    aliases: ['payoff loan', 'repay loan', 'pay off loan'],
+    optionalSlots: ['quantity'],
+    readOnly: false,
+    commandKind: 'loan_payoff',
   },
 ];

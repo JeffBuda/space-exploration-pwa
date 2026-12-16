@@ -292,3 +292,74 @@ describe('visibleObjective (fog of war)', () => {
     expect(visibleObjective(base, objective)).toBe(objective);
   });
 });
+
+describe('bank loan hint', () => {
+  const atPort = (overrides: Partial<GameState> = {}): GameState =>
+    buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME', credits: 9, ...overrides });
+
+  it('suggests taking a loan at a spaceport with a free slot and low credits', () => {
+    expect(nextObjective(atPort()).kind).toBe('TAKE_LOAN');
+    expect(nextObjective(atPort({ gamePhase: 'SPACEPORT_BANK' })).kind).toBe('TAKE_LOAN');
+  });
+
+  it('stays quiet when credits cover two hourly bills', () => {
+    expect(nextObjective(atPort({ credits: 10 })).kind).not.toBe('TAKE_LOAN');
+  });
+
+  it('suggests a loan even with no cash at all, since the principal pays the bills', () => {
+    expect(nextObjective(atPort({ credits: 0 })).kind).toBe('TAKE_LOAN');
+    expect(nextObjective(atPort({ credits: -40 })).kind).toBe('TAKE_LOAN');
+  });
+
+  it('does not stack a loan while payments due next hour exceed the cash on hand', () => {
+    const loan = {
+      id: 'l0',
+      offerId: 'sol-loan-1',
+      systemId: 'sol',
+      principalCredits: 240,
+      interestRate: 0.1,
+      termHours: 24,
+      totalInterestCredits: 24,
+      totalOwedCredits: 264,
+      remainingPrincipalCredits: 240,
+      interestPaidCredits: 0,
+      hoursBilled: 0,
+      secondsSinceLastBill: 3600,
+      accruedSeconds: 3600,
+      pendingLoanCredits: 0,
+      takenAtElapsedSeconds: 0,
+    };
+    const strained = atPort({ credits: 9, activeLoans: [loan] });
+    expect(nextObjective(strained).kind).not.toBe('TAKE_LOAN');
+    const idle = atPort({
+      credits: 9,
+      maintenanceElapsedSeconds: 1800,
+      activeLoans: [{ ...loan, secondsSinceLastBill: 0 }],
+    });
+    expect(nextObjective(idle).kind).toBe('TAKE_LOAN');
+  });
+
+  it('stays quiet away from a spaceport and at the loan cap', () => {
+    expect(nextObjective(atPort({ gamePhase: 'STAR_SYSTEM_HUB' })).kind).not.toBe('TAKE_LOAN');
+    const full = atPort({
+      activeLoans: Array.from({ length: 5 }, (_, i) => ({
+        id: `l${i}`,
+        offerId: 'sol-loan-1',
+        systemId: 'sol',
+        principalCredits: 100,
+        interestRate: 0.1,
+        termHours: 24,
+        totalInterestCredits: 10,
+        totalOwedCredits: 110,
+        remainingPrincipalCredits: 100,
+        interestPaidCredits: 0,
+        hoursBilled: 0,
+        secondsSinceLastBill: 0,
+        accruedSeconds: 0,
+        pendingLoanCredits: 0,
+        takenAtElapsedSeconds: 0,
+      })),
+    });
+    expect(nextObjective(full).kind).not.toBe('TAKE_LOAN');
+  });
+});

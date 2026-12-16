@@ -110,6 +110,23 @@ describe('LogTab', () => {
     expect(rows()).toHaveLength(3);
   });
 
+  it('shows only AutoBot lines under the AutoBot filter', async () => {
+    const autobotLine: LogEntry = {
+      timestamp: T0 + 12_000,
+      phase: 'Star System',
+      message: 'Sent ENGAGE_WARP → Vega: Warping to Vega (Sol · 87 EN · 95 CR)',
+      category: 'autobot',
+    };
+    render(<LogTab logEntries={[...entries, autobotLine]} />);
+    await pickFilter('autobot');
+    expect(rows()).toHaveLength(1);
+    expect(within(rows()[0]).getByText('AutoBot')).toBeInTheDocument();
+    expect(rows()[0]).toHaveTextContent('Sent ENGAGE_WARP → Vega');
+    await pickFilter('travel');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent('Arrived at System Kepler');
+  });
+
   it('offers every log type as an option in the "Filter by type" select', () => {
     render(<LogTab logEntries={entries} />);
     expect(
@@ -124,6 +141,7 @@ describe('LogTab', () => {
       'Contracts',
       'Pirates',
       'Exploration',
+      'AutoBot',
       'System',
       'Financial',
       'StarBot',

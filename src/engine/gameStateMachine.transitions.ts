@@ -6,6 +6,7 @@ import { getPortMarket } from '@/lib/market';
 import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { canEngageWarp } from './actionRules';
+import { resetAutoBotForNewRun } from './autobotCharter';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
@@ -101,6 +102,7 @@ export function resetNewRun(state: GameState): GameState {
     minigames: INITIAL_MINIGAMES,
     debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
+    autobot: resetAutoBotForNewRun(state.autobot),
   };
 }
 
@@ -145,6 +147,7 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
       ...INITIAL_FINANCIALS,
       milestones: INITIAL_MILESTONE_COUNTERS,
       unlockedAchievementIds: [],
+      autobot: resetAutoBotForNewRun(state.autobot),
     };
   }
 
@@ -346,6 +349,7 @@ export function handleTick(env: EngineEnv, state: GameState, action: GameAction)
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
     case 'SPACEPORT_JOB_BOARD':
+    case 'SPACEPORT_BANK':
     case 'MINIGAME':
     case 'PIRATE_LOSS':
     case 'END_GAME':

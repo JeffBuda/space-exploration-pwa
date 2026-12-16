@@ -287,6 +287,21 @@ report. Acceptance: deploy workflow downloads `app-dist`by`<merge-sha>`, rebuild
 > keep its justification comment. Acceptance: zero unjustified synthetic
 > clicks remain; `npm run test:e2e` green on touched specs.
 
+**Done (2026-12-15):** all 8 residual sites replaced with real locator
+clicks (`elemental-ui.spec.ts`, `probes.spec.ts`, `chaos.spec.ts`,
+`job-board.spec.ts`, `uat-core-loops.spec.ts`, `helpers/scanMinigame.ts`),
+including the rapid cadence loops and the SVG map-node click — all touched
+specs green on Chromium + WebKit. Left as documented non-click dispatches:
+`visibilitychange` and slider `input` events, which have no real-gesture
+equivalent. Recurrence is blocked by the new `no-synthetic-clicks` custom
+ESLint rule (`eslint-rules/no-synthetic-clicks.cjs`, scoped to
+`tests/e2e/**`, tests in `scripts/guards/no-synthetic-clicks.test.mjs`),
+which bans `dispatchEvent('click')`/`MouseEvent('click')` dispatch and DOM
+`.click()` inside `evaluate` callbacks; justified exceptions need a
+reasoned `eslint-disable-next-line`. Landed on the approved-prefix branch
+`slop-guard/p08-no-synthetic-clicks` (the protected-config rule requires
+it for `eslint.config.js`/`eslint-rules/**`).
+
 ### P-09 — BT-8 + BT-9: spacing contracts + adversarial fixtures
 
 > Prompt: Add systematic spacing/content contracts. (1) Introduce the

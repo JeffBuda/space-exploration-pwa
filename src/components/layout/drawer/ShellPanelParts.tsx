@@ -8,10 +8,10 @@ import {
 } from './drawerPanels';
 
 export interface ShellPanelContext {
-  /** Switches the panel inside a shell tab (StarBot ↔ Log on Comms, Game ↔ Developer). */
+  /** Switches the panel inside a shell tab (StarBot ↔ Log ↔ Financials on Comms, Game ↔ Developer). */
   onPanelChange: (panel: DrawerTabId) => void;
   onCollapse: () => void;
-  /** Soft keyboard up: the StarBot/Log toggle is not rendered, chat takes the height. */
+  /** Soft keyboard up: the Comms channel toggle is not rendered, chat takes the height. */
   keyboardOpen?: boolean;
   /** Whether this build offers the Developer panel inside the Game tab. */
   showDeveloper?: boolean;
@@ -20,6 +20,7 @@ export interface ShellPanelContext {
 const COMMS_OPTIONS = [
   { value: 'chat', label: 'StarBot' },
   { value: 'log', label: 'Log' },
+  { value: 'financials', label: 'Financials' },
 ];
 
 export function CommsPanel({
@@ -39,7 +40,7 @@ export function CommsPanel({
           value={panel}
           options={COMMS_OPTIONS}
           onChange={(next) => {
-            if (next === 'chat' || next === 'log') ctx.onPanelChange(next);
+            if (next === 'chat' || next === 'log' || next === 'financials') ctx.onPanelChange(next);
           }}
           className="shrink-0 border-b border-border p-2"
         />

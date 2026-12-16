@@ -53,6 +53,7 @@ const phaseOverrides: Record<GamePhase, Partial<GameState>> = {
   SPACEPORT_WELCOME: {},
   SPACEPORT_MARKET: {},
   SPACEPORT_JOB_BOARD: {},
+  SPACEPORT_BANK: {},
   IN_TRANSIT: {
     activeHop: { fromNodeId: 'sol', toNodeId: 'proxima', remainingSeconds: 60, energyCost: 42 },
   },
@@ -75,6 +76,7 @@ const phaseMarkers: Record<GamePhase, string> = {
   SPACEPORT_WELCOME: 'Sol Spaceport',
   SPACEPORT_MARKET: 'Bid',
   SPACEPORT_JOB_BOARD: 'Available Contracts',
+  SPACEPORT_BANK: 'Spaceport Bank',
   IN_TRANSIT: 'Warp progress',
   ORBITING_BODY: 'Sol b',
   LANDED_MINING: 'Element to Mine',
@@ -127,6 +129,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'SPACEPORT_WELCOME',
       'SPACEPORT_MARKET',
       'SPACEPORT_JOB_BOARD',
+      'SPACEPORT_BANK',
       'IN_TRANSIT',
       'ORBITING_BODY',
       'LANDED_MINING',
@@ -148,6 +151,7 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(FEATURE_REGISTRY.drawerTabs.cargo.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.chat.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.log.readiness).toBe('verified');
+    expect(FEATURE_REGISTRY.drawerTabs.financials.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.game.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.achievements.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.debug.readiness).toBe('verified');
@@ -156,6 +160,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'cargo',
       'chat',
       'log',
+      'financials',
       'game',
       'achievements',
       'debug',
@@ -165,6 +170,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'cargo',
       'chat',
       'log',
+      'financials',
       'game',
       'achievements',
       'debug',
@@ -228,6 +234,7 @@ describe('BottomDrawer tabs', () => {
       cargo: 'Cargo Hold',
       chat: 'StarBot online',
       log: 'Log Empty',
+      financials: 'No financial data yet',
       game: 'Save data',
       // The Goals tab also hosts the 118-element grid ('118 elements' is SSR-split, so not asserted).
       achievements: 'Discovery Codex',

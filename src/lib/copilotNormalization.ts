@@ -155,6 +155,9 @@ const CESSATION_LEAD_INS: ReadonlySet<string> = new Set([
   'skip',
 ]);
 
+/** "stop autobot" is an order to the bot, not a refusal of an action the player names after it. */
+const STOPS_AUTOBOT = /^(?:stop|halt) auto[\s-]?bot\b/;
+
 /** Phrases anywhere in the line that refuse the action ("don't bother mining"). */
 const AVOIDANCE_PHRASES: readonly string[] = ['do not bother', 'never mind', 'nevermind'];
 
@@ -393,7 +396,7 @@ export function normalizeCopilotInput(input: string): NormalizedInput {
     (containsAnyWord(negationText, ['no']) && !noAsObject) ||
     // A cessation/avoidance lead-in on the normalized line ("stop mining iron")
     // refuses the action even though no negation word is present.
-    CESSATION_LEAD_INS.has(firstToken) ||
+    (CESSATION_LEAD_INS.has(firstToken) && !STOPS_AUTOBOT.test(normalized)) ||
     AVOIDANCE_PHRASES.some((phrase) => containsAnyWord(normalized, [phrase]));
   const interrogative = isInterrogative(text) || containsAnyWord(text, EMBEDDED_QUESTION_WORDS);
 

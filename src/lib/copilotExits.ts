@@ -99,6 +99,7 @@ function welcomeExits(state: GameState): readonly ExitOption[] {
   const exits: ExitOption[] = [
     { say: 'market', does: 'open the spaceport market', to: 'the market' },
     { say: 'list contracts', does: 'open the job board', to: 'the job board' },
+    { say: 'open bank', does: 'open the spaceport bank', to: 'the bank' },
     { say: 'play cargo snag', does: 'play Cargo Snag', to: 'the Cargo Snag minigame' },
     { say: 'undock', does: 'leave the spaceport', to: 'the star system' },
     { say: 'orbit <body>', does: 'undock and fly to orbit a body here', to: 'orbit' },
@@ -195,6 +196,25 @@ export function exitsFor(state: GameState): readonly ExitOption[] {
         },
         { say: 'sell <quantity> <element>', does: 'sell from the hold', to: 'stays here, paid' },
         { say: 'wait', does: 'recharge energy to full', to: 'stays here, recharged' },
+      ];
+    case 'SPACEPORT_BANK':
+      return [
+        { say: 'port', does: 'leave the bank', to: 'the spaceport' },
+        {
+          say: 'loans',
+          does: 'see what you owe and what each loan costs to pay off',
+          to: 'stays here',
+        },
+        {
+          say: 'take loan <number>',
+          does: 'borrow at this port bank',
+          to: 'stays here, credits up',
+        },
+        {
+          say: 'payoff loan <number>',
+          does: 'settle a loan early in full',
+          to: 'stays here, loan closed',
+        },
       ];
     case 'SPACEPORT_JOB_BOARD':
       return [

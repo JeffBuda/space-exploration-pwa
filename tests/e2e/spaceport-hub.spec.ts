@@ -1,5 +1,5 @@
 /**
- * WI-06: the Spaceport is a hub. At 390×844 the five tiles and the Undock CTA are visible
+ * WI-06: the Spaceport is a hub. At 390×844 the six tiles and the Undock CTA are visible
  * without scrolling, every tile is a 44px+ target, and the probe bay is one tap away.
  * The Cargo Snag tile is exercised with a real hit-tested tap (BT-5) and the hub must
  * keep the document itself overflow-free at a short phone height (BT-2/BT-10).
@@ -17,7 +17,7 @@ test('hub tiles and the Undock CTA fit the first fold and are 44px+ targets', as
   await page.setViewportSize({ width: 390, height: 844 });
   await seedGameRun(page, { state: welcome.state, lastTimestampMs: Date.now() });
   const tiles = page.getByTestId('spaceport-hub-tiles').getByRole('button');
-  await expect(tiles).toHaveCount(5);
+  await expect(tiles).toHaveCount(6);
   const dock = await page.getByTestId('screen-action-dock').boundingBox();
   for (const tile of await tiles.all()) {
     const box = await tile.boundingBox();

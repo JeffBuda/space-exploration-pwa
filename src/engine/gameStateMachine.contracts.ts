@@ -15,7 +15,12 @@ import type {
 import { MAX_ACTIVE_CONTRACTS, MAX_RECENT_EXPIRED_CONTRACTS } from './constants';
 import { countDown } from './clock';
 import { contractTitle, getAvailableContractsForPort } from './contractEngine';
-import { applyCreditDelta, evaluateFinancialAlerts, normalizeBankruptcyLimit } from './financials';
+import {
+  applyCreditDelta,
+  checkBankruptcy,
+  evaluateFinancialAlerts,
+  normalizeBankruptcyLimit,
+} from './financials';
 
 // ── Phase transitions ────────────────────────────────────────────────────────
 
@@ -218,10 +223,13 @@ export function handleDebugSetCredits(state: GameState, action: GameAction): Gam
 export function handleDebugSetBankruptcyLimit(state: GameState, action: GameAction): GameState {
   const limitCredits =
     action.type === 'DEBUG_SET_BANKRUPTCY_LIMIT' ? action.payload.limitCredits : 0;
-  return evaluateFinancialAlerts({
-    ...state,
-    bankruptcyCreditLimit: normalizeBankruptcyLimit(limitCredits),
-  });
+  // Raising the limit past the balance is a crossing like any other: the run ends at once.
+  return checkBankruptcy(
+    evaluateFinancialAlerts({
+      ...state,
+      bankruptcyCreditLimit: normalizeBankruptcyLimit(limitCredits),
+    })
+  );
 }
 
 export function handleDebugSetEnergy(state: GameState, action: GameAction): GameState {

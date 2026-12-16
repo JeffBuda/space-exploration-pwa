@@ -45,6 +45,7 @@ describe('every phase names a way out', () => {
     SPACEPORT_WELCOME: buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' }),
     SPACEPORT_MARKET: buildCopilotState({ gamePhase: 'SPACEPORT_MARKET' }),
     SPACEPORT_JOB_BOARD: buildCopilotState({ gamePhase: 'SPACEPORT_JOB_BOARD' }),
+    SPACEPORT_BANK: buildCopilotState({ gamePhase: 'SPACEPORT_BANK' }),
     IN_TRANSIT: buildCopilotState({
       gamePhase: 'IN_TRANSIT',
       activeHop: { fromNodeId: 'sol', toNodeId: 'kepler-186', remainingSeconds: 30, energyCost: 5 },

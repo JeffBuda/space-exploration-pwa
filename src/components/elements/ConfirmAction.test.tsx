@@ -63,4 +63,22 @@ describe('ConfirmAction', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Start New Run…' }));
     expect(screen.getByText('This cannot be undone.')).toBeInTheDocument();
   });
+
+  it('a disabled trigger cannot open the sheet, and carries its accessible name', async () => {
+    render(
+      <ConfirmAction
+        label="Pay"
+        ariaLabel="Pay balance of 100 credits"
+        disabled
+        title="Pay?"
+        description="Settles the loan."
+        confirmLabel="Pay"
+        onConfirm={vi.fn()}
+      />
+    );
+    const trigger = screen.getByRole('button', { name: 'Pay balance of 100 credits' });
+    expect(trigger).toBeDisabled();
+    await userEvent.click(trigger);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });

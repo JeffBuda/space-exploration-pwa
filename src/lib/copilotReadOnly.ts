@@ -25,7 +25,7 @@ export function isAnswerableNow(proposal: ParsedCopilotProposal, state: GameStat
   if (isOnboardingCommand(command)) return true;
   const entities = proposal.clauseAnalysis?.extracted.entities ?? proposal.entities;
   const namesTarget = entities.some((entity) => isReferableType(entity.type));
-  if (namesTarget && !takesNamedTarget(command) && !takesProbeReference(command)) return false;
+  if (namesTarget && !takesNamedTarget(command) && !readsFixedWords(command)) return false;
   const plan = planCopilotCommand(command, state);
   return plan.blocked === null && plan.actions.length === 0 && plan.effect === null;
 }
@@ -48,6 +48,7 @@ const TARGETED_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'contract_complete',
   'contract_accept_check',
   'contract_complete_check',
+  'autobot_launch',
 ]);
 
 /** Contract reads reply at once; accept/turn-in still go through confirmation. */
@@ -70,6 +71,14 @@ export function isImmediatelyAnsweredContract(command: CopilotCommand): boolean 
  */
 export function takesProbeReference(command: CopilotCommand): boolean {
   return command.kind === 'probe_detail';
+}
+
+/**
+ * A status question about a probe or AutoBot has words fixed by its pattern, so a name the extractor
+ * finds among them ("has autobot finished?": "has" starts Hassium) is not a target.
+ */
+function readsFixedWords(command: CopilotCommand): boolean {
+  return takesProbeReference(command) || command.kind === 'autobot_status';
 }
 
 /** Commands whose argument is a named system or body. */

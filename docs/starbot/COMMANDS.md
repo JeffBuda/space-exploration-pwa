@@ -39,7 +39,7 @@ same thing; the first is the canonical form.
 | **income**<br>`income` | Recent money in from the financial ledger. | — | No. Answers at once. | `income` · `ls income` · `list income` · `show income` · `recent income` |
 | **finances**<br>`finances` | Balance, bankruptcy limit, hourly maintenance rate, pending bill and runway. | — | No. Answers at once. | `finances` · `financials` · `maintenance` · `runway` · `show finances` · `ls finances` · `list finances` · `show maintenance` · `list maintenance` · `ls maintenance` |
 | **goals**<br>`goals` | Milestones unlocked and the next goal. | — | No. Answers at once. | `goals` · `achievements` · `check goal` · `check goals` · `list goals` · `ls goals` |
-| **help**<br>`help` | Phase-scoped help: what fits the current screen, plus the help topics. | — | No. Answers at once. | `help` · `help me` · `commands` · `command list` · `commands list` · `list commands` · `ls commands` |
+| **help**<br>`help` | Phase-scoped help: what fits the current screen, plus the help topics. | — | No. Answers at once. | `help` · `help me` · `commands` · `command list` · `commands list` · `list commands` · `ls commands` · `what can i say` · `show examples` · `how do i use starbot` |
 | **help navigation**<br>`help` | Navigation commands from the catalog: plotting, warp, chart and telemetry. | — | No. Answers at once. | `help navigation` · `help nav` · `help system` |
 | **help scanning & mining**<br>`help` | Scanning and mining commands: scan, orbit, land, takeoff and mine. | — | No. Answers at once. | `help mining` · `help scan` |
 | **help market**<br>`help` | Market commands: port, market, buy, sell and undock. | — | No. Answers at once. | `help market` · `help trade` |
@@ -63,6 +63,7 @@ same thing; the first is the canonical form.
 | **list mine**<br>`minables_here` | What can be mined here. An unscanned body shows nothing. | — | No. Answers at once. | `what can i mine here` · `what can i mine` · `what elements can i mine here` · `what resources are here` · `what elements are here` · `available elements` · `available resources` · `list mine` · `ls mine` |
 | **list probes**<br>`probes` | Probes in the hold and in flight. | — | No. Answers at once. | `probes` · `probe inventory` · `probe count` · `probe counts` · `list probes` · `list probe` · `ls probes` · `ls probe` |
 | **list contracts**<br>`contracts_available` | The Job Board of the port you are at. | — | No. Answers at once. | `list contracts` · `ls contracts` · `what contracts are available here` |
+| **loans**<br>`loans` | Active loans with payoff figures, plus this port's loan offers when docked at a bank. | — | No. Answers at once. | `loans` · `debt` · `bank` · `loan status` · `interest` · `ls loans` · `list loans` · `show loans` · `loan offers` |
 | **my contracts**<br>`contracts_active` | The contracts you have accepted, and which are ready to turn in here. | — | No. Answers at once. | `show my contracts` · `what contracts do i have` · `my contracts` · `active contracts` |
 
 ## Map and route
@@ -115,6 +116,11 @@ same thing; the first is the canonical form.
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
+| **take a loan**<br>`loan_take` | Borrows offer #1 from this port's bank on the quoted fixed term, billed hourly. | `TAKE_LOAN` | Yes. Asks "Proceed?". | `take loan 1` |
+| **pay off a loan**<br>`loan_payoff` | Settles the numbered active loan in full today; unearned future interest is waived. Works anywhere. | `PAYOFF_LOAN` | Yes. Asks "Proceed?". | `payoff loan 1` · `repay loan 1` |
+| **pay off all loans**<br>`loan_payoff` | Settles every active loan in full today. | `PAYOFF_LOAN` | Yes. Asks "Proceed?". | `payoff loan all` · `repay loan all` |
+| **open bank**<br>`bank_open` | Opens the spaceport bank from the concourse. Bare "bank" is the loan report. | `ENTER_BANK` | No. Runs at once. | `open bank` · `enter bank` · `go to bank` · `visit bank` |
+| **leave bank**<br>`bank_leave` | Leaves the bank for the spaceport concourse ("port" does the same). | `LEAVE_BANK` | No. Runs at once. | `leave bank` · `exit bank` · `close bank` |
 | **play cargo snag**<br>`play_cargo_snag` | Starts the Cargo Snag minigame from the spaceport concourse. | `START_MINIGAME` | Yes. Asks "Proceed?". | `play cargo snag` · `cargo snag` |
 | **dock**<br>`port` | Enters the spaceport of this system. | `ENTER_SPACEPORT` | No. Runs at once. | `port` · `spaceport` · `dock` |
 | **market**<br>`market` | Opens the market of the port. | `ENTER_MARKET` | No. Runs at once. | `market` |
@@ -134,6 +140,28 @@ same thing; the first is the canonical form.
 | **probe findings**<br>`probe_detail` | What one probe has found. | — | No. Answers at once. | `what has probe 1 found` · `what did probe 1 find` |
 | **probe route**<br>`probe_detail` | Where one probe has been. | — | No. Answers at once. | `where has probe 1 been` · `where did probe 1 go` |
 | **probe range**<br>`probe_detail` | How much range one probe has left. | — | No. Answers at once. | `how much fuel does probe 1 have left` · `how much range does probe 1 have left` |
+
+## AutoBot
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **survey systems**<br>`autobot_launch` | Starts a charter that scans and charts systems, then moves on. Asks first. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot survey 3 systems` · `autobot survey` |
+| **explore systems**<br>`autobot_launch` | Starts a survey charter for the number of systems named. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot explore 5 systems` |
+| **scan current system**<br>`autobot_launch` | Starts a charter that scans only the system the ship is in. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot scan system` · `autobot scan this system` |
+| **scan local bodies**<br>`autobot_launch` | Starts a charter that scans the bodies of this system. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot scan bodies` |
+| **scan local planets**<br>`autobot_launch` | Starts a charter that scans only the planets of this system. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot scan planets` · `autobot scan planets only` |
+| **route and scan**<br>`autobot_launch` | Starts a charter that routes to a known system and scans it. The system must be on the chart. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot route to Kepler-186 and scan` |
+| **keep an energy reserve**<br>`autobot_orders` | Sets how much energy AutoBot keeps back before a scan or a warp. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot keep 25 energy` · `autobot reserve 25 en` |
+| **stop on safe bodies**<br>`autobot_orders` | Tells AutoBot to pause when it finishes scanning a safe body. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot stop on safe` |
+| **stop on unsafe bodies**<br>`autobot_orders` | Tells AutoBot to pause when it finishes scanning an unsafe body. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot stop on unsafe` |
+| **bodies planets only**<br>`autobot_orders` | Sets the standing body filter to planets. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot bodies planets only` |
+| **skip the system scan**<br>`autobot_orders` | Turns system scans off in a survey charter. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot skip system scan` |
+| **scan systems on**<br>`autobot_orders` | Turns system scans on in a survey charter. | — | No. Runs at once. | `autobot scan systems on` |
+| **pause autobot**<br>`autobot_control` | Pauses the running charter. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot pause` · `pause autobot` |
+| **hold autobot**<br>`autobot_control` | Holds the running charter until resumed. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot hold` |
+| **resume autobot**<br>`autobot_control` | Resumes a held or paused charter. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot resume` · `resume autobot` |
+| **stop autobot**<br>`autobot_control` | Stops the charter and clears it; the standing orders are kept. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot stop` · `autobot abort` · `stop autobot` |
+| **autobot status**<br>`autobot_status` | Mode, objective, progress, reserve, last command and reason. Changes nothing. | — | No. Answers at once. | `autobot status` · `is autobot running?` · `autobot` |
 
 ## Contracts
 

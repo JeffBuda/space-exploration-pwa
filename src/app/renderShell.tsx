@@ -1,6 +1,6 @@
 import { piratedLaneIds } from './laneIntelView';
 import { buildMapNodeTags } from './mapNodeView';
-import { buildLaneIntelViews } from './laneRiskView';
+import { buildStarMapDetail } from './mapDetailView';
 import { canEngageWarp } from '@/engine/actionRules';
 import { buildRouteSheetView } from './routeSheetView';
 import type { GameState } from '@/engine/gameStateMachine';
@@ -19,6 +19,10 @@ import { minigameLogOf } from '@/game/minigamePresentation';
 import { minigameDebugProps } from '@/app/minigameDebug';
 import { buildLogEntries, cargoSlots, resolveShellHudTitle } from '@/app/viewModels';
 import { resolveScreenHelp } from '@/lib/screenHelpContent';
+import { autobotPillView } from '@/lib/autobotView';
+import { AUTOBOT_PLAYER_CONTROLS } from '@/engine/autobotCharter';
+import { buildActiveLoanViews } from '@/app/bankView';
+import { buildFinancialsView } from '@/app/financialsView';
 
 export function renderShell(
   state: GameState,
@@ -56,6 +60,8 @@ export function renderShell(
   // Game tab gets the help bar toggle
   const gameTabProps: GameTabProps = {
     ...gameTabCallbacks,
+    loans: buildActiveLoanViews(state),
+    onPayoffLoan: (loanId) => dispatch?.({ type: 'PAYOFF_LOAN', payload: { loanId } }),
     seed: state.originalSeed,
     showHelpBar: view.drawer.helpBar.visible,
     onToggleShowHelpBar: view.drawer.helpBar.onToggle,
@@ -75,7 +81,7 @@ export function renderShell(
         credits={credits}
         energy={currentEnergy}
         hudStats={resolveHudStats(state, selectedBodyName)}
-        tabs={['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug']}
+        tabs={['nav', 'cargo', 'chat', 'log', 'financials', 'game', 'achievements', 'debug']}
         drawerState={view.drawer.state}
         onDrawerStateChange={view.drawer.onStateChange}
         activeTab={view.drawer.activeTab}
@@ -100,6 +106,7 @@ export function renderShell(
           contractAlerts: view.drawer.contractAlerts,
           onDismissContractAlert: view.drawer.onDismissContractAlert,
           unreadLogAlerts: view.drawer.unreadLogAlerts,
+          financials: buildFinancialsView(state),
           financialLedger: state.financialLedger,
           financialAlerts: state.financialAlerts,
           onDismissFinancialAlert: (alertId) =>
@@ -121,7 +128,7 @@ export function renderShell(
           edges: mapEdges,
           piratedEdgeIds: piratedLaneIds(state, mapEdges),
           nodeTags: buildMapNodeTags(state, mapNodes),
-          laneIntel: buildLaneIntelViews(state, mapEdges),
+          mapDetail: buildStarMapDetail(state),
           routeSheet: buildRouteSheetView(state, view.summary),
           onEditModeNodeTap: view.onEditModeNodeTap,
           onRemoveStopAtIndex: view.onRemoveStopAtIndex,
@@ -135,6 +142,11 @@ export function renderShell(
           probeLaunch: view.probes.launch,
           probeMarkers: view.probes.markers,
           activeTransit: deriveActiveTransitVisual(state),
+          autobot: {
+            view: autobotPillView(state),
+            onAction: (control) =>
+              dispatch?.({ type: 'SET_AUTOBOT_MODE', payload: AUTOBOT_PLAYER_CONTROLS[control] }),
+          },
           debug,
           showWipFeatures,
           onToggleShowWipFeatures,

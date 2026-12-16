@@ -21,6 +21,7 @@ export interface HudTitleContext {
 const STATIC_TITLES: Readonly<Record<string, string>> = {
   STAR_SYSTEM_HUB: 'Star System Hub',
   SPACEPORT_JOB_BOARD: 'Job Board',
+  SPACEPORT_BANK: 'Spaceport Bank',
   END_GAME: 'Victory',
   INSTALL_GATE: 'Mission Brief',
 };

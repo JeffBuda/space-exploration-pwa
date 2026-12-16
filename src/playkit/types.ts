@@ -100,6 +100,7 @@ export interface Observation {
   /** Job board listings; empty unless the ship is at the job board. */
   readonly contractOffers: readonly ContractListing[];
   readonly deliverableContractIds: readonly string[];
+  readonly activeLoanCount: number;
 }
 
 export interface Choice {

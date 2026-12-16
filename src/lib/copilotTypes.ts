@@ -3,8 +3,12 @@
  * recognize, the plan a command resolves to against the current game state, and
  * the reply shown in chat. Pure types — no runtime code.
  */
+import type { AutobotCommand } from './copilotAutobotTypes';
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
+import type { LoanCommand } from './copilotLoanTypes';
+
+export type { LoanCommand };
 
 /** Nav-map route and telemetry commands. `route_list`, `chart` and `systems` only read the map. */
 export type RouteCommand =
@@ -245,7 +249,9 @@ export type CopilotCommand =
   | ProbeDetailCommand
   | FlightCommand
   | OnboardingCommand
-  | ContractCommand;
+  | ContractCommand
+  | AutobotCommand
+  | LoanCommand;
 
 /** A labelled row of a telemetry card. */
 export interface CopilotCardRow {

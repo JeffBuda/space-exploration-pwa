@@ -118,7 +118,7 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
       await openStory(page, id);
       const btn = page.getByRole('button', { name: 'Primary Action' });
       await expect(btn).toBeVisible();
-      await btn.dispatchEvent('click');
+      await btn.click();
     });
 
     test('CadenceClickerButton click updates feedback', async ({ page }) => {
@@ -127,7 +127,7 @@ test.describe('Elemental UI & Compositions Stories (iOS Portrait 390×844)', () 
       await openStory(page, id);
       const labelBtn = page.getByRole('button', { name: /Time-Skip/i });
       await expect(labelBtn).toBeVisible();
-      await labelBtn.dispatchEvent('click');
+      await labelBtn.click();
       await page.waitForTimeout(100);
     });
 

@@ -3,7 +3,8 @@ import { GAME_CONSTANTS } from '@/engine/constants';
 
 export interface ZoomControlsProps {
   scale: number;
-  onZoom: (delta: number) => void;
+  /** Called with the factor to multiply the zoom by. */
+  onZoom: (factor: number) => void;
 }
 
 export function ZoomControls({ scale, onZoom }: ZoomControlsProps) {
@@ -13,7 +14,7 @@ export function ZoomControls({ scale, onZoom }: ZoomControlsProps) {
         variant="outline"
         size="icon"
         disabled={scale <= GAME_CONSTANTS.MIN_MAP_ZOOM}
-        onClick={() => onZoom(-0.25)}
+        onClick={() => onZoom(1 / GAME_CONSTANTS.MAP_ZOOM_STEP)}
         aria-label="Zoom out"
       >
         <span>−</span>
@@ -23,7 +24,7 @@ export function ZoomControls({ scale, onZoom }: ZoomControlsProps) {
         variant="outline"
         size="icon"
         disabled={scale >= GAME_CONSTANTS.MAX_MAP_ZOOM}
-        onClick={() => onZoom(0.25)}
+        onClick={() => onZoom(GAME_CONSTANTS.MAP_ZOOM_STEP)}
         aria-label="Zoom in"
       >
         <span>+</span>

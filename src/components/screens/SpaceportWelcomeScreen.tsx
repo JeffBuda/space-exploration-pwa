@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack, DockFullWidth } from '@/components/elements/ActionDockGrid';
-import { Store, RotateCcw, ArrowRight, Map, ClipboardList, Radar, Package } from 'lucide-react';
+import {
+  Store,
+  RotateCcw,
+  ArrowRight,
+  Map,
+  ClipboardList,
+  Radar,
+  Package,
+  Landmark,
+} from 'lucide-react';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
 import { type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
@@ -98,6 +107,7 @@ export interface SpaceportHubTilesProps {
   probeLaunch?: ProbeLaunchView;
   onEnterMarket?: () => void;
   onOpenJobBoard?: () => void;
+  onOpenBank?: () => void;
   onOpenStarMap?: () => void;
   onPlayCargoSnag?: () => void;
 }
@@ -108,10 +118,12 @@ export function SpaceportHubTiles({
   probeLaunch,
   onEnterMarket,
   onOpenJobBoard,
+  onOpenBank,
   onOpenStarMap,
   onPlayCargoSnag,
 }: SpaceportHubTilesProps) {
   const [bayOpen, setBayOpen] = useState(false);
+  const loanCount = badges?.activeLoanCount ?? 0;
   return (
     <div className="w-full space-y-2" data-testid="spaceport-hub-tiles">
       <div className="grid w-full grid-cols-2 gap-2">
@@ -127,6 +139,13 @@ export function SpaceportHubTiles({
           label="Job Board"
           badge={jobsBadge(badges?.newContractCount)}
           onPress={onOpenJobBoard}
+        />
+        <HubTile
+          icon={<Landmark className="h-4 w-4" />}
+          label="Bank"
+          badge={loanCount > 0 ? `${loanCount} active` : undefined}
+          ariaLabel="Open Spaceport Bank. Take a loan or review your borrowing."
+          onPress={onOpenBank}
         />
         <HubTile
           icon={<Map className="h-4 w-4" />}
