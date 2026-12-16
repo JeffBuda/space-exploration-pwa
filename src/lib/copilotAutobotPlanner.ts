@@ -146,6 +146,7 @@ const ORDER_PHRASES: readonly (readonly [
   ['stopOnSafeBody', (o) => `stop on safe bodies ${onOff(o.stopOnSafeBody)}`],
   ['stopOnUnsafeBody', (o) => `stop on unsafe bodies ${onOff(o.stopOnUnsafeBody)}`],
   ['maxHops', (o) => `at most ${plural(o.maxHops, 'hop')}`],
+  ['allowMinigameD100', (o) => `d100 assist on minigames ${onOff(o.allowMinigameD100)}`],
 ];
 
 /** The changed orders in words, as the charter will hold them once the change is applied. */

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { INITIAL_AUTOBOT_CHARTER } from '@/engine/autobotCharter';
 import type { AutoBotCharter, GameState } from '@/engine/gameStateMachine.types';
 import { gameReducer } from '@/game/gameReducer';
-import { buildCopilotState } from '@/test/copilotFixture';
+import { buildCopilotState, withMinigameD100 } from '@/test/copilotFixture';
 import { getCopilotActionPolicy } from './copilotActionPolicy';
 import { isAutobotLine } from './copilotAutobotParser';
 import { planCopilotCommand } from './copilotPlanner';
@@ -26,6 +26,13 @@ const stateWith = (change: Partial<AutoBotCharter> | null, overrides: Partial<Ga
 
 const commandOf = (text: string, state: GameState = buildCopilotState()) =>
   parseCopilotCommand(text, state)?.command ?? null;
+
+/** The plan for a line that must parse to a command: a missing command fails the test. */
+const planOf = (text: string, state: GameState) => {
+  const command = commandOf(text, state);
+  if (command === null) throw new Error(`no AutoBot command in “${text}”`);
+  return planCopilotCommand(command, state);
+};
 
 const say = (text: string, state: GameState = buildCopilotState()) =>
   submitCopilotInput(EMPTY_COPILOT_SESSION, text, state, NOW_MS, draw);
@@ -329,6 +336,7 @@ describe('status', () => {
       { label: 'Progress', value: '1/3 systems' },
       { label: 'Hops', value: '2/10' },
       { label: 'Reserve', value: '20 EN' },
+      { label: 'Minigame d100', value: 'Off: AutoBot waits for you to play its minigames' },
       { label: 'Last command', value: 'ENGAGE_WARP' },
       { label: 'Status', value: 'Charging solar energy to maintain reserve' },
     ]);
@@ -453,5 +461,54 @@ describe('everything else reads as before', () => {
   it('still splits an ordinary compound line', () => {
     const step = say('where am i and what is my energy');
     expect(replyOf(step)).toContain('Sol');
+  });
+});
+
+describe('the d100 minigame rule', () => {
+  it.each([
+    ['autobot d100 on', true],
+    ['autobot d100 off', false],
+    ['autobot assist d100 on', true],
+    ['autobot rule d100 off', false],
+  ])('%s sets the standing order to %s', (text, allowMinigameD100) => {
+    expect(commandOf(text)).toEqual({
+      kind: 'autobot_orders',
+      orders: { allowMinigameD100 },
+    });
+  });
+
+  it('reads a bare d100 question as a status read, which shows the setting', () => {
+    expect(commandOf('autobot d100')).toEqual({ kind: 'autobot_status' });
+    expect(commandOf('autobot assist d100')).toEqual({ kind: 'autobot_status' });
+  });
+
+  it('is off by default, and turning it on is one reducer action', () => {
+    const state = buildCopilotState();
+    expect(state.autobot.orders.allowMinigameD100).toBe(false);
+    const plan = planOf('autobot d100 on', state);
+    expect(plan.actions).toEqual([
+      { type: 'UPDATE_AUTOBOT_ORDERS', payload: { allowMinigameD100: true } },
+    ]);
+    expect(plan.reply.text).toContain('d100 assist on minigames on');
+  });
+
+  it('says so, and changes nothing, when the setting is already as asked', () => {
+    const plan = planOf('autobot d100 off', buildCopilotState());
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).toContain('Already set');
+  });
+
+  it('shows the setting on the status card, idle or running', () => {
+    const idle = say('autobot status', buildCopilotState()).session.messages.at(-1);
+    expect(idle?.card?.rows).toContainEqual({
+      label: 'Minigame d100',
+      value: 'Off: AutoBot waits for you to play its minigames',
+    });
+    const on = withMinigameD100(stateWith(null));
+    const running = say('autobot status', on).session.messages.at(-1);
+    expect(running?.card?.rows).toContainEqual({
+      label: 'Minigame d100',
+      value: 'On: AutoBot rolls the d100 for its minigames',
+    });
   });
 });

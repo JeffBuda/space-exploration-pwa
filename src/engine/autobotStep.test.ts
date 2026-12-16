@@ -230,3 +230,64 @@ describe('a whole survey against the real reducer', () => {
     expect(final.autobot.mode).toBe('COMPLETED');
   });
 });
+
+describe('the d100 minigame rule against the real reducer', () => {
+  const tick = (state: GameState) => {
+    const actions = planAutoBotStep(deepFreeze(state), gameReducer);
+    return { state: actions.reduce(gameReducer, state), actions };
+  };
+  const gameActionsOf = (actions: readonly GameAction[]) =>
+    actions.filter((action) => !BOOKKEEPING.has(action.type));
+
+  /** AutoBot at a body it has not scanned, one tick before it starts the scan minigame. */
+  const atBody = (overrides: Partial<GameState> = {}, orders = {}): GameState =>
+    autobotState(
+      { gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol:p0', ...overrides },
+      {},
+      orders
+    );
+
+  it('holds the scan for the player when the rule is off, and never rolls', () => {
+    const { state, actions } = tick(tick(atBody()).state);
+    expect(state.gamePhase).toBe('MINIGAME');
+    expect(gameActionsOf(actions)).toEqual([]);
+    expect(state.minigames.lastAssist).toBeNull();
+  });
+
+  it('takes the d100 assist once, then holds the result without acknowledging it', () => {
+    const scanning = tick(atBody({}, { allowMinigameD100: true })).state;
+    const rolled = tick(scanning);
+    expect(gameActionsOf(rolled.actions)).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(rolled.state.minigames.pendingResult).not.toBeNull();
+    expect(rolled.state.minigames.lastAssist).not.toBeNull();
+
+    const held = tick(rolled.state);
+    expect(gameActionsOf(held.actions)).toEqual([]);
+    expect(held.state.autobot.statusReason).toContain('d100');
+    expect(held.state.minigames.pendingResult).not.toBeNull();
+    expect(tick(held.state).actions).toEqual([]);
+  });
+
+  it('does not roll again after a missed assist: the player decides the retry', () => {
+    const tuned = atBody(
+      {
+        debug: {
+          minigameTuning: { ORBITAL_PLANET_SCANR: { assistThresholdPercent: 100 } },
+          tuned: true,
+        },
+      },
+      { allowMinigameD100: true }
+    );
+    const rolled = tick(tick(tuned).state).state;
+    expect(rolled.minigames.lastAssist?.succeeded).toBe(false);
+    const settled = gameReducer(rolled, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+    expect(settled.gamePhase).toBe('ORBITING_BODY');
+
+    const afterMiss = tick(settled);
+    expect(gameActionsOf(afterMiss.actions)).toEqual([]);
+    expect(afterMiss.state.autobot.mode).toBe('PAUSED');
+    expect(afterMiss.state.autobot.statusReason).toBe(
+      'The body scan did not finish: resume to try again'
+    );
+  });
+});

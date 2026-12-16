@@ -52,6 +52,17 @@ const EDGES: readonly RouteEdge[] = [
   { id: 'e-tesla-ghost', sourceId: 'tesla', targetId: 'ghost', distanceLY: 2, hasPirates: false },
 ];
 
+/** The same hub state with the d100 minigame assist standing order switched on. Test-only. */
+export function withMinigameD100(state: GameState): GameState {
+  return {
+    ...state,
+    autobot: {
+      ...state.autobot,
+      orders: { ...state.autobot.orders, allowMinigameD100: true },
+    },
+  };
+}
+
 /** A Star System Hub state in the mini sector; `overrides` win over the defaults. */
 export function buildCopilotState(overrides: Partial<GameState> = {}): GameState {
   return {

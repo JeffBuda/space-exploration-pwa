@@ -117,6 +117,16 @@ function toggleRule(match: RegExpExecArray): Resolved {
   return orders(group(match, 1) === 'systems' ? { scanSystems: on } : { scanBodies: on });
 }
 
+/** Both d100 rules match the same phrase head; only the optional "on|off" tail differs. */
+const D100_PHRASE = /^(?:(?:assist|rule|minigame) )?d100(?: (?:assist|rule))?/;
+
+function d100Rule(match: RegExpExecArray): Resolved {
+  return orders({ allowMinigameD100: group(match, 1) === 'on' });
+}
+
+/** Asking for the d100 rule alone reads the status, which shows its setting. */
+const D100_STATUS_RULE = (): Resolved => ordered({ kind: 'autobot_status' });
+
 const LAUNCH_RULES: readonly Rule[] = [
   {
     pattern: new RegExp(`^${SURVEY_WORDS}(?: (\\d+))?(?: (?:more |new )?(?:systems?|stars?))?$`),
@@ -172,6 +182,14 @@ const ORDER_RULES: readonly Rule[] = [
   },
   { pattern: /^(?:all bodies|every body)$/, build: () => orders({ bodyFilter: 'ALL' }) },
   { pattern: /^scan (systems|bodies) (on|off)$/, build: toggleRule },
+  {
+    pattern: new RegExp(`${D100_PHRASE.source} (on|off)$`),
+    build: d100Rule,
+  },
+  {
+    pattern: new RegExp(`${D100_PHRASE.source}$`),
+    build: D100_STATUS_RULE,
+  },
   {
     pattern: /^skip (?:system scans?|system scanning)$/,
     build: () => orders({ scanSystems: false }),

@@ -10,8 +10,14 @@ import {
   WARP_ENERGY_HOLD_REASON,
   planNextAutoBotDecision,
 } from './autobotEngine';
+import { DEFAULT_AUTOBOT_ORDERS } from './autobotCharter';
 import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
-import type { AutoBotDecision, GameAction, GameState } from './gameStateMachine.types';
+import type {
+  AutoBotDecision,
+  AutoBotStandingOrders,
+  GameAction,
+  GameState,
+} from './gameStateMachine.types';
 import {
   AMBUSH_MINIGAME,
   LANDING_MINIGAME,
@@ -484,3 +490,30 @@ function laneBeyond(systemId: string): string {
   if (edge === undefined) throw new Error(`no system beyond ${systemId} in the fixture universe`);
   return edge.sourceId === systemId ? edge.targetId : edge.sourceId;
 }
+
+describe('planNextAutoBotDecision: the d100 minigame rule', () => {
+  const scanOf = (orders: Partial<AutoBotStandingOrders> = {}) =>
+    autobotState(runningMinigame(SCAN_MINIGAME, ROOM_TRAITS), {}, orders);
+
+  it('is off by default, so AutoBot waits for the player to play', () => {
+    expect(DEFAULT_AUTOBOT_ORDERS.allowMinigameD100).toBe(false);
+    expect(decide(scanOf())).toEqual({
+      kind: 'HOLD',
+      reason: 'Waiting for the minigame at the helm to finish',
+    });
+  });
+
+  it('dispatches the d100 assist for a scan minigame once the rule is on', () => {
+    expect(decide(scanOf({ allowMinigameD100: true }))).toEqual(
+      dispatches({ type: 'MINIGAME_ASSIST' })
+    );
+  });
+
+  it('never takes the assist for an ambush or a landing, even when the rule is on', () => {
+    const ambush = runningMinigame(AMBUSH_MINIGAME, { ...ROOM_TRAITS, inTransitFamily: true });
+    const landing = runningMinigame(LANDING_MINIGAME, { ...ROOM_TRAITS, onBody: true });
+    for (const overrides of [ambush, landing]) {
+      expect(decide(autobotState(overrides, {}, { allowMinigameD100: true })).kind).toBe('PAUSE');
+    }
+  });
+});

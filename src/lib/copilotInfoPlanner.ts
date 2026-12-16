@@ -8,6 +8,7 @@ import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { miningCycleSeconds } from '@/engine/mining';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
 import { formatCredits, getElementBySymbol } from '@/lib/game';
+import { presentationOf } from '@/game/minigamePresentation';
 import { formatWholeNumber } from './formatNumber';
 import { lookup } from '@/lib/records';
 import { PROBE_SPECS } from '@/lib/probeView';
@@ -143,6 +144,19 @@ function orbitActivity(state: GameState): readonly CopilotCardRow[] {
   ];
 }
 
+/** The game on screen, named by its title and kind, and whether the d100 assist can still resolve it. */
+function minigameActivity(state: GameState): readonly CopilotCardRow[] {
+  const active = state.minigames.active;
+  if (active === null) return [];
+  const title = presentationOf(active.kind)?.title ?? active.kind;
+  return [
+    { label: 'Minigame', value: `${title} (${active.kind})` },
+    state.minigames.pendingResult
+      ? { label: 'Result', value: 'Held. Say "acknowledge result" to settle it.' }
+      : { label: 'd100 assist', value: 'Available. Say "roll" to take it instead of playing.' },
+  ];
+}
+
 /** The rows only this screen has: each phase names its own, so the record must cover them all. */
 const ACTIVITY: Record<GamePhase, (state: GameState) => readonly CopilotCardRow[]> = {
   INSTALL_GATE: noActivity,
@@ -154,7 +168,7 @@ const ACTIVITY: Record<GamePhase, (state: GameState) => readonly CopilotCardRow[
   IN_TRANSIT: transitActivity,
   PIRATE_LOSS: noActivity,
   ORBITING_BODY: orbitActivity,
-  MINIGAME: noActivity,
+  MINIGAME: minigameActivity,
   LANDED_MINING: miningActivity,
   END_GAME: noActivity,
 };

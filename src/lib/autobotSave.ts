@@ -52,6 +52,7 @@ function repairOrders(value: unknown, maxEnergy: number): AutoBotStandingOrders 
       stopOnSafeBody: boolOr(saved.stopOnSafeBody, defaults.stopOnSafeBody),
       stopOnUnsafeBody: boolOr(saved.stopOnUnsafeBody, defaults.stopOnUnsafeBody),
       maxHops: wholeOr(saved.maxHops, defaults.maxHops),
+      allowMinigameD100: boolOr(saved.allowMinigameD100, defaults.allowMinigameD100),
     },
     maxEnergy
   );

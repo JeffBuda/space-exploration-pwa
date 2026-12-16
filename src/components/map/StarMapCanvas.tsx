@@ -106,7 +106,13 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     transform,
     viewportSize,
     zoomBy,
-  } = useStarMapViewport({ nodes, currentLocationId, insetBottomPx, shipFocus });
+  } = useStarMapViewport({
+    nodes,
+    currentLocationId,
+    insetBottomPx,
+    shipFocus,
+    followShip: autobot?.tone === 'active',
+  });
 
   const handleNodeTap = useCallback(
     (nodeId: string) => {

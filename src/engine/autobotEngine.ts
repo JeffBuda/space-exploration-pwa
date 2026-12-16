@@ -46,12 +46,31 @@ function nameOf(state: Readonly<GameState>, systemId: string): string {
 
 // ── Phase gate ───────────────────────────────────────────────────────────────
 
-/** A minigame AutoBot started (a scan or an undock check) waits for the player; any other needs the helm. */
+const RESULT_HELD_REASON = 'Waiting for you to acknowledge the minigame result';
+const D100_ROLL_REASON = 'Rolling the d100 assist for the minigame at the helm';
+const MINIGAME_WAIT_REASON = 'Waiting for the minigame at the helm to finish';
+
+/** The held result, with the d100 roll it came from when AutoBot took the assist. */
+function heldResultReason(state: Readonly<GameState>): string {
+  const roll = state.minigames.pendingResult?.outcome.assisted ? state.minigames.lastAssist : null;
+  if (roll === null) return RESULT_HELD_REASON;
+  const verdict = roll.succeeded ? 'passed' : 'failed';
+  return `d100 ${String(roll.roll)} against ${String(roll.threshold)}+: ${verdict}. ${RESULT_HELD_REASON}`;
+}
+
+/**
+ * A minigame AutoBot started (a scan or an undock check) waits for the player's result, and needs
+ * the helm for anything else. The d100 assist is taken only when the standing order allows it.
+ */
 function minigameGate(state: Readonly<GameState>): AutoBotDecision {
   if (state.minigames.active === null) return pause(MANUAL_HELM_REASON);
   const traits = traitsOf(state);
   if (traits.inTransitFamily || traits.onBody) return pause(MANUAL_HELM_REASON);
-  return hold('Waiting for the minigame at the helm to finish');
+  if (state.minigames.pendingResult) return hold(heldResultReason(state));
+  if (state.autobot.orders.allowMinigameD100) {
+    return dispatch({ type: 'MINIGAME_ASSIST' }, D100_ROLL_REASON);
+  }
+  return hold(MINIGAME_WAIT_REASON);
 }
 
 /** The phases AutoBot never works in: a decision for those, or null when the planner may go on. */
@@ -142,12 +161,25 @@ function leaveOrbit(state: Readonly<GameState>, body: CelestialBody | undefined)
   return dispatch({ type: 'BACK_TO_SYSTEM' }, `Leaving orbit of ${body.name}`);
 }
 
+/**
+ * The last game action that tried a minigame, so a failed try is the player's call to retry. The
+ * d100 assist counts too: a rolled miss must not roll again on its own.
+ */
+const SCAN_ATTEMPTS: ReadonlySet<GameAction['type'] | undefined> = new Set([
+  'START_OR_ADVANCE_SCAN',
+  'MINIGAME_ASSIST',
+]);
+const UNDOCK_ATTEMPTS: ReadonlySet<GameAction['type'] | undefined> = new Set([
+  'UNDOCK_TO_ORBIT',
+  'MINIGAME_ASSIST',
+]);
+
 /** The scan minigame ended without scanning the body, so a retry is the player's call. */
 function scanBody(state: Readonly<GameState>, body: CelestialBody): AutoBotDecision {
   if (!dutiesOf(state.autobot).bodies) {
     return dispatch({ type: 'BACK_TO_SYSTEM' }, 'Body scans are switched off: leaving orbit');
   }
-  if (state.autobot.lastEmittedActionType === 'START_OR_ADVANCE_SCAN') {
+  if (SCAN_ATTEMPTS.has(state.autobot.lastEmittedActionType)) {
     return pause('The body scan did not finish: resume to try again');
   }
   return dispatch(
@@ -192,7 +224,7 @@ function decideSystemScan(state: Readonly<GameState>): AutoBotDecision {
 /** A port keeps its bodies out of reach: AutoBot undocks first, and leaves a failed undock check to the player. */
 function decideBodyApproach(state: Readonly<GameState>, body: CelestialBody): AutoBotDecision {
   if (state.gamePhase === 'SPACEPORT_WELCOME') {
-    if (state.autobot.lastEmittedActionType === 'UNDOCK_TO_ORBIT') {
+    if (UNDOCK_ATTEMPTS.has(state.autobot.lastEmittedActionType)) {
       return pause('The undock check did not finish: resume to try again');
     }
     return dispatch({ type: 'UNDOCK_TO_ORBIT' }, `Undocking to scan ${body.name}`);

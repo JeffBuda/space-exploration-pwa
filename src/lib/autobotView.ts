@@ -69,13 +69,20 @@ function reserveText(charter: AutoBotCharter): string {
   return `${formatWholeNumber(charter.orders.minEnergyReserve)} EN`;
 }
 
-/** The rows of the chat's status card: all of them for a charter, just the standing order when idle. */
+function d100Text(charter: AutoBotCharter): string {
+  return charter.orders.allowMinigameD100
+    ? 'On: AutoBot rolls the d100 for its minigames'
+    : 'Off: AutoBot waits for you to play its minigames';
+}
+
+/** The rows of the chat's status card: all of them for a charter, just the standing orders when idle. */
 export function autobotStatusRows(state: Readonly<GameState>): readonly CopilotCardRow[] {
   const { autobot } = state;
   const mode = { label: 'Mode', value: autobotModeLabel(autobot.mode) };
   const reserve = { label: 'Reserve', value: reserveText(autobot) };
+  const d100 = { label: 'Minigame d100', value: d100Text(autobot) };
   const reason = { label: 'Status', value: autobot.statusReason };
-  if (autobot.mode === 'IDLE') return [mode, reserve, reason];
+  if (autobot.mode === 'IDLE') return [mode, reserve, d100, reason];
   return [
     mode,
     { label: 'Objective', value: objectiveText(state) },
@@ -85,9 +92,19 @@ export function autobotStatusRows(state: Readonly<GameState>): readonly CopilotC
       value: `${formatWholeNumber(autobot.hopsTakenCount)}/${formatWholeNumber(autobot.orders.maxHops)}`,
     },
     reserve,
+    d100,
     { label: 'Last command', value: autobot.lastEmittedActionType ?? 'none yet' },
     reason,
   ];
+}
+
+/** What AutoBot is doing right now, in one word for the map pill. */
+export function autobotActivityLabel(state: Readonly<GameState>): string {
+  if (state.gamePhase === 'MINIGAME') return 'Minigame';
+  if (state.gamePhase === 'IN_TRANSIT' || state.activeRoute.length > 0) return 'Routing';
+  if (state.gamePhase === 'ORBITING_BODY') return 'Scanning';
+  if (state.autobot.mode === 'HOLDING' || state.autobot.mode === 'PAUSED') return 'Holding';
+  return 'Surveying';
 }
 
 export type AutobotPillTone = 'active' | 'hold' | 'paused';
@@ -145,7 +162,7 @@ export function autobotPillView(state: Readonly<GameState>): AutobotPillView | n
   const shown = PILL_MODES[mode];
   return {
     ...shown,
-    detail: `${AUTOBOT_OBJECTIVE_LABELS[objective]} · ${progressText(autobotProgress(state))}`,
+    detail: `${autobotActivityLabel(state)} · ${AUTOBOT_OBJECTIVE_LABELS[objective]} · ${progressText(autobotProgress(state))}`,
     reason: statusReason,
   };
 }

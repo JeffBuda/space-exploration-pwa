@@ -43,6 +43,14 @@ describe('withAutobotDefaults', () => {
     expect(repaired(saved)).toEqual(expected);
   });
 
+  it('keeps the d100 rule off for a save that predates it, and keeps a saved choice', () => {
+    const orders = (saved: unknown) => (repaired({ orders: saved }) as { orders: unknown }).orders;
+    expect(orders({ maxHops: 5 })).toMatchObject({ allowMinigameD100: false });
+    expect(DEFAULT_AUTOBOT_ORDERS.allowMinigameD100).toBe(false);
+    expect(orders({ allowMinigameD100: true })).toMatchObject({ allowMinigameD100: true });
+    expect(orders({ allowMinigameD100: 'yes' })).toMatchObject({ allowMinigameD100: false });
+  });
+
   it('repairs every damaged field to something the planner can use', () => {
     const next = repaired({
       id: 42,

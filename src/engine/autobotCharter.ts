@@ -28,6 +28,7 @@ export const DEFAULT_AUTOBOT_ORDERS: AutoBotStandingOrders = {
   stopOnSafeBody: false,
   stopOnUnsafeBody: false,
   maxHops: 10,
+  allowMinigameD100: false,
 };
 
 export const DEFAULT_TARGET_SYSTEM_COUNT = 3;
@@ -114,6 +115,7 @@ export function applyOrders(
     stopOnSafeBody: change.stopOnSafeBody ?? current.stopOnSafeBody,
     stopOnUnsafeBody: change.stopOnUnsafeBody ?? current.stopOnUnsafeBody,
     maxHops: clampWhole(change.maxHops ?? current.maxHops, 1, AUTOBOT_LIMITS.maxHops),
+    allowMinigameD100: change.allowMinigameD100 ?? current.allowMinigameD100,
   };
   return sameOrders(current, next) ? current : next;
 }
@@ -126,7 +128,8 @@ function sameOrders(a: AutoBotStandingOrders, b: AutoBotStandingOrders): boolean
     a.bodyFilter === b.bodyFilter &&
     a.stopOnSafeBody === b.stopOnSafeBody &&
     a.stopOnUnsafeBody === b.stopOnUnsafeBody &&
-    a.maxHops === b.maxHops
+    a.maxHops === b.maxHops &&
+    a.allowMinigameD100 === b.allowMinigameD100
   );
 }
 
