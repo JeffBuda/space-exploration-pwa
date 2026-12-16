@@ -285,6 +285,8 @@ export interface AutoBotStandingOrders {
   readonly stopOnUnsafeBody: boolean;
   /** Warps one charter may engage before it completes. */
   readonly maxHops: number;
+  /** AutoBot may take the deterministic d100 assist for a minigame it started, instead of waiting for the player. */
+  readonly allowMinigameD100: boolean;
 }
 
 export interface AutoBotCharter {

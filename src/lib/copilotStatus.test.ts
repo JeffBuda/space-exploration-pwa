@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import type { ActiveProbe } from '@/engine/probe.types';
+import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { advanceMiningTime, miningCycleSeconds } from '@/engine/mining';
 import { FEATURE_REGISTRY } from '@/lib/featureFlags';
 import { buildCopilotState } from '@/test/copilotFixture';
@@ -171,6 +172,37 @@ describe('status by phase', () => {
       state: { gamePhase: 'MINIGAME', selectedBodyId: 'sol-earth' },
       expects: { Screen: 'Minigame' },
       absent: ['Descent', 'Orbital scan'],
+    },
+    {
+      name: 'a minigame on screen names the game and says the d100 assist is available',
+      state: {
+        gamePhase: 'MINIGAME',
+        minigames: {
+          ...INITIAL_MINIGAMES,
+          active: { kind: 'ORBITAL_PLANET_SCANR', key: 'k', attempt: 1 },
+        },
+      },
+      expects: {
+        Minigame: 'Orbital Planet Scanr (ORBITAL_PLANET_SCANR)',
+        'd100 assist': 'Available. Say "roll" to take it instead of playing.',
+      },
+      absent: ['Result'],
+    },
+    {
+      name: 'a held minigame result says how to settle it, with no d100 assist left to take',
+      state: {
+        gamePhase: 'MINIGAME',
+        minigames: {
+          ...INITIAL_MINIGAMES,
+          active: { kind: 'ORBITAL_PLANET_SCANR', key: 'k', attempt: 1 },
+          pendingResult: {
+            result: { kind: 'ORBITAL_PLANET_SCANR', context: '', won: true, finalMode: 'ASSIST' },
+            outcome: { assisted: true },
+          },
+        },
+      },
+      expects: { Result: 'Held. Say "acknowledge result" to settle it.' },
+      absent: ['d100 assist'],
     },
     {
       name: 'a probe in flight shows its heading and time to the next system, never its target',

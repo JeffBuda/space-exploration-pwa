@@ -123,6 +123,9 @@ describe('AutoBot log lines', () => {
       'Standing orders: keep 25 EN in reserve, system scans off, body scans on, planets only, stop on safe bodies on, stop on unsafe bodies off, at most 4 hops (Sol · 86 EN · 95 CR)'
     );
     expect(line(entry('UPDATE_AUTOBOT_ORDERS', { bodyFilter: 'ALL' }))).toContain('all bodies');
+    expect(line(entry('UPDATE_AUTOBOT_ORDERS', { allowMinigameD100: true }))).toContain(
+      'd100 assist on minigames on'
+    );
     expect(line(entry('UPDATE_AUTOBOT_ORDERS', { minEnergyReserve: 25 }, { stateDiff: {} }))).toBe(
       'Standing orders unchanged (Sol · 86 EN · 95 CR)'
     );

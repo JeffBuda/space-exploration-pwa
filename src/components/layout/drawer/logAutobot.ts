@@ -77,6 +77,7 @@ const ORDER_TEXT: readonly (readonly [string, (value: unknown) => string])[] = [
   ['stopOnSafeBody', (v) => `stop on safe bodies ${v === true ? 'on' : 'off'}`],
   ['stopOnUnsafeBody', (v) => `stop on unsafe bodies ${v === true ? 'on' : 'off'}`],
   ['maxHops', (v) => `at most ${formatWholeNumber(num(v))} hops`],
+  ['allowMinigameD100', (v) => `d100 assist on minigames ${v === true ? 'on' : 'off'}`],
 ];
 
 function describeOrders(entry: RawLogEntry, p: Payload, names: LogNames): DescribedEntry {

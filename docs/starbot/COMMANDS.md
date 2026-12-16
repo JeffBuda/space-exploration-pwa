@@ -157,11 +157,13 @@ same thing; the first is the canonical form.
 | **bodies planets only**<br>`autobot_orders` | Sets the standing body filter to planets. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot bodies planets only` |
 | **skip the system scan**<br>`autobot_orders` | Turns system scans off in a survey charter. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot skip system scan` |
 | **scan systems on**<br>`autobot_orders` | Turns system scans on in a survey charter. | — | No. Runs at once. | `autobot scan systems on` |
+| **allow the d100 assist**<br>`autobot_orders` | Lets AutoBot take the d100 assist for a minigame it started, instead of waiting for you to play it. Off by default. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot d100 on` · `autobot assist d100 on` |
+| **keep the d100 assist off**<br>`autobot_orders` | Turns the d100 assist rule off: AutoBot waits for you to play its minigames. | — | No. Runs at once. | `autobot d100 off` · `autobot rule d100 off` |
 | **pause autobot**<br>`autobot_control` | Pauses the running charter. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot pause` · `pause autobot` |
 | **hold autobot**<br>`autobot_control` | Holds the running charter until resumed. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot hold` |
 | **resume autobot**<br>`autobot_control` | Resumes a held or paused charter. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot resume` · `resume autobot` |
 | **stop autobot**<br>`autobot_control` | Stops the charter and clears it; the standing orders are kept. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot stop` · `autobot abort` · `stop autobot` |
-| **autobot status**<br>`autobot_status` | Mode, objective, progress, reserve, last command and reason. Changes nothing. | — | No. Answers at once. | `autobot status` · `is autobot running?` · `autobot` |
+| **autobot status**<br>`autobot_status` | Mode, objective, progress, reserve, the d100 assist rule, last command and reason. Changes nothing. | — | No. Answers at once. | `autobot status` · `is autobot running?` · `autobot` · `autobot d100` |
 
 ## Contracts
 
