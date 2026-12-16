@@ -21,7 +21,7 @@ flowchart LR
 
 | Stage    | What it does                                                                                                                                                                                 | Size                                |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Limits   | Rejects sources over 32 KB or 2,000 lines, and any line over 200 characters [Proposed, OQ-05]                                                                                                | 20 lines                            |
+| Limits   | Rejects sources over 32 KB or 2,000 lines, and any line over 200 characters [Proposed]                                                                                                       | 20 lines                            |
 | Pre-pass | Python marks blocks by indentation, which a grammar cannot see. This turns leading spaces into `INDENT` and `DEDENT` tokens. Tabs are an error [Proposed, PB-052]                            | about 80 lines                      |
 | Parser   | A Peggy grammar file produces the parser. The generated file is committed, so there is no runtime dependency and `npm run pybot:sync` plus a freshness check keep it current [Owner, PB-041] | about 250 grammar lines             |
 | AST      | A typed tree. Every node has `kind`, a source range (line, column, end line, end column) and children                                                                                        | types only                          |
@@ -53,7 +53,7 @@ Everything under "Not in v1" is **parsed** where the grammar knows it and report
 message and a pointer to the ladder. Tabs and non-ASCII source characters outside strings and comments are
 rejected [Proposed].
 
-### The program shape [Proposed, OQ-01]
+### The program shape [Owner, PB-133]
 
 ```python
 import math                      # whitelisted imports first
@@ -80,7 +80,7 @@ exist and take no arguments. Each run executes the top level once and then calls
 | `str`       | yes   | Immutable. At most 64 KB per string [Proposed]                                                         |
 | `list`      | yes   | At most 10,000 items [Proposed]                                                                        |
 | `tuple`     | yes   | A real immutable type, distinct from `list` [Proposed, PB-046]                                         |
-| `dict`      | yes   | Insertion ordered. Keys are `str` or `int` only [Proposed, OQ-06]                                      |
+| `dict`      | yes   | Insertion ordered. Keys are `str` or `int` only [Delegated, PB-134]                                    |
 | records     | host  | Read-only objects with dot access (`ship.energy`), not Python classes [Owner, PB-047]                  |
 | commands    | host  | Values built by `warp()`, `buy("Fe", 3)`. Building one has no effect                                   |
 | functions   | yes   | `def` only; passed by name. No closures in v1                                                          |
@@ -106,7 +106,7 @@ Because PyBot's `int` and `float` look the same in JavaScript, the VM tags each 
 | Dict keys `1`, `1.0` and `True` are the same key in Python                                          | PyBot allows only `str` and `int` keys, so the trap cannot occur |
 | `x ** y` with integers stays an integer                                                             | `2 ** 10 == 1024`                                                |
 
-### Numbers in detail [Proposed, OQ-08]
+### Numbers in detail [Delegated, PB-134]
 
 - `+ - *` on ints stay ints and are range-checked after every operation.
 - `**` accepts an `int` base and an `int` exponent of 0 or more only, and uses exact integer
@@ -121,6 +121,40 @@ Because PyBot's `int` and `float` look the same in JavaScript, the VM tags each 
   shortest round-trip digits and Python's layout rules, and the golden corpus pins hundreds of values.
 - Comparing an `int` with a `float` is exact for all ints PyBot can hold.
 
+### Collections are copied on update [Owner, PB-125, PB-126]
+
+In Python a list or dict is one object that several names can share:
+
+```python
+a = [1, 2]
+b = a          # b and a are the same list
+b.append(3)    # so a is now [1, 2, 3] as well
+```
+
+PyBot does **not** keep one shared object. Every update (`x[i] = v`, `x.append(v)`, `x += [v]`, `d.update(...)`)
+builds a **new** native immutable value (a JavaScript array or `Map`) and rebinds the name, so nothing in the VM
+is ever mutated in place. To keep PyBot's answer identical to Python's, the **Check rejects any program where the
+difference could show**, with a plain message such as "`b` and `a` would share one list; PyBot copies lists, so
+this program could give a different answer than Python".
+
+The rule, in everyday terms (the exact form is designed in story S2-8 and proved by the differential fuzzer):
+
+- A name whose collection is changed in place must be the **only way** to reach that collection. Reading it
+  with `x[i]`, `x.get(k)`, `len(x)`, `k in x`, `for item in x`, `sorted(x)`, `list(x)`, `sum(x)` and the like is fine.
+- Using the bare name anywhere that could keep a second reference is rejected: `y = x`, passing `x` to your own
+  function, putting `x` in another list or dict, `return x` of a parameter, or binding a `keys()`, `values()` or
+  `items()` view to a name.
+- A function may not change a collection that was passed in as an argument, and may not change a module-level
+  collection. It may build and return a new one.
+- `memory` is special but safe: `memory[key] = value` and `memory[key].append(...)` are allowed, and the bare
+  name `memory` may not be assigned, passed or returned.
+- A collection may not be changed inside a `for` loop over that same name.
+
+Cost: a copy of `n` elements is charged to the `copiedElements` budget (200,000 per run, [Proposed, PB-127]),
+not to instructions, so ordinary scripts (hundreds of items) never notice it and a hostile one stops quickly.
+If the rule proves impossible to make sound, v1 falls back to "no in-place changes": `xs = xs + [x]` and
+`memory[key] = value` only (PB-126).
+
 ## 4. Names, scope and calls
 
 - Lookup order: function locals, then the module's top-level names, then builtins and host globals.
@@ -129,7 +163,7 @@ Because PyBot's `int` and `float` look the same in JavaScript, the VM tags each 
   message shape.
 - Recursion is allowed up to **64 frames**; the 65th raises `RecursionError`.
 - Host globals (`ship`, `system`, ... `memory`) are always in scope. **Prelude helpers** (written in
-  PyBot Python, listed in [API.md](API.md#3-helper-library)) are also always in scope [Proposed, OQ-16].
+  PyBot Python, listed in [API.md](API.md#3-helper-library)) are also always in scope [Proposed].
 - Assigning to a host global (`ship = 1`) is a Check error, not a shadowing: the host names are reserved.
   Assigning to a field (`ship.energy = 0`) is a `TypeError` because records are read-only.
 - Only the two whitelisted modules import [Owner, PB-048]:
@@ -143,7 +177,7 @@ from math import sqrt, floor
 ## 5. Builtins
 
 † marks entries not confirmed against the original draft's D-12 list, which was not carried into this
-folder [Open, OQ-23].
+folder [Delegated, PB-134].
 
 | Name                                                                                                                                        | Behaviour                                                                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -192,7 +226,7 @@ Because the algorithm is CPython's own, the same state gives the same numbers.
 - Draws cost 5 instructions each. A reproducible-replay test (same save, same actions, same numbers) is
   part of [TESTING.md](TESTING.md).
 
-### `math` [Proposed, OQ-08]
+### `math` [Delegated, PB-134]
 
 `floor`, `ceil` (return `int`, fault past 2^53), `sqrt` (IEEE correctly rounded, so identical on every
 engine), `fabs`, `inf`, `pi`. No `pow`, `exp`, `log`, `sin`, `cos`, because browsers may disagree by one bit.
@@ -220,14 +254,15 @@ owner's.
 | Instructions per run           | 10,000                                                 |
 | Call depth                     | 64 frames                                              |
 | Collection allocations per run | 10,000 lists, tuples and dicts                         |
+| Elements copied per run        | 200,000 [Proposed, PB-127]                             |
 | Memory                         | 64 KB serialised                                       |
 | Source                         | 32 KB, 2,000 lines, 200 characters per line [Proposed] |
 | One string, list or dict       | 64 KB of text, 10,000 items [Proposed]                 |
-| Library                        | 25 scripts [Proposed, OQ-05]                           |
+| Library                        | 25 scripts [Proposed]                                  |
 | Console ring                   | 200 lines [Proposed]                                   |
-| Heartbeat                      | 10 game-seconds [Proposed, OQ-13]                      |
+| Heartbeat                      | 10 game-seconds [Accepted, PB-134]                     |
 
-### Instruction cost table [Proposed, OQ-04]
+### Instruction cost table [Proposed]
 
 Phase 2 calibrates these with benchmarks; this is the starting point.
 
@@ -239,6 +274,7 @@ Phase 2 calibrates these with benchmarks; this is the starting point.
 | `sorted`, `.sort()` of `n` items                   | 1 + `n` (n log n is not charged by item, to keep it predictable) |
 | A native host query (for example `route_seconds`)  | its documented cost, 1 to 20                                     |
 | Materialising one host record (lazy projection)    | 1 plus an allocation                                             |
+| Copying a collection for an update                 | charged to the copy budget, not to instructions                  |
 | One `random` draw                                  | 5                                                                |
 
 Exceeding any limit raises a named fault (`BudgetExceeded`, `AllocationLimit`, `MemoryLimit`,
@@ -271,7 +307,7 @@ Each step adds one allowlist entry, its VM semantics, golden tests, adversarial 
 Until L1, the prelude supplies `sort_by(items, fn)`, `max_by`, `min_by` written in PyBot Python
 ([API.md](API.md#3-helper-library)).
 
-## 11. Versioning [Proposed, OQ-17]
+## 11. Versioning [Proposed]
 
 `languageVersion` is an integer saved with each snapshot. The ladder only adds features, so old scripts stay
 valid. A saved snapshot from a newer version than the running game is refused with "update the game".

@@ -27,14 +27,15 @@ A command is a value. Returning it from `main()` asks the host to run it. Buildi
 
 ### Bodies, mining and flight
 
-| Python               | Engine action(s)                        | Legal when                                 |
-| -------------------- | --------------------------------------- | ------------------------------------------ |
-| `orbit(body_id)`     | `SELECT_BODY`, `UNDOCK_TO_ORBIT`        | A body of the current system is selectable |
-| `scan_body(body_id)` | the scan actions for a body             | In orbit, not yet scanned                  |
-| `land()`             | `APPROACH_LANDING` (a minigame follows) | In orbit around a scanned, safe body       |
-| `mine(symbol)`       | `SELECT_MINING_ELEMENT`                 | Landed; the element is in `body.minable`   |
-| `take_off()`         | `TAKE_OFF`                              | Landed                                     |
-| `back_to_system()`   | `BACK_TO_SYSTEM`                        | In orbit                                   |
+| Python               | Engine action(s)                                                                            | Legal when                                         |
+| -------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `orbit(body_id)`     | `SELECT_BODY`, `UNDOCK_TO_ORBIT`                                                            | A body of the current system is selectable         |
+| `scan_body(body_id)` | the scan actions for a body                                                                 | In orbit, not yet scanned                          |
+| `land()`             | `APPROACH_LANDING` (a minigame follows)                                                     | In orbit around a scanned, safe body               |
+| `mine(symbol)`       | `SELECT_MINING_ELEMENT`                                                                     | Landed; the element is in `body.minable`           |
+| `take_off()`         | `TAKE_OFF`                                                                                  | Landed                                             |
+| `skip_time(tier)`    | `TIME_SKIP_CLICK` (the engine clamps `tier`, a whole number 0 to 20, with `clampComboTier`) | In transit or while mining; no cap [Owner, PB-130] |
+| `back_to_system()`   | `BACK_TO_SYSTEM`                                                                            | In orbit                                           |
 
 Mining itself is not a verb. The clock advances it inside `TICK` and cargo accrues; `ADVANCE_MINING`
 is internal and unreachable ([SAFETY.md](SAFETY.md#phase-0-reducer-audit)).
@@ -59,15 +60,15 @@ is internal and unreachable ([SAFETY.md](SAFETY.md#phase-0-reducer-audit)).
 | Python                 | Engine action(s)              | Legal when                                                            |
 | ---------------------- | ----------------------------- | --------------------------------------------------------------------- |
 | `assist()`             | `MINIGAME_ASSIST`             | A minigame is active; settles it with the seeded d100 [Owner, PB-030] |
-| `acknowledge_result()` | `MINIGAME_ACKNOWLEDGE_RESULT` | A result is pending (needs the registry change in OQ-10)              |
+| `acknowledge_result()` | `MINIGAME_ACKNOWLEDGE_RESULT` | A result is pending (the registry marks it callable by PyBot, PB-134) |
 | `acknowledge_toll()`   | `ACKNOWLEDGE_PIRATE_LOSS`     | In `PIRATE_LOSS`; the host derives the toll, the script cannot        |
-| `continue_endless()`   | `CONTINUE_ENDLESS_MODE`       | Not exposed in v1 [Proposed, OQ-03]                                   |
+| `continue_endless()`   | `CONTINUE_ENDLESS_MODE`       | Not exposed in v1 [Owner, PB-131]                                     |
 
 ### Never exposed
 
 `TICK`, every `DEBUG_*`, `RESET_NEW_RUN`, `COMPLETE_INSTALL`, `MINIGAME_SUBMIT`, `MINIGAME_ABORT`,
 `ABORT_LANDING`, `START_MINIGAME`, `TRIGGER_PIRATE_AMBUSH`, `PIRATE_BREACH`, `ADVANCE_MINING`,
-`TIME_SKIP_CLICK` (OQ-02), `TOGGLE_*`, `TAP_ROUTE_NODE` (a pointer gesture), `RECORD_AUTOBOT_STEP`,
+`TOGGLE_*`, `TAP_ROUTE_NODE` (a pointer gesture), `RECORD_AUTOBOT_STEP`,
 `START_AUTOBOT_CHARTER`, `UPDATE_AUTOBOT_ORDERS`, `SET_AUTOBOT_MODE`, `DISMISS_FINANCIAL_ALERT`
 (a UI banner). The registry marks each with `pybot: false`, and a parity test fails if an action is missing
 from the table.
@@ -143,7 +144,7 @@ All queries obey fog (only revealed systems and seen prices).
 ## 3. Helper library
 
 A small library written **in PyBot Python**, always in scope, read-only, shown in the IDE's Library pane
-[Owner, PB-060; Proposed, OQ-16]. Each helper is itself a PyBot test: it runs through the same VM, so the
+[Owner, PB-060; Proposed]. Each helper is itself a PyBot test: it runs through the same VM, so the
 language is exercised by real code.
 
 | Helper                                   | Does                                                                             |

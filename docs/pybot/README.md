@@ -38,20 +38,20 @@ beside the two existing automation agents:
 
 ## Reading order
 
-| File                         | What it answers                                                                          |
-| ---------------------------- | ---------------------------------------------------------------------------------------- |
-| [DECISIONS.md](DECISIONS.md) | Every decision with who made it, plus the open questions that still need an owner call   |
-| [REVIEW.md](REVIEW.md)       | Adversarial review of the original draft, with evidence from `main`                      |
-| [SPEC.md](SPEC.md)           | Architecture: layers, when a script runs, a run step by step, faults, state, arbitration |
-| [LANGUAGE.md](LANGUAGE.md)   | The Python dialect: grammar approach, v1 allowlist, semantics, budgets                   |
-| [API.md](API.md)             | Commands (from the command registry), telemetry records, helper library, examples        |
-| [SAFETY.md](SAFETY.md)       | Threat model, Phase 0 reducer audit, sandbox limits, adversarial corpus                  |
-| [QUALITY.md](QUALITY.md)     | The code quality guard: no effects, hook allowlist, functional rules, zero ratchets      |
-| [IDE.md](IDE.md)             | PyBotIDE, editor, deployment, and the final in-game UI                                   |
-| [TESTING.md](TESTING.md)     | The no-manual-QA test pyramid, feature-to-test matrix, CPython oracle, CI wiring         |
-| [PLAN.md](PLAN.md)           | Phased stories with the Claude model and effort for each, test expectations, owner gates |
-| [ROADMAP.md](ROADMAP.md)     | Deferred ideas, including the IDE features you chose to postpone                         |
-| [GATES.md](GATES.md)         | Owner gate status G1 to G3, read by the scope guard from the base branch                 |
+| File                         | What it answers                                                                                     |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| [DECISIONS.md](DECISIONS.md) | Every decision with who made it, plus the question list and its status (none needs an answer today) |
+| [REVIEW.md](REVIEW.md)       | Adversarial review of the original draft, with evidence from `main`                                 |
+| [SPEC.md](SPEC.md)           | Architecture: layers, when a script runs, a run step by step, faults, state, arbitration            |
+| [LANGUAGE.md](LANGUAGE.md)   | The Python dialect: grammar approach, v1 allowlist, semantics, budgets                              |
+| [API.md](API.md)             | Commands (from the command registry), telemetry records, helper library, examples                   |
+| [SAFETY.md](SAFETY.md)       | Threat model, Phase 0 reducer audit, sandbox limits, adversarial corpus                             |
+| [QUALITY.md](QUALITY.md)     | The code quality guard: no effects, hook allowlist, functional rules, zero ratchets                 |
+| [IDE.md](IDE.md)             | PyBotIDE, editor, deployment, and the final in-game UI                                              |
+| [TESTING.md](TESTING.md)     | The no-manual-QA test pyramid, feature-to-test matrix, CPython oracle, CI wiring                    |
+| [PLAN.md](PLAN.md)           | Phased stories with the Claude model and effort for each, test expectations, owner gates            |
+| [ROADMAP.md](ROADMAP.md)     | Deferred ideas, including the IDE features you chose to postpone                                    |
+| [GATES.md](GATES.md)         | Owner gate status G1 to G3, read by the scope guard from the base branch                            |
 
 ## Phases at a glance
 

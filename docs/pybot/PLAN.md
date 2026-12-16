@@ -84,11 +84,11 @@ migrations, what a test should check), pay for the stronger model once and get i
 | Your assumption                                | Verdict          | Why, and what to do instead                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ---------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Haiku for test authoring                       | **Mostly right** | Haiku is excellent for the bulk: writing hundreds of table rows, golden-corpus programs (CPython produces the answers, not the model), one scenario per verb, Playwright flows from a journey table. It is the wrong choice for deciding **what** to test. With no human QA, a missing or weak test is the costliest failure. So a stronger model writes the **test charter** (cases, invariants, hostile inputs, oracle), Haiku writes the bodies, and the sabotage check plus mutation score verify strength. |
-| Opus for the initial push, as much as possible | **Change it**    | Opus is 2x Sonnet per token and at high effort uses more tokens, so "as much as possible" burns the allowance fast. The design is already paid for (this folder). Use Opus for **four** stories only (S0a-1, S2-1, S4-2, S8-1): high blast radius and no automatic oracle. Everything else is Sonnet or Haiku.                                                                                                                                                                                                  |
+| Opus for the initial push, as much as possible | **Change it**    | Opus is 2x Sonnet per token and at high effort uses more tokens, so "as much as possible" burns the allowance fast. The design is already paid for (this folder). Use Opus for **five** stories only (S0a-1, S2-1, S2-8, S4-2, S8-1): high blast radius and no automatic oracle. Everything else is Sonnet or Haiku.                                                                                                                                                                                            |
 | (not asked) Fable 5.2                          | **Never**        | 4x Sonnet. Not worth it for any story here.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | (not asked) `xhigh` and `max` effort           | **Avoid**        | Claude Code may default to `xhigh`. Set `/effort` explicitly. The plan uses `low`, `medium` and `high` only.                                                                                                                                                                                                                                                                                                                                                                                                    |
 
-If Opus is not available to your plan in Claude Code, run those four stories on Sonnet at `high` and add a
+If Opus is not available to your plan in Claude Code, run those five stories on Sonnet at `high` and add a
 second pass with `/code-review high` on the diff.
 
 ### Effort levels used here
@@ -149,12 +149,12 @@ so a PR cannot approve its own gate.
 **Rule for all four:** the game must behave exactly as before for the UI. Each fix ships a table test of the
 payloads the UI really sends.
 
-| ID    | Story                                                                                                                                              | Build model, effort | Tests model, effort                                  | Review                                | Size |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------- | ------------------------------------- | ---- |
-| S0a-1 | As the engine, I derive the first warp leg and the spaceport flags myself and bound `TICK` and `TIME_SKIP_CLICK` deltas, so a payload cannot cheat | **Opus 5.5, high**  | Sonnet 5.5, medium (charter by Opus)                 | Sonnet 5.5, high, `/code-review high` | M    |
-| S0a-2 | As the engine, I derive the pirate toll and make `ADVANCE_MINING` unreachable from outside, so cargo cannot be minted or duplicated                | Sonnet 5.5, high    | Haiku 5.5, medium                                    | none beyond CI                        | M    |
-| S0a-3 | As the engine, I register `DEBUG_*` handlers only in developer mode, so production cannot set credits or energy                                    | Sonnet 5.5, medium  | Haiku 5.5, medium                                    | none beyond CI                        | S    |
-| S0a-4 | As a maintainer, I have a hostile-payload property suite over every action and phase, so future actions cannot reintroduce these bugs              | Sonnet 5.5, high    | Haiku 5.5, medium (UI-payload table from call sites) | Sonnet 5.5, medium                    | M    |
+| ID    | Story                                                                                                                                 | Build model, effort | Tests model, effort                                  | Review                                | Size |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------- | ------------------------------------- | ---- |
+| S0a-1 | As the engine, I derive the first warp leg and the spaceport flags myself and bound the `TICK` delta, so a payload cannot cheat       | **Opus 5.5, high**  | Sonnet 5.5, medium (charter by Opus)                 | Sonnet 5.5, high, `/code-review high` | M    |
+| S0a-2 | As the engine, I derive the pirate toll and make `ADVANCE_MINING` unreachable from outside, so cargo cannot be minted or duplicated   | Sonnet 5.5, high    | Haiku 5.5, medium                                    | none beyond CI                        | M    |
+| S0a-3 | As the engine, I register `DEBUG_*` handlers only in developer mode, so production cannot set credits or energy                       | Sonnet 5.5, medium  | Haiku 5.5, medium                                    | none beyond CI                        | S    |
+| S0a-4 | As a maintainer, I have a hostile-payload property suite over every action and phase, so future actions cannot reintroduce these bugs | Sonnet 5.5, high    | Haiku 5.5, medium (UI-payload table from call sites) | Sonnet 5.5, medium                    | M    |
 
 - **S0a-1 charter:** warp with payload cost 0, 0.0001, NaN, negative, larger than energy all leave state unchanged
   or use the engine's own value; a docking payload that disagrees with the universe is rejected; a `TICK`
@@ -249,15 +249,16 @@ the committed generated parser.
 
 **Branch kind:** `pybot/`. **Depends on:** Phase 1. The biggest phase. Output: `src/pybot/vm/`.
 
-| ID   | Story                                                                                                                                | Build model, effort                                               | Tests model, effort                                                  | Review             | Size |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------ | ---- |
-| S2-1 | As a player, my statements and expressions run with values, frames, instruction metering and an error model, so simple programs work | **Opus 5.5, high**                                                | Sonnet 5.5, medium (charter by Opus), Haiku 5.5, medium for goldens  | Sonnet 5.5, high   | L    |
-| S2-2 | As a player, numbers behave exactly like Python's (checked ints, floats, `//`, `%`, `**`, `round`, parsing, float printing)          | Sonnet 5.5, medium                                                | Haiku 5.5, medium                                                    | Sonnet 5.5, medium | L    |
-| S2-3 | As a player, strings, lists, tuples, dicts and their methods and views behave like Python's                                          | Sonnet 5.5, medium                                                | Haiku 5.5, medium                                                    | Sonnet 5.5, low    | L    |
-| S2-4 | As a player, the builtins, `math` and the import whitelist work                                                                      | Haiku 5.5, medium (escalate to Sonnet 5.5 after two red attempts) | Haiku 5.5, medium                                                    | Sonnet 5.5, low    | M    |
-| S2-5 | As a player, `random` returns exactly CPython's numbers, with saved and restored state                                               | Sonnet 5.5, medium                                                | Haiku 5.5, medium                                                    | Sonnet 5.5, low    | M    |
-| S2-6 | As a player, runaway or hostile programs fault cleanly: budgets, size caps, memory rules, rollback, error line and stack             | Sonnet 5.5, high                                                  | Sonnet 5.5, medium (adversarial charter), Haiku 5.5, medium (bodies) | Sonnet 5.5, medium | L    |
-| S2-7 | As a maintainer, a differential fuzzer compares random programs with CPython and minimises every difference into the corpus          | Sonnet 5.5, medium                                                | Haiku 5.5, medium                                                    | Sonnet 5.5, low    | M    |
+| ID   | Story                                                                                                                                           | Build model, effort                                               | Tests model, effort                                                  | Review             | Size |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------ | ---- |
+| S2-1 | As a player, my statements and expressions run with values, frames, instruction metering and an error model, so simple programs work            | **Opus 5.5, high**                                                | Sonnet 5.5, medium (charter by Opus), Haiku 5.5, medium for goldens  | Sonnet 5.5, high   | L    |
+| S2-2 | As a player, numbers behave exactly like Python's (checked ints, floats, `//`, `%`, `**`, `round`, parsing, float printing)                     | Sonnet 5.5, medium                                                | Haiku 5.5, medium                                                    | Sonnet 5.5, medium | L    |
+| S2-3 | As a player, strings, lists, tuples, dicts and their methods and views behave like Python's                                                     | Sonnet 5.5, medium                                                | Haiku 5.5, medium                                                    | Sonnet 5.5, low    | L    |
+| S2-4 | As a player, the builtins, `math` and the import whitelist work                                                                                 | Haiku 5.5, medium (escalate to Sonnet 5.5 after two red attempts) | Haiku 5.5, medium                                                    | Sonnet 5.5, low    | M    |
+| S2-5 | As a player, `random` returns exactly CPython's numbers, with saved and restored state                                                          | Sonnet 5.5, medium                                                | Haiku 5.5, medium                                                    | Sonnet 5.5, low    | M    |
+| S2-6 | As a player, runaway or hostile programs fault cleanly: budgets, size caps, memory rules, rollback, error line and stack                        | Sonnet 5.5, high                                                  | Sonnet 5.5, medium (adversarial charter), Haiku 5.5, medium (bodies) | Sonnet 5.5, medium | L    |
+| S2-7 | As a maintainer, a differential fuzzer compares random programs with CPython and minimises every difference into the corpus                     | Sonnet 5.5, medium                                                | Haiku 5.5, medium                                                    | Sonnet 5.5, low    | M    |
+| S2-8 | As a player, a program that could observe a shared list or dict is rejected with a clear message, and every program that passes matches CPython | **Opus 5.5, high**                                                | Sonnet 5.5, medium (aliasing fuzz generator), Haiku 5.5, medium      | Sonnet 5.5, high   | L    |
 
 - **S2-1 (Opus) deliverable:** the value representation (the int-vs-float tag), the evaluator skeleton, the
   metering hook on every node, the exception hierarchy with CPython names, and a test charter for S2-2 to S2-6.
@@ -269,6 +270,12 @@ the committed generated parser.
   sizes 0 to 50; a save/restore of state mid-sequence continues identically; a faulted run restores the state.
 - **S2-6 charter:** every row of the adversarial corpus in SAFETY.md with its exact fault; counters are
   monotonic; a fault leaves no trace (property); `__proto__`-style keys are inert.
+
+- **S2-8 (Opus) deliverable:** the aliasing rule of [LANGUAGE.md](LANGUAGE.md#collections-are-copied-on-update-owner-pb-125-pb-126),
+  implemented in Check, the message text, and the proof: extend the differential fuzzer so it generates programs
+  that share, pass, store, return and mutate collections, and show that no accepted program differs from CPython.
+  If a sound rule cannot be reached cheaply, **stop and bring the owner the fallback** (no in-place changes in v1,
+  PB-126). Depends on S2-1 to S2-3 and S2-7.
 
 ## Phase 3: the host
 
@@ -286,7 +293,7 @@ the committed generated parser.
   [API.md](API.md); no reference to `GameState` escapes.
 - **S3-2 charter:** each verb in API.md: legal state gives the expected action list, illegal state gives a
   rejection with a clear message, wrong argument types fault; the host never accepts a payload argument.
-  Verify OQ-10 and OQ-11 in the code and record the answers in DECISIONS.md.
+  Verify the minigame-timeout question (OQ-11) in the code and record the answer in DECISIONS.md; OQ-10 is settled (PB-134).
 
 ## Phase 4: the runner
 
@@ -415,6 +422,7 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 | S2-5   | not started |     |      |       |
 | S2-6   | not started |     |      |       |
 | S2-7   | not started |     |      |       |
+| S2-8   | not started |     |      |       |
 | S3-1   | not started |     |      |       |
 | S3-2   | not started |     |      |       |
 | S3-3   | not started |     |      |       |
@@ -444,7 +452,7 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 | S8-6   | not started |     |      |       |
 | G3     | pending     |     |      |       |
 
-**Totals:** 48 stories, plus three gates. Built by Opus 4, Sonnet 36, Haiku 8. Phase 2 and Phase 8 hold the largest costs.
+**Totals:** 49 stories, plus three gates. Built by Opus 5, Sonnet 36, Haiku 8. Phase 2 and Phase 8 hold the largest costs.
 
 ## Proposed CLAUDE.md and AGENTS.md paragraph (story S0c-3)
 

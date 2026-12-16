@@ -5,7 +5,7 @@
 one at a time, and the count of exceptions starts at zero.
 
 This file is the design of the guard that enforces it. It was reviewed interactively with the owner on
-2026-12-16; the answers are decisions PB-110 to PB-119 in [DECISIONS.md](DECISIONS.md). Items the owner did
+2026-12-16; the answers are decisions PB-110 to PB-135 in [DECISIONS.md](DECISIONS.md). Items the owner did
 not decide are tagged **[Proposed]**.
 
 ## What is covered
@@ -58,7 +58,7 @@ cover it and the Phase 8 glue; `src/pybot` imports no React at all (PB-016).
 | `contextOrMemo`                         | `createContext`, `useContext`, `memo`, `forwardRef`, `useImperativeHandle`, `useMemo`, `useCallback`            | Props and plain functions are enough; React Compiler is not enabled, so these only add noise          |
 | `throwSite`                             | `throw` statements (cap: the one in `vm/fault.ts`)                                                              | One throw boundary [Owner, PB-115]                                                                    |
 | `catchSite`                             | `try/catch` (cap: the one in `vm/run.ts`)                                                                       | Same                                                                                                  |
-| `mutableBinding`                        | `let` declarations and reassignments (cap: the meter, and the heap if the owner approves it, see Finding F1)    | Functional core [Owner, PB-113]                                                                       |
+| `mutableBinding`                        | `let` declarations and reassignments (cap: the meter only)                                                      | Functional core [Owner, PB-113]                                                                       |
 | `mutation`                              | array and object mutation calls and index or property assignment on existing values (cap: the same named files) | Same                                                                                                  |
 | `moduleLevelState`                      | module-level bindings that are not `const` or not frozen                                                        | No hidden singletons                                                                                  |
 
@@ -91,12 +91,12 @@ exception through a guards/ PR.`
 
 ## The hook allowlist for the IDE [Owner, PB-110]
 
-| Allowed without approval                       | Notes                                                                                                                      |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `useReducer`                                   | The one place the IDE's state lives: a pure reducer from `src/pybot-ide/state/`                                            |
-| `useState`                                     | Small local UI state only                                                                                                  |
-| `useSyncExternalStore`                         | For reading an external source, if one is ever needed                                                                      |
-| `use` (React 19) and `useId` [Proposed, OQ-25] | `use` reads a promise the entry created, which makes effect-free initial loading possible; `useId` gives labels stable ids |
+| Allowed without approval                     | Notes                                                                                                                      |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `useReducer`                                 | The one place the IDE's state lives: a pure reducer from `src/pybot-ide/state/`                                            |
+| `useState`                                   | Small local UI state only                                                                                                  |
+| `useSyncExternalStore`                       | For reading an external source, if one is ever needed                                                                      |
+| `use` (React 19) and `useId` [Owner, PB-135] | `use` reads a promise the entry created, which makes effect-free initial loading possible; `useId` gives labels stable ids |
 
 Everything else imported from React is `hookNotOnAllowlist` or `contextOrMemo`, ratcheted at zero.
 `useRef` is **not** allowed: CodeMirror's view is created in the ref callback and held by the editor itself.
@@ -173,28 +173,26 @@ timers or storage in `src/pybot`.
 These are stricter than the repository's (components 150 / 10 / 4, other code 200 / 20 / 5). They force table
 dispatch for node kinds: one small function per Python node, registered in a lookup table.
 
-## Confined exceptions [Owner for the meter; Proposed for the rest]
+## Confined exceptions [Owner]
 
 Some mutation is part of the specification. Each lives in one named file, behind a tiny interface, with a
 baseline entry and a reason:
 
-| File                                        | Mutable thing                                                            | Status                                           |
-| ------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------ |
-| `src/pybot/vm/meter.ts`                     | The instruction and allocation counters of one run                       | **Approved up front** [Owner, PB-113]            |
-| `src/pybot/vm/fault.ts`                     | The one `throw` (`raise`)                                                | **Approved up front** [Owner, PB-115]            |
-| `src/pybot/vm/run.ts`                       | The one `try/catch`                                                      | **Approved up front** [Owner, PB-115]            |
-| `src/pybot/vm/heap.ts`                      | Python's mutable lists and dicts (see Finding F1)                        | **Needs the owner's decision** [Proposed, OQ-26] |
-| `pybot-ide/main.tsx`, `src/pybot-ide/io/**` | The imperative shell: `createRoot`, IndexedDB, file and clipboard access | **Needs the owner's decision** [Proposed, OQ-26] |
+| File                                        | Mutable thing                                                            | Status                                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `src/pybot/vm/meter.ts`                     | The instruction and allocation counters of one run                       | **Approved up front** [Owner, PB-113]                                                |
+| `src/pybot/vm/fault.ts`                     | The one `throw` (`raise`)                                                | **Approved up front** [Owner, PB-115]                                                |
+| `src/pybot/vm/run.ts`                       | The one `try/catch`                                                      | **Approved up front** [Owner, PB-115]                                                |
+| `pybot-ide/main.tsx`, `src/pybot-ide/io/**` | The imperative shell: `createRoot`, IndexedDB, file and clipboard access | Accepted: any I/O has to live somewhere, and it is not a mutation exception [PB-134] |
 
-### Finding F1: Python needs a mutable heap
+### Finding F1 (resolved): no mutable heap [Owner, PB-125, PB-126]
 
-In Python, `a = []; b = a; b.append(1)` changes `a` too: lists and dicts have identity, and scripts rely on it.
-A purely immutable VM would need an explicit heap of numbered objects with copy-on-write, which is slow
-(`d[k] = v` on a 10,000-item dict would copy it) and large. The practical shape is the same exception as the
-meter: one small `heap.ts` that owns every mutable list and dict, exposes `alloc`, `get`, `set`, `append` and
-friends, and is the only place that mutates collections. Everything else (parser, Check, host, runner,
-fingerprint, the `random` generator, which threads an immutable state) stays purely functional. The owner approved
-"one confined meter"; this adds a second confined file, so it is presented as a proposal, not assumed.
+Python lists and dicts can be shared by several names, which seemed to need a mutable heap. The owner chose the
+other route: **copy on every update using native immutable JavaScript values**. There is no `heap.ts`, and the
+only confined mutation left is the run's meter. Copying stays safe for the iPhone because of the
+`copiedElements` budget, and Python's answers stay identical because the Check rejects any program that could
+observe sharing ([LANGUAGE.md](LANGUAGE.md#collections-are-copied-on-update-owner-pb-125-pb-126)). The
+`random` generator already threads an immutable state, so it needs no exception either.
 
 ## Checks that keep the guard honest
 
@@ -212,8 +210,9 @@ fingerprint, the `random` generator, which threads an immutable state) stays pur
   `Lint & Format` job.
 - **Strictness will cause friction.** The owner invited adjustment: a rule that blocks a genuine need is
   loosened by a `lint/` PR **with a reason in the PR**, never by a suppression comment (hard zero).
-- **Large dictionaries.** Immutable array and object code outside the VM copies data. That is fine for the
-  parser, Check, host and fingerprint, whose inputs are small and capped.
+- **Copying cost.** Immutable code copies data. Outside the VM that is fine, because the parser, Check, host and
+  fingerprint have small, capped inputs. Inside the VM every copy is charged to `copiedElements` (PB-127), which
+  must be proven on a mid-range iPhone-class budget in Phase 5 before the 200,000 limit is final.
 - **The generated parser** would fail every rule, which is why it is excluded by path and verified by
   `npm run pybot:sync -- --check` instead.
 - **`eslint-plugin-functional`** is a third-party dev dependency (release cadence, flat-config support). The

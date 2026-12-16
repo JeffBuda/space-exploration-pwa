@@ -32,8 +32,8 @@ its goldens, adversarial cases, fuzzer support and matrix row.
 | Telemetry history            | `history.credits(last=10)` for trend-following scripts, with a size cap                                                |
 | Script contests              | A fixed seed and a leaderboard of score per instruction                                                                |
 | Shared event hooks           | `on_arrival`, `on_discovery`, `on_ambush`                                                                              |
-| `TIME_SKIP_CLICK` verb       | A paced, capped time skip if the owner decides scripts may speed time up (OQ-02)                                       |
-| Endless mode verbs           | `continue_endless()` after the win (OQ-03)                                                                             |
+| Endless mode verbs           | `continue_endless()` after the win; not in v1 (PB-131)                                                                 |
+| Skip cap                     | A per-hour limit on `skip_time` if uncapped skipping turns out to trivialise the game (PB-130)                         |
 | PyBot minigames              | A minigame designed for scripts, where the script, not the d100 roll, is the player                                    |
 
 ## Testing ideas

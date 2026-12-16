@@ -38,7 +38,7 @@ flowchart TB
 A **script** is Python text. The host executes it as follows each run:
 
 1. Top-level statements execute once, from the top. Only `import`, `def` and constant assignments belong
-   there [Proposed, OQ-01].
+   there [Owner, PB-133].
 2. The host then calls `main()` with no arguments.
 3. `main()` returns **a command or `None`** [Owner, PB-015]. Anything else is a fault
    (`main() must return a command or None`).
@@ -164,7 +164,7 @@ sequenceDiagram
   script returns `acknowledge_toll()`. Because PyBot runs in every phase, no phase needs special pause
   logic [Draft, D-10 corrected].
 - `INSTALL_GATE` and `END_GAME`: PyBot is ACTIVE only after install, and moves to ENDED at `END_GAME`
-  [Proposed, OQ-03].
+  [Owner, PB-131].
 
 ## 6. Faults
 
@@ -194,7 +194,7 @@ On a fault [Owner, PB-031]:
 | `STAR_SYSTEM_HUB`, `SPACEPORT_*`, `ORBITING_BODY` | Ship stays. Hourly maintenance and loan payments **keep billing**; the pill shows FAULT. |
 | `IN_TRANSIT`                                      | The hop completes on the clock; the ship arrives and waits.                              |
 | `LANDED_MINING`                                   | Mining continues and cargo accrues until the player or PyBot acts.                       |
-| `MINIGAME` (active or result pending)             | Waits for a human. Verify that nothing times out [Open, OQ-11].                          |
+| `MINIGAME` (active or result pending)             | Waits for a human. Verify that nothing times out [Investigated in S3-2, PB-134].         |
 | `PIRATE_LOSS`                                     | Waits for acknowledgement.                                                               |
 | `END_GAME`                                        | Terminal; PyBot is ENDED.                                                                |
 
@@ -255,7 +255,7 @@ stateDiagram-v2
 - Only one of AutoBot and PyBot may be ACTIVE [Owner, PB-025]. Starting either pauses the other.
 - **Captain override**: any manual or StarBot gameplay action pauses PyBot. In Phase 8 the reducer enforces
   this itself: a gameplay action that is not inside a `PYBOT_STEP` pauses PyBot. Passive actions (`TICK`,
-  overlays, dismissals) do not [Proposed]. Whether a time-skip tap counts as manual is part of OQ-02.
+  overlays, dismissals) do not [Proposed]. A human time-skip tap is passive and does not pause PyBot; PyBot's own `skip_time` is part of its run [Owner for the verb, PB-130; Proposed for the passive tap].
 
 ## 9. Performance
 
