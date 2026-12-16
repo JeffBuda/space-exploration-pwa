@@ -39,6 +39,7 @@ import {
 } from './gameStateMachine.autobot';
 import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { GAME_CONSTANTS } from './constants';
+import { generatePortMarkets } from './portMarkets';
 import { generateUniverseFromSeed } from './universeGenerator';
 import { DEFAULT_PROBE_INVENTORY } from './probeEngine';
 import {
@@ -144,6 +145,7 @@ export function createInitialGameState(seed: string): GameState {
     universeNodes: universe.universeNodes,
     universeEdges: universe.universeEdges,
     universeBodies: universe.universeBodies,
+    portMarkets: generatePortMarkets(universe),
     revealedNodeIds: universe.revealedNodeIds,
     scannedSystemIds: universe.scannedSystemIds,
     probeChartedEdgeIds: [],

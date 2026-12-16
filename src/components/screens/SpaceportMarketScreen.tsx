@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { PillGroup, SearchField } from '@/components/elements/InputControls';
+import { StatusBadge } from '@/components/elements/StatusBadge';
 import { TradeRow } from '@/components/elements/TradeRow';
 import { TradeSheet } from '@/components/game/TradeSheet';
-import type { PortMarket } from '@/lib/market';
+import type { PortMarket } from '@/engine/portMarket.types';
 import type { ProbeTradeView } from '@/lib/probeView';
 import {
   MARKET_FILTER_OPTIONS,
@@ -11,6 +12,7 @@ import {
   filterMarketRows,
   isCheapAsk,
   parseMarketFilter,
+  untradedHoldings,
   type MarketFilter,
   type MarketRow,
   type TradeMode,
@@ -54,6 +56,25 @@ function MarketToolbar(props: {
         className="gap-1"
         itemClassName="min-w-[44px] px-2.5"
       />
+    </div>
+  );
+}
+
+/** Held elements this port does not trade: a note on where to sell them instead. */
+function UntradedHoldNotice({
+  holdings,
+}: {
+  holdings: readonly { symbol: string; quantity: number }[];
+}) {
+  if (holdings.length === 0) return null;
+  const list = holdings.map((slot) => `${slot.symbol} ×${slot.quantity}`).join(', ');
+  return (
+    <div role="note" className="flex flex-col items-start gap-1 text-sm">
+      <StatusBadge tone="caution">Not traded here</StatusBadge>
+      <p className="text-muted-foreground">
+        {list}: this Spaceport does not list {holdings.length === 1 ? 'it' : 'them'}. Carry{' '}
+        {holdings.length === 1 ? 'it' : 'them'} to a Spaceport that does to sell.
+      </p>
     </div>
   );
 }
@@ -131,6 +152,7 @@ export function SpaceportMarketScreen({
   return (
     <div className="flex flex-col gap-3 p-4">
       <MarketToolbar query={query} filter={filter} onQuery={setQuery} onFilter={setFilter} />
+      <UntradedHoldNotice holdings={untradedHoldings(market, cargoHold ?? [])} />
       <MarketList
         rows={filterMarketRows(rows, query, filter)}
         onSelect={(row) => setSelectedId(row.id)}

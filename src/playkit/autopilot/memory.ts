@@ -2,7 +2,6 @@ import type { ContractListing, GameState } from '@/engine/gameStateMachine.types
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { getEdgeTravelMetrics, getKnownUniverseSubgraph } from '@/engine/starMapDiscovery';
 import type { RouteEdge } from '@/engine/mapTypes';
-import { getPortMarket, type PortMarket } from '@/lib/market';
 import { shortestPaths } from './graph';
 import type { ContractPick, LegMetrics, PathTable } from './types';
 
@@ -22,7 +21,6 @@ interface SolverCache {
   readonly tables: WeakMap<object, Map<string, PathTable>>;
   readonly boards: WeakMap<object, WeakMap<object, Map<string, readonly ContractListing[]>>>;
   readonly legs: WeakMap<object, Map<string, LegMetrics>>;
-  readonly markets: Map<string, PortMarket>;
   readonly lastPick: { value: LastPick | null };
 }
 
@@ -43,7 +41,6 @@ export function createAutopilotMemory(): AutopilotMemory {
       tables: new WeakMap(),
       boards: new WeakMap(),
       legs: new WeakMap(),
-      markets: new Map(),
       lastPick: { value: null },
     },
   };
@@ -105,15 +102,6 @@ export function legMetrics(
   const metrics = getEdgeTravelMetrics(edge.distanceLY);
   legs.set(key, metrics);
   return metrics;
-}
-
-export function marketFor(systemId: string, memory: AutopilotMemory): PortMarket {
-  const { markets } = memory.cache;
-  const cached = markets.get(systemId);
-  if (cached) return cached;
-  const market = getPortMarket(systemId);
-  markets.set(systemId, market);
-  return market;
 }
 
 /** The fog-filtered board for a port, with the contracts already held removed. */

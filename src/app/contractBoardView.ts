@@ -9,7 +9,7 @@ import {
 import type { ContractCardView } from '@/lib/contractSort';
 import { tripTable, type TripTable } from '@/lib/contractTrip';
 import { buildDeliveryItems, type DeliveryItem } from '@/lib/contractView';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 import { lookup } from '@/lib/records';
 
 function unitsHeld(state: GameState, symbol: string | undefined): number {
@@ -42,7 +42,7 @@ export function buildContractCards(
   listings: readonly ContractListing[],
   trips: TripTable
 ): readonly ContractCardView[] {
-  const prices = getPortMarket(state.currentLocationId).prices;
+  const prices = marketAt(state.portMarkets, state.currentLocationId).prices;
   const stops = contractRouteStops(state);
   return listings.map((listing) => {
     const trip = lookup(trips, listing.destinationSystemId) ?? null;

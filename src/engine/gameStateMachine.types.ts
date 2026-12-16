@@ -23,6 +23,7 @@ import type {
 } from './contract.types';
 
 import type { ActiveLoan, LoanOffer } from './loan.types';
+import type { PortListings } from './portMarket.types';
 
 export type { ActiveLoan, LoanOffer };
 
@@ -145,6 +146,8 @@ export interface GameState {
   universeEdges: readonly RouteEdge[];
   /** Pre-generated celestial bodies keyed by system nodeId. */
   universeBodies: Readonly<Record<string, readonly CelestialBody[]>>;
+  /** Spaceport markets keyed by system id: each port's listed elements and prices. */
+  portMarkets: PortListings;
   /** Fog of war: ['sol', ...directNeighborsOfSol] at new-game start. */
   revealedNodeIds: readonly string[];
   /** Systems whose outgoing hyperlanes have been revealed by a System Scan. */

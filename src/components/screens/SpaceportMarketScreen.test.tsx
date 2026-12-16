@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SpaceportMarketActionDock, SpaceportMarketScreen } from './SpaceportMarketScreen';
-import type { PortMarket, PortPrice } from '@/lib/market';
+import type { PortMarket, PortPrice } from '@/engine/portMarket.types';
 import type { ProbeTradeView } from '@/lib/probeView';
 
 const price = (
@@ -100,6 +100,25 @@ describe('SpaceportMarketScreen', () => {
     renderMarket(1000, mockCargoHold, false);
     expect(screen.queryByTestId('trade-row-RCN')).not.toBeInTheDocument();
     expect(screen.getAllByTestId(/^trade-row-/)).toHaveLength(3);
+  });
+
+  it('renders only the elements this Spaceport lists, even when the hold has others', () => {
+    renderMarket(1000, [{ symbol: 'Au', quantity: 3 }], false);
+    expect(screen.queryByTestId('trade-row-Au')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId(/^trade-row-/)).toHaveLength(3);
+  });
+
+  it('notes held elements this Spaceport does not trade, and says where to sell them', () => {
+    renderMarket(1000, [...mockCargoHold, { symbol: 'Au', quantity: 3 }]);
+    const note = screen.getByRole('note');
+    expect(note).toHaveTextContent('Not traded here');
+    expect(note).toHaveTextContent('Au ×3');
+    expect(note).toHaveTextContent('Spaceport that does to sell');
+  });
+
+  it('shows no note when every held element is listed here', () => {
+    renderMarket();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
   it('searches by name or symbol and says when nothing matches', async () => {

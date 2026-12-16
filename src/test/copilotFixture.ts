@@ -7,6 +7,7 @@
  * bodies (Earth, and its moon Luna).
  */
 import { createInitialGameState } from '@/engine/gameStateMachine';
+import { generatePortMarkets } from '@/engine/portMarkets';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 
@@ -54,14 +55,16 @@ const EDGES: readonly RouteEdge[] = [
 
 /** A Star System Hub state in the mini sector; `overrides` win over the defaults. */
 export function buildCopilotState(overrides: Partial<GameState> = {}): GameState {
+  const universeNodes = {
+    sol: node('sol', 'Sol', 0, { hasSpaceport: true }),
+    'kepler-186': node('kepler-186', 'Kepler-186', 3, { bodyCount: 5 }),
+    tesla: node('tesla', 'Tesla', 7, { isFrontier: true, safety: 'Unsafe' }),
+    ghost: node('ghost', 'Ghost', 9),
+  };
   return {
     ...createInitialGameState('copilot-test'),
-    universeNodes: {
-      sol: node('sol', 'Sol', 0, { hasSpaceport: true }),
-      'kepler-186': node('kepler-186', 'Kepler-186', 3, { bodyCount: 5 }),
-      tesla: node('tesla', 'Tesla', 7, { isFrontier: true, safety: 'Unsafe' }),
-      ghost: node('ghost', 'Ghost', 9),
-    },
+    universeNodes,
+    portMarkets: generatePortMarkets({ originalSeed: 'copilot-test', universeNodes }),
     universeEdges: EDGES,
     universeBodies: {
       sol: [body('sol-earth', 'Earth', 'planet'), body('sol-luna', 'Luna', 'moon')],

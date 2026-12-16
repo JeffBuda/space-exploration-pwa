@@ -4,16 +4,8 @@
  * Properties: atomic number, symbol, name, rarity tier,
  * extraction duration (seconds), baseline value (Credits, integer).
  */
-export type ElementRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
-
-export interface PeriodicElement {
-  atomicNumber: number;
-  symbol: string;
-  name: string;
-  rarity: ElementRarity;
-  extractionDuration: number; // seconds
-  baselineValue: number; // Credits (integer)
-}
+import type { ElementRarity, PeriodicElement } from '@/engine/element.types';
+export type { ElementRarity, PeriodicElement } from '@/engine/element.types';
 
 type ElementRow = readonly [
   symbol: string,

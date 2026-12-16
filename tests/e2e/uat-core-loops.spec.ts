@@ -1,5 +1,4 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { getPortMarket } from '../../src/lib/market';
 import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
 import { computeRouteSummary, type GameState } from '../../src/lib/universe';
@@ -129,6 +128,32 @@ async function clearIndexedDb(page: Page): Promise<void> {
   });
 }
 
+function priceInRow(text: string | null): number {
+  return Number(text?.replace(/\D/g, ''));
+}
+
+/** The first COMMON element this Spaceport lists whose ask lets us buy 2 units with the starting credits. */
+async function affordableCommonRow(page: Page) {
+  for (const element of ELEMENTS.filter((el) => el.rarity === 'common')) {
+    const row = page.getByTestId(`trade-row-${element.symbol}`);
+    if ((await row.count()) === 0) continue;
+    const ask = priceInRow(
+      await row
+        .getByText(/^Ask \d+ CR$/)
+        .first()
+        .textContent()
+    );
+    const bid = priceInRow(
+      await row
+        .getByText(/^Bid \d+ CR$/)
+        .first()
+        .textContent()
+    );
+    if (ask * 2 <= 100) return { symbol: element.symbol, name: element.name, ask, bid, row };
+  }
+  throw new Error('no affordable common element listed at this Spaceport');
+}
+
 async function startFreshRun(page: Page): Promise<void> {
   await page.goto('/');
   await clearIndexedDb(page);
@@ -189,29 +214,10 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     await expect(page.getByText(/^Bid \d+ CR$/).first()).toBeVisible();
     await expect(page.getByText(/^Ask \d+ CR$/).first()).toBeVisible();
 
-    // Deterministic seeded Sol market: pick a COMMON element we can buy 2 units of.
-    const market = getPortMarket('sol');
-    const commonElements = ELEMENTS.filter((el) => el.rarity === 'common');
-    const tradeElement =
-      commonElements.find((el) => {
-        const price = market.prices[el.symbol];
-        return (
-          price &&
-          price.ask * 2 <= 100 &&
-          Number.isInteger(price.bid) &&
-          Number.isInteger(price.ask)
-        );
-      }) ?? commonElements.find((el) => el.symbol in market.prices);
-    if (!tradeElement) {
-      throw new Error('no purchasable common element in Sol market');
-    }
-    const { symbol, name } = tradeElement;
-    const ask = market.prices[symbol].ask;
-    const bid = market.prices[symbol].bid;
-    expect(ask > bid && Number.isInteger(ask) && Number.isInteger(bid)).toBe(true);
-
-    // The element is one row of the market list: symbol, name, hold, ask and bid.
-    const row = page.getByTestId(`trade-row-${symbol}`);
+    // Each run seeds its own universe, and a Spaceport lists only some elements: buy a COMMON
+    // element this port lists, read from its rendered row.
+    const { symbol, name, ask, bid, row } = await affordableCommonRow(page);
+    expect(ask > bid).toBe(true);
     await row.scrollIntoViewIfNeeded();
     await expect(row.getByText(`Bid ${bid} CR`, { exact: true })).toBeVisible();
     await expect(row.getByText(`Ask ${ask} CR`, { exact: true })).toBeVisible();

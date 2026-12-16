@@ -29,6 +29,7 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   universeNodes: {},
   universeEdges: [],
   universeBodies: {},
+  portMarkets: {},
   revealedNodeIds: ['sol', 'alpha'],
   scannedSystemIds: ['sol'],
   probeChartedEdgeIds: [],

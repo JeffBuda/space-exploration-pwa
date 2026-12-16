@@ -4,8 +4,9 @@
  */
 import type { ActiveContract } from '@/engine/gameStateMachine.types';
 import type { ProbeTierId } from '@/engine/probe.types';
-import type { PortMarket } from '@/lib/market';
+import type { PortMarket } from '@/engine/portMarket.types';
 import { PROBE_SPECS, PROBE_TIER_IDS, type ProbeInventory } from '@/lib/probeView';
+import { lookup } from '@/lib/records';
 
 export type MarketFilter = 'all' | 'hold' | 'codex' | 'rare';
 
@@ -123,6 +124,16 @@ function elementRows(
     isNewForCodex: !context.discoveredIds.includes(price.atomicNumber),
     neededForContract: context.neededSymbols.has(price.symbol),
   }));
+}
+
+/** Held elements this port does not list: they can only be sold at another Spaceport. */
+export function untradedHoldings(
+  market: PortMarket,
+  cargoHold: readonly { symbol: string; quantity: number }[]
+): { symbol: string; quantity: number }[] {
+  return cargoHold.filter(
+    (slot) => slot.quantity > 0 && lookup(market.prices, slot.symbol) === undefined
+  );
 }
 
 /** Probe rows (when the port sells them) followed by one row per element in the market. */

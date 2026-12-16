@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { contractTitle, getAvailableContractsForPort } from '@/engine/contractEngine';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { StarNode } from '@/engine/mapTypes';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { isReadOnlyCommand } from './copilotReadOnly';
 import { planCopilotCommand } from './copilotPlanner';
@@ -208,7 +208,7 @@ describe('space base, jobs and market', () => {
 
   it('counts the elements for sale from the port market, not from the system resources', () => {
     const state = buildCopilotState({ discoveredElementIds: [1, 6] });
-    const quotes = Object.values(getPortMarket('sol').prices);
+    const quotes = Object.values(marketAt(buildCopilotState().portMarkets, 'sol').prices);
     const fresh = quotes.filter((quote) => quote.atomicNumber !== 1 && quote.atomicNumber !== 6);
     expect(replyTo('What elements are for sale?', state)).toContain(
       `market quotes ${quotes.length} elements, ${fresh.length} new to your Codex`

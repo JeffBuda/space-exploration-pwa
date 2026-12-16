@@ -13,6 +13,7 @@ import {
   hasPortHere,
   nearestKnownPort,
   sellableCargo,
+  stacksListedAt,
   stacksValue,
 } from './finance';
 import { pathTo } from './graph';
@@ -78,7 +79,11 @@ function travel(state: GameState, map: KnownMap, nodeId: string, reason: TravelR
     newSymbols: node ? undiscoveredSymbols(state, node.resourceHints) : [],
     energyCost: map.table.dist.get(nodeId) ?? 0,
   };
-  const path = pathTo(map.table, state.currentLocationId, nodeId);
+  // A plotted route flies first, so its first leg is the one the Energy must cover.
+  const path =
+    state.activeRoute.length > 0
+      ? state.activeRoute
+      : pathTo(map.table, state.currentLocationId, nodeId);
   return waitOrGo(state, firstLegEnergy(state, path), go);
 }
 
@@ -130,18 +135,24 @@ function contractObjective(state: GameState, map: KnownMap): Objective | null {
 
 /**
  * The finance leg: when credits are the binding constraint, sell the hold — here at a
- * port, or by travelling to the nearest known one. Contract reservations stay in the
- * hold (see `sellableCargo`), and fog rules are unchanged: only revealed ports count.
+ * port that lists it, or by travelling to the nearest known port that does. Contract
+ * reservations stay in the hold (see `sellableCargo`), and fog rules are unchanged: only
+ * revealed ports count.
  */
 function financeObjective(state: GameState, map: KnownMap): Objective | null {
   if (!financeGateOpen(state)) return null;
   const stacks = sellableCargo(state);
-  const [stack] = stacks;
   if (!financeDueForValue(state, stacksValue(stacks))) return null;
-  if (hasPortHere(state)) {
+  const listedHere = stacksListedAt(state, state.currentLocationId, stacks);
+  if (hasPortHere(state) && listedHere.length > 0) {
+    const [stack] = listedHere;
     return { kind: 'SELL_CARGO', symbol: stack.symbol, quantity: stack.quantity };
   }
-  const port = nearestKnownPort(state, map.table.dist);
+  const port = nearestKnownPort(
+    state,
+    map.table.dist,
+    stacks.map((held) => held.symbol)
+  );
   return port === null ? null : travel(state, map, port, 'FINANCE');
 }
 

@@ -7,7 +7,7 @@
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { formatCredits, getElementBySymbol } from '@/lib/game';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 import { lookup } from '@/lib/records';
 import { readOnlyPlan, systemNameOf } from './copilotPlanSupport';
 import { isVisitedSystem } from './copilotTargetScope';
@@ -19,7 +19,7 @@ const DOCK_HINT = 'Dock at the spaceport (say "port"), then open the market (say
 
 function livePricePlan(command: PriceCommand, state: GameState, name: string): CopilotPlan {
   const element = getElementBySymbol(command.symbol);
-  const price = lookup(getPortMarket(state.currentLocationId).prices, command.symbol);
+  const price = lookup(marketAt(state.portMarkets, state.currentLocationId).prices, command.symbol);
   if (element === undefined || price === undefined) {
     return readOnlyPlan('Price of an element', {
       text: `${name}'s market does not quote ${command.symbol} right now.`,

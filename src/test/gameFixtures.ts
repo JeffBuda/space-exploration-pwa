@@ -8,7 +8,7 @@
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import { gameReducer } from '@/game/gameReducer';
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 
 export const FIXTURE_SEED = 'properties-seed-2026';
 export const PORT_ID = 'sol';
@@ -34,7 +34,7 @@ export function knownUniverseJobBoard(): GameState {
 
 export const jobBoard = knownUniverseJobBoard();
 export const CONTRACT_CATALOG = getAvailableContractsForPort(jobBoard, PORT_ID);
-export const PORT_MARKET = getPortMarket(PORT_ID);
+export const PORT_MARKET = marketAt(createInitialGameState(FIXTURE_SEED).portMarkets, PORT_ID);
 
 export function marketState(overrides: Partial<GameState> = {}): GameState {
   return {

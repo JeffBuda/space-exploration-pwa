@@ -2,7 +2,6 @@
  * Handler functions for install-gate, hub, market, transit, and pirate phases.
  * Each handler is pure and copy-on-write.
  */
-import { getPortMarket } from '@/lib/market';
 import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { canEngageWarp } from './actionRules';
@@ -10,6 +9,7 @@ import { resetAutoBotForNewRun } from './autobotCharter';
 import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
+import { generatePortMarkets, marketAt } from './portMarkets';
 import { getKnownUniverseSubgraph } from './starMapDiscovery';
 import { isValidAnchoredRoute } from './routeEngine';
 import { bumpMilestone, INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
@@ -69,6 +69,7 @@ export function resetNewRun(state: GameState): GameState {
     universeNodes: universe.universeNodes,
     universeEdges: universe.universeEdges,
     universeBodies: universe.universeBodies,
+    portMarkets: generatePortMarkets(universe),
     revealedNodeIds: universe.revealedNodeIds,
     scannedSystemIds: universe.scannedSystemIds,
     probeChartedEdgeIds: [],
@@ -230,14 +231,17 @@ export function handleLeaveMarket(state: GameState): GameState {
 
 // ── Spaceport market ─────────────────────────────────────────────────────────
 
-/** The port's real price for a trade, or undefined when the port does not quote this element. */
+/**
+ * The port's price for a trade, or undefined when the port does not list this element
+ * (an unlisted element has no quote, so the trade is refused).
+ */
 function quotedTradePrice(
   state: GameState,
   direction: 'BUY' | 'SELL',
   symbol: string,
   atomicNumber: number
 ): number | undefined {
-  const quote = lookup(getPortMarket(state.currentLocationId).prices, symbol);
+  const quote = lookup(marketAt(state.portMarkets, state.currentLocationId).prices, symbol);
   if (quote?.atomicNumber !== atomicNumber) return undefined;
   return direction === 'BUY' ? quote.ask : quote.bid;
 }

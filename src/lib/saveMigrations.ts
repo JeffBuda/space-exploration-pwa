@@ -4,6 +4,8 @@ import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import type { PhaseTraits } from '@/engine/minigames/minigame.types';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { dockingFeeForNode } from '@/engine/financials';
+import { generatePortMarkets } from '@/engine/portMarkets';
+import type { StarNode } from '@/engine/mapTypes';
 import { DEFAULT_BANKRUPTCY_CREDIT_LIMIT } from '@/engine/constants';
 import { lookup, omitKey } from '@/lib/records';
 
@@ -264,6 +266,36 @@ export function withDiscoveryDefaults(state: unknown): unknown {
   if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
   const legacy = state as Record<string, unknown>;
   return { ...legacy, lastDiscovery: legacy.lastDiscovery ?? null };
+}
+
+function isStarNodeMap(value: unknown): value is Readonly<Record<string, StarNode>> {
+  return (
+    isRecord(value) &&
+    Object.values(value).every(
+      (node) =>
+        isRecord(node) &&
+        Array.isArray(node.resourceHints) &&
+        isFiniteNumber(node.x) &&
+        isFiniteNumber(node.y) &&
+        typeof node.hasSpaceport === 'boolean'
+    )
+  );
+}
+
+/**
+ * Saves from before Spaceport markets get the markets their seed and nodes generate, the same
+ * ones a new run of that seed produces. Anything else is left for the save validator to reject.
+ */
+export function withPortMarketDefaults(state: unknown): unknown {
+  if (!isRecord(state) || state.portMarkets !== undefined) return state;
+  if (typeof state.originalSeed !== 'string' || !isStarNodeMap(state.universeNodes)) return state;
+  return {
+    ...state,
+    portMarkets: generatePortMarkets({
+      originalSeed: state.originalSeed,
+      universeNodes: state.universeNodes,
+    }),
+  };
 }
 
 /**

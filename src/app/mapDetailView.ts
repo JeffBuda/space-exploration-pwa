@@ -4,7 +4,7 @@ import { getKnownUniverseSubgraph } from '@/engine/starMapDiscovery';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import type { RouteEdge } from '@/engine/mapTypes';
 import { ELEMENTS } from '@/lib/elements';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 import {
   MAP_READOUT_MAX_ELEMENTS,
   type ElementKnowledge,
@@ -49,7 +49,7 @@ function bodyDetail(body: CelestialBody, state: GameState): MapBodyDetail {
 
 /** The port's bid for each element the player holds or has discovered, held ones first. */
 function portDetail(systemId: string, state: GameState): MapPortDetail {
-  const { prices } = getPortMarket(systemId);
+  const { prices } = marketAt(state.portMarkets, systemId);
   const known = ELEMENTS.flatMap((element) => {
     const knowledge = elementKnowledge(element.symbol, state);
     const price = lookup(prices, element.symbol);
