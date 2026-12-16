@@ -37,6 +37,8 @@ const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'undock',
   'contract_complete',
   'clear_chat',
+  'autobot_orders',
+  'autobot_control',
 ]);
 
 /**

@@ -26,6 +26,7 @@ import {
   withFinancialDefaults,
   isValidFinancialState,
 } from '@/lib/saveMigrations';
+import { withAutobotDefaults } from '@/lib/autobotSave';
 import { isValidLoanState } from '@/lib/saveLoanState';
 
 const DB_NAME = 'space_idle_db';
@@ -115,11 +116,13 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
 /** Bring a save from any earlier shape up to the current one. */
 function migrateSave(state: unknown): unknown {
   const earlier = withDepartedDestination(withProbeDefaults(withContractDefaults(state)));
-  return withFinancialDefaults(
-    withScanTimerRemoved(
-      withDescentRemoved(
-        withLaneIntelDefaults(
-          withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES))
+  return withAutobotDefaults(
+    withFinancialDefaults(
+      withScanTimerRemoved(
+        withDescentRemoved(
+          withLaneIntelDefaults(
+            withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES))
+          )
         )
       )
     )

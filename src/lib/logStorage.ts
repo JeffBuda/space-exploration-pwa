@@ -27,6 +27,8 @@ export interface LogContext {
   readonly selectedBodyId: string | null;
   readonly hopFromId: string | null;
   readonly hopToId: string | null;
+  readonly energy?: number;
+  readonly credits?: number;
 }
 
 export interface LogEntry {

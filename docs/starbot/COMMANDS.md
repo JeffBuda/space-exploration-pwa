@@ -141,6 +141,28 @@ same thing; the first is the canonical form.
 | **probe route**<br>`probe_detail` | Where one probe has been. | — | No. Answers at once. | `where has probe 1 been` · `where did probe 1 go` |
 | **probe range**<br>`probe_detail` | How much range one probe has left. | — | No. Answers at once. | `how much fuel does probe 1 have left` · `how much range does probe 1 have left` |
 
+## AutoBot
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **survey systems**<br>`autobot_launch` | Starts a charter that scans and charts systems, then moves on. Asks first. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot survey 3 systems` · `autobot survey` |
+| **explore systems**<br>`autobot_launch` | Starts a survey charter for the number of systems named. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot explore 5 systems` |
+| **scan current system**<br>`autobot_launch` | Starts a charter that scans only the system the ship is in. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot scan system` · `autobot scan this system` |
+| **scan local bodies**<br>`autobot_launch` | Starts a charter that scans the bodies of this system. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot scan bodies` |
+| **scan local planets**<br>`autobot_launch` | Starts a charter that scans only the planets of this system. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot scan planets` · `autobot scan planets only` |
+| **route and scan**<br>`autobot_launch` | Starts a charter that routes to a known system and scans it. The system must be on the chart. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot route to Kepler-186 and scan` |
+| **keep an energy reserve**<br>`autobot_orders` | Sets how much energy AutoBot keeps back before a scan or a warp. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot keep 25 energy` · `autobot reserve 25 en` |
+| **stop on safe bodies**<br>`autobot_orders` | Tells AutoBot to pause when it finishes scanning a safe body. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot stop on safe` |
+| **stop on unsafe bodies**<br>`autobot_orders` | Tells AutoBot to pause when it finishes scanning an unsafe body. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot stop on unsafe` |
+| **bodies planets only**<br>`autobot_orders` | Sets the standing body filter to planets. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot bodies planets only` |
+| **skip the system scan**<br>`autobot_orders` | Turns system scans off in a survey charter. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot skip system scan` |
+| **scan systems on**<br>`autobot_orders` | Turns system scans on in a survey charter. | — | No. Runs at once. | `autobot scan systems on` |
+| **pause autobot**<br>`autobot_control` | Pauses the running charter. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot pause` · `pause autobot` |
+| **hold autobot**<br>`autobot_control` | Holds the running charter until resumed. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot hold` |
+| **resume autobot**<br>`autobot_control` | Resumes a held or paused charter. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot resume` · `resume autobot` |
+| **stop autobot**<br>`autobot_control` | Stops the charter and clears it; the standing orders are kept. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot stop` · `autobot abort` · `stop autobot` |
+| **autobot status**<br>`autobot_status` | Mode, objective, progress, reserve, last command and reason. Changes nothing. | — | No. Answers at once. | `autobot status` · `is autobot running?` · `autobot` |
+
 ## Contracts
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |

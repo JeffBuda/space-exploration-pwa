@@ -25,6 +25,7 @@ import type { MapNodeTag } from '@/lib/mapNodeTags';
 import type { StarMapDetail } from '@/lib/mapDetail';
 import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import type { RouteSheetView } from '@/lib/routeSheetView';
+import type { AutobotControls } from '@/lib/autobotView';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 import type { FinancialsView } from '@/lib/financialsView';
 
@@ -124,6 +125,8 @@ export interface BottomDrawerTabData {
   probeMarkers?: readonly ProbeMarkerView[];
   /** Nav tab: the ship's live position on its active lane, or null when parked. */
   activeTransit?: ActiveTransitVisual | null;
+  /** Nav tab: AutoBot status pill overlay, or null while no charter runs. */
+  autobot?: AutobotControls;
 }
 
 function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
@@ -157,6 +160,8 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       probeLaunch={data.probeLaunch}
       probeMarkers={data.probeMarkers}
       activeTransit={data.activeTransit}
+      autobot={data.autobot?.view}
+      onAutobotAction={data.autobot?.onAction}
     />
   );
 }

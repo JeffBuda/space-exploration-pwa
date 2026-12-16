@@ -14,6 +14,7 @@
  * what is legal.
  */
 
+import { AUTOBOT_INTENTS } from './copilotAutobotIntents';
 import { EXACT_INTENTS } from './copilotExactCommands';
 import { LOCAL_INTENTS } from './copilotLocalIntents';
 import { PRICE_INTENTS } from './copilotPriceIntents';
@@ -334,6 +335,7 @@ export const INTENTS: readonly IntentDefinition[] = [
   ...INSPECTION_INTENTS,
   ...PROBE_INTENTS,
   ...EXACT_INTENTS,
+  ...AUTOBOT_INTENTS,
 ];
 
 validateIntentSlots(INTENTS);

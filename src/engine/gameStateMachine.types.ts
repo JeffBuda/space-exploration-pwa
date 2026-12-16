@@ -13,10 +13,28 @@ import type {
   MinigameTuning,
 } from './minigames/minigame.types';
 
-/**
- * Milestone counters for achievement progression tracking.
- * Kept in GameState so they persist across sessions via IndexedDB.
- */
+import type {
+  ActiveContract,
+  ContractDeadlineBucket,
+  ContractDistanceTier,
+  ContractKind,
+  ContractListing,
+  ExpiredContractNotice,
+} from './contract.types';
+
+import type { ActiveLoan, LoanOffer } from './loan.types';
+
+export type { ActiveLoan, LoanOffer };
+
+export type {
+  ActiveContract,
+  ContractDeadlineBucket,
+  ContractDistanceTier,
+  ContractKind,
+  ContractListing,
+  ExpiredContractNotice,
+};
+
 export interface MilestoneCounters {
   readonly totalWarpSeconds: number;
   readonly piratesEvadedCount: number;
@@ -115,99 +133,6 @@ export interface CelestialBody {
   readonly resourceHints: readonly string[];
   /** Empty [] on barren or Unsafe bodies. */
   readonly minableElements: readonly string[];
-}
-
-// ── Spaceport contracts (Job Board) ──────────────────────────────────────────
-
-export type ContractKind = 'passenger' | 'element_supply';
-/** Local = 1–2 hops, Mid-Range = 3–4 hops, Epic = 5+ hops. */
-export type ContractDistanceTier = 'local' | 'mid_range' | 'epic';
-/** Wall-clock deadline family: sprint 5m–45m, session 2h–12h, multi-day 1d–7d, or none. */
-export type ContractDeadlineBucket = 'sprint' | 'session' | 'multi_day' | 'untimed';
-
-export interface ContractListing {
-  readonly id: string;
-  readonly kind: ContractKind;
-  readonly distanceTier: ContractDistanceTier;
-  readonly deadlineBucket: ContractDeadlineBucket;
-  /** Procedural full name when `kind === 'passenger'`. */
-  readonly passengerName?: string;
-  /** Periodic Table symbol when `kind === 'element_supply'`. */
-  readonly elementSymbol?: string;
-  /** Integer units required when `kind === 'element_supply'`. */
-  readonly elementQuantity?: number;
-  readonly originSystemId: string;
-  readonly destinationSystemId: string;
-  readonly hopCount: number;
-  /** Real wall-clock seconds allowed after acceptance; `null` = no deadline. */
-  readonly timeLimitSeconds: number | null;
-  /** Whole-integer Credit reward; scales with hop count and deadline urgency. */
-  readonly bidCredits: number;
-  /** Whole-integer upfront collateral (>= 1) charged on EVERY contract, even untimed ones. */
-  readonly depositCredits: number;
-}
-
-export interface ActiveContract extends ContractListing {
-  /** Game clock (`GameState.elapsedSeconds`) at the moment of acceptance. */
-  readonly acceptedAtElapsedSeconds: number;
-  /** Wall-clock seconds left; `null` for a contract with no deadline (never expires). */
-  readonly remainingSeconds: number | null;
-}
-
-export interface ExpiredContractNotice {
-  readonly id: string;
-  readonly kind: ContractKind;
-  /** Passenger full name or "{qty} {Symbol}". */
-  readonly title: string;
-  readonly originSystemId: string;
-  readonly destinationSystemId: string;
-  readonly depositCredits: number;
-  readonly bidCredits: number;
-  /** Whole seconds on the game clock (`GameState.elapsedSeconds`) when it expired. */
-  readonly expiredAtTick: number;
-}
-
-// ── Spaceport bank loans ─────────────────────────────────────────────────────
-
-/** One deterministic offer from a port bank's catalog (see `loans.ts`). */
-export interface LoanOffer {
-  readonly id: string;
-  readonly systemId: string;
-  /** Whole credits paid out at origination. */
-  readonly principalCredits: number;
-  /** Simple interest over the full term, as a fraction of principal (e.g. 0.12). */
-  readonly interestRate: number;
-  /** Fixed term in hours; the loan amortizes to zero over exactly this span. */
-  readonly termHours: number;
-  /** Simple interest over the term: `Math.round(principalCredits * interestRate)`. */
-  readonly totalInterestCredits: number;
-  /** `principalCredits + totalInterestCredits`, owed in full by the final hour. */
-  readonly totalOwedCredits: number;
-}
-
-/** A loan taken from a bank offer; copy-on-write, aged by the shared financial clock. */
-export interface ActiveLoan {
-  readonly id: string;
-  readonly offerId: string;
-  readonly systemId: string;
-  readonly principalCredits: number;
-  readonly interestRate: number;
-  readonly termHours: number;
-  readonly totalInterestCredits: number;
-  readonly totalOwedCredits: number;
-  /** Principal not yet repaid by hourly bills (whole credits). */
-  readonly remainingPrincipalCredits: number;
-  /** Interest already settled by hourly bills (whole credits). */
-  readonly interestPaidCredits: number;
-  /** Whole hourly bills already deducted for this loan. */
-  readonly hoursBilled: number;
-  /** Seconds since the last hourly loan bill (drives the next one). */
-  readonly secondsSinceLastBill: number;
-  /** Seconds since origination, capped in effect at the term by the payoff math. */
-  readonly accruedSeconds: number;
-  /** Scheduled loan charges accrued since the last hourly bill, in credits (may be fractional until billed). */
-  readonly pendingLoanCredits: number;
-  readonly takenAtElapsedSeconds: number;
 }
 
 export interface GameState {
@@ -312,6 +237,10 @@ export interface GameState {
   knownClearEdgeIds: readonly string[];
   /** The latest first-time element discovery, until acknowledged. Absent in older saves. */
   lastDiscovery?: DiscoveryRecord | null;
+
+  // ── AutoBot ────────────────────────────────────────────────────────────────
+  /** The autonomous survey charter and its standing orders; `IDLE` until one is started. */
+  autobot: AutoBotCharter;
 }
 
 export type DiscoverySource = 'MINING' | 'MARKET';
@@ -333,6 +262,75 @@ export interface DebugSetMinigameParam {
   readonly kind: MinigameKind;
   readonly paramId: string;
   readonly value: number;
+}
+
+// ── AutoBot (autonomous survey & recon) ──────────────────────────────────────
+
+/** `HOLDING` is a hold the player asked for; `PAUSED` is AutoBot stopping itself or being stopped by a rule. */
+export type AutoBotMode = 'IDLE' | 'ACTIVE' | 'HOLDING' | 'PAUSED' | 'COMPLETED';
+
+export type AutoBotObjective =
+  'SURVEY_SYSTEMS' | 'SCAN_CURRENT_SYSTEM' | 'SCAN_LOCAL_BODIES' | 'ROUTE_AND_SCAN';
+
+export type AutoBotBodyFilter = 'ALL' | 'PLANETS_ONLY';
+
+/** Rules that outlive a charter: they apply to the next charter until the player changes them. */
+export interface AutoBotStandingOrders {
+  /** Energy (EN) AutoBot keeps in the tank after every scan and warp it starts. */
+  readonly minEnergyReserve: number;
+  readonly scanSystems: boolean;
+  readonly scanBodies: boolean;
+  readonly bodyFilter: AutoBotBodyFilter;
+  readonly stopOnSafeBody: boolean;
+  readonly stopOnUnsafeBody: boolean;
+  /** Warps one charter may engage before it completes. */
+  readonly maxHops: number;
+}
+
+export interface AutoBotCharter {
+  readonly id: string;
+  readonly mode: AutoBotMode;
+  readonly objective: AutoBotObjective;
+  /** The system a `ROUTE_AND_SCAN` charter travels to. */
+  readonly targetSystemId?: string;
+  /** Systems a `SURVEY_SYSTEMS` charter surveys, the one it starts in included. */
+  readonly targetSystemCount: number;
+  readonly systemsSurveyedCount: number;
+  readonly bodiesScannedCount: number;
+  readonly hopsTakenCount: number;
+  /** Systems whose duties this charter finished, in order. */
+  readonly visitedCharterSystemIds: readonly string[];
+  /** The latest reason AutoBot is acting, holding, paused or done; shown on the pill and in chat. */
+  readonly statusReason: string;
+  /** The game action AutoBot dispatched last; cleared when the player resumes. */
+  readonly lastEmittedActionType?: GameAction['type'];
+  /** The scanned body whose stop rule the player already reviewed, so a resume does not re-pause on it. */
+  readonly stopAcknowledgedBodyId?: string;
+  readonly orders: AutoBotStandingOrders;
+}
+
+/** What the planner wants next. Only `DISPATCH` carries a game action. */
+export type AutoBotDecision =
+  | { readonly kind: 'DISPATCH'; readonly action: GameAction; readonly reason: string }
+  | { readonly kind: 'HOLD'; readonly reason: string }
+  | { readonly kind: 'PAUSE'; readonly reason: string }
+  | { readonly kind: 'COMPLETE'; readonly reason: string };
+
+/** The part of a charter the player (or StarBot) chooses when starting one. */
+export interface AutoBotLaunch {
+  readonly objective: AutoBotObjective;
+  readonly targetSystemId?: string;
+  readonly targetSystemCount?: number;
+  readonly orders?: Partial<AutoBotStandingOrders>;
+}
+
+/** One step AutoBot took, written to the state and the Log: the game action it sent and why. */
+export interface AutoBotStepRecord {
+  /** The game action dispatched this step; null for a hold. */
+  readonly actionType: GameAction['type'] | null;
+  /** The body or system the action addressed. */
+  readonly target?: string;
+  readonly reason: string;
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -418,7 +416,11 @@ export type GameAction =
   | { type: 'DEBUG_SET_MINIGAME_PARAM'; payload: DebugSetMinigameParam }
   | { type: 'DEBUG_RESET_MINIGAME_PARAMS'; payload: { kind?: MinigameKind; paramId?: string } }
   | { type: 'START_MINIGAME'; payload: { kind: MinigameKind } }
-  | { type: 'DEBUG_START_MINIGAME'; payload: { kind: MinigameKind; practice?: boolean } };
+  | { type: 'DEBUG_START_MINIGAME'; payload: { kind: MinigameKind; practice?: boolean } }
+  | { type: 'START_AUTOBOT_CHARTER'; payload: AutoBotLaunch }
+  | { type: 'UPDATE_AUTOBOT_ORDERS'; payload: Partial<AutoBotStandingOrders> }
+  | { type: 'SET_AUTOBOT_MODE'; payload: { mode: AutoBotMode; reason: string } }
+  | { type: 'RECORD_AUTOBOT_STEP'; payload: AutoBotStepRecord };
 
 /** One leg about to be flown: its destination, energy cost and warp duration. */
 export interface TransitLegInput {

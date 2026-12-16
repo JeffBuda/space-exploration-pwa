@@ -21,6 +21,7 @@ import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '
 import { withUnlockedAchievements } from '@/lib/achievements';
 import { createSaveScheduler, type SaveScheduler } from '@/lib/saveScheduler';
 import { gameReducer } from '@/game/gameReducer';
+import { autobotWaiting, driveAutoBot } from './autobotDriver';
 
 /** Mirror offline contract expiries into the Log (as one big TICK) so the Log tab can alert on them. */
 function logOfflineContractExpiries(resolution: OfflineResolution, before: GameState): void {
@@ -164,9 +165,18 @@ export function usePersistentGame(): UsePersistentGameReturn {
     };
   }, [persistNow]);
 
+  const autobotStampRef = useRef<number | null>(null);
+
   useEffect((): void => {
     stateRef.current = state;
-  }, [state]);
+    // AutoBot takes its one step per tick here, where every applied state change is observed.
+    autobotStampRef.current = driveAutoBot(
+      state,
+      dispatch,
+      autobotStampRef.current,
+      autobotWaiting(state, welcomeBack !== null)
+    );
+  }, [state, welcomeBack, dispatch]);
 
   const saveNow = useCallback((): void => {
     schedulerRef.current?.cancel();

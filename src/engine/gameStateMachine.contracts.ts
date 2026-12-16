@@ -223,6 +223,7 @@ export function handleDebugSetCredits(state: GameState, action: GameAction): Gam
 export function handleDebugSetBankruptcyLimit(state: GameState, action: GameAction): GameState {
   const limitCredits =
     action.type === 'DEBUG_SET_BANKRUPTCY_LIMIT' ? action.payload.limitCredits : 0;
+  // Raising the limit past the balance is a crossing like any other: the run ends at once.
   return checkBankruptcy(
     evaluateFinancialAlerts({
       ...state,

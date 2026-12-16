@@ -19,6 +19,8 @@ import { minigameLogOf } from '@/game/minigamePresentation';
 import { minigameDebugProps } from '@/app/minigameDebug';
 import { buildLogEntries, cargoSlots, resolveShellHudTitle } from '@/app/viewModels';
 import { resolveScreenHelp } from '@/lib/screenHelpContent';
+import { autobotPillView } from '@/lib/autobotView';
+import { AUTOBOT_PLAYER_CONTROLS } from '@/engine/autobotCharter';
 import { buildActiveLoanViews } from '@/app/bankView';
 import { buildFinancialsView } from '@/app/financialsView';
 
@@ -140,6 +142,11 @@ export function renderShell(
           probeLaunch: view.probes.launch,
           probeMarkers: view.probes.markers,
           activeTransit: deriveActiveTransitVisual(state),
+          autobot: {
+            view: autobotPillView(state),
+            onAction: (control) =>
+              dispatch?.({ type: 'SET_AUTOBOT_MODE', payload: AUTOBOT_PLAYER_CONTROLS[control] }),
+          },
           debug,
           showWipFeatures,
           onToggleShowWipFeatures,

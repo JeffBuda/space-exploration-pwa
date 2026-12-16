@@ -418,6 +418,16 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   DEBUG_RESET_MINIGAME_PARAMS: { type: 'DEBUG_RESET_MINIGAME_PARAMS', payload: {} },
   DEBUG_START_MINIGAME: { type: 'DEBUG_START_MINIGAME', payload: { kind: 'SIGNAL_JAMMER' } },
   START_MINIGAME: { type: 'START_MINIGAME', payload: { kind: 'CARGO_SNAG' } },
+  START_AUTOBOT_CHARTER: {
+    type: 'START_AUTOBOT_CHARTER',
+    payload: { objective: 'SURVEY_SYSTEMS' },
+  },
+  UPDATE_AUTOBOT_ORDERS: { type: 'UPDATE_AUTOBOT_ORDERS', payload: { minEnergyReserve: 10 } },
+  SET_AUTOBOT_MODE: { type: 'SET_AUTOBOT_MODE', payload: { mode: 'IDLE', reason: 'test' } },
+  RECORD_AUTOBOT_STEP: {
+    type: 'RECORD_AUTOBOT_STEP',
+    payload: { actionType: null, reason: 'test' },
+  },
 };
 const ALL_ACTION_TYPES = Object.keys(SAMPLE_ACTIONS) as ActionType[];
 
@@ -473,9 +483,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (56 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(56);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(56);
+  it('the action table covers the whole GameAction union (60 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(60);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(60);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2479,6 +2489,31 @@ describe('debug actions', () => {
     expect(entered.minigames.active?.practice).toBeUndefined();
     expect(start(base)).toBe(base);
     expect(start(entered)).toBe(entered);
+  });
+});
+
+describe('autobot actions', () => {
+  it('starts a charter, records its steps, changes orders and moves its mode', () => {
+    const started = run(make({ gamePhase: 'STAR_SYSTEM_HUB' }), {
+      type: 'START_AUTOBOT_CHARTER',
+      payload: { objective: 'SURVEY_SYSTEMS', targetSystemCount: 2 },
+    });
+    expect(started.autobot.mode).toBe('ACTIVE');
+    const recorded = run(started, {
+      type: 'RECORD_AUTOBOT_STEP',
+      payload: { actionType: null, reason: 'Holding for energy reserve' },
+    });
+    expect(recorded.autobot.statusReason).toBe('Holding for energy reserve');
+    const ordered = run(recorded, {
+      type: 'UPDATE_AUTOBOT_ORDERS',
+      payload: { minEnergyReserve: 30 },
+    });
+    expect(ordered.autobot.orders.minEnergyReserve).toBe(30);
+    const paused = run(ordered, {
+      type: 'SET_AUTOBOT_MODE',
+      payload: { mode: 'PAUSED', reason: 'test' },
+    });
+    expect(paused.autobot.mode).toBe('PAUSED');
   });
 });
 

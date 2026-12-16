@@ -13,6 +13,7 @@ const GROUP_ORDER: readonly ReferenceGroup[] = [
   'Surface and mining',
   'Port and trading',
   'Probes',
+  'AutoBot',
   'Contracts',
   'Inspection',
   'Questions and advice',

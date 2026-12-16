@@ -84,6 +84,10 @@ export type SemanticIntentId =
   | 'new_run'
   | 'play_cargo_snag'
   | 'route_load'
+  | 'autobot_launch'
+  | 'autobot_orders'
+  | 'autobot_control'
+  | 'autobot_status'
   | 'list_loans'
   | 'open_bank'
   | 'leave_bank'
@@ -108,8 +112,9 @@ export interface IntentDefinition {
   /** Phases where this intent is plausible; a ranking signal only. */
   readonly phaseHints?: readonly GamePhase[];
   /**
-   * True when only the whole-line table in `copilotExactCommands` can reach this intent. The
-   * classifier never ranks it, so its words cannot change how any other sentence is read.
+   * True when only the whole-line table in `copilotExactCommands`, or a pre-parser that claims its
+   * own unique word (`copilotAutobotParser`), can reach this intent. The classifier never ranks it,
+   * so its words cannot change how any other sentence is read.
    */
   readonly exactOnly?: boolean;
 }

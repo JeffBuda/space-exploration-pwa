@@ -8,6 +8,7 @@ import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { INITIAL_DEBUG } from '@/engine/gameStateMachine.minigameDebug';
 import { INITIAL_FINANCIALS } from '@/engine/financials';
+import { INITIAL_AUTOBOT_CHARTER } from '@/engine/autobotCharter';
 
 // Mock the dependencies
 vi.mock('@/lib/knownMap', () => ({
@@ -61,6 +62,7 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   minigames: INITIAL_MINIGAMES,
   debug: INITIAL_DEBUG,
   miningProgressSeconds: 0,
+  autobot: INITIAL_AUTOBOT_CHARTER,
   milestones: INITIAL_MILESTONE_COUNTERS,
   unlockedAchievementIds: [],
 });

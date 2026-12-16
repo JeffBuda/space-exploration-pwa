@@ -48,6 +48,11 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   'probe_detail',
   // `scan_frontier` is built by the scan resolver when the args name the frontier.
   'scan_frontier',
+  // AutoBot kinds are built by `copilotAutobotParser`, which claims the word "autobot".
+  'autobot_launch',
+  'autobot_orders',
+  'autobot_control',
+  'autobot_status',
   // The whole-line commands (`time`, `route`, `clear`…) are matched by their own table, not a verb.
   ...EXACT_COMMANDS.map((entry) => entry.command.kind),
 ]);
@@ -90,6 +95,7 @@ const READ_ONLY_IDS = [
   'list_menu',
   'element_price',
   'check_exits',
+  'autobot_status',
 ] as const;
 
 const MUTATING_IDS = [
@@ -119,6 +125,9 @@ const MUTATING_IDS = [
   'new_run',
   'play_cargo_snag',
   'route_load',
+  'autobot_launch',
+  'autobot_orders',
+  'autobot_control',
 ] as const;
 
 /** Look up an intent, failing the test if the catalog is missing it. */

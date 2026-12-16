@@ -14,8 +14,26 @@ import type { ProbeMarkerView } from '@/lib/probeView';
 import { RecenterButton } from './RecenterButton';
 import { StarMapScene } from './StarMapScene';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
+import { AutobotPill } from './AutobotPill';
+import type { AutobotPillView } from '@/lib/autobotView';
 import type { StarMapDetail } from '@/lib/mapDetail';
 import { mapZoomTier } from '@/lib/mapZoomTier';
+
+/** The AutoBot pill floating over the viewport top, or nothing while no charter runs. */
+function AutobotOverlay({
+  autobot,
+  onAutobotAction,
+}: {
+  autobot: AutobotPillView | null;
+  onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
+}) {
+  if (autobot === null || onAutobotAction === undefined) return null;
+  return (
+    <div className="pointer-events-none absolute inset-x-2 top-2 z-10">
+      <AutobotPill view={autobot} onAction={onAutobotAction} />
+    </div>
+  );
+}
 
 export interface StarMapCanvasProps {
   nodes: Record<string, StarNode>;
@@ -35,6 +53,9 @@ export interface StarMapCanvasProps {
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
   /** Zoom-tier detail (backdrop, expanded systems, contract lanes); omit for the plain map. */
   detail?: StarMapDetail;
+  /** AutoBot status pill overlay, shown while a charter is on the books. */
+  autobot?: AutobotPillView | null;
+  onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
   onModeChange: (mode: MapInteractionMode) => void;
   onEditModeNodeTap: (nodeId: string) => void;
   onInfoModeNodeTap: (nodeId: string) => void;
@@ -58,6 +79,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     piratedEdgeIds = [],
     nodeTags,
     detail,
+    autobot = null,
+    onAutobotAction,
     onModeChange,
     onEditModeNodeTap,
     onInfoModeNodeTap,
@@ -136,6 +159,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         onPointerCancel={handlePointerUp}
         onWheel={onWheel}
       >
+        <AutobotOverlay autobot={autobot} onAutobotAction={onAutobotAction} />
         <svg className="h-full w-full">
           {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}
           <StarMapScene

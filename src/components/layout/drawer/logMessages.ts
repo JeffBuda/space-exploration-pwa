@@ -8,6 +8,7 @@ import { formatWholeNumber } from '@/lib/formatNumber';
 import { formatProbeLaunch, formatProbePurchase } from '@/lib/probeView';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { describeFromDiff } from './logDiffMessages';
+import { AUTOBOT_ACTION_BUILDERS } from './logAutobot';
 import { describeGameAssist, describeGameResult } from './logMinigame';
 import {
   bodyName,
@@ -106,6 +107,7 @@ function describeD100Roll(entry: RawLogEntry, _p: unknown, names: LogNames): Des
 }
 
 const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
+  ...AUTOBOT_ACTION_BUILDERS,
   EXECUTE_TRADE: describeTrade,
   ENGAGE_WARP: describeWarp,
   ACCEPT_CONTRACT: describeAcceptContract,

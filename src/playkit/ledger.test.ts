@@ -25,11 +25,15 @@ const INTERNAL = [
   'MINIGAME_ABORT',
   'MINIGAME_ACKNOWLEDGE_RESULT',
   'MINIGAME_SUBMIT',
+  'RECORD_AUTOBOT_STEP',
+  'SET_AUTOBOT_MODE',
+  'START_AUTOBOT_CHARTER',
   'START_MINIGAME',
   'TICK',
   'TOGGLE_DEBUG_CONSOLE',
   'TOGGLE_SYSTEM_MENU',
   'TRIGGER_PIRATE_AMBUSH',
+  'UPDATE_AUTOBOT_ORDERS',
 ];
 
 const ALL_PHASES: readonly GamePhase[] = [
@@ -89,9 +93,9 @@ describe('INTENT_LEDGER classification', () => {
     expect(INTENT_LEDGER.ADVANCE_MINING).toBe('internal');
   });
 
-  it('classifies all 56 actions', () => {
+  it('classifies all 60 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(56);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(60);
   });
 });
 
