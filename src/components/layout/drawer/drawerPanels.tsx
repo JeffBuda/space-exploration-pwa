@@ -21,7 +21,7 @@ import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 import { type ContractAlertEntry, type LogEntry } from './logFormat';
 import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
-import type { LaneIntelView } from '@/lib/mapLens';
+import type { StarMapDetail } from '@/lib/mapDetail';
 import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import type { RouteSheetView } from '@/lib/routeSheetView';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
@@ -111,8 +111,8 @@ export interface BottomDrawerTabData {
   piratedEdgeIds?: readonly string[];
   /** Nav tab: per-star map tags (★ Codex target, PORT, unscanned). */
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
-  /** Nav tab: per-lane intel for the Risk lens, by edge id. */
-  laneIntel?: Readonly<Record<string, LaneIntelView>>;
+  /** Nav tab: zoom-tier map detail (backdrop, expanded systems, contract lanes). */
+  mapDetail?: StarMapDetail;
   /** Nav tab: the planned route's peek sheet content. */
   routeSheet?: RouteSheetView | null;
   /** Nav tab: Launch Probe control and in-flight probe markers. */
@@ -129,7 +129,7 @@ function renderNavPanel(data: BottomDrawerTabData, onCollapse: () => void) {
       edges={data.edges}
       piratedEdgeIds={data.piratedEdgeIds}
       nodeTags={data.nodeTags}
-      laneIntel={data.laneIntel}
+      mapDetail={data.mapDetail}
       routeSheet={data.routeSheet}
       currentLocationId={data.currentLocationId}
       routeAnchorId={data.routeAnchorId}

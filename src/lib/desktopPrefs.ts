@@ -31,12 +31,6 @@ export const DRAWER_STEP_PX = 24;
 /** Everything above the console (screen, help bar, action dock) keeps at least this much height. */
 export const COMMAND_MAIN_MIN_PX = 220;
 
-/**
- * Below this map zoom the desktop deck fades crowded star/lane labels (the current system, route
- * stops and whatever the pointer is over stay readable). Nodes remain fully interactive.
- */
-export const MAP_LABEL_MIN_ZOOM = 0.7;
-
 export function clampSplitPercent(value: number): number {
   if (!Number.isFinite(value)) return DEFAULT_DESKTOP_PREFS.splitPercent;
   return Math.min(SPLIT_MAX_PERCENT, Math.max(SPLIT_MIN_PERCENT, Math.round(value)));

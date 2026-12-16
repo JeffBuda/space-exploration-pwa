@@ -88,10 +88,17 @@ const gap = () => starX('NEAR') - starX('SOL');
 /** Exact zoom, derived from the projected spacing of two stars 3 LY apart. */
 const zoomNow = () => gap() / (3 * PIXELS_PER_LY);
 
-/** Zoom states: widest legal, below the declutter threshold, auto-fit 1.0x, and close-up. */
+const ZOOM_STEP = GAME_CONSTANTS.MAP_ZOOM_STEP;
+
+/** Zoom states: widest legal, below the declutter threshold, auto-fit 1.0x, and close-up.
+ *  Steps are multiplicative, so this lands within one step of `target` (or on a limit). */
 function goToZoom(target: number) {
-  while (zoomNow() < target - 0.01) zoomIn();
-  while (zoomNow() > target + 0.01) zoomOut();
+  while (zoomNow() < target / Math.sqrt(ZOOM_STEP) && zoomNow() < GAME_CONSTANTS.MAX_MAP_ZOOM) {
+    zoomIn();
+  }
+  while (zoomNow() > target * Math.sqrt(ZOOM_STEP) && zoomNow() > GAME_CONSTANTS.MIN_MAP_ZOOM) {
+    zoomOut();
+  }
 }
 
 describe.each([
@@ -105,15 +112,15 @@ describe.each([
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('adds spacing between dense nearby stars as you zoom in', () => {
-    goToZoom(0.25);
-    const wide = gap();
-    goToZoom(1);
+  it('adds spacing between dense nearby stars as you zoom in, one step at a time', () => {
     const natural = gap();
-    goToZoom(3);
-    const close = gap();
-    expect(natural / wide).toBeCloseTo(4, 1);
-    expect(close / natural).toBeCloseTo(3, 1);
+    zoomIn();
+    expect(gap() / natural).toBeCloseTo(ZOOM_STEP, 3);
+    zoomIn();
+    expect(gap() / natural).toBeCloseTo(ZOOM_STEP ** 2, 3);
+    zoomOut();
+    zoomOut();
+    expect(gap()).toBeCloseTo(natural, 3);
   });
 
   it('never puts a scale() on the scene: zoom does not inflate text or strokes', () => {
@@ -124,6 +131,7 @@ describe.each([
   });
 
   it('keeps label font sizes fixed and the glyph scale inside the clamped band', () => {
+    expect(scaleOf(screen.getByText('NEAR').closest('.map-glyph') as Element)).toBe(1);
     for (const zoom of [0.25, 1, 3]) {
       goToZoom(zoom);
       const name = screen.getByText('NEAR');
@@ -134,8 +142,6 @@ describe.each([
       expect(g).toBeGreaterThanOrEqual(GAME_CONSTANTS.MAP_GLYPH_MIN_SCALE);
       expect(g).toBeLessThanOrEqual(GAME_CONSTANTS.MAP_GLYPH_MAX_SCALE);
     }
-    goToZoom(1);
-    expect(scaleOf(screen.getByText('NEAR').closest('.map-glyph') as Element)).toBe(1);
   });
 
   it('keeps lane stroke weights constant at every zoom', () => {
@@ -162,17 +168,18 @@ describe.each([
   it('flags low zoom and marks the essential labels the CSS fade must keep', () => {
     goToZoom(0.25);
     expect(canvas()).toHaveAttribute('data-low-zoom', 'true');
+    expect(canvas()).toHaveAttribute('data-zoom-tier', 'sector');
     const label = (text: string) => screen.getByText(text).closest('.star-map-label');
     // Current system and route stops stay readable; an off-route star's name may fade.
     expect(label('SOL')).toHaveAttribute('data-essential', 'true');
     expect(label('FAR')).toHaveAttribute('data-essential', 'true');
     expect(label('NEAR')).toHaveAttribute('data-essential', 'false');
-    // Lane pills: the active route's stays, the idle lane's may fade. Tags stay in the DOM.
-    const pills = screen.getAllByText(/ LY$/).map((t) => t.closest('.star-map-label'));
-    expect(pills.map((p) => p?.getAttribute('data-essential')).sort()).toEqual(['false', 'true']);
+    // Lane pills never fade; only the planned lane and lanes with room keep one. Tags stay in the DOM.
+    expect(screen.getAllByTestId('lane-distance').map((p) => p.textContent)).toEqual(['9 LY']);
     expect(screen.getByText('PORT')).toBeInTheDocument();
     goToZoom(1);
     expect(canvas()).toHaveAttribute('data-low-zoom', 'false');
+    expect(canvas()).toHaveAttribute('data-zoom-tier', 'nav');
   });
 
   it('zoom buttons keep the centre of the visible map fixed', () => {
@@ -233,17 +240,19 @@ describe.each([
   });
 
   it('zoom controls disable at the zoom limits', () => {
-    goToZoom(GAME_CONSTANTS.MAX_MAP_ZOOM);
+    for (let i = 0; i < 40; i++) zoomIn();
+    expect(zoomNow()).toBeCloseTo(GAME_CONSTANTS.MAX_MAP_ZOOM, 3);
     expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled();
-    for (let i = 0; i < 20; i++) zoomOut();
-    expect(zoomNow()).toBeCloseTo(GAME_CONSTANTS.MIN_MAP_ZOOM, 1);
+    for (let i = 0; i < 40; i++) zoomOut();
+    expect(zoomNow()).toBeCloseTo(GAME_CONSTANTS.MIN_MAP_ZOOM, 3);
     expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
   });
 
   it('Re-center Ship still works after zooming in', () => {
     goToZoom(2);
+    const zoomed = zoomNow();
     fireEvent.click(screen.getByRole('button', { name: /Re-center Ship/ }));
-    expect(zoomNow()).toBeCloseTo(2, 1);
+    expect(zoomNow()).toBeCloseTo(zoomed, 3);
     // Sol is the outermost star, so the pan clamp can hold it short of dead centre.
     const target = Math.min(viewport.width / 2, GAME_CONSTANTS.PAN_PADDING_PX);
     expect(starX('SOL')).toBeCloseTo(target, 0);

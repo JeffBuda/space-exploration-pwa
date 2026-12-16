@@ -1,8 +1,7 @@
-import { lookup } from '@/lib/records';
 import { buildAnchoredChain } from '@/engine/routeEngine';
 import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { MapProjection } from '@/lib/mapProjection';
-import type { LaneIntelView, MapLens } from '@/lib/mapLens';
+import type { MapZoomTier } from '@/lib/mapZoomTier';
 import { RouteEdge as RouteEdgeView } from './RouteEdge';
 
 export interface RouteEdgeLayerProps {
@@ -15,10 +14,9 @@ export interface RouteEdgeLayerProps {
   /** Ordered planned stops after the anchor. Never contains `routeAnchorId`; it is
    *  sanitized again here so a stale or malformed route can never mis-anchor. */
   activeRoute: readonly string[];
-  showLabels: boolean;
-  lens?: MapLens;
-  /** Per-lane intel for the Risk lens, by edge id. */
-  laneIntel?: Readonly<Record<string, LaneIntelView>>;
+  tier?: MapZoomTier;
+  /** Lanes on the shortest path to an active contract's destination. */
+  contractEdgeIds?: readonly string[];
   /** The ship's live position on a lane, or null when it is stationary. */
   activeTransit?: ActiveTransitVisual | null;
   /** Zoom-aware screen projection (defaults to the 1:1 identity inside each edge). */
@@ -55,9 +53,8 @@ export function RouteEdgeLayer({
   nodes,
   routeAnchorId,
   activeRoute,
-  showLabels,
-  lens,
-  laneIntel,
+  tier,
+  contractEdgeIds = [],
   activeTransit = null,
   projection,
 }: RouteEdgeLayerProps) {
@@ -75,10 +72,9 @@ export function RouteEdgeLayer({
             nodes={nodes}
             isActive={hopNumber > 0}
             isPirated={piratedEdgeIds.includes(edge.id)}
+            isContract={contractEdgeIds.includes(edge.id)}
             hopNumber={hopNumber}
-            showLabels={showLabels}
-            lens={lens}
-            intel={laneIntel ? lookup(laneIntel, edge.id) : undefined}
+            tier={tier}
             projection={projection}
             transit={isTransitEdge(edge, activeTransit) ? activeTransit : null}
           />
