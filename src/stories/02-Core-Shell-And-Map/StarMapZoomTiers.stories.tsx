@@ -156,4 +156,6 @@ export const IosDeepMoonAndStarport = story('ios', 'known', 'deep', DEEP);
 export const IosContractAndPirateOverlap = story('ios', 'contract', 'nav', OVERLAP);
 export const DesktopSectorOverview = story('desktop', 'known', 'sector', SECTOR);
 export const DesktopRoutePlanning = story('desktop', 'contract', 'nav', NAV);
+export const DesktopExpandedSystems = story('desktop', 'known', 'system', SYSTEM);
+export const DesktopContractAndPirateOverlap = story('desktop', 'contract', 'nav', OVERLAP);
 export const DesktopDeepMoonAndStarport = story('desktop', 'known', 'deep', DEEP);

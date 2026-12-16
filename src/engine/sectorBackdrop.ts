@@ -33,8 +33,15 @@ export interface SectorBackdrop {
   readonly reachLY: number;
 }
 
-export const BACKDROP_RINGS_LY: readonly number[] = [5, 10, 20, 40, 80];
-const SPOKE_COUNT = 12;
+/** Evenly spaced range rings (every 5 LY out to 100 LY), like a chart's concentric graticule. */
+export const BACKDROP_RING_STEP_LY = 5;
+export const BACKDROP_RINGS_LY: readonly number[] = Array.from(
+  { length: 20 },
+  (_, i) => (i + 1) * BACKDROP_RING_STEP_LY
+);
+/** One radial line every 10 degrees. */
+export const BACKDROP_SPOKE_COUNT = 36;
+const SPOKE_COUNT = BACKDROP_SPOKE_COUNT;
 const INNER_RADIUS_LY = 24;
 const OUTER_RADIUS_LY = 110;
 const CLOUD_COUNT = 70;

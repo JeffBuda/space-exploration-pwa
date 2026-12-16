@@ -6,7 +6,7 @@ import type { MapZoomTier } from '@/lib/mapZoomTier';
 
 type Backdrop = StarMapDetail['backdrop'];
 
-const TIER_OPACITY: Record<MapZoomTier, number> = { sector: 1, nav: 0.45, system: 0.18, deep: 0 };
+const TIER_OPACITY: Record<MapZoomTier, number> = { sector: 1, nav: 0.85, system: 0.4, deep: 0 };
 const TINTS = [
   'hsl(var(--primary))',
   'hsl(var(--accent))',
@@ -27,42 +27,57 @@ function ringRadiusPx(ly: number, projection: MapProjection): number {
   return lyToCanvasPx(ly) * (unit.x - origin.x);
 }
 
+/** Every fourth ring (20 LY, 40 LY, ...) is a touch stronger and carries the only label. */
+const isMajorRing = (ly: number): boolean => ly % 20 === 0;
+const isMajorSpoke = (index: number): boolean => index % 3 === 0;
+const GRATICULE_STROKE = 'hsl(var(--primary))';
+
 function RangeRing({ ly, projection }: { ly: number; projection: MapProjection }) {
   const sol = projection.project({ x: 0, y: 0 });
   const r = ringRadiusPx(ly, projection);
+  const major = isMajorRing(ly);
   return (
     <>
-      <circle cx={sol.x} cy={sol.y} r={r} strokeOpacity={0.5} />
-      <text
-        x={sol.x}
-        y={sol.y - r - 3}
-        textAnchor="middle"
-        fill="hsl(var(--muted-foreground))"
-        stroke="none"
-        fontSize={RING_LABEL_FONT_PX}
-        className="font-mono"
-      >
-        {ly} LY
-      </text>
+      <circle cx={sol.x} cy={sol.y} r={r} strokeOpacity={major ? 0.2 : 0.09} />
+      {major ? (
+        <text
+          x={sol.x}
+          y={sol.y - r - 3}
+          textAnchor="middle"
+          fill="hsl(var(--muted-foreground))"
+          fillOpacity={0.7}
+          stroke="none"
+          fontSize={RING_LABEL_FONT_PX}
+          className="font-mono"
+        >
+          {ly} LY
+        </text>
+      ) : null}
     </>
   );
 }
 
-/** Compass wheel centred on Sol: range rings plus dotted radial lines, drawn in screen px. */
+/** Soft graticule centred on Sol: fine concentric range rings and radial lines, in screen px. */
 function CompassWheel({ backdrop, projection }: Omit<SectorBackdropProps, 'tier'>) {
   const sol = projection.project({ x: 0, y: 0 });
+  const innerPx = ringRadiusPx(backdrop.ringsLY[0], projection);
   const reachPx = ringRadiusPx(backdrop.reachLY, projection);
   return (
-    <g className="map-glyph" data-testid="compass-wheel" fill="none" stroke="hsl(var(--border))">
-      {backdrop.spokeAngles.map((angle) => (
+    <g
+      className="map-glyph"
+      data-testid="compass-wheel"
+      fill="none"
+      stroke={GRATICULE_STROKE}
+      strokeWidth={0.75}
+    >
+      {backdrop.spokeAngles.map((angle, i) => (
         <line
           key={angle}
-          x1={sol.x}
-          y1={sol.y}
+          x1={sol.x + Math.cos(angle) * innerPx}
+          y1={sol.y + Math.sin(angle) * innerPx}
           x2={sol.x + Math.cos(angle) * reachPx}
           y2={sol.y + Math.sin(angle) * reachPx}
-          strokeOpacity={0.35}
-          strokeDasharray="1 5"
+          strokeOpacity={isMajorSpoke(i) ? 0.14 : 0.07}
         />
       ))}
       {backdrop.ringsLY.map((ly) => (

@@ -252,3 +252,87 @@ describe('Star Map cues', () => {
     expect(screen.queryByTestId('system-expansion-layer')).toBeNull();
   });
 });
+
+describe.each(['sector', 'nav', 'system', 'deep'] as const)(
+  'Star Map cues at the %s tier',
+  (target) => {
+    beforeEach(() => {
+      renderMap(
+        starMapDetail(
+          [
+            richSystem('sol'),
+            systemDetail('near', [bodyDetail({ id: 'n1' })], { hasMineable: false }),
+          ],
+          ['sol-near']
+        ),
+        ['sol-near']
+      );
+      zoomToTier(target);
+      fireEvent.click(screen.getByRole('button', { name: /Re-center Ship/ }));
+    });
+
+    it('keeps the spaceport ring, the needs-scan ring and the barren fade', () => {
+      expect(
+        screen.getByRole('button', { name: /^SOL/ }).querySelectorAll('circle[r="11"]')
+      ).toHaveLength(1);
+      expect(
+        screen
+          .getByRole('button', { name: /^FOG/ })
+          .querySelectorAll('circle[stroke-dasharray="3 2"]')
+      ).toHaveLength(1);
+      expect(screen.getByRole('button', { name: /^NEAR/ })).toHaveClass('opacity-40');
+    });
+
+    it('draws the contract lane with its halo and the pirate lane with its badge', () => {
+      const edge = screen.getByTestId('route-edge-sol-near');
+      expect(within(edge).getByTestId('lane-contract-halo')).toBeInTheDocument();
+      expect(within(edge).getByTestId('lane-hazard')).toBeInTheDocument();
+      expect(within(edge).getByTestId('lane-hazard-rail')).toBeInTheDocument();
+    });
+
+    it('writes lane distances the way the tier says', () => {
+      const pill = within(screen.getByTestId('route-edge-sol-near')).getByTestId('lane-distance');
+      expect(pill.textContent).toMatch(target === 'sector' ? /^\d+ LY$/ : /^\d+\.\d LY$/);
+    });
+
+    it('fades only non-essential star names, and only in the sector tier', () => {
+      expect(screen.getByTestId('star-map-canvas')).toHaveAttribute(
+        'data-low-zoom',
+        String(target === 'sector')
+      );
+    });
+
+    it('expands systems only from the system tier', () => {
+      const expanded = screen.queryByTestId('system-expansion-sol') !== null;
+      expect(expanded).toBe(target === 'system' || target === 'deep');
+    });
+
+    it('shows the backdrop graticule only before the deep tier', () => {
+      expect(screen.queryByTestId('compass-wheel') !== null).toBe(target !== 'deep');
+    });
+  }
+);
+
+describe('Star Map nav tier route plan', () => {
+  it('numbers the planned hops and keeps the ship beacon on its system', () => {
+    render(
+      <StarMapCanvas
+        nodes={NODES}
+        edges={EDGES}
+        detail={SCANNED}
+        currentLocationId="sol"
+        routeAnchorId="sol"
+        activeRoute={['near', 'fog']}
+        mode="edit_route"
+        inspectedNodeId={null}
+        onModeChange={() => {}}
+        onEditModeNodeTap={() => {}}
+        onInfoModeNodeTap={() => {}}
+      />
+    );
+    zoomToTier('nav');
+    const badges = screen.getAllByText(/^[12]$/, { selector: 'text' });
+    expect(badges.map((b) => b.textContent).sort()).toEqual(['1', '2']);
+    expect(screen.getByTestId('ship-stationary-indicator')).toBeInTheDocument();
+  });
+});
