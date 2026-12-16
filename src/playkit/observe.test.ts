@@ -145,7 +145,8 @@ describe('observe: derived facts', () => {
     expect(observe(state).market).toEqual([]);
     const market = gameReducer(state, { type: 'ENTER_MARKET' });
     const quotes = observe(market).market;
-    expect(quotes.length).toBeGreaterThan(100);
+    expect(quotes.length).toBeGreaterThanOrEqual(16);
+    expect(quotes.length).toBeLessThan(118);
     expect(quotes.every((quote) => quote.ask > quote.bid)).toBe(true);
   });
 

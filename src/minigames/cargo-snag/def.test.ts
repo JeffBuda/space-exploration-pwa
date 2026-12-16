@@ -4,7 +4,8 @@ import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { gameReducer } from '@/game/gameReducer';
 import { ELEMENTS } from '@/lib/elements';
-import { cargoSnagConfigFor } from './config';
+import { cargoSnagConfigFor, courseForMarket } from './config';
+import { getPortMarket } from '@/lib/market';
 import { CARGO_SNAG_BINDING } from './def';
 import { CARGO_SNAG_MAX_STEPS } from './sim';
 
@@ -48,7 +49,7 @@ describe('Cargo Snag live start', () => {
     expect(active.kind).toBe('CARGO_SNAG');
     expect(active.practice).toBeUndefined();
     expect(active.subject).toBe(port.currentLocationId);
-    expect(active.course).toEqual({ portId: port.currentLocationId });
+    expect(active.course).toEqual(courseForMarket(getPortMarket(port, port.currentLocationId)));
     expect(started.minigames.attempts).toEqual({
       [`CARGO_SNAG::${port.currentLocationId}`]: 1,
     });

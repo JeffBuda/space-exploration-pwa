@@ -4,6 +4,7 @@ import { lookup } from '@/lib/records';
 
 import { runwayHours } from '@/engine/financials';
 import type { GameState } from '@/engine/gameStateMachine.types';
+import { getPortMarket } from '@/lib/market';
 import { reservedUnits } from './contractRules';
 import { sortedBy } from './order';
 import { elementOf } from './scoring';
@@ -43,6 +44,12 @@ export function sellableValue(state: GameState): number {
   return stacksValue(sellableCargo(state));
 }
 
+/** The sellable stacks a port actually trades: it buys nothing else from the hold. */
+export function sellableCargoAt(state: GameState, portId: string): SellableStack[] {
+  const listed = getPortMarket(state, portId).prices;
+  return sellableCargo(state).filter((stack) => stack.symbol in listed);
+}
+
 export function hasPortHere(state: GameState): boolean {
   return lookup(state.universeNodes, state.currentLocationId)?.hasSpaceport ?? false;
 }
@@ -54,29 +61,61 @@ export function financeGateOpen(state: GameState): boolean {
 
 // A port trip needs a stack worth FINANCE_TRAVEL_MIN_VALUE_CR, unless the runway is
 // desperate; at a port itself, selling early is free.
-export function financeDueForValue(state: GameState, value: number): boolean {
+export function financeDueForValue(
+  state: GameState,
+  value: number,
+  atPort = hasPortHere(state)
+): boolean {
   if (value <= 0) return false;
   const runway = runwayHours(state);
-  if (hasPortHere(state)) {
+  if (atPort) {
     return runway <= FINANCE_RUNWAY_HOURS || value >= FINANCE_OPPORTUNISTIC_VALUE_CR;
   }
   if (runway > FINANCE_RUNWAY_HOURS) return false;
   return value >= FINANCE_TRAVEL_MIN_VALUE_CR || runway <= FINANCE_DESPERATE_RUNWAY_HOURS;
 }
 
-export function financeSellDue(state: GameState): boolean {
-  return financeGateOpen(state) && financeDueForValue(state, sellableValue(state));
+/** Whether selling to `portId` is worth the trip (or, when docked there, the time). */
+function saleDueAt(
+  state: GameState,
+  portId: string,
+  atPort: boolean,
+  stacks: readonly SellableStack[] = sellableCargo(state)
+): boolean {
+  const listed = getPortMarket(state, portId).prices;
+  const value = stacksValue(stacks.filter((stack) => stack.symbol in listed));
+  return financeDueForValue(state, value, atPort);
 }
 
-export function nearestKnownPort(
+export function financeSellDue(state: GameState): boolean {
+  if (!financeGateOpen(state)) return false;
+  if (hasPortHere(state)) return saleDueAt(state, state.currentLocationId, true);
+  const stacks = sellableCargo(state);
+  return nearestKnownPort(state, null, (id) => saleDueAt(state, id, false, stacks)) !== null;
+}
+
+/** The nearest other revealed port whose market buys enough of the hold to be worth the trip. */
+export function financePortGoal(
   state: GameState,
   dist: ReadonlyMap<string, number>
+): string | null {
+  if (!financeGateOpen(state)) return null;
+  const stacks = sellableCargo(state);
+  if (stacks.length === 0) return null;
+  return nearestKnownPort(state, dist, (id) => saleDueAt(state, id, false, stacks));
+}
+
+/** The nearest revealed port other than here; `accepts` narrows it, `dist` null ignores reachability. */
+export function nearestKnownPort(
+  state: GameState,
+  dist: ReadonlyMap<string, number> | null,
+  accepts: (portId: string) => boolean = () => true
 ): string | null {
   let best: { id: string; cost: number } | null = null;
   for (const node of Object.values(state.universeNodes)) {
     if (!node.hasSpaceport || node.id === state.currentLocationId) continue;
-    if (!state.revealedNodeIds.includes(node.id)) continue;
-    const cost = dist.get(node.id);
+    if (!state.revealedNodeIds.includes(node.id) || !accepts(node.id)) continue;
+    const cost = dist === null ? 0 : dist.get(node.id);
     if (cost === undefined) continue;
     if (best === null || cost < best.cost || (cost === best.cost && node.id < best.id)) {
       best = { id: node.id, cost };

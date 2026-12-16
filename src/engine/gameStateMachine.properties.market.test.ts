@@ -15,6 +15,7 @@ import { type GameAction } from './gameStateMachine';
 import { deepFreeze } from '@/test/deepFreeze';
 import { marketState } from '@/test/gameFixtures';
 import { getPortMarket } from '@/lib/market';
+import { generateUniverseFromSeed } from './universeGenerator';
 
 const PORT_ID = 'sol';
 const NUM_RUNS = 200;
@@ -28,7 +29,7 @@ interface Quote {
   readonly atomicNumber: number;
 }
 
-const QUOTES: readonly Quote[] = Object.entries(getPortMarket(PORT_ID).prices).map(
+const QUOTES: readonly Quote[] = Object.entries(getPortMarket(marketState(), PORT_ID).prices).map(
   ([symbol, quote]) => ({
     symbol,
     atomicNumber: quote.atomicNumber,
@@ -60,15 +61,19 @@ describe('market quotes', () => {
     }
   });
 
-  it('every port (arbitrary system id) quotes integer bid >= 0 and ask >= bid', () => {
+  it('every port of any seeded universe quotes integer bid >= 0 and ask >= bid', () => {
     fc.assert(
-      fc.property(fc.string({ minLength: 1, maxLength: 20 }), (systemId) => {
-        for (const quote of Object.values(getPortMarket(systemId).prices)) {
-          expect(Number.isInteger(quote.bid) && quote.bid >= 0).toBe(true);
-          expect(Number.isInteger(quote.ask) && quote.ask >= quote.bid).toBe(true);
+      fc.property(fc.string({ minLength: 1, maxLength: 12 }), (seed) => {
+        const world = generateUniverseFromSeed(seed);
+        const ports = Object.values(world.universeNodes).filter((node) => node.hasSpaceport);
+        for (const port of ports) {
+          for (const quote of Object.values(getPortMarket(world, port.id).prices)) {
+            expect(Number.isInteger(quote.bid) && quote.bid >= 0).toBe(true);
+            expect(Number.isInteger(quote.ask) && quote.ask >= quote.bid).toBe(true);
+          }
         }
       }),
-      fcOptions
+      { ...fcOptions, numRuns: 20 }
     );
   });
 });

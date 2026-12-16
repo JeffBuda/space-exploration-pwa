@@ -18,6 +18,7 @@ import {
   type AutopilotMemory,
 } from './memory';
 import { completeHere, pickContract } from './contracts';
+import { financePortGoal } from './finance';
 import { elementOf, missingElements, undiscoveredSymbols } from './scoring';
 import {
   canTradeHere,
@@ -56,14 +57,16 @@ function knownMap(state: GameState, memory: AutopilotMemory): KnownMap {
 /**
  * Where to go next, as a stop list from the current system. Priority:
  * (0) the nearest system with a deliverable active contract,
- * (1) the revealed system with the best undiscovered-element payoff,
- * (2) once the current system is scanned, the nearest unscanned frontier,
- * (3) otherwise null: the caller scans in place.
+ * (1) when credits run short, the nearest revealed port whose market buys the hold,
+ * (2) the revealed system with the best undiscovered-element payoff,
+ * (3) once the current system is scanned, the nearest unscanned frontier,
+ * (4) otherwise null: the caller scans in place.
  */
 function chooseDestination(state: GameState, memory: AutopilotMemory): string[] | null {
   const map = knownMap(state, memory);
   const target =
     contractGoal(state, map.table) ??
+    financePortGoal(state, map.table.dist) ??
     bestHintTarget(state, map) ??
     (isScannedHere(state) ? nearestUnscanned(state, map) : null);
   return target === null ? null : pathTo(map.table, state.currentLocationId, target);

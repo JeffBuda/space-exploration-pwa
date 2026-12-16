@@ -135,6 +135,16 @@ export function buildMarketRows(
   return [...(probeOwned ? probeRows(probeOwned) : []), ...elementRows(market, cargoHold, context)];
 }
 
+/** Symbols in the hold that this port does not trade, in hold order: they cannot be sold here. */
+export function untradedHoldSymbols(
+  market: PortMarket,
+  cargoHold: readonly { symbol: string; quantity: number }[] = []
+): string[] {
+  return cargoHold
+    .filter((slot) => slot.quantity > 0 && !(slot.symbol in market.prices))
+    .map((slot) => slot.symbol);
+}
+
 function matchesFilter(row: MarketRow, filter: MarketFilter): boolean {
   if (filter === 'hold') return row.owned > 0;
   if (filter === 'codex') return row.isNewForCodex;

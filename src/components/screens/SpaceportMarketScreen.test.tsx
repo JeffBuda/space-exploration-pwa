@@ -196,3 +196,46 @@ describe('SpaceportMarketActionDock', () => {
     expect(onLeaveMarket).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('SpaceportMarketScreen subset market', () => {
+  const subsetMarket: PortMarket = {
+    systemId: 'subset-port',
+    prices: { Fe: price('Fe', 'Iron', 26, 10, 15), C: price('C', 'Carbon', 6, 15, 25) },
+  };
+
+  it('renders only the elements the port trades and counts them', () => {
+    render(<SpaceportMarketScreen credits={500} market={subsetMarket} />);
+    expect(screen.getAllByTestId(/^trade-row-/)).toHaveLength(2);
+    expect(screen.queryByTestId('trade-row-He')).not.toBeInTheDocument();
+    expect(screen.getByText('2 elements traded here')).toBeInTheDocument();
+    expect(screen.queryByText(/not traded here\./)).not.toBeInTheDocument();
+  });
+
+  it('tells the player which held elements need another Spaceport', () => {
+    const hold = [
+      { symbol: 'Fe', quantity: 2 },
+      { symbol: 'Au', quantity: 1 },
+      { symbol: 'Pt', quantity: 3 },
+    ];
+    render(<SpaceportMarketScreen credits={500} cargoHold={hold} market={subsetMarket} />);
+    const notice = within(screen.getByTestId('market-coverage'));
+    expect(notice.getByText('2 in hold not traded here')).toBeInTheDocument();
+    expect(
+      notice.getByText(/does not trade Au, Pt\. Travel to another Spaceport to sell them\./)
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('trade-row-Au')).not.toBeInTheDocument();
+  });
+
+  it('uses the singular for one stranded element', () => {
+    render(
+      <SpaceportMarketScreen
+        credits={500}
+        cargoHold={[{ symbol: 'Au', quantity: 1 }]}
+        market={subsetMarket}
+      />
+    );
+    expect(
+      screen.getByText(/does not trade Au\. Travel to another Spaceport to sell it\./)
+    ).toBeInTheDocument();
+  });
+});

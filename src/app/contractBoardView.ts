@@ -42,7 +42,7 @@ export function buildContractCards(
   listings: readonly ContractListing[],
   trips: TripTable
 ): readonly ContractCardView[] {
-  const prices = getPortMarket(state.currentLocationId).prices;
+  const prices = getPortMarket(state, state.currentLocationId).prices;
   const stops = contractRouteStops(state);
   return listings.map((listing) => {
     const trip = lookup(trips, listing.destinationSystemId) ?? null;

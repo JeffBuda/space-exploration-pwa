@@ -10,9 +10,9 @@ import { deliverableHere } from './contracts';
 import {
   financeDueForValue,
   financeGateOpen,
+  financePortGoal,
   hasPortHere,
-  nearestKnownPort,
-  sellableCargo,
+  sellableCargoAt,
   stacksValue,
 } from './finance';
 import { pathTo } from './graph';
@@ -130,18 +130,18 @@ function contractObjective(state: GameState, map: KnownMap): Objective | null {
 
 /**
  * The finance leg: when credits are the binding constraint, sell the hold — here at a
- * port, or by travelling to the nearest known one. Contract reservations stay in the
+ * port that trades it, or by travelling to the nearest known port that does. Contract reservations stay in the
  * hold (see `sellableCargo`), and fog rules are unchanged: only revealed ports count.
  */
 function financeObjective(state: GameState, map: KnownMap): Objective | null {
   if (!financeGateOpen(state)) return null;
-  const stacks = sellableCargo(state);
-  const [stack] = stacks;
-  if (!financeDueForValue(state, stacksValue(stacks))) return null;
   if (hasPortHere(state)) {
-    return { kind: 'SELL_CARGO', symbol: stack.symbol, quantity: stack.quantity };
+    const stacks = sellableCargoAt(state, state.currentLocationId);
+    if (stacks.length > 0 && financeDueForValue(state, stacksValue(stacks), true)) {
+      return { kind: 'SELL_CARGO', symbol: stacks[0].symbol, quantity: stacks[0].quantity };
+    }
   }
-  const port = nearestKnownPort(state, map.table.dist);
+  const port = financePortGoal(state, map.table.dist);
   return port === null ? null : travel(state, map, port, 'FINANCE');
 }
 

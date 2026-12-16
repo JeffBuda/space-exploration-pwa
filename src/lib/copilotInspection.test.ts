@@ -208,7 +208,7 @@ describe('space base, jobs and market', () => {
 
   it('counts the elements for sale from the port market, not from the system resources', () => {
     const state = buildCopilotState({ discoveredElementIds: [1, 6] });
-    const quotes = Object.values(getPortMarket('sol').prices);
+    const quotes = Object.values(getPortMarket(state, 'sol').prices);
     const fresh = quotes.filter((quote) => quote.atomicNumber !== 1 && quote.atomicNumber !== 6);
     expect(replyTo('What elements are for sale?', state)).toContain(
       `market quotes ${quotes.length} elements, ${fresh.length} new to your Codex`

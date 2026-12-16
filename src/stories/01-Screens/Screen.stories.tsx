@@ -464,7 +464,7 @@ export const SpaceportMarket: Story = {
         <SpaceportMarketScreen
           credits={api.credits}
           cargoHold={api.cargoHold}
-          market={getPortMarket('sol')}
+          market={getPortMarket(createInitialGameState('sol-prime-001'), 'sol')}
           discoveredElementIds={[1, 26]}
           probeTrade={{
             credits: api.credits,

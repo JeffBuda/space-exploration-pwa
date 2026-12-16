@@ -32,25 +32,26 @@ function tradeAction(
 }
 
 function planSells(state: GameState, market: PortMarket): TradeAction[] {
-  const held = sellableCargo(state).map(({ symbol, quantity }) => ({
-    element: elementOf(symbol),
-    qty: quantity,
-  }));
-  return sortedBy(
-    held,
-    (a, b) => market.prices[b.element.symbol].bid - market.prices[a.element.symbol].bid
-  ).map(({ element, qty }) => tradeAction('SELL', element, qty, market.prices[element.symbol].bid));
+  const held = sellableCargo(state).flatMap(({ symbol, quantity }) => {
+    const quote = lookup(market.prices, symbol);
+    return quote ? [{ element: elementOf(symbol), qty: quantity, bid: quote.bid }] : [];
+  });
+  return sortedBy(held, (a, b) => b.bid - a.bid).map(({ element, qty, bid }) =>
+    tradeAction('SELL', element, qty, bid)
+  );
 }
 
 function planBuys(state: GameState, market: PortMarket, credits: number): TradeAction[] {
   const wanted = sortedBy(
-    missingElements(state).filter((e) => HIGH_TIER.has(e.rarity)),
-    (a, b) => market.prices[a.symbol].ask - market.prices[b.symbol].ask
+    missingElements(state).flatMap((element) => {
+      const quote = lookup(market.prices, element.symbol);
+      return HIGH_TIER.has(element.rarity) && quote ? [{ element, ask: quote.ask }] : [];
+    }),
+    (a, b) => a.ask - b.ask
   );
   let buys: TradeAction[] = [];
   let budget = credits;
-  for (const element of wanted) {
-    const ask = market.prices[element.symbol].ask;
+  for (const { element, ask } of wanted) {
     if (ask > budget) continue;
     buys = [...buys, tradeAction('BUY', element, 1, ask)];
     budget -= ask;
@@ -69,7 +70,7 @@ export function planTrades(
   systemId: string,
   memory: AutopilotMemory
 ): TradeAction[] {
-  const market = marketFor(systemId, memory);
+  const market = marketFor(state, systemId, memory);
   const sells = planSells(state, market);
   const proceeds = sells.reduce(
     (sum, t) => sum + Math.floor(t.payload.price * t.payload.quantity),

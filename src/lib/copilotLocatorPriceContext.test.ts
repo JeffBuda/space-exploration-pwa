@@ -151,7 +151,7 @@ describe('body-in-system locators', () => {
 describe('element price questions', () => {
   const market = buildCopilotState({ gamePhase: 'SPACEPORT_MARKET' });
   const hub = buildCopilotState({ gamePhase: 'STAR_SYSTEM_HUB' });
-  const iron = getPortMarket('sol').prices.Fe;
+  const iron = getPortMarket(market, 'sol').prices.Fe;
 
   it('quotes real Bid/Ask at the Spaceport Market and proposes nothing', () => {
     const step = submitCopilotInput(

@@ -390,7 +390,9 @@ describe('SPACEPORT screens', () => {
   it('SPACEPORT_MARKET shows bid/ask and Back to Spaceport dispatches LEAVE_MARKET', async () => {
     renderPhase('SPACEPORT_MARKET');
     expect(hud()).toHaveTextContent('In Spaceport Sol');
-    expect(screen.getAllByText(/^Bid \d+ CR$/).length).toBeGreaterThan(100);
+    const bids = screen.getAllByText(/^Bid \d+ CR$/).length;
+    expect(bids).toBeGreaterThanOrEqual(16);
+    expect(bids).toBeLessThan(118);
     expectNoWip();
     await userEvent.click(screen.getByRole('button', { name: 'Back to Spaceport' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'LEAVE_MARKET' });

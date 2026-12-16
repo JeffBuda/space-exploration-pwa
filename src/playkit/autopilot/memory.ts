@@ -107,11 +107,11 @@ export function legMetrics(
   return metrics;
 }
 
-export function marketFor(systemId: string, memory: AutopilotMemory): PortMarket {
+export function marketFor(state: GameState, systemId: string, memory: AutopilotMemory): PortMarket {
   const { markets } = memory.cache;
   const cached = markets.get(systemId);
   if (cached) return cached;
-  const market = getPortMarket(systemId);
+  const market = getPortMarket(state, systemId);
   markets.set(systemId, market);
   return market;
 }

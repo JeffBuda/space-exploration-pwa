@@ -3,7 +3,7 @@ import { createScopedRng, randomIntInclusive, type SeededRng } from '@/engine/co
 import { MINIGAME } from '@/engine/constants';
 import type { Course, Params } from '@/engine/minigames/minigame.types';
 import { resolveParams } from '@/engine/minigames/params';
-import { getPortMarket } from '@/lib/market';
+import type { PortMarket } from '@/lib/market';
 import { CARGO_SNAG, CARGO_SNAG_ELEMENTS } from './constants';
 import { CARGO_SNAG_PARAMS } from './params';
 import type { CargoSnagConfig, CargoSnagElement, CargoSnagTile } from './types';
@@ -33,15 +33,24 @@ function tilesFor(elementCount: number): CargoSnagTile[] {
 }
 
 /**
- * The elements a run at `portId` may hide: this game's pool intersected with what the port's
- * market prices. A pool too small to fill the bays falls back to the full pool, so fixing the
- * market can never break the layout; with no course (practice, an old save) the pool is unfiltered.
+ * The course of a run at `market`'s port: the element symbols the port trades, fixed at launch
+ * so a replay hides the same pool whatever the world looks like later.
+ */
+export function courseForMarket(market: PortMarket): Course {
+  const pool = CARGO_SNAG_ELEMENTS.filter((element) => element.symbol in market.prices);
+  return { portId: market.systemId, pool: pool.map((element) => element.symbol).join(',') };
+}
+
+/**
+ * The elements a run may hide: this game's pool intersected with the symbols the course's port
+ * trades. A pool too small to fill the bays falls back to the full pool, so a thin market can
+ * never break the layout; with no course (practice, an old save) the pool is unfiltered.
  */
 function marketPool(course: Course | undefined): readonly CargoSnagElement[] {
-  const portId = course?.portId;
-  if (!portId) return CARGO_SNAG_ELEMENTS;
-  const priced = getPortMarket(portId).prices;
-  const pool = CARGO_SNAG_ELEMENTS.filter((element) => element.symbol in priced);
+  const listed = course?.pool;
+  if (!listed) return CARGO_SNAG_ELEMENTS;
+  const symbols = new Set(listed.split(','));
+  const pool = CARGO_SNAG_ELEMENTS.filter((element) => symbols.has(element.symbol));
   return pool.length >= CARGO_SNAG.ELEMENT_COUNT ? pool : CARGO_SNAG_ELEMENTS;
 }
 

@@ -4,8 +4,9 @@ import { getPortLoanOffers } from '@/engine/loans';
 import { gameReducer } from '@/game/gameReducer';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { walk } from '@/test/autopilotWalk';
-import { rankDestinations } from './advisor';
+import { knownMapOf, rankDestinations } from './advisor';
 import { pursuableStops } from './contractRules';
+import { financePortGoal } from './finance';
 import { createAutopilotMemory, rememberContract } from './memory';
 import { nextObjective } from './objective';
 import { ORACLES } from '@/test/oracles';
@@ -13,7 +14,7 @@ import { solveNextAction } from './solver';
 
 describe('advisor and autopilot share one decision rule', () => {
   it.each(['sol-prime-001', '53', '136'])(
-    'plots toward the top ranked destination whenever no contract is pursued (seed %s)',
+    'plots toward the top ranked destination whenever no contract or sale trip is pursued (seed %s)',
     (seed) => {
       let compared = 0;
       walk(
@@ -22,7 +23,8 @@ describe('advisor and autopilot share one decision rule', () => {
           const goesToHint =
             action.type === 'PLOT_ROUTE_NODE' &&
             state.activeRoute.length === 0 &&
-            pursuableStops(state).every((stop) => stop.id === state.currentLocationId);
+            pursuableStops(state).every((stop) => stop.id === state.currentLocationId) &&
+            financePortGoal(state, knownMapOf(state).table.dist) === null;
           const ranked = rankDestinations(state, 1);
           if (!goesToHint || ranked.length === 0) return;
           expect(action.payload.nodeId).toBe(ranked[0].path[0]);

@@ -40,7 +40,7 @@ function firstLegOf(state: GameState): FirstLeg | null {
 
 function marketOf(state: GameState): readonly ObservedPrice[] {
   if (state.gamePhase !== 'SPACEPORT_MARKET') return [];
-  return Object.values(getPortMarket(state.currentLocationId).prices).map((price) => ({
+  return Object.values(getPortMarket(state, state.currentLocationId).prices).map((price) => ({
     symbol: price.symbol,
     atomicNumber: price.atomicNumber,
     bid: price.bid,

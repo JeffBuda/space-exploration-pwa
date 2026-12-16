@@ -330,8 +330,8 @@ export function buyTotalCredits(command: CopilotCommand, state: GameState): numb
     return PROBE_SPECS[command.tierId].costCredits * command.quantity;
   }
   if (command.kind !== 'buy') return null;
-  const ask = getPortMarket(state.currentLocationId).prices[command.symbol].ask;
-  return Math.floor(ask * command.quantity);
+  const quote = lookup(getPortMarket(state, state.currentLocationId).prices, command.symbol);
+  return quote ? Math.floor(quote.ask * command.quantity) : null;
 }
 
 /** Resolve one gameplay command against `state`. */

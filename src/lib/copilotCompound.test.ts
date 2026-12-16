@@ -198,7 +198,7 @@ describe('negated and unsafe clauses', () => {
 
 describe('the other refusals and readings', () => {
   it('compares an element purchase with the real port price', () => {
-    const ask = getPortMarket('sol').prices.Fe.ask;
+    const ask = getPortMarket(market(), 'sol').prices.Fe.ask;
     const total = Math.floor(ask * 2);
     const within = plan(`Buy 2 iron, but do not spend more than ${total} credits.`, market());
     expect(proposalOf(within).command).toEqual({ kind: 'buy', symbol: 'Fe', quantity: 2 });

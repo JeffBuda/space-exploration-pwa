@@ -137,7 +137,7 @@ function elementOptions(text: string, state: GameState): readonly string[] {
   const verb = text.split(' ')[0] ?? '';
   if (verb === 'mine') return selectedBodyOf(state)?.minableElements ?? [];
   if (verb === 'buy') {
-    return Object.values(getPortMarket(state.currentLocationId).prices)
+    return Object.values(getPortMarket(state, state.currentLocationId).prices)
       .sort((a, b) => a.ask - b.ask)
       .slice(0, 8)
       .map((price) => price.symbol);

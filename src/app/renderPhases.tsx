@@ -185,7 +185,7 @@ export function renderSpaceportMarket(
   dispatch: GameDispatch,
   probes: ProbesView
 ) {
-  const market = getPortMarket(state.currentLocationId);
+  const market = getPortMarket(state, state.currentLocationId);
   return (
     <SpaceportMarketScreen
       credits={state.credits}

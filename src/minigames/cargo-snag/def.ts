@@ -7,7 +7,8 @@ import {
 } from '@/engine/minigames/bind';
 import { applyOutcome } from '@/engine/minigames/outcome';
 import type { Effect } from '@/engine/minigames/outcome.types';
-import { cargoSnagConfigFor } from './config';
+import { getPortMarket } from '@/lib/market';
+import { cargoSnagConfigFor, courseForMarket } from './config';
 import { CARGO_SNAG } from './constants';
 import { CARGO_SNAG_PARAMS } from './params';
 import { CARGO_SNAG_SIM } from './sim';
@@ -21,7 +22,7 @@ const cargoSnagStartable = (state: GameState): boolean => state.gamePhase === 'S
 const cargoSnagEntry = (state: GameState): MinigameEntry => ({
   context: state.currentLocationId,
   subject: state.currentLocationId,
-  course: { portId: state.currentLocationId },
+  course: courseForMarket(getPortMarket(state, state.currentLocationId)),
 });
 
 /** Both endings return to the port the run launched from. */

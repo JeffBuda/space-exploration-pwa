@@ -237,7 +237,7 @@ function quotedTradePrice(
   symbol: string,
   atomicNumber: number
 ): number | undefined {
-  const quote = lookup(getPortMarket(state.currentLocationId).prices, symbol);
+  const quote = lookup(getPortMarket(state, state.currentLocationId).prices, symbol);
   if (quote?.atomicNumber !== atomicNumber) return undefined;
   return direction === 'BUY' ? quote.ask : quote.bid;
 }

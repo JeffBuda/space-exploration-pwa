@@ -19,10 +19,10 @@ const DOCK_HINT = 'Dock at the spaceport (say "port"), then open the market (say
 
 function livePricePlan(command: PriceCommand, state: GameState, name: string): CopilotPlan {
   const element = getElementBySymbol(command.symbol);
-  const price = lookup(getPortMarket(state.currentLocationId).prices, command.symbol);
+  const price = lookup(getPortMarket(state, state.currentLocationId).prices, command.symbol);
   if (element === undefined || price === undefined) {
     return readOnlyPlan('Price of an element', {
-      text: `${name}'s market does not quote ${command.symbol} right now.`,
+      text: `${name}'s market does not trade ${command.symbol}. Travel to another Spaceport that lists it.`,
     });
   }
   return readOnlyPlan(`Price of ${element.name} (${element.symbol})`, {

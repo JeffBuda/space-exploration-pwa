@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { ActiveContract } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
-import { financeSellDue, nearestKnownPort, sellableCargo, sellableValue } from './finance';
+import { createInitialGameState } from '@/engine/gameStateMachine';
+import { ELEMENTS } from '@/lib/elements';
+import { getPortMarket, getPortsTrading } from '@/lib/market';
+import {
+  financePortGoal,
+  financeSellDue,
+  nearestKnownPort,
+  sellableCargo,
+  sellableCargoAt,
+  sellableValue,
+} from './finance';
 
 const FE_SUPPLY_3: ActiveContract = {
   id: 'c-fe',
@@ -93,5 +103,38 @@ describe('nearestKnownPort', () => {
       revealedNodeIds: ['kepler-186'],
     });
     expect(nearestKnownPort(hidden, dist)).toBeNull();
+  });
+});
+
+describe('subset markets', () => {
+  const world = createInitialGameState('sol-prime-001');
+  const solListing = getPortMarket(world, 'sol').prices;
+  const stranded = ELEMENTS.find(
+    (el) => !(el.symbol in solListing) && getPortsTrading(world, el.symbol).length > 0
+  );
+  if (!stranded) throw new Error('Sol lists every element');
+  const buyer = getPortsTrading(world, stranded.symbol)[0];
+  const holding = {
+    ...world,
+    cargo: { [stranded.symbol]: 3 },
+    credits: BROKE,
+    revealedNodeIds: Object.keys(world.universeNodes),
+  };
+
+  it('counts only the stacks a port trades', () => {
+    expect(sellableCargoAt(holding, 'sol')).toEqual([]);
+    expect(sellableCargoAt(holding, buyer).map((stack) => stack.symbol)).toEqual([stranded.symbol]);
+  });
+
+  it('is not due at a port that does not buy the hold, but is due at one that does', () => {
+    expect(financeSellDue(holding)).toBe(false);
+    expect(financeSellDue({ ...holding, currentLocationId: buyer })).toBe(true);
+  });
+
+  it('heads for the nearest revealed port that buys the hold', () => {
+    const dist = new Map([[buyer, 2]]);
+    expect(financePortGoal(holding, dist)).toBe(buyer);
+    expect(financePortGoal({ ...holding, cargo: {} }, dist)).toBeNull();
+    expect(financePortGoal({ ...holding, credits: 100_000 }, dist)).toBeNull();
   });
 });

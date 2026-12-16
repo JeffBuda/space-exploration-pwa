@@ -49,7 +49,7 @@ function bodyDetail(body: CelestialBody, state: GameState): MapBodyDetail {
 
 /** The port's bid for each element the player holds or has discovered, held ones first. */
 function portDetail(systemId: string, state: GameState): MapPortDetail {
-  const { prices } = getPortMarket(systemId);
+  const { prices } = getPortMarket(state, systemId);
   const known = ELEMENTS.flatMap((element) => {
     const knowledge = elementKnowledge(element.symbol, state);
     const price = lookup(prices, element.symbol);

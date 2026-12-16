@@ -3,6 +3,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { PillGroup, SearchField } from '@/components/elements/InputControls';
 import { TradeRow } from '@/components/elements/TradeRow';
 import { TradeSheet } from '@/components/game/TradeSheet';
+import { MarketCoverageNotice } from '@/components/screens/MarketCoverageNotice';
 import type { PortMarket } from '@/lib/market';
 import type { ProbeTradeView } from '@/lib/probeView';
 import {
@@ -14,6 +15,7 @@ import {
   type MarketFilter,
   type MarketRow,
   type TradeMode,
+  untradedHoldSymbols,
 } from '@/lib/marketRows';
 
 interface SpaceportMarketScreenProps {
@@ -92,7 +94,8 @@ function MarketList({
 
 /**
  * SpaceportMarketScreen — static seeded bid/ask market at the current port
- * (SPACEPORT_MARKET). Bid within [0.70x, 1.40x] base value, ask within
+ * (SPACEPORT_MARKET). Lists only the elements the port trades, and says which held
+ * elements need another Spaceport. Bid within [0.70x, 1.40x] base value, ask within
  * [1.10x, 1.80x], whole-integer CR, ask strictly above bid. A searchable, filterable list of
  * rows (the Recon / Survey probes first); tapping a row opens the TradeSheet, whose confirm
  * dispatches EXECUTE_TRADE (BUY_PROBE for probes). The Back to Spaceport CTA (LEAVE_MARKET →
@@ -130,6 +133,10 @@ export function SpaceportMarketScreen({
 
   return (
     <div className="flex flex-col gap-3 p-4">
+      <MarketCoverageNotice
+        listedCount={Object.keys(market.prices).length}
+        untradedSymbols={untradedHoldSymbols(market, cargoHold)}
+      />
       <MarketToolbar query={query} filter={filter} onQuery={setQuery} onFilter={setFilter} />
       <MarketList
         rows={filterMarketRows(rows, query, filter)}

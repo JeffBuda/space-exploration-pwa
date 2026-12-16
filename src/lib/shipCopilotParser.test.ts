@@ -12,6 +12,8 @@ import { buildCopilotState } from '@/test/copilotFixture';
 import { deepFreeze } from '@/test/deepFreeze';
 import { MINIGAME_DEFS } from '@/minigames';
 import { getPortMarket } from '@/lib/market';
+import { ELEMENTS } from '@/lib/elements';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import { isUndockGateTriggered } from '@/engine/gameStateMachine.minigames';
 import { applyActions } from './copilotPlanSupport';
 import { copilotLogFileName } from './copilotInfoPlanner';
@@ -643,7 +645,7 @@ describe('phase-guarded flight commands', () => {
 
 describe('trading and probes', () => {
   const market = buildCopilotState({ gamePhase: 'SPACEPORT_MARKET' });
-  const iron = getPortMarket('sol').prices.Fe;
+  const iron = getPortMarket(market, 'sol').prices.Fe;
 
   it('buys at the ask price and sells at the bid price', () => {
     const buy = run('buy 3 iron', market);
@@ -681,6 +683,22 @@ describe('trading and probes', () => {
     expect(parse('buy 0 iron', market).rejection).toBe('Quantity must be between 1 and 9999.');
     expect(parse('buy 99999 iron', market).rejection).toBe('Quantity must be between 1 and 9999.');
     expect(parse('buy 2 unobtainium', market).rejection).toContain("couldn't find");
+  });
+
+  it('refuses to buy or sell an element the docked port does not trade', () => {
+    const subset: GameState = {
+      ...createInitialGameState('sol-prime-001'),
+      gamePhase: 'SPACEPORT_MARKET',
+      credits: 100_000,
+    };
+    const listed = getPortMarket(subset, subset.currentLocationId).prices;
+    const unlisted = ELEMENTS.find((el) => !(el.symbol in listed));
+    if (!unlisted) throw new Error('Sol lists every element');
+    const label = `${unlisted.name} (${unlisted.symbol})`;
+    const message = `This port does not trade ${label}. Travel to another Spaceport that lists it.`;
+    expect(parse(`buy 1 ${unlisted.name}`, subset).rejection).toBe(message);
+    const held = { ...subset, cargo: { [unlisted.symbol]: 2 } };
+    expect(parse(`sell 1 ${unlisted.name}`, held).rejection).toBe(message);
   });
 
   it('launches a probe in a heading; blocks without a probe or a lane', () => {

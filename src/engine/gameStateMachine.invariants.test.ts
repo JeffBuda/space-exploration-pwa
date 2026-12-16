@@ -32,6 +32,8 @@ import { loseScan, winActiveScan } from '@/test/scanBody';
 import { winAmbush } from '@/test/pirateHelpers';
 import { assertValidDebugState } from '@/test/debugInvariants';
 import { portQuote } from '@/test/portQuote';
+import { ELEMENTS } from '@/lib/elements';
+import { getPortMarket, getPortsTrading } from '@/lib/market';
 import { FULL_PERIODIC_ELEMENTS } from './universeElements';
 import { generateUniverseFromSeed, type CelestialBody } from './universeGenerator';
 import {
@@ -830,6 +832,11 @@ describe('EXECUTE_TRADE', () => {
   const market = (o: Partial<GameState> = {}) =>
     make({ gamePhase: 'SPACEPORT_MARKET', credits: 100, cargo: {}, ...o });
   const rich = (o: Partial<GameState> = {}) => market({ credits: 1_000_000, ...o });
+  /** A rich market state docked at the first port that trades `symbol`. */
+  const richAtPortTrading = (symbol: string, o: Partial<GameState> = {}) => {
+    const base = rich(o);
+    return { ...base, currentLocationId: getPortsTrading(base, symbol)[0] };
+  };
   const buy = (state: GameState, quantity: number, symbol = 'Fe', atomicNumber = 26) =>
     run(state, trade('BUY', quantity, portQuote(state, symbol, 'BUY'), symbol, atomicNumber));
   const sell = (state: GameState, quantity: number, symbol = 'Fe', atomicNumber = 26) =>
@@ -892,7 +899,38 @@ describe('EXECUTE_TRADE', () => {
   it('SELL: rejects selling more than held or an element not in the hold', () => {
     const state = market({ cargo: { Fe: 1 } });
     expect(sell(state, 2)).toBe(state);
-    expect(sell(state, 1, 'Au', 79)).toBe(state);
+    expect(sell(state, 1, 'He', 2)).toBe(state);
+  });
+
+  describe('only the elements the docked port trades', () => {
+    const unlisted = (state: GameState) => {
+      const listed = getPortMarket(state, state.currentLocationId).prices;
+      const element = ELEMENTS.find((el) => !(el.symbol in listed));
+      if (!element) throw new Error('every element is listed at this port');
+      return element;
+    };
+
+    it('rejects a BUY of an element the port does not list, at any price', () => {
+      const state = rich();
+      const { symbol, atomicNumber, baselineValue } = unlisted(state);
+      for (const price of [1, baselineValue, baselineValue * 2]) {
+        expectRejected(state, trade('BUY', 1, price, symbol, atomicNumber));
+      }
+    });
+
+    it('rejects a SELL of an unlisted element even when it sits in the hold', () => {
+      const { symbol, atomicNumber, baselineValue } = unlisted(rich());
+      const state = rich({ cargo: { [symbol]: 3 } });
+      expectRejected(state, trade('SELL', 1, baselineValue, symbol, atomicNumber));
+    });
+
+    it('accepts the same element at a port that does list it', () => {
+      const { symbol, atomicNumber } = unlisted(rich());
+      const state = richAtPortTrading(symbol);
+      const bought = buy(state, 1, symbol, atomicNumber);
+      expect(bought.cargo).toEqual({ [symbol]: 1 });
+      expect(sell(bought, 1, symbol, atomicNumber).cargo).toEqual({});
+    });
   });
 
   it('SELL: does not log discoveries', () => {
@@ -901,18 +939,23 @@ describe('EXECUTE_TRADE', () => {
   });
 
   it('BUY of the 118th element → END_GAME when !endlessMode', () => {
-    const r = buy(rich({ discoveredElementIds: range(1, 117) }), 1, 'Og', 118);
+    const r = buy(richAtPortTrading('Og', { discoveredElementIds: range(1, 117) }), 1, 'Og', 118);
     expect(r.gamePhase).toBe('END_GAME');
     expect(r.discoveredElementIds).toHaveLength(TOTAL_CODEX_ELEMENTS);
   });
 
   it('BUY of the 117th element does not end the run', () => {
-    const r = buy(rich({ discoveredElementIds: range(1, 116) }), 1, 'Ts', 117);
+    const r = buy(richAtPortTrading('Ts', { discoveredElementIds: range(1, 116) }), 1, 'Ts', 117);
     expect(r.gamePhase).toBe('SPACEPORT_MARKET');
   });
 
   it('BUY of the 118th element stays in SPACEPORT_MARKET when endlessMode', () => {
-    const r = buy(rich({ endlessMode: true, discoveredElementIds: range(1, 117) }), 1, 'Og', 118);
+    const r = buy(
+      richAtPortTrading('Og', { endlessMode: true, discoveredElementIds: range(1, 117) }),
+      1,
+      'Og',
+      118
+    );
     expect(r.gamePhase).toBe('SPACEPORT_MARKET');
     expect(r.discoveredElementIds).toHaveLength(TOTAL_CODEX_ELEMENTS);
   });

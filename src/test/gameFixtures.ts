@@ -34,7 +34,7 @@ export function knownUniverseJobBoard(): GameState {
 
 export const jobBoard = knownUniverseJobBoard();
 export const CONTRACT_CATALOG = getAvailableContractsForPort(jobBoard, PORT_ID);
-export const PORT_MARKET = getPortMarket(PORT_ID);
+export const PORT_MARKET = getPortMarket(jobBoard, PORT_ID);
 
 export function marketState(overrides: Partial<GameState> = {}): GameState {
   return {

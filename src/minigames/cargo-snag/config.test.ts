@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { resolveParams } from '@/engine/minigames/params';
-import { getPortMarket } from '@/lib/market';
-import { CARGO_SNAG } from './constants';
-import { cargoSnagConfigFor } from './config';
+import type { PortMarket, PortPrice } from '@/lib/market';
+import { CARGO_SNAG, CARGO_SNAG_ELEMENTS } from './constants';
+import { cargoSnagConfigFor, courseForMarket } from './config';
 import { CARGO_SNAG_PARAMS } from './params';
+
+function marketListing(systemId: string, symbols: readonly string[]): PortMarket {
+  const quote = (symbol: string): PortPrice => ({
+    atomicNumber: 1,
+    symbol,
+    name: symbol,
+    rarity: 'common',
+    extractionDuration: 1,
+    baselineValue: 10,
+    bid: 8,
+    ask: 12,
+  });
+  return { systemId, prices: Object.fromEntries(symbols.map((s) => [s, quote(s)])) };
+}
 
 describe('Cargo Snag layout', () => {
   it('is the same for the same key and params', () => {
@@ -42,22 +56,28 @@ describe('Cargo Snag layout', () => {
     expect(config.mismatchHighlightSteps).toBe(30);
   });
 
-  it('hides only elements the course port prices, and a courseless run hides the same pool', () => {
-    const portId = 'sol';
-    const courseless = cargoSnagConfigFor('port-pool-check');
-    const atPort = cargoSnagConfigFor('port-pool-check', undefined, { portId });
-    const priced = getPortMarket(portId).prices;
-    expect(atPort.elements.every((element) => element.symbol in priced)).toBe(true);
+  it('hides only elements the course port trades, and a courseless run hides the full pool', () => {
+    const symbols = CARGO_SNAG_ELEMENTS.slice(0, CARGO_SNAG.ELEMENT_COUNT + 1).map((e) => e.symbol);
+    const course = courseForMarket(marketListing('port-a', symbols));
+    const atPort = cargoSnagConfigFor('port-pool-check', undefined, course);
+    expect(course).toEqual({ portId: 'port-a', pool: symbols.join(',') });
+    expect(atPort.elements.every((element) => symbols.includes(element.symbol))).toBe(true);
     expect(atPort.elements).toHaveLength(CARGO_SNAG.ELEMENT_COUNT);
     expect(atPort.tiles).toHaveLength(CARGO_SNAG.CARD_COUNT);
-    // Every port prices the whole pool today, so the intersection changes nothing yet.
-    expect(atPort).toEqual(courseless);
+    expect(cargoSnagConfigFor('port-pool-check').elements).toHaveLength(CARGO_SNAG.ELEMENT_COUNT);
   });
 
-  it('keeps a full layout for an unknown port id', () => {
+  it('falls back to the full pool when the port trades too few pool elements', () => {
+    const thin = courseForMarket(marketListing('thin-port', ['Fe', 'Zz']));
+    expect(thin.pool).toBe('Fe');
+    const config = cargoSnagConfigFor('thin-pool', undefined, thin);
+    expect(config).toEqual(cargoSnagConfigFor('thin-pool'));
+    expect(config.elements).toHaveLength(CARGO_SNAG.ELEMENT_COUNT);
+  });
+
+  it('keeps an unfiltered layout for an old course that only names the port', () => {
     const config = cargoSnagConfigFor('nowhere-port', undefined, { portId: 'no-such-port' });
     expect(config.elements).toHaveLength(CARGO_SNAG.ELEMENT_COUNT);
-    expect(config.tiles).toHaveLength(CARGO_SNAG.CARD_COUNT);
     expect(config).toEqual(cargoSnagConfigFor('nowhere-port'));
   });
 

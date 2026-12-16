@@ -315,6 +315,8 @@ function clockProblem(before: GameState, after: GameState, deltaSeconds: number)
     .filter((entry) => !beforeEntryIds.has(entry.id))
     .filter((entry) => entry.kind === 'LOAN_HOURLY_PAYMENT' || entry.kind === 'LOAN_PAID_OFF')
     .reduce((sum, entry) => sum + entry.deltaCredits, 0);
+  // The winning tick ends the run before the clock bills (see advanceFinancialClock).
+  if (after.gamePhase === 'END_GAME') return null;
   const expectedDelta = -(hoursBilled * HOURLY_MAINTENANCE_COST_CR + dockingFee) - loanPaid;
   return after.credits - before.credits === expectedDelta
     ? null

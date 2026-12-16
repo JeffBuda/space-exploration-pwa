@@ -1,5 +1,4 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { getPortMarket } from '../../src/lib/market';
 import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
 import { computeRouteSummary, type GameState } from '../../src/lib/universe';
@@ -170,6 +169,37 @@ async function seedSolHub(page: Page, overrides: Partial<GameState> = {}): Promi
   expect(await topHudEnergy(page)).toBe(100);
 }
 
+interface ListedQuote {
+  symbol: string;
+  name: string;
+  ask: number;
+  bid: number;
+}
+
+async function creditsIn(row: Locator, label: 'Bid' | 'Ask'): Promise<number> {
+  const text = await row
+    .getByText(new RegExp(`^${label} \\d+ CR$`))
+    .first()
+    .innerText();
+  return Number(/\d+/.exec(text)?.[0]);
+}
+
+/** The COMMON elements the open market lists, with the quotes shown on their rows. */
+async function readCommonQuotes(page: Page): Promise<ListedQuote[]> {
+  const quotes: ListedQuote[] = [];
+  for (const { symbol, name } of ELEMENTS.filter((el) => el.rarity === 'common')) {
+    const row = page.getByTestId(`trade-row-${symbol}`);
+    if ((await row.count()) === 0) continue;
+    quotes.push({
+      symbol,
+      name,
+      ask: await creditsIn(row, 'Ask'),
+      bid: await creditsIn(row, 'Bid'),
+    });
+  }
+  return quotes;
+}
+
 // ── UAT 1 — Sol Startup & Spaceport Market Arbitrage ────────────────────────
 
 test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
@@ -189,25 +219,14 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     await expect(page.getByText(/^Bid \d+ CR$/).first()).toBeVisible();
     await expect(page.getByText(/^Ask \d+ CR$/).first()).toBeVisible();
 
-    // Deterministic seeded Sol market: pick a COMMON element we can buy 2 units of.
-    const market = getPortMarket('sol');
-    const commonElements = ELEMENTS.filter((el) => el.rarity === 'common');
-    const tradeElement =
-      commonElements.find((el) => {
-        const price = market.prices[el.symbol];
-        return (
-          price &&
-          price.ask * 2 <= 100 &&
-          Number.isInteger(price.bid) &&
-          Number.isInteger(price.ask)
-        );
-      }) ?? commonElements.find((el) => el.symbol in market.prices);
-    if (!tradeElement) {
+    // A fresh run has a random seed, so read the prices off the Sol market rows: pick a COMMON
+    // element Sol trades that we can buy 2 units of.
+    const priced = await readCommonQuotes(page);
+    const tradeQuote = priced.find((quote) => quote.ask * 2 <= 100) ?? priced.at(0);
+    if (!tradeQuote) {
       throw new Error('no purchasable common element in Sol market');
     }
-    const { symbol, name } = tradeElement;
-    const ask = market.prices[symbol].ask;
-    const bid = market.prices[symbol].bid;
+    const { symbol, name, ask, bid } = tradeQuote;
     expect(ask > bid && Number.isInteger(ask) && Number.isInteger(bid)).toBe(true);
 
     // The element is one row of the market list: symbol, name, hold, ask and bid.

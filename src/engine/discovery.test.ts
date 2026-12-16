@@ -42,21 +42,21 @@ describe('lastDiscovery', () => {
   });
 
   it('is set by a market buy of a new element, but not by a sell', () => {
-    const market = base({ gamePhase: 'SPACEPORT_MARKET', credits: 1_000_000, cargo: { Au: 2 } });
+    const market = base({ gamePhase: 'SPACEPORT_MARKET', credits: 1_000_000, cargo: { Fe: 2 } });
     expect(
-      gameReducer(market, buy(79, 'Au', portQuote(market, 'Au', 'BUY'))).lastDiscovery
+      gameReducer(market, buy(26, 'Fe', portQuote(market, 'Fe', 'BUY'))).lastDiscovery
     ).toMatchObject({
-      symbol: 'Au',
+      symbol: 'Fe',
       source: 'MARKET',
     });
     const sell: GameAction = {
       type: 'EXECUTE_TRADE',
       payload: {
         direction: 'SELL',
-        symbol: 'Au',
+        symbol: 'Fe',
         quantity: 1,
-        price: portQuote(market, 'Au', 'SELL'),
-        atomicNumber: 79,
+        price: portQuote(market, 'Fe', 'SELL'),
+        atomicNumber: 26,
       },
     };
     expect(gameReducer(market, sell).lastDiscovery).toBeNull();
