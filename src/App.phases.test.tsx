@@ -19,6 +19,7 @@ import type {
   GameState,
 } from '@/engine/gameStateMachine.types';
 import { createInitialGameState } from '@/engine/gameStateMachine';
+import { marketAt } from '@/engine/portMarkets';
 import { deepFreeze } from '@/test/deepFreeze';
 import { stubCanvasContext } from '@/test/fakeCanvas';
 
@@ -390,7 +391,9 @@ describe('SPACEPORT screens', () => {
   it('SPACEPORT_MARKET shows bid/ask and Back to Spaceport dispatches LEAVE_MARKET', async () => {
     renderPhase('SPACEPORT_MARKET');
     expect(hud()).toHaveTextContent('In Spaceport Sol');
-    expect(screen.getAllByText(/^Bid \d+ CR$/).length).toBeGreaterThan(100);
+    expect(screen.getAllByText(/^Bid \d+ CR$/)).toHaveLength(
+      Object.keys(marketAt(BASE.portMarkets, 'sol').prices).length
+    );
     expectNoWip();
     await userEvent.click(screen.getByRole('button', { name: 'Back to Spaceport' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'LEAVE_MARKET' });

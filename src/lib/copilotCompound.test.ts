@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 import { PROBE_SPECS } from '@/lib/probeView';
 import { planCompoundRequest, type CompoundEntry, type CompoundPlan } from './copilotCompound';
 
@@ -198,7 +198,7 @@ describe('negated and unsafe clauses', () => {
 
 describe('the other refusals and readings', () => {
   it('compares an element purchase with the real port price', () => {
-    const ask = getPortMarket('sol').prices.Fe.ask;
+    const ask = marketAt(buildCopilotState().portMarkets, 'sol').prices.Fe.ask;
     const total = Math.floor(ask * 2);
     const within = plan(`Buy 2 iron, but do not spend more than ${total} credits.`, market());
     expect(proposalOf(within).command).toEqual({ kind: 'buy', symbol: 'Fe', quantity: 2 });

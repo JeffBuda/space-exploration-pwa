@@ -46,7 +46,7 @@ import { resolveOfflineProgression } from './offlineProgression';
 import { generatePortContractCatalog, getAvailableContractsForPort } from './contractEngine';
 import { ELEMENTS } from '@/lib/elements';
 import { getElementBySymbol } from '@/lib/game';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from './portMarkets';
 import { deepFreeze } from '@/test/deepFreeze';
 
 // ── Tunables ────────────────────────────────────────────────────────────────
@@ -127,14 +127,14 @@ interface QuotedElement {
 }
 
 /** Elements the port actually quotes, with the prices the engine will accept. */
-const QUOTED_ELEMENTS: readonly QuotedElement[] = Object.entries(getPortMarket(PORT_ID).prices).map(
-  ([symbol, quote]) => ({
-    symbol,
-    atomicNumber: quote.atomicNumber,
-    ask: quote.ask,
-    bid: quote.bid,
-  })
-);
+const QUOTED_ELEMENTS: readonly QuotedElement[] = Object.entries(
+  marketAt(createInitialGameState(SEED).portMarkets, PORT_ID).prices
+).map(([symbol, quote]) => ({
+  symbol,
+  atomicNumber: quote.atomicNumber,
+  ask: quote.ask,
+  bid: quote.bid,
+}));
 
 const tradeArb = fc.record({
   direction: fc.constantFrom('BUY' as const, 'SELL' as const),

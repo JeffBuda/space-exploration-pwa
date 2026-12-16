@@ -87,11 +87,20 @@ describe('nearestKnownPort', () => {
       ['tesla', 1],
     ]);
     const state = buildCopilotState({ currentLocationId: 'kepler-186' });
-    expect(nearestKnownPort(state, dist)).toBe('sol');
+    expect(nearestKnownPort(state, dist, ['Fe'])).toBe('sol');
     const hidden = buildCopilotState({
       currentLocationId: 'kepler-186',
       revealedNodeIds: ['kepler-186'],
     });
-    expect(nearestKnownPort(hidden, dist)).toBeNull();
+    expect(nearestKnownPort(hidden, dist, ['Fe'])).toBeNull();
+  });
+
+  it('skips a port that lists none of the held elements', () => {
+    const dist = new Map([['sol', 3]]);
+    const state = buildCopilotState({
+      currentLocationId: 'kepler-186',
+      portMarkets: { sol: {} },
+    });
+    expect(nearestKnownPort(state, dist, ['Fe'])).toBeNull();
   });
 });

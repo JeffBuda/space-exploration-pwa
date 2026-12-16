@@ -7,7 +7,7 @@ import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { SAVED_COURSE_SLOT_ID } from '@/engine/constants';
 import { routeAnchorId } from '@/engine/routeEngine';
 import { getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 import { lookup } from '@/lib/records';
 import type { FirstLeg, Observation, ObservedBody, ObservedPrice } from './types';
 
@@ -40,12 +40,14 @@ function firstLegOf(state: GameState): FirstLeg | null {
 
 function marketOf(state: GameState): readonly ObservedPrice[] {
   if (state.gamePhase !== 'SPACEPORT_MARKET') return [];
-  return Object.values(getPortMarket(state.currentLocationId).prices).map((price) => ({
-    symbol: price.symbol,
-    atomicNumber: price.atomicNumber,
-    bid: price.bid,
-    ask: price.ask,
-  }));
+  return Object.values(marketAt(state.portMarkets, state.currentLocationId).prices).map(
+    (price) => ({
+      symbol: price.symbol,
+      atomicNumber: price.atomicNumber,
+      bid: price.bid,
+      ask: price.ask,
+    })
+  );
 }
 
 function activeMinigameOf(state: GameState, minigames: MinigameRegistry): string | null {

@@ -184,7 +184,7 @@ function decideDock(state: GameState, memory: AutopilotMemory): Decision {
   const contract = decideContractsAtDock(state, memory);
   if (contract) return contract;
   const docked = state.gamePhase === 'SPACEPORT_WELCOME';
-  if (canTradeHere(state, memory)) {
+  if (canTradeHere(state)) {
     return docked
       ? decide({ type: 'ENTER_MARKET' }, 'arbitrage plan available')
       : decide({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } }, 'arbitrage plan');
@@ -249,8 +249,8 @@ function decideMining(state: GameState): Decision {
   return decide({ type: 'TAKE_OFF' }, 'hold full or body exhausted');
 }
 
-function decideMarket(state: GameState, memory: AutopilotMemory): Decision {
-  const trades = planTrades(state, state.currentLocationId, memory);
+function decideMarket(state: GameState): Decision {
+  const trades = planTrades(state, state.currentLocationId);
   if (trades.length === 0) return decide({ type: 'LEAVE_MARKET' }, 'no profitable trades left');
   const trade = trades[0];
   const { direction, symbol, quantity, price } = trade.payload;

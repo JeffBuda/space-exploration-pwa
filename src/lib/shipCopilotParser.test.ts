@@ -11,7 +11,7 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { deepFreeze } from '@/test/deepFreeze';
 import { MINIGAME_DEFS } from '@/minigames';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 import { isUndockGateTriggered } from '@/engine/gameStateMachine.minigames';
 import { applyActions } from './copilotPlanSupport';
 import { copilotLogFileName } from './copilotInfoPlanner';
@@ -643,7 +643,7 @@ describe('phase-guarded flight commands', () => {
 
 describe('trading and probes', () => {
   const market = buildCopilotState({ gamePhase: 'SPACEPORT_MARKET' });
-  const iron = getPortMarket('sol').prices.Fe;
+  const iron = marketAt(buildCopilotState().portMarkets, 'sol').prices.Fe;
 
   it('buys at the ask price and sells at the bid price', () => {
     const buy = run('buy 3 iron', market);

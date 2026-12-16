@@ -92,7 +92,7 @@ export function buildClusterSpecs(
 
 // ── 2. Node placement within clusters (1–3x expanded spacing) ────────────────
 
-function radialRingForPosition(coord: Coord): number {
+export function radialRingForPosition(coord: Coord): number {
   const distFromSol = Math.hypot(coord.x, coord.y);
   return distFromSol < 14 ? 1 : distFromSol < 30 ? 2 : 3;
 }

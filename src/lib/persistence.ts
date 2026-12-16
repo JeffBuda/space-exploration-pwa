@@ -11,22 +11,13 @@
  * serialization so the pure layers stay framework-free.
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
-import { LEGACY_PHASES, MINIGAME_KINDS } from '@/game/minigameKinds';
+import { MINIGAME_KINDS } from '@/game/minigameKinds';
 import {
   isValidDebugState,
   isValidMinigamesState,
-  withContractDefaults,
-  withDiscoveryDefaults,
-  withDescentRemoved,
-  withLaneIntelDefaults,
-  withScanTimerRemoved,
-  withPirateDefaults,
-  withDepartedDestination,
-  withProbeDefaults,
-  withFinancialDefaults,
   isValidFinancialState,
 } from '@/lib/saveMigrations';
-import { withAutobotDefaults } from '@/lib/autobotSave';
+import { migrateSave } from '@/lib/saveMigrationChain';
 import { isValidLoanState } from '@/lib/saveLoanState';
 
 const DB_NAME = 'space_idle_db';
@@ -113,22 +104,6 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
   });
 }
 
-/** Bring a save from any earlier shape up to the current one. */
-function migrateSave(state: unknown): unknown {
-  const earlier = withDepartedDestination(withProbeDefaults(withContractDefaults(state)));
-  return withAutobotDefaults(
-    withFinancialDefaults(
-      withScanTimerRemoved(
-        withDescentRemoved(
-          withLaneIntelDefaults(
-            withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES))
-          )
-        )
-      )
-    )
-  );
-}
-
 /**
  * Accept a stored run only when it still matches the current save shape. Legacy
  * saves (e.g. missing `scannedSystemIds` or universe fields) resolve to null so
@@ -198,6 +173,7 @@ function isValidUniverseState(state: Partial<GameState>): boolean {
       isBoolean((edge as { hasPirates?: unknown } | null)?.hasPirates)
     ) &&
     isPlainRecord(state.universeBodies) &&
+    isPlainRecord(state.portMarkets) &&
     isStringArray(state.revealedNodeIds) &&
     isStringArray(state.scannedSystemIds)
   );

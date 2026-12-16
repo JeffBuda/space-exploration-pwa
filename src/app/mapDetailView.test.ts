@@ -3,6 +3,7 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { MAP_READOUT_MAX_ELEMENTS } from '@/lib/mapDetail';
 import { ELEMENTS } from '@/lib/elements';
 import { jobBoard } from '@/test/gameFixtures';
+import { marketAt } from '@/engine/portMarkets';
 import { buildStarMapDetail, contractEdgeIds, elementKnowledge } from './mapDetailView';
 
 const known = (overrides: Partial<GameState> = {}): GameState => ({ ...jobBoard, ...overrides });
@@ -71,18 +72,22 @@ describe('buildStarMapDetail', () => {
 
   it('lists a port only for spaceport systems, held first, capped with a hidden count', () => {
     const everything = ELEMENTS.map((e) => e.atomicNumber);
+    const portId = Object.keys(jobBoard.portMarkets)[0];
+    const listed = Object.keys(marketAt(jobBoard.portMarkets, portId).prices);
+    expect(listed.length).toBeGreaterThan(MAP_READOUT_MAX_ELEMENTS);
+    const heldSymbol = listed[listed.length - 1];
     const detail = buildStarMapDetail(
-      known({ discoveredElementIds: everything, cargo: { Au: 5 } })
+      known({ discoveredElementIds: everything, cargo: { [heldSymbol]: 5 } })
     );
     const ports = Object.values(detail.systems).filter((s) => s.port);
     expect(ports.length).toBeGreaterThan(0);
     for (const system of Object.values(detail.systems)) {
       expect(system.port !== null).toBe(jobBoard.universeNodes[system.systemId].hasSpaceport);
     }
-    const port = ports[0].port;
+    const port = Object.values(detail.systems).find((s) => s.systemId === portId)?.port;
     expect(port?.elements).toHaveLength(MAP_READOUT_MAX_ELEMENTS);
-    expect(port?.elements[0]).toMatchObject({ symbol: 'Au', knowledge: 'held' });
-    expect(port?.hiddenCount).toBe(everything.length - MAP_READOUT_MAX_ELEMENTS);
+    expect(port?.elements[0]).toMatchObject({ symbol: heldSymbol, knowledge: 'held' });
+    expect(port?.hiddenCount).toBe(listed.length - MAP_READOUT_MAX_ELEMENTS);
     expect(port?.elements.every((e) => e.bid > 0)).toBe(true);
   });
 

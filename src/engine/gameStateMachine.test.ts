@@ -1433,7 +1433,7 @@ describe('Slice 2 end-to-end flow', () => {
     // ── Arrive at a spaceport ──
     let state = freshState({
       gamePhase: 'SPACEPORT_WELCOME',
-      credits: 200,
+      credits: 1000,
       currentEnergy: 100,
       currentLocationId: 'sol',
     });
@@ -1448,7 +1448,7 @@ describe('Slice 2 end-to-end flow', () => {
       type: 'EXECUTE_TRADE',
       payload: { direction: 'BUY', symbol: 'Fe', quantity: 3, price: buyPrice, atomicNumber: 26 },
     });
-    expect(state.credits).toBe(200 - 3 * buyPrice);
+    expect(state.credits).toBe(1000 - 3 * buyPrice);
     expect(state.cargo).toEqual({ Fe: 3 });
     expect(state.discoveredElementIds).toEqual([26]);
 
@@ -1457,7 +1457,7 @@ describe('Slice 2 end-to-end flow', () => {
       type: 'EXECUTE_TRADE',
       payload: { direction: 'SELL', symbol: 'Fe', quantity: 1, price: sellPrice, atomicNumber: 26 },
     });
-    expect(state.credits).toBe(200 - 3 * buyPrice + sellPrice);
+    expect(state.credits).toBe(1000 - 3 * buyPrice + sellPrice);
     expect(state.cargo).toEqual({ Fe: 2 });
 
     state = gameReducer(state, { type: 'LEAVE_MARKET' });

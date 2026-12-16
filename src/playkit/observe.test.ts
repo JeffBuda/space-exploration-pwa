@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
+import { PORT_LISTING_MIN } from '@/engine/portMarkets';
+import { ELEMENTS } from '@/lib/elements';
 import { gameReducer } from '@/game/gameReducer';
 import { walk } from '@/test/autopilotWalk';
 import { winScan } from '@/test/scanBody';
@@ -145,7 +147,8 @@ describe('observe: derived facts', () => {
     expect(observe(state).market).toEqual([]);
     const market = gameReducer(state, { type: 'ENTER_MARKET' });
     const quotes = observe(market).market;
-    expect(quotes.length).toBeGreaterThan(100);
+    expect(quotes.length).toBeGreaterThanOrEqual(PORT_LISTING_MIN);
+    expect(quotes.length).toBeLessThan(ELEMENTS.length);
     expect(quotes.every((quote) => quote.ask > quote.bid)).toBe(true);
   });
 

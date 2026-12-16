@@ -3,7 +3,7 @@ import type { GameState } from '@/engine/gameStateMachine';
 import { computePirateToll } from '@/engine/pirates';
 import { getBodyVisualSpec, type BodyVisualSpec } from '@/engine/celestialAppearance';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 import { resolvePortHubBadges } from '@/app/portHub';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
@@ -185,7 +185,7 @@ export function renderSpaceportMarket(
   dispatch: GameDispatch,
   probes: ProbesView
 ) {
-  const market = getPortMarket(state.currentLocationId);
+  const market = marketAt(state.portMarkets, state.currentLocationId);
   return (
     <SpaceportMarketScreen
       credits={state.credits}

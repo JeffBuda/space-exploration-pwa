@@ -11,7 +11,7 @@ import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatDuration, getElementBySymbol } from '@/lib/game';
 import { formatWholeNumber } from './formatNumber';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 import { PROBE_SPECS } from '@/lib/probeView';
 import {
   SPACEPORT_PHASES,
@@ -324,14 +324,17 @@ function planMarket(state: GameState): CopilotPlan {
   return blockedPlan(intent, wrongScreen(state, 'Dock first — say "port" — then open the market.'));
 }
 
-/** Credits a purchase costs at the current port, or null when the command is not a purchase. */
+/** Credits a purchase costs at the current port, or null when the command is not a purchase this port quotes. */
 export function buyTotalCredits(command: CopilotCommand, state: GameState): number | null {
   if (command.kind === 'buy_probe') {
     return PROBE_SPECS[command.tierId].costCredits * command.quantity;
   }
   if (command.kind !== 'buy') return null;
-  const ask = getPortMarket(state.currentLocationId).prices[command.symbol].ask;
-  return Math.floor(ask * command.quantity);
+  const listing = lookup(
+    marketAt(state.portMarkets, state.currentLocationId).prices,
+    command.symbol
+  );
+  return listing === undefined ? null : Math.floor(listing.ask * command.quantity);
 }
 
 /** Resolve one gameplay command against `state`. */

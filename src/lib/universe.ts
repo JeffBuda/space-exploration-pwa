@@ -23,3 +23,5 @@ export {
 } from '../engine/celestialAppearance';
 export { computeRouteSummary } from '../engine/routeEngine';
 export { getAvailableContractsForPort } from '../engine/contractEngine';
+export { marketAt } from '../engine/portMarkets';
+export type { PortPrice } from '../engine/portMarket.types';

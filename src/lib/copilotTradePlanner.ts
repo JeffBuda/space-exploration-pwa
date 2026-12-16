@@ -7,7 +7,8 @@
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { formatCredits, getElementBySymbol } from '@/lib/game';
 import { formatWholeNumber } from './formatNumber';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
+import { lookup } from '@/lib/records';
 import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView';
 import { actionPlan, blockedPlan, wrongScreen } from './copilotPlanSupport';
 import type { CopilotPlan, FlightCommand } from './copilotTypes';
@@ -27,9 +28,15 @@ function planTrade(state: GameState, command: SingleKind<'buy' | 'sell'>): Copil
   const { symbol, quantity } = command;
   const buying = command.kind === 'buy';
   const element = getElementBySymbol(symbol);
-  const price = getPortMarket(state.currentLocationId).prices[symbol];
   const label = `${element?.name ?? symbol} (${symbol})`;
-  const unit = buying ? price.ask : price.bid;
+  const listing = lookup(marketAt(state.portMarkets, state.currentLocationId).prices, symbol);
+  if (listing === undefined) {
+    return blockedPlan(
+      `${buying ? 'Buy' : 'Sell'} ${formatWholeNumber(quantity)} ${label}`,
+      `This Spaceport does not trade ${label}. Carry it to a Spaceport that does.`
+    );
+  }
+  const unit = buying ? listing.ask : listing.bid;
   const total = Math.floor(unit * quantity);
   const intent = `${buying ? 'Buy' : 'Sell'} ${formatWholeNumber(quantity)} ${label} @ ${formatCredits(unit)} CR = ${formatCredits(total)} CR`;
   if (state.gamePhase !== 'SPACEPORT_MARKET') {
@@ -57,7 +64,7 @@ function planTrade(state: GameState, command: SingleKind<'buy' | 'sell'>): Copil
       symbol,
       quantity,
       price: unit,
-      atomicNumber: price.atomicNumber,
+      atomicNumber: listing.atomicNumber,
     },
   } as const;
   return actionPlan(state, intent, [trade], (next) => ({

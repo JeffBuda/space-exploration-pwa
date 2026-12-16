@@ -16,7 +16,7 @@
  * hours later, and its last one up to an hour after the term ends (interest
  * stops accruing at the term).
  */
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 import { lookup } from '@/lib/records';
 import { createScopedRng, randomIntInclusive } from './codexNaming';
 import {
@@ -152,13 +152,13 @@ export function totalOwedDebtCredits(state: Pick<GameState, 'activeLoans'>): num
  * back to a constant when no port quotes the symbol.
  */
 export function getStaticAverageElementPrice(
-  universe: Pick<GameState, 'universeNodes'>,
+  universe: Pick<GameState, 'universeNodes' | 'portMarkets'>,
   symbol: string
 ): number {
   const midpoints = Object.values(universe.universeNodes)
     .filter((node) => node.hasSpaceport)
     .flatMap((node) => {
-      const quote = lookup(getPortMarket(node.id).prices, symbol);
+      const quote = lookup(marketAt(universe.portMarkets, node.id).prices, symbol);
       return quote ? [(quote.bid + quote.ask) / 2] : [];
     });
   if (midpoints.length === 0) return FALLBACK_STATIC_AVERAGE_CREDITS;

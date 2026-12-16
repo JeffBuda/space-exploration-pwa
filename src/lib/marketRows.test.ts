@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PortMarket, PortPrice } from '@/lib/market';
+import type { PortMarket, PortPrice } from '@/engine/portMarket.types';
 import {
   MARKET_FILTER_OPTIONS,
   buildMarketRows,
@@ -8,6 +8,7 @@ import {
   neededContractSymbols,
   parseMarketFilter,
   quoteTrade,
+  untradedHoldings,
   type MarketRow,
 } from './marketRows';
 
@@ -94,6 +95,22 @@ describe('buildMarketRows', () => {
     expect(plain).toHaveLength(3);
     expect(plain[0].owned).toBe(0);
     expect(plain[0].isNewForCodex).toBe(true);
+  });
+});
+
+describe('untradedHoldings', () => {
+  it('lists held elements this market does not quote, leaving out listed and empty holds', () => {
+    expect(
+      untradedHoldings(MARKET, [
+        { symbol: 'Fe', quantity: 7 },
+        { symbol: 'Pb', quantity: 4 },
+        { symbol: 'Hg', quantity: 0 },
+      ])
+    ).toEqual([{ symbol: 'Pb', quantity: 4 }]);
+  });
+
+  it('is empty when every held element is listed here', () => {
+    expect(untradedHoldings(MARKET, [{ symbol: 'Au', quantity: 1 }])).toEqual([]);
   });
 });
 

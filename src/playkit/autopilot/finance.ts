@@ -4,6 +4,7 @@ import { lookup } from '@/lib/records';
 
 import { runwayHours } from '@/engine/financials';
 import type { GameState } from '@/engine/gameStateMachine.types';
+import { marketAt } from '@/engine/portMarkets';
 import { reservedUnits } from './contractRules';
 import { sortedBy } from './order';
 import { elementOf } from './scoring';
@@ -68,14 +69,28 @@ export function financeSellDue(state: GameState): boolean {
   return financeGateOpen(state) && financeDueForValue(state, sellableValue(state));
 }
 
+/** The held stacks a port lists: the only ones it will buy. */
+export function stacksListedAt(
+  state: GameState,
+  systemId: string,
+  stacks: readonly SellableStack[]
+): SellableStack[] {
+  const { prices } = marketAt(state.portMarkets, systemId);
+  return stacks.filter((stack) => stack.symbol in prices);
+}
+
+/** The nearest revealed port, other than here, that lists at least one of the held symbols. */
 export function nearestKnownPort(
   state: GameState,
-  dist: ReadonlyMap<string, number>
+  dist: ReadonlyMap<string, number>,
+  heldSymbols: readonly string[]
 ): string | null {
   let best: { id: string; cost: number } | null = null;
   for (const node of Object.values(state.universeNodes)) {
     if (!node.hasSpaceport || node.id === state.currentLocationId) continue;
     if (!state.revealedNodeIds.includes(node.id)) continue;
+    const { prices } = marketAt(state.portMarkets, node.id);
+    if (!heldSymbols.some((symbol) => symbol in prices)) continue;
     const cost = dist.get(node.id);
     if (cost === undefined) continue;
     if (best === null || cost < best.cost || (cost === best.cost && node.id < best.id)) {

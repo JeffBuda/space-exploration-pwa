@@ -1,7 +1,7 @@
 /**
  * (B) Market pricing invariants.
  *
- * - Every quote returned by `getPortMarket` (sol, and any seeded system id)
+ * - Every quote a Spaceport lists (sol, and the Spaceports of any seeded universe)
  *   has an integer bid >= 0 and an ask >= bid.
  * - BUY then SELL the same quantity at the same port never increases credits
  *   (the spread cannot be arbitraged), and round-trips leave the hold empty.
@@ -14,7 +14,8 @@ import { gameReducer } from '@/game/gameReducer';
 import { type GameAction } from './gameStateMachine';
 import { deepFreeze } from '@/test/deepFreeze';
 import { marketState } from '@/test/gameFixtures';
-import { getPortMarket } from '@/lib/market';
+import { generatePortMarkets, marketAt } from '@/engine/portMarkets';
+import { generateUniverseFromSeed } from '@/engine/universeGenerator';
 
 const PORT_ID = 'sol';
 const NUM_RUNS = 200;
@@ -28,14 +29,14 @@ interface Quote {
   readonly atomicNumber: number;
 }
 
-const QUOTES: readonly Quote[] = Object.entries(getPortMarket(PORT_ID).prices).map(
-  ([symbol, quote]) => ({
-    symbol,
-    atomicNumber: quote.atomicNumber,
-    bid: quote.bid,
-    ask: quote.ask,
-  })
-);
+const QUOTES: readonly Quote[] = Object.entries(
+  marketAt(marketState().portMarkets, PORT_ID).prices
+).map(([symbol, quote]) => ({
+  symbol,
+  atomicNumber: quote.atomicNumber,
+  bid: quote.bid,
+  ask: quote.ask,
+}));
 
 const BUY_CREDITS = 1_000_000; // always enough to cover the bounded buy quantities below
 
@@ -60,15 +61,20 @@ describe('market quotes', () => {
     }
   });
 
-  it('every port (arbitrary system id) quotes integer bid >= 0 and ask >= bid', () => {
+  it('every Spaceport in any seeded universe quotes integer bid >= 0 and ask >= bid', () => {
     fc.assert(
-      fc.property(fc.string({ minLength: 1, maxLength: 20 }), (systemId) => {
-        for (const quote of Object.values(getPortMarket(systemId).prices)) {
-          expect(Number.isInteger(quote.bid) && quote.bid >= 0).toBe(true);
-          expect(Number.isInteger(quote.ask) && quote.ask >= quote.bid).toBe(true);
+      fc.property(fc.string({ minLength: 1, maxLength: 20 }), (seed) => {
+        const listings = generatePortMarkets(generateUniverseFromSeed(seed));
+        for (const market of Object.keys(listings).map((systemId) =>
+          marketAt(listings, systemId)
+        )) {
+          for (const quote of Object.values(market.prices)) {
+            expect(Number.isInteger(quote.bid) && quote.bid >= 0).toBe(true);
+            expect(Number.isInteger(quote.ask) && quote.ask >= quote.bid).toBe(true);
+          }
         }
       }),
-      fcOptions
+      { numRuns: 25, seed: FUZZ_SEED }
     );
   });
 });

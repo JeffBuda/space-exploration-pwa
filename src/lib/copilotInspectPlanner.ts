@@ -9,7 +9,7 @@ import type {
   GameState,
 } from '@/engine/gameStateMachine.types';
 import { contractTitle, getAvailableContractsForPort } from '@/engine/contractEngine';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 import { formatWholeNumber } from './formatNumber';
 import { lookup } from '@/lib/records';
 import { plural, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
@@ -102,7 +102,7 @@ function portRows(state: GameState, systemId: string): CopilotCardRow[] {
       { label: 'Jobs posted', value: UNKNOWN_UNTIL_VISIT },
     ];
   }
-  const quoted = Object.keys(getPortMarket(systemId).prices).length;
+  const quoted = Object.keys(marketAt(state.portMarkets, systemId).prices).length;
   const jobs = getAvailableContractsForPort(state, systemId).length;
   return [
     { label: 'Market', value: `${quoted} elements quoted` },
@@ -169,7 +169,7 @@ function planMarket(state: GameState, systemId: string): CopilotPlan {
       text: `The market at ${name} is unknown until you visit ${name}.`,
     });
   }
-  const quotes = Object.values(getPortMarket(systemId).prices);
+  const quotes = Object.values(marketAt(state.portMarkets, systemId).prices);
   const discovered = state.discoveredElementIds;
   const fresh = quotes.filter((quote) => !discovered.includes(quote.atomicNumber)).length;
   return readOnlyPlan(intent, {

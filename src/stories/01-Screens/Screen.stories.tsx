@@ -33,7 +33,7 @@ import { SIGNAL_JAMMER_UI } from '@/minigames/signal-jammer/ui/signalJammerUi';
 import { PirateLossScreen, PirateLossActionDock } from '@/components/screens/PirateLossScreen';
 import { EndGameScreen, EndGameActionDock } from '@/components/screens/EndGameScreen';
 import { ELEMENTS, type PeriodicElement } from '@/lib/elements';
-import { getPortMarket } from '@/lib/market';
+import { marketAt } from '@/engine/portMarkets';
 import type { CargoSlot } from '@/engine/mapTypes';
 import type { LogEntry as DrawerLogEntry } from '@/components/layout/drawer/logFormat';
 
@@ -464,7 +464,7 @@ export const SpaceportMarket: Story = {
         <SpaceportMarketScreen
           credits={api.credits}
           cargoHold={api.cargoHold}
-          market={getPortMarket('sol')}
+          market={marketAt(createInitialGameState('sol-prime-001').portMarkets, 'sol')}
           discoveredElementIds={[1, 26]}
           probeTrade={{
             credits: api.credits,
