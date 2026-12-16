@@ -1,5 +1,5 @@
 /** Spaceport market quotes: the elements a port trades and its Credit bid and ask. */
-import type { PeriodicElement } from '@/lib/elements';
+import type { PeriodicElement } from './element.types';
 
 export interface PortQuote {
   /** What the port pays the ship per unit: the player's sell price. */
