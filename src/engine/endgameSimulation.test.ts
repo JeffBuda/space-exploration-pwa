@@ -309,7 +309,13 @@ function clockProblem(before: GameState, after: GameState, deltaSeconds: number)
   const dockingFee = arrivedAtPort
     ? (lookup(after.universeNodes, after.currentLocationId)?.dockingFeeCredits ?? 0)
     : 0;
-  const expectedDelta = -(hoursBilled * HOURLY_MAINTENANCE_COST_CR + dockingFee);
+  // A tick may also deduct scheduled loan payments (ledger entries the tick added).
+  const beforeEntryIds = new Set(before.financialLedger.map((entry) => entry.id));
+  const loanPaid = -after.financialLedger
+    .filter((entry) => !beforeEntryIds.has(entry.id))
+    .filter((entry) => entry.kind === 'LOAN_HOURLY_PAYMENT' || entry.kind === 'LOAN_PAID_OFF')
+    .reduce((sum, entry) => sum + entry.deltaCredits, 0);
+  const expectedDelta = -(hoursBilled * HOURLY_MAINTENANCE_COST_CR + dockingFee) - loanPaid;
   return after.credits - before.credits === expectedDelta
     ? null
     : `a clock tick changed credits by ${after.credits - before.credits}, expected ${expectedDelta}`;

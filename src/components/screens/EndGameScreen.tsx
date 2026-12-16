@@ -71,6 +71,10 @@ export function EndGameScreen({ outcome, headline, narrative, summary }: EndGame
           label="Total Credits Earned"
           value={`${formatCredits(summary.totalCreditsEarned)} CR`}
         />
+        <SummaryRow
+          label="Total Borrowed (Bank Loans)"
+          value={`${formatCredits(summary.totalLoanBorrowedCredits)} CR`}
+        />
         <SummaryRow label="Time Played" value={summary.durationLabel} />
         <SummaryRow label="Seed" value={summary.seed} />
       </div>

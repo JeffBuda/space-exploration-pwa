@@ -136,3 +136,41 @@ describe('GameTab', () => {
     expect(screen.getByRole('switch', { name: 'Show Next Step' })).toBeInTheDocument();
   });
 });
+
+describe('GameTab bank loans', () => {
+  const LOANS = [
+    {
+      id: 'l1',
+      remainingPrincipalCredits: 300,
+      accruedInterestCredits: 15,
+      payoffCredits: 315,
+      canPayoff: true,
+    },
+    {
+      id: 'l2',
+      remainingPrincipalCredits: 800,
+      accruedInterestCredits: 40,
+      payoffCredits: 840,
+      canPayoff: false,
+    },
+  ];
+
+  it('lists active loans with payoff figures and a Pay Balance button each', async () => {
+    const onPayoffLoan = vi.fn();
+    render(<GameTab loans={LOANS} onPayoffLoan={onPayoffLoan} />);
+    expect(screen.getByRole('heading', { name: 'Bank loans' })).toBeInTheDocument();
+    expect(screen.getByText(/Principal left 300 CR/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /pay balance of 315 credits/i }));
+    expect(onPayoffLoan).toHaveBeenCalledWith('l1');
+  });
+
+  it('disables Pay Balance when the payoff is unaffordable', () => {
+    render(<GameTab loans={LOANS} onPayoffLoan={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /pay balance of 840 credits/i })).toBeDisabled();
+  });
+
+  it('shows no loans section when the captain holds none', () => {
+    render(<GameTab loans={[]} onPayoffLoan={vi.fn()} />);
+    expect(screen.queryByRole('heading', { name: 'Bank loans' })).not.toBeInTheDocument();
+  });
+});

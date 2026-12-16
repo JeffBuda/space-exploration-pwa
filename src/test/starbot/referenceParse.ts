@@ -53,6 +53,8 @@ const SCENARIOS: readonly ReferenceScenario[] = [
   'flying',
   'travelled',
   'hawking',
+  'bank',
+  'borrowed',
 ];
 
 function oneOf<T extends string>(

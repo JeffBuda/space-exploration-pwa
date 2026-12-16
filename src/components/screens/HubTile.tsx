@@ -8,6 +8,8 @@ export interface PortHubBadges {
   codexCount: number;
   /** Jobs on the board the player has not accepted. */
   newContractCount: number;
+  /** Bank loans currently held. */
+  activeLoanCount?: number;
 }
 
 export interface HubTileProps {

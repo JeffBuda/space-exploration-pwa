@@ -7,7 +7,20 @@ import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
 import { DANGER_SECTION_CAPTION, SECTION_CAPTION } from './sectionCaption';
 
+/** One active loan as the Game tab lists it; built by the shell from engine state. */
+export interface GameTabLoan {
+  readonly id: string;
+  readonly remainingPrincipalCredits: number;
+  readonly accruedInterestCredits: number;
+  readonly payoffCredits: number;
+  readonly canPayoff: boolean;
+}
+
 export interface GameTabProps {
+  /** Active bank loans with live payoff figures; omitted on screens without them. */
+  loans?: readonly GameTabLoan[];
+  /** Pay one loan off in full (early payoff waives unearned interest). */
+  onPayoffLoan?: (loanId: string) => void;
   onViewGuide?: () => void;
   onInstallGuide?: () => void;
   onForceUpdate?: () => void;
@@ -30,6 +43,49 @@ export interface GameTabProps {
 interface HelpBarToggleProps {
   showHelpBar: boolean;
   onToggleShowHelpBar: () => void;
+}
+
+function LoanRow({ loan, onPayoff }: { loan: GameTabLoan; onPayoff?: (loanId: string) => void }) {
+  return (
+    <li className="rounded-lg border border-border bg-muted/30 p-2 text-left">
+      <p className="text-label text-foreground">
+        Principal left {loan.remainingPrincipalCredits} CR · interest accrued{' '}
+        {loan.accruedInterestCredits} CR
+      </p>
+      <ActionButton
+        variant="default"
+        className="mt-2 w-full"
+        disabled={!loan.canPayoff}
+        aria-label={`Pay balance of ${loan.payoffCredits} credits`}
+        onClick={() => onPayoff?.(loan.id)}
+      >
+        Pay Balance ({loan.payoffCredits} CR)
+      </ActionButton>
+    </li>
+  );
+}
+
+/** Active bank loans: what is owed, what settling today costs, and the payoff button. */
+function LoansSection({
+  loans,
+  onPayoffLoan,
+}: {
+  loans: readonly GameTabLoan[];
+  onPayoffLoan?: (loanId: string) => void;
+}) {
+  if (loans.length === 0) return null;
+  return (
+    <section aria-label="Bank loans" className="space-y-1.5">
+      <h3 data-ux-critical className={SECTION_CAPTION}>
+        Bank loans
+      </h3>
+      <ul className="space-y-2">
+        {loans.map((loan) => (
+          <LoanRow key={loan.id} loan={loan} onPayoff={onPayoffLoan} />
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 /** Shows or hides the read-only help bar above every screen's action dock. */
@@ -55,6 +111,8 @@ function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps)
  */
 export function GameTab(props: GameTabProps) {
   const {
+    loans,
+    onPayoffLoan,
     onViewGuide,
     onInstallGuide,
     onForceUpdate,
@@ -108,6 +166,7 @@ export function GameTab(props: GameTabProps) {
           </ActionButton>
         </div>
       ) : null}
+      <LoansSection loans={loans ?? []} onPayoffLoan={onPayoffLoan} />
       <section aria-label="Save data" className="space-y-1.5">
         <h3 data-ux-critical className={SECTION_CAPTION}>
           Save data

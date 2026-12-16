@@ -2,6 +2,8 @@ import { lookup } from '@/lib/records';
 
 import type { GameAction, GamePhase } from '@/engine/gameStateMachine';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
+import { HOURLY_MAINTENANCE_COST_CR } from '@/engine/constants';
+import { getPortLoanOffers } from '@/engine/loans';
 import { miningCycleSeconds } from '@/engine/mining';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { bestHintTarget, bestLocalBody, nearestUnscanned } from './advisor';
@@ -124,6 +126,15 @@ function decideContractsAtDock(state: GameState, memory: AutopilotMemory): Decis
   return goal ? decideNavigation(state, memory) : null;
 }
 
+/** At the bank: take the one guarded loan, or leave when the guard says no. */
+function decideBank(state: GameState, memory: AutopilotMemory): Decision {
+  const loan = loanDecision(state);
+  if (loan) return loan;
+  return state.gamePhase === 'SPACEPORT_BANK'
+    ? decide({ type: 'LEAVE_BANK' }, 'leave bank')
+    : decideDock(state, memory);
+}
+
 function decideJobBoard(state: GameState, memory: AutopilotMemory): Decision {
   const delivery = completeHere(state);
   if (delivery) return delivery;
@@ -138,7 +149,40 @@ function decideJobBoard(state: GameState, memory: AutopilotMemory): Decision {
   );
 }
 
+/**
+ * The Oracle's one-loan rule: borrow a single port loan only when credits are
+ * short yet still cover the upcoming hourly maintenance bill. Below that guard
+ * the bot never borrows — a loan whose first bills cannot be met only hastens
+ * bankruptcy — and above it, cash on hand beats borrowed credits.
+ */
+function loanDecision(state: GameState): Decision | null {
+  if (state.activeLoans.length > 0) return null;
+  if (state.credits < HOURLY_MAINTENANCE_COST_CR) return null;
+  if (state.credits >= HOURLY_MAINTENANCE_COST_CR * 10) return null;
+  const offers = getPortLoanOffers(state, state.currentLocationId);
+  if (offers.length === 0) return null;
+  if (state.gamePhase === 'SPACEPORT_WELCOME') {
+    return decide({ type: 'ENTER_BANK' }, `bank: borrow at ${state.currentLocationId}`);
+  }
+  if (state.gamePhase === 'SPACEPORT_BANK') {
+    const cheapest = offers.reduce((best, offer) =>
+      offer.totalOwedCredits / offer.termHours < best.totalOwedCredits / best.termHours
+        ? offer
+        : best
+    );
+    return decide(
+      { type: 'TAKE_LOAN', payload: { offerId: cheapest.id } },
+      `take loan ${cheapest.id} (${cheapest.principalCredits} CR)`
+    );
+  }
+  return null;
+}
+
 function decideDock(state: GameState, memory: AutopilotMemory): Decision {
+  const delivery = completeHere(state);
+  if (delivery) return delivery;
+  const loan = loanDecision(state);
+  if (loan) return loan;
   const contract = decideContractsAtDock(state, memory);
   if (contract) return contract;
   const docked = state.gamePhase === 'SPACEPORT_WELCOME';
@@ -281,6 +325,7 @@ const PHASE_DECIDERS: Readonly<Record<GamePhase, Decider>> = {
   STAR_SYSTEM_HUB: decideDock,
   SPACEPORT_MARKET: decideMarket,
   SPACEPORT_JOB_BOARD: decideJobBoard,
+  SPACEPORT_BANK: decideBank,
   IN_TRANSIT: decideTransit,
   PIRATE_LOSS: decidePirateLoss,
   ORBITING_BODY: decideOrbit,

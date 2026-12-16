@@ -385,7 +385,36 @@ export function withFinancialDefaults(state: unknown): unknown {
         : [typeof state.currentLocationId === 'string' ? state.currentLocationId : 'sol'],
     landedBodyIds: arrayOrEmpty(state.landedBodyIds),
     contractsCompletedCount: finiteOr(state.contractsCompletedCount, 0),
+    activeLoans: arrayOrEmpty(state.activeLoans),
+    totalLoanBorrowedCredits: finiteOr(state.totalLoanBorrowedCredits, 0),
   };
+}
+
+const isLoanShape = (value: unknown): boolean =>
+  isRecord(value) &&
+  typeof value.id === 'string' &&
+  typeof value.offerId === 'string' &&
+  typeof value.systemId === 'string' &&
+  isFiniteNumber(value.principalCredits) &&
+  isFiniteNumber(value.interestRate) &&
+  isFiniteNumber(value.termHours) &&
+  isFiniteNumber(value.totalInterestCredits) &&
+  isFiniteNumber(value.totalOwedCredits) &&
+  isFiniteNumber(value.remainingPrincipalCredits) &&
+  isFiniteNumber(value.interestPaidCredits) &&
+  isFiniteNumber(value.hoursBilled) &&
+  isFiniteNumber(value.secondsSinceLastBill) &&
+  isFiniteNumber(value.accruedSeconds) &&
+  isFiniteNumber(value.pendingLoanCredits) &&
+  isFiniteNumber(value.takenAtElapsedSeconds);
+
+/** Shape check for the bank-loan block, run after `withFinancialDefaults` filled the gaps. */
+export function isValidLoanState(state: Partial<GameState>): boolean {
+  return (
+    isFiniteNumber(state.totalLoanBorrowedCredits) &&
+    Array.isArray(state.activeLoans) &&
+    state.activeLoans.every(isLoanShape)
+  );
 }
 
 /** Shape check for the financial block, run after `withFinancialDefaults` filled the gaps. */

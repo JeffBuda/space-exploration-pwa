@@ -23,6 +23,7 @@ const PHASE_FIXTURES: Readonly<Record<GamePhase, Partial<Observation>>> = {
   SPACEPORT_WELCOME: {},
   SPACEPORT_MARKET: {},
   SPACEPORT_JOB_BOARD: {},
+  SPACEPORT_BANK: {},
   IN_TRANSIT: { activeHop: HOP },
   MINIGAME: {},
   PIRATE_LOSS: {},
@@ -47,7 +48,7 @@ describe('dead ends', () => {
 
   it('keeps a way out of a pirate ambush whether or not a run is registered', () => {
     const ambush = baseObservation({ gamePhase: 'MINIGAME' });
-    expect(legalIntents(ambush).map(({ key }) => key)).toEqual(['PIRATE_BREACH']);
+    expect(legalIntents(ambush).map(({ key }) => key)).toEqual(['PAYOFF_LOAN', 'PIRATE_BREACH']);
     const running = { ...ambush, activeMinigame: 'SIGNAL_JAMMER' };
     expect(legalIntents(running).map(({ key }) => key)).toContain('MINIGAME_ASSIST');
   });

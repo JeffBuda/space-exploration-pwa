@@ -9,5 +9,6 @@ export function resolvePortHubBadges(state: GameState): PortHubBadges {
   return {
     codexCount: ELEMENTS.filter((el) => !discovered.has(el.atomicNumber)).length,
     newContractCount: getAvailableContractsForPort(state, state.currentLocationId).length,
+    activeLoanCount: state.activeLoans.length,
   };
 }

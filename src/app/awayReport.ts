@@ -68,6 +68,16 @@ function lostRows(resolution: OfflineResolution, nameOf: SystemNameResolver): Aw
           },
         ]
       : [];
+  const loans =
+    summary.loanPaidCredits && summary.loanPaidCredits > 0
+      ? [
+          {
+            id: 'loans',
+            text: `Loan payments deducted: -${formatWholeNumber(summary.loanPaidCredits)} CR`,
+            detail: `Hourly bank-loan bills (with maintenance) while away`,
+          },
+        ]
+      : [];
   const alerts = state.financialAlerts.map((alert) => ({
     id: alert.id,
     text: alert.kind.replace(/_/g, ' '),
@@ -76,7 +86,7 @@ function lostRows(resolution: OfflineResolution, nameOf: SystemNameResolver): Aw
   const bankruptcy = summary.bankruptcy
     ? [{ id: 'bankruptcy', text: 'Bankruptcy: the ship was repossessed while away' }]
     : [];
-  return [...expired, ...maintenance, ...alerts, ...bankruptcy];
+  return [...expired, ...maintenance, ...loans, ...alerts, ...bankruptcy];
 }
 
 /**
@@ -89,11 +99,13 @@ function summaryRows(resolution: OfflineResolution): AwayRow[] {
   const expired = summary.expiredContracts ?? [];
   const depositsForfeited = expired.reduce((sum, notice) => sum + notice.depositCredits, 0);
   const maintenance = summary.maintenanceBilledCredits ?? 0;
-  const totalExpense = maintenance + depositsForfeited;
+  const loanPaid = summary.loanPaidCredits ?? 0;
+  const totalExpense = maintenance + loanPaid + depositsForfeited;
   const discovered = state.discoveredElementIds.length;
   const total = ELEMENTS.length;
   const expenseDetail = [
     `Maintenance -${formatWholeNumber(maintenance)} CR`,
+    ...(loanPaid > 0 ? [`Loan payments -${formatWholeNumber(loanPaid)} CR`] : []),
     ...(depositsForfeited > 0
       ? [`Deposits forfeited -${formatWholeNumber(depositsForfeited)} CR`]
       : []),

@@ -21,6 +21,7 @@ export type ScreenHelpId =
   | 'star-system-hub'
   | 'spaceport-market'
   | 'job-board'
+  | 'spaceport-bank'
   | 'in-transit'
   | 'orbiting-body'
   | 'landing-approach'
@@ -81,10 +82,11 @@ const INSTALL_GATE_HELP = screenHelpEntry(
 const SPACEPORT_WELCOME_HELP = screenHelpEntry(
   'spaceport-welcome',
   'Spaceport Arrival',
-  "You're docked at a bustling spaceport! Your ship's solar arrays recharge here while you plan your next move or check out local trade and jobs.",
+  "You're docked at a spaceport! Recharge here while you plan trade, jobs, loans, or your next jump.",
   [
     'Visit the Market: Buy and sell Periodic Table elements to earn Credits.',
-    'Check the Job Board: Pick up delivery or resource contracts for extra rewards.',
+    'Check the Job Board: Pick up contracts for extra rewards.',
+    'Visit the Bank: Borrow Credits on fixed terms with hourly payments.',
     'Undock to the Star System: Head out into local orbit to explore nearby planets and moons.',
     'Engage Warp: If you already have a route plotted and enough Energy, launch straight toward the next star.',
   ]
@@ -120,6 +122,17 @@ const JOB_BOARD_HELP = screenHelpEntry(
   [
     'Inspect or Accept a Contract: Tap a listing to review its payout, deposit, and deadline, then claim one of your 4 active slots.',
     'Complete a Delivery: Turn in finished runs or orders at their destination port to claim reward and deposit.',
+    'Return to Spaceport Arrival: Head back to the main port hub to visit the market, undock, or launch your route.',
+  ]
+);
+
+const SPACEPORT_BANK_HELP = screenHelpEntry(
+  'spaceport-bank',
+  'Spaceport Bank',
+  "You're at the port bank, where this spaceport lends Credits on fixed terms. Loans bill hourly until settled; accrued interest is always owed.",
+  [
+    'Take a Loan: Borrow up to five active loans at this port’s rates, then repay hourly or early.',
+    'Pay a Loan Off Early: Open the Game tab below and tap Pay Balance on any loan to settle it today and waive future interest.',
     'Return to Spaceport Arrival: Head back to the main port hub to visit the market, undock, or launch your route.',
   ]
 );
@@ -254,6 +267,7 @@ const TAB_GAME_HELP = screenHelpEntry(
   'Session controls relocated from the top-right HUD overflow menu, covering saves, run management, and app preferences.',
   [
     'Save, Load & Run Controls: Export or import progress or load a save as applicable, or start a fresh run for a clean slate.',
+    'Bank Loans: See every active loan there with its remaining principal and accrued interest, and tap Pay Balance to settle one early — future unearned interest is waived.',
     'Preferences & Maintenance: Adjust hint and help settings, force a UI update, or check install utilities without disrupting your active screen.',
   ]
 );
@@ -275,6 +289,7 @@ export const SCREEN_HELP_CONTENT: Readonly<Record<ScreenHelpId, ScreenHelpConten
   'star-system-hub': STAR_SYSTEM_HUB_HELP,
   'spaceport-market': SPACEPORT_MARKET_HELP,
   'job-board': JOB_BOARD_HELP,
+  'spaceport-bank': SPACEPORT_BANK_HELP,
   'in-transit': IN_TRANSIT_HELP,
   'orbiting-body': ORBITING_BODY_HELP,
   'landing-approach': LANDING_APPROACH_HELP,
@@ -318,6 +333,7 @@ const PHASE_HELP_ID: Readonly<Partial<Record<GamePhase, ScreenHelpId>>> = {
   STAR_SYSTEM_HUB: 'star-system-hub',
   SPACEPORT_MARKET: 'spaceport-market',
   SPACEPORT_JOB_BOARD: 'job-board',
+  SPACEPORT_BANK: 'spaceport-bank',
   IN_TRANSIT: 'in-transit',
   ORBITING_BODY: 'orbiting-body',
   LANDED_MINING: 'surface-mining',

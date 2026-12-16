@@ -185,6 +185,7 @@ const MINIGAME_UNPAUSED_KINDS: readonly Objective['kind'][] = [
 const SCAN_YIELDING_KINDS: ReadonlySet<Objective['kind']> = new Set([
   'COMPLETE_CONTRACT',
   'SELL_CARGO',
+  'TAKE_LOAN',
   'EVADE_PIRATES',
   'ACKNOWLEDGE_PIRATE_LOSS',
   'ARRIVING',
@@ -275,6 +276,15 @@ export function draftFor(objective: Objective, scene: AdviceScene): Draft | null
     }
     case 'SELL_CARGO':
       return sellDraft(objective, scene);
+    case 'TAKE_LOAN':
+      return {
+        topic: 'take-loan',
+        gentle: 'Credits are running low here.',
+        specific: 'The port bank lends Credits on fixed terms, billed hourly.',
+        explicit: 'Open the bank and take a loan, or say "loans" to see the offers.',
+        rationale: 'Borrowed credits cover the hourly bills while you earn more.',
+        utterance: 'loans',
+      };
     case 'COMPLETE_CONTRACT':
       return {
         topic: 'complete-contract',

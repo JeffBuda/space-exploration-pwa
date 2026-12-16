@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { gameReducer } from '@/game/gameReducer';
+import { buildCopilotState } from '@/test/copilotFixture';
 import { walk } from '@/test/autopilotWalk';
 import { rankDestinations } from './advisor';
 import { pursuableStops } from './contractRules';
@@ -59,5 +61,41 @@ describe('autopilot memory', () => {
       },
       150
     );
+  });
+});
+
+describe('oracle loan guard', () => {
+  const atPort = (credits: number, gamePhase: 'SPACEPORT_WELCOME' | 'SPACEPORT_BANK') =>
+    buildCopilotState({ gamePhase, credits });
+
+  it('takes one loan when credits are short but still cover upcoming maintenance', () => {
+    const memory = createAutopilotMemory();
+    const welcome = solveNextAction(atPort(20, 'SPACEPORT_WELCOME'), memory, ORACLES);
+    expect(welcome.decision.action.type).toBe('ENTER_BANK');
+    const bank = solveNextAction(atPort(20, 'SPACEPORT_BANK'), memory, ORACLES);
+    expect(bank.decision.action.type).toBe('TAKE_LOAN');
+  });
+
+  it('never borrows when credits cannot cover the upcoming maintenance bill', () => {
+    const memory = createAutopilotMemory();
+    const phases: readonly ('SPACEPORT_WELCOME' | 'SPACEPORT_BANK')[] = [
+      'SPACEPORT_WELCOME',
+      'SPACEPORT_BANK',
+    ];
+    for (const phase of phases) {
+      const step = solveNextAction(atPort(4, phase), memory, ORACLES);
+      expect(step.decision.action.type).not.toBe('TAKE_LOAN');
+      expect(step.decision.action.type).not.toBe('ENTER_BANK');
+    }
+  });
+
+  it('does not borrow a second loan while one is active', () => {
+    const memory = createAutopilotMemory();
+    const withLoan = gameReducer(atPort(20, 'SPACEPORT_BANK'), {
+      type: 'TAKE_LOAN',
+      payload: { offerId: 'sol-loan-1' },
+    });
+    const step = solveNextAction(withLoan, memory, ORACLES);
+    expect(step.decision.action.type).not.toBe('TAKE_LOAN');
   });
 });

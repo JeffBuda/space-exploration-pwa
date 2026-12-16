@@ -21,6 +21,8 @@ import {
   SpaceportWelcomeActionDock,
 } from '@/components/screens/SpaceportWelcomeScreen';
 import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScreen';
+import { SpaceportBankScreen } from '@/components/screens/SpaceportBankScreen';
+import { buildActiveLoanViews, buildBankView } from '@/app/bankView';
 import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
 import { MiningScreen } from '@/components/screens/MiningScreen';
 import { SpaceportJobBoardScreen } from '@/components/contracts/SpaceportJobBoardScreen';
@@ -132,6 +134,7 @@ export function renderSpaceportWelcome(state: GameState, view: HubView) {
       probeLaunch={view.probes.launch}
       onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
       onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
+      onOpenBank={() => dispatch({ type: 'ENTER_BANK' })}
       onOpenStarMap={view.drawer.openStarChart}
       onPlayCargoSnag={() => dispatch({ type: 'START_MINIGAME', payload: { kind: 'CARGO_SNAG' } })}
     />
@@ -159,6 +162,24 @@ export function renderSpaceportJobBoard(state: GameState, view: HubView) {
       nameOf={nameOf}
       onAccept={onAccept}
       onComplete={onComplete}
+    />
+  );
+}
+
+export function renderSpaceportBank(state: GameState, dispatch: GameDispatch) {
+  const bank = buildBankView(state);
+  return (
+    <SpaceportBankScreen
+      systemName={lookup(state.universeNodes, state.currentLocationId)?.name ?? 'Sol'}
+      offers={bank.offers}
+      activeLoans={buildActiveLoanViews(state).map((view) => ({
+        id: view.loan.id,
+        remainingPrincipalCredits: view.remainingPrincipalCredits,
+        payoffCredits: view.payoffCredits,
+      }))}
+      activeCount={bank.activeCount}
+      maxActive={bank.maxActive}
+      onTakeLoan={(offerId) => dispatch({ type: 'TAKE_LOAN', payload: { offerId } })}
     />
   );
 }

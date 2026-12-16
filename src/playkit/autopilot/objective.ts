@@ -1,6 +1,8 @@
 import { lookup } from '@/lib/records';
 
+import { HOURLY_MAINTENANCE_COST_CR, MAX_ACTIVE_LOANS } from '@/engine/constants';
 import { SECONDS_PER_ENERGY } from '@/engine/energy';
+import { LOAN_ORIGINATION_PHASES } from '@/engine/loans';
 import { traitsOf } from '@/engine/phaseTraits';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { DISCOVERY_CONSTANTS, getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
@@ -25,6 +27,7 @@ export type Objective =
   | { readonly kind: 'EVADE_PIRATES' }
   | { readonly kind: 'COMPLETE_CONTRACT'; readonly contractId: string }
   | { readonly kind: 'SELL_CARGO'; readonly symbol: string; readonly quantity: number }
+  | { readonly kind: 'TAKE_LOAN' }
   | { readonly kind: 'MINE'; readonly bodyId: string; readonly newSymbols: readonly string[] }
   | { readonly kind: 'SCAN_BODY'; readonly bodyId: string; readonly newSymbols: readonly string[] }
   | {
@@ -116,6 +119,17 @@ function localObjective(state: GameState): Objective | null {
   };
 }
 
+/**
+ * The bank hint: docked at a spaceport with a free loan slot and less than two
+ * hourly maintenance bills in hand, borrowing beats drifting toward bankruptcy.
+ */
+function loanObjective(state: GameState): Objective | null {
+  if (!LOAN_ORIGINATION_PHASES.has(state.gamePhase)) return null;
+  if (state.activeLoans.length >= MAX_ACTIVE_LOANS) return null;
+  if (state.credits >= HOURLY_MAINTENANCE_COST_CR * 2) return null;
+  return { kind: 'TAKE_LOAN' };
+}
+
 function contractObjective(state: GameState, map: KnownMap): Objective | null {
   const goal = contractGoal(state, map.table);
   return goal === null ? null : travel(state, map, goal, 'CONTRACT');
@@ -177,7 +191,7 @@ export function nextObjective(state: GameState): Objective {
   const map = knownMapOf(state);
   const onSurface = traitsOf(state).onBody;
   const contract = onSurface ? null : contractObjective(state, map);
-  const priority = contract ?? financeObjective(state, map);
+  const priority = contract ?? financeObjective(state, map) ?? loanObjective(state);
   return priority ?? localObjective(state) ?? explorationObjective(state, map);
 }
 

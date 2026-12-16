@@ -134,6 +134,16 @@ export interface ContractSort {
   readonly direction: 'asc' | 'desc';
 }
 
+/**
+ * Spaceport bank loan commands. `offerIndex` and `index` are 1-based in the
+ * order the `loans` reply lists offers and active loans; payoff `all` settles
+ * every active loan. The planner resolves indices to ids against live state.
+ */
+export type LoanCommand =
+  | { readonly kind: 'loans' }
+  | { readonly kind: 'loan_take'; readonly offerIndex: number }
+  | { readonly kind: 'loan_payoff'; readonly index: number | 'all' };
+
 /** Spaceport contract commands: read-only lists/checks plus accept and turn-in. */
 export type ContractCommand =
   | {
@@ -245,7 +255,8 @@ export type CopilotCommand =
   | ProbeDetailCommand
   | FlightCommand
   | OnboardingCommand
-  | ContractCommand;
+  | ContractCommand
+  | LoanCommand;
 
 /** A labelled row of a telemetry card. */
 export interface CopilotCardRow {

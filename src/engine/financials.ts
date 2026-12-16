@@ -14,6 +14,7 @@ import {
   MAINTENANCE_INTERVAL_SECONDS,
   MAX_FINANCIAL_LEDGER_ENTRIES,
 } from './constants';
+import { ageLoans, billDueLoans } from './loans';
 import type {
   EndGameOutcome,
   FinancialAlertKind,
@@ -37,6 +38,8 @@ type FinancialFields = Pick<
   | 'landedBodyIds'
   | 'contractsCompletedCount'
   | 'endGameOutcome'
+  | 'activeLoans'
+  | 'totalLoanBorrowedCredits'
 >;
 
 /** Fresh-run financial fields; older saves get the same shapes from the migration in `saveMigrations.ts`. */
@@ -53,6 +56,8 @@ export const INITIAL_FINANCIALS: FinancialFields = {
   landedBodyIds: [],
   contractsCompletedCount: 0,
   endGameOutcome: null,
+  activeLoans: [],
+  totalLoanBorrowedCredits: 0,
 };
 
 /** Pending (not yet billed) maintenance for whole minutes accrued since the last hourly bill. */
@@ -119,6 +124,8 @@ interface LedgerInput {
   readonly description: string;
   readonly systemId?: string;
   readonly timestampElapsedSeconds?: number;
+  /** Borrowed principal is not earned income; loan origination passes false. */
+  readonly countsAsEarned?: boolean;
 }
 
 /**
@@ -143,7 +150,8 @@ export function applyCreditDelta(state: GameState, input: LedgerInput): GameStat
     ...state,
     credits,
     financialLedger: [...state.financialLedger, entry].slice(-MAX_FINANCIAL_LEDGER_ENTRIES),
-    totalCreditsEarned: state.totalCreditsEarned + (delta > 0 ? delta : 0),
+    totalCreditsEarned:
+      state.totalCreditsEarned + (delta > 0 && input.countsAsEarned !== false ? delta : 0),
   };
 }
 
@@ -261,6 +269,8 @@ export interface FinancialClockResult {
   readonly state: GameState;
   readonly hoursBilled: number;
   readonly maintenanceBilledCredits: number;
+  /** Whole credits of scheduled loan payments deducted by this advance. */
+  readonly loanPaidCredits: number;
 }
 
 /**
@@ -276,7 +286,7 @@ export function advanceFinancialClock(
   deltaSeconds: number
 ): FinancialClockResult {
   if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0 || state.gamePhase === 'END_GAME') {
-    return { state, hoursBilled: 0, maintenanceBilledCredits: 0 };
+    return { state, hoursBilled: 0, maintenanceBilledCredits: 0, loanPaidCredits: 0 };
   }
   const startElapsed = state.maintenanceElapsedSeconds;
   // Snap float residue at minute boundaries so a split tick bills exactly like one whole tick.
@@ -292,7 +302,15 @@ export function advanceFinancialClock(
     maintenanceElapsedSeconds: remainderSeconds,
     pendingMaintenanceCredits: pendingMaintenanceFor(remainderSeconds),
   };
+  let loanPaidCredits = 0;
+  let agedSeconds = 0;
+  let segmentSeconds = Math.max(0, firstBillAfter);
+  // Hour by hour, in contract order: maintenance bill, due loan bills, then the
+  // bankruptcy check. Contract expiry runs afterwards in the callers (it moves
+  // no credits), and a bankruptcy mid-advance stops all further billing.
   for (let hour = 0; hour < hoursBilled; hour += 1) {
+    next = ageLoans(next, segmentSeconds);
+    agedSeconds += segmentSeconds;
     next = {
       ...next,
       maintenanceElapsedSeconds: remainderSeconds,
@@ -306,15 +324,23 @@ export function advanceFinancialClock(
       description: `Hourly maintenance at ${systemNameOf(next, next.currentLocationId)} (-${HOURLY_MAINTENANCE_COST_CR} CR)`,
       timestampElapsedSeconds: billAtElapsedSeconds,
     });
+    const loansBilled = billDueLoans(applyCreditDelta, next, billAtElapsedSeconds);
+    next = loansBilled.state;
+    loanPaidCredits += loansBilled.loanPaidCredits;
     next = evaluateFinancialAlerts(next, billAtElapsedSeconds);
     next = checkBankruptcy(next);
     if (next.gamePhase === 'END_GAME') break;
+    segmentSeconds = MAINTENANCE_INTERVAL_SECONDS;
   }
-  if (hoursBilled === 0) next = evaluateFinancialAlerts(next);
+  if (next.gamePhase !== 'END_GAME') {
+    next = ageLoans(next, Math.max(0, deltaSeconds - agedSeconds));
+    if (hoursBilled === 0) next = evaluateFinancialAlerts(next);
+  }
   return {
     state: next,
     hoursBilled,
     maintenanceBilledCredits: hoursBilled * HOURLY_MAINTENANCE_COST_CR,
+    loanPaidCredits,
   };
 }
 

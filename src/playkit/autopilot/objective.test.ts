@@ -292,3 +292,41 @@ describe('visibleObjective (fog of war)', () => {
     expect(visibleObjective(base, objective)).toBe(objective);
   });
 });
+
+describe('bank loan hint', () => {
+  const atPort = (overrides: Partial<GameState> = {}): GameState =>
+    buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME', credits: 9, ...overrides });
+
+  it('suggests taking a loan at a spaceport with a free slot and low credits', () => {
+    expect(nextObjective(atPort()).kind).toBe('TAKE_LOAN');
+    expect(nextObjective(atPort({ gamePhase: 'SPACEPORT_BANK' })).kind).toBe('TAKE_LOAN');
+  });
+
+  it('stays quiet when credits cover two hourly bills', () => {
+    expect(nextObjective(atPort({ credits: 10 })).kind).not.toBe('TAKE_LOAN');
+  });
+
+  it('stays quiet away from a spaceport and at the loan cap', () => {
+    expect(nextObjective(atPort({ gamePhase: 'STAR_SYSTEM_HUB' })).kind).not.toBe('TAKE_LOAN');
+    const full = atPort({
+      activeLoans: Array.from({ length: 5 }, (_, i) => ({
+        id: `l${i}`,
+        offerId: 'sol-loan-1',
+        systemId: 'sol',
+        principalCredits: 100,
+        interestRate: 0.1,
+        termHours: 24,
+        totalInterestCredits: 10,
+        totalOwedCredits: 110,
+        remainingPrincipalCredits: 100,
+        interestPaidCredits: 0,
+        hoursBilled: 0,
+        secondsSinceLastBill: 0,
+        accruedSeconds: 0,
+        pendingLoanCredits: 0,
+        takenAtElapsedSeconds: 0,
+      })),
+    });
+    expect(nextObjective(full).kind).not.toBe('TAKE_LOAN');
+  });
+});

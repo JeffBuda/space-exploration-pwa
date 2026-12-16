@@ -76,6 +76,8 @@ const NEXT_STEP: Record<GamePhase, (state: GameState) => string> = {
     'You are at the market. Say "buy 3 <element>" or "sell 3 <element>", then confirm.',
   SPACEPORT_JOB_BOARD: () =>
     'Jobs are listed here. Say "list contracts", "accept contract 1", or "show my contracts".',
+  SPACEPORT_BANK: () =>
+    'You are at the spaceport bank. Say "loans" to see what you owe, "take loan 1" to borrow, or "payoff loan 1" to settle a loan early.',
   IN_TRANSIT: () => 'You are in transit. Say "where am i" for the ETA.',
   ORBITING_BODY: (state) =>
     `You are orbiting ${currentBodyName(state)}. Say "scan" to speed up the orbital scan, then "land" once it is complete.`,

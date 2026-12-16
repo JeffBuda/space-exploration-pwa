@@ -13,6 +13,10 @@ type PortKey =
   | 'LEAVE_MARKET'
   | 'ENTER_JOB_BOARD'
   | 'LEAVE_JOB_BOARD'
+  | 'ENTER_BANK'
+  | 'LEAVE_BANK'
+  | 'TAKE_LOAN'
+  | 'PAYOFF_LOAN'
   | 'ACCEPT_CONTRACT'
   | 'COMPLETE_CONTRACT'
   | 'DISMISS_EXPIRED_CONTRACT_NOTICE'
@@ -94,6 +98,47 @@ export const PORT_INTENTS: Readonly<Record<PortKey, LedgerEntry>> = {
     speechTemplate: () => speak('Leave the job board.'),
     legal: (obs) => inPhase(obs, 'SPACEPORT_JOB_BOARD'),
     plan: () => [{ type: 'LEAVE_JOB_BOARD' }],
+  },
+  ENTER_BANK: {
+    name: 'Bank',
+    risk: 'navigate',
+    examples: ['bank', 'open the bank'],
+    speechTemplate: () => speak('Open the spaceport bank.'),
+    legal: (obs) => inPhase(obs, 'SPACEPORT_WELCOME'),
+    plan: () => [{ type: 'ENTER_BANK' }],
+  },
+  LEAVE_BANK: {
+    name: 'Leave bank',
+    risk: 'navigate',
+    examples: ['leave bank'],
+    speechTemplate: () => speak('Leave the bank.'),
+    legal: (obs) => inPhase(obs, 'SPACEPORT_BANK'),
+    plan: () => [{ type: 'LEAVE_BANK' }],
+  },
+  TAKE_LOAN: {
+    name: 'Take loan',
+    risk: 'spend',
+    examples: ['take loan <offerId>'],
+    speechTemplate: (args) => speak(`Take loan ${labelArg(args, 'offerId')}.`),
+    legal: (obs) => inPhase(obs, 'SPACEPORT_BANK') || inPhase(obs, 'SPACEPORT_WELCOME'),
+    plan: (obs, args) => {
+      const offerId = strArg(args, 'offerId');
+      return offerId !== undefined &&
+        (inPhase(obs, 'SPACEPORT_BANK') || inPhase(obs, 'SPACEPORT_WELCOME'))
+        ? [{ type: 'TAKE_LOAN', payload: { offerId } }]
+        : [];
+    },
+  },
+  PAYOFF_LOAN: {
+    name: 'Pay off loan',
+    risk: 'spend',
+    examples: ['payoff loan <loanId>'],
+    speechTemplate: (args) => speak(`Pay off loan ${labelArg(args, 'loanId')} in full.`),
+    legal: (obs) => obs.gamePhase !== 'END_GAME',
+    plan: (_obs, args) => {
+      const loanId = strArg(args, 'loanId');
+      return loanId !== undefined ? [{ type: 'PAYOFF_LOAN', payload: { loanId } }] : [];
+    },
   },
   ACCEPT_CONTRACT: {
     name: 'Accept contract',
