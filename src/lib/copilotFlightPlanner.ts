@@ -293,6 +293,11 @@ function planPort(state: GameState): CopilotPlan {
       text: 'Back at the spaceport concourse.',
     }));
   }
+  if (phase === 'SPACEPORT_BANK') {
+    return actionPlan(state, 'Leave the bank for the spaceport', [{ type: 'LEAVE_BANK' }], () => ({
+      text: 'Back at the spaceport concourse.',
+    }));
+  }
   if (phase !== 'STAR_SYSTEM_HUB') {
     return blockedPlan(intent, wrongScreen(state, 'Docking starts from the star system screen.'));
   }

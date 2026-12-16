@@ -22,7 +22,7 @@ describe('ScreenHelpButton', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
     const dialog = screen.getByRole('dialog', { name: 'Spaceport Arrival' });
-    expect(within(dialog).getByText(/You're docked at a bustling spaceport/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Recharge here while you plan trade/)).toBeInTheDocument();
     expect(within(dialog).getByText('Where you can go next')).toBeInTheDocument();
     expect(within(dialog).getByText('Visit the Market:')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close help' }));
@@ -53,7 +53,7 @@ describe('ScreenHelpButton', () => {
     expect(within(dialog).getByText(/interactive chart of known star systems/)).toBeInTheDocument();
     expect(within(dialog).getByText('Build & Set Course:')).toBeInTheDocument();
     expect(
-      within(dialog).queryByText(/You're docked at a bustling spaceport/)
+      within(dialog).queryByText(/Recharge here while you plan trade/)
     ).not.toBeInTheDocument();
   });
 

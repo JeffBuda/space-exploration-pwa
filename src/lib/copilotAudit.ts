@@ -140,6 +140,23 @@ export function contractAuditFor(commandKind: string | null): ProposalAudit {
   };
 }
 
+const LOAN_AUDIT_INTENT: Readonly<Record<string, string>> = {
+  loans: 'list_loans',
+  loan_take: 'take_loan',
+  loan_payoff: 'payoff_loan',
+};
+
+/** Pre-parser audit telemetry for a loan-detector proposal, by command kind. */
+export function loanAuditFor(commandKind: string | null): ProposalAudit {
+  return {
+    selectedIntentId:
+      commandKind === null ? null : (lookup(LOAN_AUDIT_INTENT, commandKind) ?? null),
+    selectionPath: 'pre_parser',
+    score: null,
+    resolvedVia: 'exact',
+  };
+}
+
 /** The entry for one submitted line: the typed input, mapped through its proposal. */
 export function entryForLine(
   proposal: ParsedCopilotProposal | null,

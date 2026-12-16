@@ -5,6 +5,9 @@
  */
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
+import type { LoanCommand } from './copilotLoanTypes';
+
+export type { LoanCommand };
 
 /** Nav-map route and telemetry commands. `route_list`, `chart` and `systems` only read the map. */
 export type RouteCommand =
@@ -245,7 +248,8 @@ export type CopilotCommand =
   | ProbeDetailCommand
   | FlightCommand
   | OnboardingCommand
-  | ContractCommand;
+  | ContractCommand
+  | LoanCommand;
 
 /** A labelled row of a telemetry card. */
 export interface CopilotCardRow {

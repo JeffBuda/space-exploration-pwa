@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { deliveryItem } from '@/test/deliveryItem';
+import { FINANCIALS } from '@/test/financialsView';
 import { renderShellPanel } from './shellPanels';
 
 const ctx = (keyboardOpen = false, showDeveloper = false) => ({
@@ -37,7 +38,16 @@ describe('renderShellPanel', () => {
     expect(context.onPanelChange).toHaveBeenCalledWith('log');
   });
 
-  it('Comms hides the StarBot/Log toggle while the keyboard is up', () => {
+  it('Comms offers Financials beside StarBot and the Log and shows the balance sheet', async () => {
+    const context = ctx();
+    render(renderShellPanel('financials', { financials: FINANCIALS }, context));
+    expect(screen.getByRole('radio', { name: 'Financials' })).toBeChecked();
+    expect(screen.getByTestId('financials-tab')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'StarBot' }));
+    expect(context.onPanelChange).toHaveBeenCalledWith('chat');
+  });
+
+  it('Comms hides the channel toggle while the keyboard is up', () => {
     render(renderShellPanel('chat', {}, ctx(true)));
     expect(screen.queryByRole('radio', { name: 'StarBot' })).not.toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: 'Log' })).not.toBeInTheDocument();

@@ -72,6 +72,33 @@ export const MixedReport: Story = {
   },
 };
 
+export const LoanPaymentsWhileAway: Story = {
+  args: {
+    open: true,
+    onClose: noop,
+    offlineDurationDHMS: '6h 12m',
+    sections: [
+      {
+        id: 'lost',
+        title: 'Lost',
+        rows: [
+          {
+            id: 'maintenance',
+            text: 'Maintenance billed: -30 CR',
+            detail: '6 hourly bill(s) while away',
+          },
+          {
+            id: 'loans',
+            text: 'Loan payments deducted: -96 CR',
+            detail: 'Hourly bank-loan bills (with maintenance) while away',
+          },
+        ],
+      },
+    ],
+    cta: { label: 'Check the bank', onPress: noop },
+  },
+};
+
 export const NothingHappened: Story = {
   args: { open: true, onClose: noop, offlineDurationDHMS: '5m 30s', sections: [] },
 };

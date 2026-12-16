@@ -61,6 +61,7 @@ export const LIST_TOPICS: readonly string[] = [
   'income',
   'finances',
   'goals',
+  'loans',
   'codex',
   'mine',
   'probes',
@@ -174,6 +175,22 @@ export const EXACT_COMMANDS: readonly ExactCommand[] = [
     ],
   },
   {
+    id: 'list_loans',
+    command: { kind: 'loans' },
+    readOnly: true,
+    inputs: [
+      'loans',
+      'debt',
+      'bank',
+      'loan status',
+      'interest',
+      'ls loans',
+      'list loans',
+      'show loans',
+      'loan offers',
+    ],
+  },
+  {
     id: 'list_moons',
     command: { kind: 'local_moons' },
     readOnly: true,
@@ -202,6 +219,19 @@ export const EXACT_COMMANDS: readonly ExactCommand[] = [
     command: { kind: 'new_run' },
     readOnly: false,
     inputs: ['new run', 'start over', 'restart run'],
+  },
+  {
+    // Bare "bank" is the loan report (`list_loans`); opening the screen needs a verb.
+    id: 'open_bank',
+    command: { kind: 'bank_open' },
+    readOnly: false,
+    inputs: ['open bank', 'enter bank', 'go to bank', 'visit bank'],
+  },
+  {
+    id: 'leave_bank',
+    command: { kind: 'bank_leave' },
+    readOnly: false,
+    inputs: ['leave bank', 'exit bank', 'close bank'],
   },
   {
     id: 'play_cargo_snag',

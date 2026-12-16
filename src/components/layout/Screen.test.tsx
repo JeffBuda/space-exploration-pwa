@@ -264,7 +264,7 @@ describe('Screen shell', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
     const dialog = screen.getByRole('dialog', { name: 'Spaceport Arrival' });
-    expect(within(dialog).getByText(/You're docked at a bustling spaceport/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Recharge here while you plan trade/)).toBeInTheDocument();
   });
 
   const expandedTabCases: readonly (readonly [DrawerTabId, ShellTabId])[] = [
@@ -295,7 +295,7 @@ describe('Screen shell', () => {
       const dialog = screen.getByRole('dialog', { name: TAB_HELP_CONTENT[shellTab].title });
       expect(within(dialog).getByText(TAB_HELP_CONTENT[shellTab].summary)).toBeInTheDocument();
       expect(
-        within(dialog).queryByText(/You're docked at a bustling spaceport/)
+        within(dialog).queryByText(/Recharge here while you plan trade/)
       ).not.toBeInTheDocument();
     }
   );

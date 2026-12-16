@@ -17,7 +17,8 @@ import type { GamePhase } from '@/engine/gameStateMachine.types';
 export type FeatureReadiness = 'verified' | 'wip';
 
 /** Bottom drawer tab ids — single source of truth shared with BottomDrawer. */
-export type DrawerTabId = 'nav' | 'cargo' | 'chat' | 'log' | 'game' | 'debug' | 'achievements';
+export type DrawerTabId =
+  'nav' | 'cargo' | 'chat' | 'log' | 'financials' | 'game' | 'debug' | 'achievements';
 
 /** Namespaced control id, e.g. `'victory.inspect-codex'` or `'debug.clear-logs'`. */
 export type ControlId = string;
@@ -41,6 +42,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     SPACEPORT_WELCOME: { readiness: 'verified', label: 'Spaceport Welcome' },
     SPACEPORT_MARKET: { readiness: 'verified', label: 'Spaceport Market' },
     SPACEPORT_JOB_BOARD: { readiness: 'verified', label: 'Job Board' },
+    SPACEPORT_BANK: { readiness: 'verified', label: 'Spaceport Bank' },
     IN_TRANSIT: { readiness: 'verified', label: 'In Transit' },
     ORBITING_BODY: { readiness: 'verified', label: 'Orbiting Body' },
     MINIGAME: { readiness: 'verified', label: 'Minigame' },
@@ -53,6 +55,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     cargo: { readiness: 'verified', label: 'Hold' },
     chat: { readiness: 'verified', label: 'StarBot' },
     log: { readiness: 'verified', label: 'Log' },
+    financials: { readiness: 'verified', label: 'Financials' },
     game: { readiness: 'verified', label: 'Game' },
     achievements: { readiness: 'verified', label: 'Missions' },
     debug: { readiness: 'verified', label: 'Debug' },
@@ -70,6 +73,10 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'spaceport.enter-market': { readiness: 'verified', label: 'Enter Spaceport Market' },
     'spaceport.undock': { readiness: 'verified', label: 'Undock to System Orbit' },
     'spaceport.job-board': { readiness: 'verified', label: 'Open Job Board' },
+    'spaceport.bank': { readiness: 'verified', label: 'Open Bank' },
+    'bank.take-loan': { readiness: 'verified', label: 'Take Loan' },
+    'bank.leave': { readiness: 'verified', label: 'Leave Bank' },
+    'game.payoff-loan': { readiness: 'verified', label: 'Pay Off Loan' },
     'job-board.accept': { readiness: 'verified', label: 'Accept Contract' },
     'job-board.complete': { readiness: 'verified', label: 'Complete Delivery' },
     'job-board.leave': { readiness: 'verified', label: 'Leave Job Board' },
@@ -129,6 +136,7 @@ const DRAWER_TAB_ORDER: readonly DrawerTabId[] = [
   'cargo',
   'chat',
   'log',
+  'financials',
   'game',
   'achievements',
   'debug',

@@ -57,6 +57,8 @@ export interface OfflineSummary {
   maintenanceBilledCredits?: number;
   /** Hours of maintenance billed while away. */
   hoursBilled?: number;
+  /** Whole credits of scheduled loan payments deducted while away. */
+  loanPaidCredits?: number;
   /** Whether the run ended in bankruptcy while away. */
   bankruptcy?: boolean;
 }
@@ -263,6 +265,9 @@ export function resolveOfflineProgression(
   if (billed.hoursBilled > 0) {
     summary.hoursBilled = billed.hoursBilled;
     summary.maintenanceBilledCredits = billed.maintenanceBilledCredits;
+  }
+  if (billed.loanPaidCredits > 0) {
+    summary.loanPaidCredits = billed.loanPaidCredits;
   }
   if (next.gamePhase === 'END_GAME' && next.endGameOutcome?.outcome === 'BANKRUPTCY') {
     summary.bankruptcy = true;

@@ -58,6 +58,7 @@ function waitTarget(state: GameState, requested: number | undefined): WaitTarget
     case 'SPACEPORT_WELCOME':
     case 'SPACEPORT_MARKET':
     case 'SPACEPORT_JOB_BOARD':
+    case 'SPACEPORT_BANK':
       return rechargeTarget(state, requested);
     case 'INSTALL_GATE':
     case 'MINIGAME':

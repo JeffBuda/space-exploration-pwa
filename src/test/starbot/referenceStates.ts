@@ -25,7 +25,9 @@ export type ReferenceScenario =
   | 'endgame_victory'
   | 'saved_route'
   | 'ambush_run'
-  | 'travelled';
+  | 'travelled'
+  | 'bank'
+  | 'borrowed';
 
 const SCANNED_EARTH = { selectedBodyId: 'sol-earth', scannedBodyIds: ['sol-earth'] } as const;
 
@@ -101,6 +103,15 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
   landed: () => buildCopilotState({ gamePhase: 'LANDED_MINING', ...SCANNED_EARTH }),
   market: () =>
     buildCopilotState({ gamePhase: 'SPACEPORT_MARKET', credits: 100_000, cargo: { Fe: 10 } }),
+  bank: () => buildCopilotState({ gamePhase: 'SPACEPORT_BANK', credits: 100_000 }),
+  borrowed: () =>
+    gameReducer(
+      gameReducer(buildCopilotState({ gamePhase: 'SPACEPORT_BANK', credits: 100_000 }), {
+        type: 'TAKE_LOAN',
+        payload: { offerId: 'sol-loan-1' },
+      }),
+      { type: 'TAKE_LOAN', payload: { offerId: 'sol-loan-2' } }
+    ),
   // Ungated next undock: the seeded gate opens the password run on about half of
   // attempts, and these phrases assert the plain "Undocked from Sol" reply.
   port: () => {

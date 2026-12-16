@@ -695,6 +695,7 @@ export const CodexVictory: Story = {
             systemsVisited: 42,
             bodiesLanded: 17,
             contractsCompleted: 9,
+            totalLoanBorrowedCredits: 750,
             totalCreditsEarned: 12345,
             durationLabel: '2d 4h 12m 30s',
           }}
@@ -733,6 +734,7 @@ export const Bankruptcy: Story = {
             systemsVisited: 8,
             bodiesLanded: 3,
             contractsCompleted: 1,
+            totalLoanBorrowedCredits: 300,
             totalCreditsEarned: 640,
             durationLabel: '1d 2h 0m 5s',
           }}

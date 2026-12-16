@@ -63,6 +63,7 @@ same thing; the first is the canonical form.
 | **list mine**<br>`minables_here` | What can be mined here. An unscanned body shows nothing. | — | No. Answers at once. | `what can i mine here` · `what can i mine` · `what elements can i mine here` · `what resources are here` · `what elements are here` · `available elements` · `available resources` · `list mine` · `ls mine` |
 | **list probes**<br>`probes` | Probes in the hold and in flight. | — | No. Answers at once. | `probes` · `probe inventory` · `probe count` · `probe counts` · `list probes` · `list probe` · `ls probes` · `ls probe` |
 | **list contracts**<br>`contracts_available` | The Job Board of the port you are at. | — | No. Answers at once. | `list contracts` · `ls contracts` · `what contracts are available here` |
+| **loans**<br>`loans` | Active loans with payoff figures, plus this port's loan offers when docked at a bank. | — | No. Answers at once. | `loans` · `debt` · `bank` · `loan status` · `interest` · `ls loans` · `list loans` · `show loans` · `loan offers` |
 | **my contracts**<br>`contracts_active` | The contracts you have accepted, and which are ready to turn in here. | — | No. Answers at once. | `show my contracts` · `what contracts do i have` · `my contracts` · `active contracts` |
 
 ## Map and route
@@ -115,6 +116,11 @@ same thing; the first is the canonical form.
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
+| **take a loan**<br>`loan_take` | Borrows offer #1 from this port's bank on the quoted fixed term, billed hourly. | `TAKE_LOAN` | Yes. Asks "Proceed?". | `take loan 1` |
+| **pay off a loan**<br>`loan_payoff` | Settles the numbered active loan in full today; unearned future interest is waived. Works anywhere. | `PAYOFF_LOAN` | Yes. Asks "Proceed?". | `payoff loan 1` · `repay loan 1` |
+| **pay off all loans**<br>`loan_payoff` | Settles every active loan in full today. | `PAYOFF_LOAN` | Yes. Asks "Proceed?". | `payoff loan all` · `repay loan all` |
+| **open bank**<br>`bank_open` | Opens the spaceport bank from the concourse. Bare "bank" is the loan report. | `ENTER_BANK` | No. Runs at once. | `open bank` · `enter bank` · `go to bank` · `visit bank` |
+| **leave bank**<br>`bank_leave` | Leaves the bank for the spaceport concourse ("port" does the same). | `LEAVE_BANK` | No. Runs at once. | `leave bank` · `exit bank` · `close bank` |
 | **play cargo snag**<br>`play_cargo_snag` | Starts the Cargo Snag minigame from the spaceport concourse. | `START_MINIGAME` | Yes. Asks "Proceed?". | `play cargo snag` · `cargo snag` |
 | **dock**<br>`port` | Enters the spaceport of this system. | `ENTER_SPACEPORT` | No. Runs at once. | `port` · `spaceport` · `dock` |
 | **market**<br>`market` | Opens the market of the port. | `ENTER_MARKET` | No. Runs at once. | `market` |

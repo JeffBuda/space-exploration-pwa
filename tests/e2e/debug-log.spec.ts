@@ -69,17 +69,21 @@ test.describe('Debug log (390x844)', () => {
   });
 
   test('the diagnostic probes take no space and never block a tap', async ({ page }) => {
-    const probes = await page.evaluate(() =>
-      [...document.querySelectorAll('[data-viewport-probe]')].map((el) => {
-        const style = getComputedStyle(el);
-        return {
-          width: el.getBoundingClientRect().width,
-          visibility: style.visibility,
-          pointerEvents: style.pointerEvents,
-          position: style.position,
-        };
-      })
-    );
+    const readProbes = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('[data-viewport-probe]')].map((el) => {
+          const style = getComputedStyle(el);
+          return {
+            width: el.getBoundingClientRect().width,
+            visibility: style.visibility,
+            pointerEvents: style.pointerEvents,
+            position: style.position,
+          };
+        })
+      );
+    // Probes mount from an effect after first paint; poll so slow engines settle.
+    await expect.poll(async () => (await readProbes()).length).toBe(5);
+    const probes = await readProbes();
     expect(probes).toHaveLength(5);
     for (const probe of probes) {
       expect(probe).toEqual({

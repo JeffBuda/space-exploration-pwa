@@ -16,6 +16,7 @@ import {
   stacksValue,
 } from './finance';
 import { pathTo } from './graph';
+import { shouldBorrow } from './loanAdvice';
 import { undiscoveredSymbols } from './scoring';
 import type { KnownMap } from './types';
 
@@ -25,6 +26,7 @@ export type Objective =
   | { readonly kind: 'EVADE_PIRATES' }
   | { readonly kind: 'COMPLETE_CONTRACT'; readonly contractId: string }
   | { readonly kind: 'SELL_CARGO'; readonly symbol: string; readonly quantity: number }
+  | { readonly kind: 'TAKE_LOAN' }
   | { readonly kind: 'MINE'; readonly bodyId: string; readonly newSymbols: readonly string[] }
   | { readonly kind: 'SCAN_BODY'; readonly bodyId: string; readonly newSymbols: readonly string[] }
   | {
@@ -116,6 +118,11 @@ function localObjective(state: GameState): Objective | null {
   };
 }
 
+/** The bank hint: docked with the same borrowing rule the Oracle follows (see `shouldBorrow`). */
+function loanObjective(state: GameState): Objective | null {
+  return shouldBorrow(state) ? { kind: 'TAKE_LOAN' } : null;
+}
+
 function contractObjective(state: GameState, map: KnownMap): Objective | null {
   const goal = contractGoal(state, map.table);
   return goal === null ? null : travel(state, map, goal, 'CONTRACT');
@@ -177,7 +184,7 @@ export function nextObjective(state: GameState): Objective {
   const map = knownMapOf(state);
   const onSurface = traitsOf(state).onBody;
   const contract = onSurface ? null : contractObjective(state, map);
-  const priority = contract ?? financeObjective(state, map);
+  const priority = contract ?? financeObjective(state, map) ?? loanObjective(state);
   return priority ?? localObjective(state) ?? explorationObjective(state, map);
 }
 

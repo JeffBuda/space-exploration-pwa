@@ -39,7 +39,15 @@ interface BottomDrawerProps {
   className?: string;
 }
 
-const DEFAULT_PANELS: BottomDrawerTab[] = ['nav', 'cargo', 'chat', 'log', 'game', 'achievements'];
+const DEFAULT_PANELS: BottomDrawerTab[] = [
+  'nav',
+  'cargo',
+  'chat',
+  'log',
+  'financials',
+  'game',
+  'achievements',
+];
 
 function countReadyDeliveries(data: BottomDrawerTabData): number {
   return (data.contracts ?? []).filter((item) => item.atDestination && !item.blockReason).length;

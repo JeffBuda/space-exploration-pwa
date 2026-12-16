@@ -5,9 +5,15 @@ import { NewRunConfirm } from '@/components/game/NewRunConfirm';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
+import type { ActiveLoanView } from '@/lib/loanView';
 import { DANGER_SECTION_CAPTION, SECTION_CAPTION } from './sectionCaption';
+import { LoansSection } from './LoansSection';
 
 export interface GameTabProps {
+  /** Active bank loans with live payoff figures; omitted on screens without them. */
+  loans?: readonly ActiveLoanView[];
+  /** Pay one loan off in full (early payoff waives unearned interest). */
+  onPayoffLoan?: (loanId: string) => void;
   onViewGuide?: () => void;
   onInstallGuide?: () => void;
   onForceUpdate?: () => void;
@@ -55,6 +61,8 @@ function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps)
  */
 export function GameTab(props: GameTabProps) {
   const {
+    loans,
+    onPayoffLoan,
     onViewGuide,
     onInstallGuide,
     onForceUpdate,
@@ -108,6 +116,7 @@ export function GameTab(props: GameTabProps) {
           </ActionButton>
         </div>
       ) : null}
+      <LoansSection loans={loans ?? []} onPayoffLoan={onPayoffLoan} />
       <section aria-label="Save data" className="space-y-1.5">
         <h3 data-ux-critical className={SECTION_CAPTION}>
           Save data

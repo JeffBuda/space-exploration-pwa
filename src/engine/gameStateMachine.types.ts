@@ -35,6 +35,7 @@ export type GamePhase =
   | 'SPACEPORT_WELCOME'
   | 'SPACEPORT_MARKET'
   | 'SPACEPORT_JOB_BOARD'
+  | 'SPACEPORT_BANK'
   | 'IN_TRANSIT'
   | 'PIRATE_LOSS'
   | 'ORBITING_BODY'
@@ -62,6 +63,9 @@ export type FinancialLedgerKind =
   | 'CONTRACT_DEPOSIT'
   | 'CONTRACT_PAYOUT'
   | 'PROBE_BUY'
+  | 'LOAN_TAKEN'
+  | 'LOAN_HOURLY_PAYMENT'
+  | 'LOAN_PAID_OFF'
   | 'OTHER';
 
 export interface FinancialLedgerEntry {
@@ -163,6 +167,49 @@ export interface ExpiredContractNotice {
   readonly expiredAtTick: number;
 }
 
+// ── Spaceport bank loans ─────────────────────────────────────────────────────
+
+/** One deterministic offer from a port bank's catalog (see `loans.ts`). */
+export interface LoanOffer {
+  readonly id: string;
+  readonly systemId: string;
+  /** Whole credits paid out at origination. */
+  readonly principalCredits: number;
+  /** Simple interest over the full term, as a fraction of principal (e.g. 0.12). */
+  readonly interestRate: number;
+  /** Fixed term in hours; the loan amortizes to zero over exactly this span. */
+  readonly termHours: number;
+  /** Simple interest over the term: `Math.round(principalCredits * interestRate)`. */
+  readonly totalInterestCredits: number;
+  /** `principalCredits + totalInterestCredits`, owed in full by the final hour. */
+  readonly totalOwedCredits: number;
+}
+
+/** A loan taken from a bank offer; copy-on-write, aged by the shared financial clock. */
+export interface ActiveLoan {
+  readonly id: string;
+  readonly offerId: string;
+  readonly systemId: string;
+  readonly principalCredits: number;
+  readonly interestRate: number;
+  readonly termHours: number;
+  readonly totalInterestCredits: number;
+  readonly totalOwedCredits: number;
+  /** Principal not yet repaid by hourly bills (whole credits). */
+  readonly remainingPrincipalCredits: number;
+  /** Interest already settled by hourly bills (whole credits). */
+  readonly interestPaidCredits: number;
+  /** Whole hourly bills already deducted for this loan. */
+  readonly hoursBilled: number;
+  /** Seconds since the last hourly loan bill (drives the next one). */
+  readonly secondsSinceLastBill: number;
+  /** Seconds since origination, capped in effect at the term by the payoff math. */
+  readonly accruedSeconds: number;
+  /** Scheduled loan charges accrued since the last hourly bill, in credits (may be fractional until billed). */
+  readonly pendingLoanCredits: number;
+  readonly takenAtElapsedSeconds: number;
+}
+
 export interface GameState {
   // ── Seed & pre-generated universe ─────────────────────────────────────────
   /** The run's foundational seed; preserved on CONTINUE_ENDLESS_MODE. */
@@ -247,6 +294,10 @@ export interface GameState {
   contractsCompletedCount: number;
   /** Set exactly while `gamePhase === 'END_GAME'`; null otherwise. */
   endGameOutcome: EndGameOutcome | null;
+  /** Active bank loans (at most `MAX_ACTIVE_LOANS`); default `[]` on older saves. */
+  activeLoans: readonly ActiveLoan[];
+  /** Cumulative principal ever borrowed this run, for the end-game summary. */
+  totalLoanBorrowedCredits: number;
 
   // ── Arcade minigames ───────────────────────────────────────────────────────
   /** Arcade minigames: attempt counters, the active run's seeded key, the latest assist roll. */
@@ -296,6 +347,10 @@ export type GameAction =
   | { type: 'LEAVE_MARKET' }
   | { type: 'ENTER_JOB_BOARD' }
   | { type: 'LEAVE_JOB_BOARD' }
+  | { type: 'ENTER_BANK' }
+  | { type: 'LEAVE_BANK' }
+  | { type: 'TAKE_LOAN'; payload: { offerId: string } }
+  | { type: 'PAYOFF_LOAN'; payload: { loanId: string } }
   | { type: 'ACCEPT_CONTRACT'; payload: { contract: ContractListing } }
   | { type: 'COMPLETE_CONTRACT'; payload: { contractId: string } }
   | { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE'; payload?: { contractId?: string } }

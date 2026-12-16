@@ -33,6 +33,7 @@ import type {
 } from './copilotTypes';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { resolveInspectionQuestion } from './copilotInspectionParser';
+import { loanProposalFor } from './copilotLoanIntents';
 import { resolveLocatorQuestion } from './copilotLocatorParser';
 import { resolvePriceQuestion } from './copilotPriceParser';
 import { resolveProbeQuestion } from './copilotProbeParser';
@@ -289,6 +290,8 @@ export function parseCopilotCommand(
     if (helpCommand !== null && (helpAct === 'COMMAND' || helpAct === 'QUESTION')) {
       return proposalFromResolution(clause.trim(), { command: helpCommand, note: null }, state);
     }
+    const loan = loanProposalFor(clause, state);
+    if (loan) return loan;
     const contract = contractProposalFor(clause, state, contractOrder);
     if (contract) return contract;
     const proposal = parseClause(clause, state);

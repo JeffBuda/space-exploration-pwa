@@ -23,6 +23,7 @@ const PHASE_FIXTURES: Readonly<Record<GamePhase, Partial<Observation>>> = {
   SPACEPORT_WELCOME: {},
   SPACEPORT_MARKET: {},
   SPACEPORT_JOB_BOARD: {},
+  SPACEPORT_BANK: {},
   IN_TRANSIT: { activeHop: HOP },
   MINIGAME: {},
   PIRATE_LOSS: {},
