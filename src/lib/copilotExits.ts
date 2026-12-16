@@ -99,7 +99,7 @@ function welcomeExits(state: GameState): readonly ExitOption[] {
   const exits: ExitOption[] = [
     { say: 'market', does: 'open the spaceport market', to: 'the market' },
     { say: 'list contracts', does: 'open the job board', to: 'the job board' },
-    { say: 'bank', does: 'open the spaceport bank', to: 'the bank' },
+    { say: 'open bank', does: 'open the spaceport bank', to: 'the bank' },
     { say: 'play cargo snag', does: 'play Cargo Snag', to: 'the Cargo Snag minigame' },
     { say: 'undock', does: 'leave the spaceport', to: 'the star system' },
     { say: 'orbit <body>', does: 'undock and fly to orbit a body here', to: 'orbit' },

@@ -7,10 +7,8 @@ import { dockingFeeForNode } from '@/engine/financials';
 import { DEFAULT_BANKRUPTCY_CREDIT_LIMIT } from '@/engine/constants';
 import { lookup, omitKey } from '@/lib/records';
 
-type UnknownRecord = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is UnknownRecord =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
+import { isFiniteNumber, isRecord, type UnknownRecord } from './saveGuards';
+import { withUniqueLoanIds } from './saveLoanState';
 
 /** The kinds of the games the build ships; a save naming any other kind is repaired. */
 export type KnownKinds = ReadonlySet<string>;
@@ -323,9 +321,6 @@ export function withDepartedDestination(state: unknown): unknown {
   return { ...state, activeRoute: route.slice(1) };
 }
 
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
-
 const finiteOr = (value: unknown, fallback: number): number =>
   isFiniteNumber(value) ? value : fallback;
 
@@ -385,36 +380,9 @@ export function withFinancialDefaults(state: unknown): unknown {
         : [typeof state.currentLocationId === 'string' ? state.currentLocationId : 'sol'],
     landedBodyIds: arrayOrEmpty(state.landedBodyIds),
     contractsCompletedCount: finiteOr(state.contractsCompletedCount, 0),
-    activeLoans: arrayOrEmpty(state.activeLoans),
+    activeLoans: withUniqueLoanIds(arrayOrEmpty(state.activeLoans)),
     totalLoanBorrowedCredits: finiteOr(state.totalLoanBorrowedCredits, 0),
   };
-}
-
-const isLoanShape = (value: unknown): boolean =>
-  isRecord(value) &&
-  typeof value.id === 'string' &&
-  typeof value.offerId === 'string' &&
-  typeof value.systemId === 'string' &&
-  isFiniteNumber(value.principalCredits) &&
-  isFiniteNumber(value.interestRate) &&
-  isFiniteNumber(value.termHours) &&
-  isFiniteNumber(value.totalInterestCredits) &&
-  isFiniteNumber(value.totalOwedCredits) &&
-  isFiniteNumber(value.remainingPrincipalCredits) &&
-  isFiniteNumber(value.interestPaidCredits) &&
-  isFiniteNumber(value.hoursBilled) &&
-  isFiniteNumber(value.secondsSinceLastBill) &&
-  isFiniteNumber(value.accruedSeconds) &&
-  isFiniteNumber(value.pendingLoanCredits) &&
-  isFiniteNumber(value.takenAtElapsedSeconds);
-
-/** Shape check for the bank-loan block, run after `withFinancialDefaults` filled the gaps. */
-export function isValidLoanState(state: Partial<GameState>): boolean {
-  return (
-    isFiniteNumber(state.totalLoanBorrowedCredits) &&
-    Array.isArray(state.activeLoans) &&
-    state.activeLoans.every(isLoanShape)
-  );
 }
 
 /** Shape check for the financial block, run after `withFinancialDefaults` filled the gaps. */

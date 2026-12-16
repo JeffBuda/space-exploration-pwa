@@ -5,6 +5,7 @@ import { ChatTab, type ChatTabProps } from './ChatTab';
 import type { GameTabProps } from './GameTab';
 import { LazyDebugTab, LazyGameTab } from './LazyGamePanels';
 import { LogTab } from './LogTab';
+import { FinancialsTab } from './FinancialsTab';
 import type { MinigameDebugProps } from '@/lib/minigameDebug.types';
 import { AchievementsTab } from './AchievementsTab';
 import type { DrawerTabId } from '@/lib/featureFlags';
@@ -25,6 +26,7 @@ import type { LaneIntelView } from '@/lib/mapLens';
 import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import type { RouteSheetView } from '@/lib/routeSheetView';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
+import type { FinancialsView } from '@/lib/financialsView';
 
 export interface BottomDrawerTabData {
   /** Nav tab: map nodes/edges for RouteTab */
@@ -63,6 +65,8 @@ export interface BottomDrawerTabData {
   financialLedger?: readonly FinancialLedgerEntry[];
   financialAlerts?: readonly FinancialAlertNotice[];
   onDismissFinancialAlert?: (alertId: string) => void;
+  /** Financials tab: the balance sheet and hourly outlook, computed on demand. */
+  financials?: FinancialsView;
   bankruptcyCreditLimit?: number;
   onSetBankruptcyCreditLimit?: (limitCredits: number) => void;
   game?: GameTabProps;
@@ -222,6 +226,8 @@ export function renderDrawerPanel(
           onDismissFinancialAlert={data.onDismissFinancialAlert}
         />
       );
+    case 'financials':
+      return <FinancialsTab view={data.financials} />;
     case 'game':
       return renderGamePanel(data);
     case 'achievements':

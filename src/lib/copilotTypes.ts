@@ -5,6 +5,9 @@
  */
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
+import type { LoanCommand } from './copilotLoanTypes';
+
+export type { LoanCommand };
 
 /** Nav-map route and telemetry commands. `route_list`, `chart` and `systems` only read the map. */
 export type RouteCommand =
@@ -133,16 +136,6 @@ export interface ContractSort {
   readonly key: 'payout' | 'deposit' | 'hops' | 'deadline';
   readonly direction: 'asc' | 'desc';
 }
-
-/**
- * Spaceport bank loan commands. `offerIndex` and `index` are 1-based in the
- * order the `loans` reply lists offers and active loans; payoff `all` settles
- * every active loan. The planner resolves indices to ids against live state.
- */
-export type LoanCommand =
-  | { readonly kind: 'loans' }
-  | { readonly kind: 'loan_take'; readonly offerIndex: number }
-  | { readonly kind: 'loan_payoff'; readonly index: number | 'all' };
 
 /** Spaceport contract commands: read-only lists/checks plus accept and turn-in. */
 export type ContractCommand =

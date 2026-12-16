@@ -20,6 +20,7 @@ import { minigameDebugProps } from '@/app/minigameDebug';
 import { buildLogEntries, cargoSlots, resolveShellHudTitle } from '@/app/viewModels';
 import { resolveScreenHelp } from '@/lib/screenHelpContent';
 import { buildActiveLoanViews } from '@/app/bankView';
+import { buildFinancialsView } from '@/app/financialsView';
 
 export function renderShell(
   state: GameState,
@@ -57,13 +58,7 @@ export function renderShell(
   // Game tab gets the help bar toggle
   const gameTabProps: GameTabProps = {
     ...gameTabCallbacks,
-    loans: buildActiveLoanViews(state).map((view) => ({
-      id: view.loan.id,
-      remainingPrincipalCredits: view.remainingPrincipalCredits,
-      accruedInterestCredits: view.accruedInterestCredits,
-      payoffCredits: view.payoffCredits,
-      canPayoff: view.canPayoff,
-    })),
+    loans: buildActiveLoanViews(state),
     onPayoffLoan: (loanId) => dispatch?.({ type: 'PAYOFF_LOAN', payload: { loanId } }),
     seed: state.originalSeed,
     showHelpBar: view.drawer.helpBar.visible,
@@ -84,7 +79,7 @@ export function renderShell(
         credits={credits}
         energy={currentEnergy}
         hudStats={resolveHudStats(state, selectedBodyName)}
-        tabs={['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug']}
+        tabs={['nav', 'cargo', 'chat', 'log', 'financials', 'game', 'achievements', 'debug']}
         drawerState={view.drawer.state}
         onDrawerStateChange={view.drawer.onStateChange}
         activeTab={view.drawer.activeTab}
@@ -109,6 +104,7 @@ export function renderShell(
           contractAlerts: view.drawer.contractAlerts,
           onDismissContractAlert: view.drawer.onDismissContractAlert,
           unreadLogAlerts: view.drawer.unreadLogAlerts,
+          financials: buildFinancialsView(state),
           financialLedger: state.financialLedger,
           financialAlerts: state.financialAlerts,
           onDismissFinancialAlert: (alertId) =>

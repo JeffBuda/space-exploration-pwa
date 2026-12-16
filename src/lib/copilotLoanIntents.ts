@@ -6,13 +6,14 @@
  *
  * Safety mirrors the contract detector: negated, conditional and tentative
  * clauses never yield a command; questions yield only the read-only report.
- * Indices are 1-based in `loans` reply order and resolve in the planner
- * against live state, so confirmation re-validates them.
+ * Indices are 1-based in `loans` reply order; a line that names none yields a
+ * null index, which the planner answers with a question instead of a guess.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { loanAuditFor } from './copilotAudit';
 import { extractCopilotEntities } from './copilotEntityExtractor';
 import { normalizeCopilotInput, type NormalizedInput } from './copilotNormalization';
+import { bindLoanCommand } from './copilotLoanPlanner';
 import { planCopilotCommand } from './copilotPlanner';
 import { parseSpokenNumber } from './copilotSpokenNumbers';
 import type { LoanCommand, ParsedCopilotProposal } from './copilotTypes';
@@ -35,11 +36,25 @@ function isLoanClause(words: readonly string[]): boolean {
   );
 }
 
-/** The 1-based index a clause names (digits or a spoken number), or null. */
+/** Words that make a number an amount ("1000 credit loan", "24 hours") rather than a list position. */
+const AMOUNT_UNITS: ReadonlySet<string> = new Set([
+  'cr',
+  'credit',
+  'credits',
+  'hour',
+  'hours',
+  'hr',
+  'hrs',
+  'h',
+  'percent',
+  'pct',
+]);
+
+/** The 1-based index a clause names (digits or a spoken number), or null when it names none. */
 function indexOf(words: readonly string[]): number | null {
-  const digit = words.find((w) => /^\d+$/.test(w));
-  if (digit !== undefined) return Number.parseInt(digit, 10);
   for (let i = 0; i < words.length; i += 1) {
+    if (AMOUNT_UNITS.has(words[i + 1] ?? '')) continue;
+    if (/^\d+$/.test(words[i])) return Number.parseInt(words[i], 10);
     const spoken = parseSpokenNumber(words, i);
     if (spoken !== undefined) return spoken.value;
   }
@@ -92,13 +107,13 @@ export function detectLoanCommand(clause: string): LoanDetection | null {
     }
     return {
       kind: 'command',
-      command: { kind: 'loan_payoff', index: indexOf(words) ?? 0 },
+      command: { kind: 'loan_payoff', index: indexOf(words) },
     };
   }
   if (words.some((w) => TAKE_WORDS.has(w))) {
     return {
       kind: 'command',
-      command: { kind: 'loan_take', offerIndex: indexOf(words) ?? 0 },
+      command: { kind: 'loan_take', offerIndex: indexOf(words) },
     };
   }
   return { kind: 'command', command: { kind: 'loans' } };
@@ -121,9 +136,10 @@ export function loanProposalFor(clause: string, state: GameState): ParsedCopilot
       audit: loanAuditFor(null),
     };
   }
-  const plan = planCopilotCommand(detection.command, state);
+  const command = bindLoanCommand(detection.command, state);
+  const plan = planCopilotCommand(command, state);
   return {
-    command: detection.command,
+    command,
     clause: clause.trim(),
     summary: plan.summary,
     rejection: plan.blocked,

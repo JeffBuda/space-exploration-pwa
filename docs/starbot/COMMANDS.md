@@ -119,6 +119,8 @@ same thing; the first is the canonical form.
 | **take a loan**<br>`loan_take` | Borrows offer #1 from this port's bank on the quoted fixed term, billed hourly. | `TAKE_LOAN` | Yes. Asks "Proceed?". | `take loan 1` |
 | **pay off a loan**<br>`loan_payoff` | Settles the numbered active loan in full today; unearned future interest is waived. Works anywhere. | `PAYOFF_LOAN` | Yes. Asks "Proceed?". | `payoff loan 1` · `repay loan 1` |
 | **pay off all loans**<br>`loan_payoff` | Settles every active loan in full today. | `PAYOFF_LOAN` | Yes. Asks "Proceed?". | `payoff loan all` · `repay loan all` |
+| **open bank**<br>`bank_open` | Opens the spaceport bank from the concourse. Bare "bank" is the loan report. | `ENTER_BANK` | No. Runs at once. | `open bank` · `enter bank` · `go to bank` · `visit bank` |
+| **leave bank**<br>`bank_leave` | Leaves the bank for the spaceport concourse ("port" does the same). | `LEAVE_BANK` | No. Runs at once. | `leave bank` · `exit bank` · `close bank` |
 | **play cargo snag**<br>`play_cargo_snag` | Starts the Cargo Snag minigame from the spaceport concourse. | `START_MINIGAME` | Yes. Asks "Proceed?". | `play cargo snag` · `cargo snag` |
 | **dock**<br>`port` | Enters the spaceport of this system. | `ENTER_SPACEPORT` | No. Runs at once. | `port` · `spaceport` · `dock` |
 | **market**<br>`market` | Opens the market of the port. | `ENTER_MARKET` | No. Runs at once. | `market` |

@@ -5,6 +5,7 @@ import {
   SCAN_MINIGAME,
   type MinigameKind,
 } from '@/engine/minigames/minigame.types';
+import { MAX_ACTIVE_LOANS } from '@/engine/constants';
 import { lookup } from './records';
 import type { ShellTabId } from './shellTabs';
 
@@ -131,8 +132,8 @@ const SPACEPORT_BANK_HELP = screenHelpEntry(
   'Spaceport Bank',
   "You're at the port bank, where this spaceport lends Credits on fixed terms. Loans bill hourly until settled; accrued interest is always owed.",
   [
-    'Take a Loan: Borrow up to five active loans at this port’s rates, then repay hourly or early.',
-    'Pay a Loan Off Early: Open the Game tab below and tap Pay Balance on any loan to settle it today and waive future interest.',
+    `Take a Loan: Hold up to ${String(MAX_ACTIVE_LOANS)} loans. Confirm the terms; payments bill hourly, the first within two hours.`,
+    'Pay Early: In the Game tab below, tap Pay Balance and confirm to settle a loan today and waive future interest.',
     'Return to Spaceport Arrival: Head back to the main port hub to visit the market, undock, or launch your route.',
   ]
 );
@@ -254,10 +255,11 @@ const TAB_MISSIONS_HELP = screenHelpEntry(
 const TAB_COMMS_HELP = screenHelpEntry(
   'tab-comms',
   'Comms',
-  'Your ship communications hub, combining StarBot, your text and command assistant, with the chronological Log of past events.',
+  'Your ship communications hub: StarBot, your text and command assistant, the chronological Log of past events, and your Financials.',
   [
     'Chat with StarBot: Ask questions, check your status or where you are, or issue commands — actions that change things ask for confirmation first.',
     'Read the Log: Review jumps, scans, landings, trades, discoveries, and alerts to trace what happened and when.',
+    'Check Financials: See your assets, liabilities, and net worth, plus the bills due in the next hour.',
   ]
 );
 
@@ -267,7 +269,7 @@ const TAB_GAME_HELP = screenHelpEntry(
   'Session controls relocated from the top-right HUD overflow menu, covering saves, run management, and app preferences.',
   [
     'Save, Load & Run Controls: Export or import progress or load a save as applicable, or start a fresh run for a clean slate.',
-    'Bank Loans: See every active loan there with its remaining principal and accrued interest, and tap Pay Balance to settle one early — future unearned interest is waived.',
+    'Bank Loans: Each loan shows its principal left and accrued interest. Tap Pay Balance, check the payoff and the cash it leaves, then confirm to settle early.',
     'Preferences & Maintenance: Adjust hint and help settings, force a UI update, or check install utilities without disrupting your active screen.',
   ]
 );

@@ -5,7 +5,7 @@ import { CommsPanel, GamePanel, MissionsPanel, type ShellPanelContext } from './
 
 /**
  * The phone drawer's panels. Hold shows the cargo only, Missions adds the contracts to the Goals
- * and Codex, Comms puts StarBot and the Log behind a pill toggle, and Game puts the Developer
+ * and Codex, Comms puts StarBot, the Log and Financials behind a pill toggle, and Game puts the Developer
  * panel behind its own pill toggle. Other panels are unchanged.
  */
 export function renderShellPanel(
@@ -20,6 +20,7 @@ export function renderShellPanel(
       return <MissionsPanel data={data} />;
     case 'chat':
     case 'log':
+    case 'financials':
       return <CommsPanel panel={panel} data={data} ctx={ctx} />;
     case 'game':
     case 'debug':

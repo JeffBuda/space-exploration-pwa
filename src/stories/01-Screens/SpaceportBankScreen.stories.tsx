@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
 import { Screen } from '@/components/layout/Screen';
 import {
   SpaceportBankScreen,
@@ -41,11 +42,7 @@ function BankDemo({ initial }: { initial: GameState }) {
       <SpaceportBankScreen
         systemName={name}
         offers={bank.offers}
-        activeLoans={buildActiveLoanViews(state).map((view) => ({
-          id: view.loan.id,
-          remainingPrincipalCredits: view.remainingPrincipalCredits,
-          payoffCredits: view.payoffCredits,
-        }))}
+        activeLoans={buildActiveLoanViews(state)}
         activeCount={bank.activeCount}
         maxActive={bank.maxActive}
         onTakeLoan={(offerId) =>
@@ -95,5 +92,16 @@ export const LoanLimitReached: Story = {
       state = gameReducer(state, { type: 'TAKE_LOAN', payload: { offerId: 'sol-loan-1' } });
     }
     return <BankDemo initial={state} />;
+  },
+};
+
+export const TermsSheetOpen: Story = {
+  render: () => <BankDemo initial={START} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click((await canvas.findAllByRole('button', { name: /take loan of/i }))[0]);
+    const sheet = within(document.body);
+    await expect(await sheet.findByRole('dialog')).toBeInTheDocument();
+    await expect(sheet.getByLabelText('Loan terms')).toBeInTheDocument();
   },
 };

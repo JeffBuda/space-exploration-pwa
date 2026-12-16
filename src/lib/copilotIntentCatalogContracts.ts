@@ -85,6 +85,8 @@ export type SemanticIntentId =
   | 'play_cargo_snag'
   | 'route_load'
   | 'list_loans'
+  | 'open_bank'
+  | 'leave_bank'
   | 'take_loan'
   | 'payoff_loan';
 

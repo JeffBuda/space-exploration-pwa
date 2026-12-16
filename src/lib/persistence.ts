@@ -25,8 +25,8 @@ import {
   withProbeDefaults,
   withFinancialDefaults,
   isValidFinancialState,
-  isValidLoanState,
 } from '@/lib/saveMigrations';
+import { isValidLoanState } from '@/lib/saveLoanState';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';

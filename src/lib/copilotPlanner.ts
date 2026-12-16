@@ -106,8 +106,16 @@ const CONTRACT_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'contract_complete_check',
 ]);
 
+const LOAN_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
+  'loans',
+  'bank_open',
+  'bank_leave',
+  'loan_take',
+  'loan_payoff',
+]);
+
 function isLoanCommand(command: CopilotCommand): command is LoanCommand {
-  return command.kind === 'loans' || command.kind === 'loan_take' || command.kind === 'loan_payoff';
+  return LOAN_KINDS.has(command.kind);
 }
 
 function isContractCommand(command: CopilotCommand): command is ContractCommand {

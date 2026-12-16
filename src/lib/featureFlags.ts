@@ -17,7 +17,8 @@ import type { GamePhase } from '@/engine/gameStateMachine.types';
 export type FeatureReadiness = 'verified' | 'wip';
 
 /** Bottom drawer tab ids — single source of truth shared with BottomDrawer. */
-export type DrawerTabId = 'nav' | 'cargo' | 'chat' | 'log' | 'game' | 'debug' | 'achievements';
+export type DrawerTabId =
+  'nav' | 'cargo' | 'chat' | 'log' | 'financials' | 'game' | 'debug' | 'achievements';
 
 /** Namespaced control id, e.g. `'victory.inspect-codex'` or `'debug.clear-logs'`. */
 export type ControlId = string;
@@ -54,6 +55,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     cargo: { readiness: 'verified', label: 'Hold' },
     chat: { readiness: 'verified', label: 'StarBot' },
     log: { readiness: 'verified', label: 'Log' },
+    financials: { readiness: 'verified', label: 'Financials' },
     game: { readiness: 'verified', label: 'Game' },
     achievements: { readiness: 'verified', label: 'Missions' },
     debug: { readiness: 'verified', label: 'Debug' },
@@ -134,6 +136,7 @@ const DRAWER_TAB_ORDER: readonly DrawerTabId[] = [
   'cargo',
   'chat',
   'log',
+  'financials',
   'game',
   'achievements',
   'debug',

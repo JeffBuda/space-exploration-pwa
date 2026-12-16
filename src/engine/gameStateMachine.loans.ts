@@ -5,9 +5,14 @@
  * `MAX_ACTIVE_LOANS`, and a new loan may pay off an old one. Pure and
  * copy-on-write, like every handler.
  */
-import { MAX_ACTIVE_LOANS } from './constants';
-import { applyCreditDelta, evaluateFinancialAlerts } from './financials';
-import { LOAN_ORIGINATION_PHASES, getLoanPayoffCredits, getPortLoanOffers } from './loans';
+import { HOURLY_MAINTENANCE_COST_CR, MAX_ACTIVE_LOANS } from './constants';
+import { applyCreditDelta, evaluateFinancialAlerts, secondsUntilNextBill } from './financials';
+import {
+  LOAN_ORIGINATION_PHASES,
+  getLoanPayoffCredits,
+  getPortLoanOffers,
+  loanInstallmentsDueWithin,
+} from './loans';
 import type { ActiveLoan, GameAction, GameState } from './gameStateMachine.types';
 
 export function handleEnterBank(state: GameState): GameState {
@@ -35,6 +40,15 @@ export function getLoanTakeBlocker(state: GameState, offerId: string): string | 
   return null;
 }
 
+/** A loan id no active loan holds; a repeat take in the same second gets a numeric suffix. */
+function uniqueLoanId(state: GameState, offerId: string): string {
+  const base = `${offerId}-${String(Math.floor(state.elapsedSeconds))}`;
+  const taken = new Set(state.activeLoans.map((loan) => loan.id));
+  let id = base;
+  for (let suffix = 2; taken.has(id); suffix += 1) id = `${base}-${String(suffix)}`;
+  return id;
+}
+
 export function handleTakeLoan(state: GameState, action: GameAction): GameState {
   if (action.type !== 'TAKE_LOAN') return state;
   const { offerId } = action.payload;
@@ -44,7 +58,7 @@ export function handleTakeLoan(state: GameState, action: GameAction): GameState 
   );
   if (!offer) return state;
   const loan: ActiveLoan = {
-    id: `${offer.id}-${state.financialLedger.length}-${Math.floor(state.elapsedSeconds)}`,
+    id: uniqueLoanId(state, offer.id),
     offerId: offer.id,
     systemId: offer.systemId,
     principalCredits: offer.principalCredits,
@@ -84,6 +98,28 @@ export function getLoanPayoffBlocker(state: GameState, loan: ActiveLoan): string
     return `Payoff would breach the bankruptcy limit (${state.bankruptcyCreditLimit} CR).`;
   }
   return null;
+}
+
+/** What paying loans off leaves in hand, against the bills that land at the next hourly tick. */
+export interface PayoffReserve {
+  readonly cashAfterCredits: number;
+  /** Maintenance plus the installments of the loans that stay open, due by the next boundary. */
+  readonly nextHourBillsCredits: number;
+  readonly coversNextHour: boolean;
+}
+
+export function getPayoffReserve(state: GameState, paying: readonly ActiveLoan[]): PayoffReserve {
+  const payingIds = new Set(paying.map((loan) => loan.id));
+  const staying = state.activeLoans.filter((loan) => !payingIds.has(loan.id));
+  const payoff = paying.reduce((sum, loan) => sum + getLoanPayoffCredits(loan), 0);
+  const cashAfterCredits = Math.floor(state.credits) - payoff;
+  const nextHourBillsCredits =
+    HOURLY_MAINTENANCE_COST_CR + loanInstallmentsDueWithin(staying, secondsUntilNextBill(state));
+  return {
+    cashAfterCredits,
+    nextHourBillsCredits,
+    coversNextHour: cashAfterCredits >= nextHourBillsCredits,
+  };
 }
 
 export function handlePayoffLoan(state: GameState, action: GameAction): GameState {

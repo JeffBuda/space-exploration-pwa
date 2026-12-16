@@ -4,16 +4,14 @@
  * (payoff amounts, accrued interest, affordability) is the engine's.
  */
 import { MAX_ACTIVE_LOANS } from '@/engine/constants';
-import type { ActiveLoan, GameState, LoanOffer } from '@/engine/gameStateMachine.types';
+import type { GameState } from '@/engine/gameStateMachine.types';
 import { getLoanPayoffCredits, getPortLoanOffers, remainingOwedCredits } from '@/engine/loans';
-import { getLoanPayoffBlocker } from '@/engine/gameStateMachine.loans';
-
-export interface LoanOfferView {
-  readonly offer: LoanOffer;
-  /** Average hourly instalment over the term, for display (whole credits). */
-  readonly hourlyPaymentCredits: number;
-  readonly canTake: boolean;
-}
+import {
+  getLoanPayoffBlocker,
+  getLoanTakeBlocker,
+  getPayoffReserve,
+} from '@/engine/gameStateMachine.loans';
+import type { ActiveLoanView, LoanOfferView } from '@/lib/loanView';
 
 export interface BankView {
   readonly offers: readonly LoanOfferView[];
@@ -23,11 +21,10 @@ export interface BankView {
 }
 
 export function buildBankView(state: GameState): BankView {
-  const canTake = state.activeLoans.length < MAX_ACTIVE_LOANS;
   const offers = getPortLoanOffers(state, state.currentLocationId).map((offer) => ({
     offer,
     hourlyPaymentCredits: Math.round(offer.totalOwedCredits / offer.termHours),
-    canTake,
+    takeBlocker: getLoanTakeBlocker(state, offer.id),
   }));
   return {
     offers,
@@ -37,23 +34,17 @@ export function buildBankView(state: GameState): BankView {
   };
 }
 
-export interface ActiveLoanView {
-  readonly loan: ActiveLoan;
-  /** Remaining principal (whole credits still to repay). */
-  readonly remainingPrincipalCredits: number;
-  /** Interest accrued but not yet settled by an hourly bill (whole credits, rounded). */
-  readonly accruedInterestCredits: number;
-  /** Full early-payoff price today. */
-  readonly payoffCredits: number;
-  readonly canPayoff: boolean;
-}
-
 export function buildActiveLoanViews(state: GameState): readonly ActiveLoanView[] {
-  return state.activeLoans.map((loan) => ({
-    loan,
+  return state.activeLoans.map((loan, index) => ({
+    id: loan.id,
+    number: index + 1,
+    principalCredits: loan.principalCredits,
+    termHours: loan.termHours,
+    ratePercent: Math.round(loan.interestRate * 100),
     remainingPrincipalCredits: loan.remainingPrincipalCredits,
     accruedInterestCredits: Math.round(remainingOwedCredits(loan) - loan.remainingPrincipalCredits),
     payoffCredits: getLoanPayoffCredits(loan),
-    canPayoff: getLoanPayoffBlocker(state, loan) === null,
+    payoffBlocker: getLoanPayoffBlocker(state, loan),
+    reserve: getPayoffReserve(state, [loan]),
   }));
 }

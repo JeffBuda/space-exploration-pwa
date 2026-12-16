@@ -96,5 +96,6 @@ export function observe(state: GameState, minigames: MinigameRegistry): Observat
     deliverableContractIds: state.activeContracts
       .filter((contract) => getDeliveryBlocker(state, contract) === null)
       .map((contract) => contract.id),
+    activeLoanCount: state.activeLoans.length,
   };
 }

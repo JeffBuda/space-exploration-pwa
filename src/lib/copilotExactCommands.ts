@@ -221,6 +221,19 @@ export const EXACT_COMMANDS: readonly ExactCommand[] = [
     inputs: ['new run', 'start over', 'restart run'],
   },
   {
+    // Bare "bank" is the loan report (`list_loans`); opening the screen needs a verb.
+    id: 'open_bank',
+    command: { kind: 'bank_open' },
+    readOnly: false,
+    inputs: ['open bank', 'enter bank', 'go to bank', 'visit bank'],
+  },
+  {
+    id: 'leave_bank',
+    command: { kind: 'bank_leave' },
+    readOnly: false,
+    inputs: ['leave bank', 'exit bank', 'close bank'],
+  },
+  {
     id: 'play_cargo_snag',
     command: { kind: 'play_cargo_snag' },
     readOnly: false,

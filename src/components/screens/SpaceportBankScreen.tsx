@@ -1,72 +1,19 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
-import { StatusBadge } from '@/components/elements/StatusBadge';
-import type { LoanOffer } from '@/engine/gameStateMachine.types';
+import { LoanOfferCard } from '@/components/screens/LoanOfferCard';
+import type { ActiveLoanView, LoanOfferView } from '@/lib/loanView';
 import { formatWholeNumber } from '@/lib/formatNumber';
-
-export interface LoanOfferCardView {
-  readonly offer: LoanOffer;
-  /** Average hourly instalment over the term, whole credits. */
-  readonly hourlyPaymentCredits: number;
-  readonly canTake: boolean;
-}
-
-export interface ActiveLoanSummaryView {
-  readonly id: string;
-  readonly remainingPrincipalCredits: number;
-  readonly payoffCredits: number;
-}
 
 export interface SpaceportBankScreenProps {
   systemName: string;
-  offers: readonly LoanOfferCardView[];
-  activeLoans: readonly ActiveLoanSummaryView[];
+  offers: readonly LoanOfferView[];
+  activeLoans: readonly ActiveLoanView[];
   activeCount: number;
   maxActive: number;
   onTakeLoan?: (offerId: string) => void;
 }
 
-function percent(rate: number): string {
-  return `${Math.round(rate * 100)}%`;
-}
-
-function LoanOfferCard({
-  view,
-  onTakeLoan,
-}: {
-  view: LoanOfferCardView;
-  onTakeLoan?: (offerId: string) => void;
-}) {
-  const { offer } = view;
-  return (
-    <li className="rounded-lg border border-border bg-muted/30 p-3 text-left">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-sm font-bold text-foreground">
-          {formatWholeNumber(offer.principalCredits)} CR
-        </span>
-        <StatusBadge tone="neutral" compact>
-          {offer.termHours}h · {percent(offer.interestRate)}
-        </StatusBadge>
-      </div>
-      <p className="mt-1 text-label text-muted-foreground">
-        Interest {formatWholeNumber(offer.totalInterestCredits)} CR · Total owed{' '}
-        {formatWholeNumber(offer.totalOwedCredits)} CR · about{' '}
-        {formatWholeNumber(view.hourlyPaymentCredits)} CR/hr
-      </p>
-      <ActionButton
-        variant="default"
-        className="mt-2 w-full"
-        disabled={!view.canTake}
-        aria-label={`Take loan of ${formatWholeNumber(offer.principalCredits)} credits over ${offer.termHours} hours at ${percent(offer.interestRate)} interest`}
-        onClick={() => onTakeLoan?.(offer.id)}
-      >
-        {view.canTake ? 'Take Loan' : 'Loan Limit Reached'}
-      </ActionButton>
-    </li>
-  );
-}
-
-function ActiveLoansSummary({ loans }: { loans: readonly ActiveLoanSummaryView[] }) {
+function ActiveLoansSummary({ loans }: { loans: readonly ActiveLoanView[] }) {
   if (loans.length === 0) return null;
   return (
     <section aria-label="Active loans" className="w-full space-y-2">
@@ -79,8 +26,8 @@ function ActiveLoansSummary({ loans }: { loans: readonly ActiveLoanSummaryView[]
             key={loan.id}
             className="rounded-lg border border-border bg-muted/30 p-2 text-left text-label text-foreground"
           >
-            Remaining principal {formatWholeNumber(loan.remainingPrincipalCredits)} CR · pay off{' '}
-            {formatWholeNumber(loan.payoffCredits)} CR in the Game tab
+            Loan #{loan.number}: principal left {formatWholeNumber(loan.remainingPrincipalCredits)}{' '}
+            CR · pay off {formatWholeNumber(loan.payoffCredits)} CR in the Game tab
           </li>
         ))}
       </ul>
@@ -114,7 +61,12 @@ export function SpaceportBankScreen({
         ) : (
           <ul className="mt-2 space-y-2">
             {offers.map((view) => (
-              <LoanOfferCard key={view.offer.id} view={view} onTakeLoan={onTakeLoan} />
+              <LoanOfferCard
+                key={view.offer.id}
+                view={view}
+                slots={{ activeCount, maxActive }}
+                onTakeLoan={onTakeLoan}
+              />
             ))}
           </ul>
         )}

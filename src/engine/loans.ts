@@ -9,6 +9,12 @@
  * zero over `termHours` hourly bills. Interest accrues linearly per second, so
  * an early payoff owes remaining principal plus interest accrued to date
  * (including the partial minute since the last bill) and waives the rest.
+ *
+ * Installments ride the hourly maintenance clock: a loan is billed at the first
+ * maintenance boundary at which 3,600s have passed since its last bill. A loan
+ * taken just after a boundary therefore pays its first installment about two
+ * hours later, and its last one up to an hour after the term ends (interest
+ * stops accruing at the term).
  */
 import { getPortMarket } from '@/lib/market';
 import { lookup } from '@/lib/records';
@@ -170,18 +176,6 @@ export function cargoValueAtStaticAverages(state: GameState): number {
   );
 }
 
-/**
- * On-demand net worth: credits on hand (negative balances count against)
- * plus cargo at static averages, minus every credit of loan debt still owed.
- */
-export function getNetWorth(state: GameState): number {
-  return (
-    Math.round(
-      (state.credits + cargoValueAtStaticAverages(state) - totalOwedDebtCredits(state)) * 100
-    ) / 100
-  );
-}
-
 /** A signed ledger movement for a loan bill; the financial clock supplies the applier. */
 export interface LoanLedgerDelta {
   readonly kind: FinancialLedgerKind;
@@ -194,41 +188,83 @@ export interface LoanLedgerDelta {
 /** Applies a loan ledger delta and returns the new state (the financial clock's `applyCreditDelta`). */
 export type ApplyLoanDelta = (state: GameState, input: LoanLedgerDelta) => GameState;
 
-/** Settle one hourly loan bill; the final bill snaps any rounding remainder to zero and closes the loan. */
+/** What a loan's next hourly bill takes, split into principal and interest. */
+export interface LoanInstallment {
+  readonly principalCredits: number;
+  readonly interestCredits: number;
+  readonly totalCredits: number;
+  /** The last scheduled bill: it snaps any rounding remainder to zero and closes the loan. */
+  readonly closesLoan: boolean;
+}
+
+export function scheduledInstallment(loan: ActiveLoan): LoanInstallment {
+  const hours = loan.hoursBilled + 1;
+  if (hours >= loan.termHours) {
+    const principalCredits = loan.remainingPrincipalCredits;
+    const interestCredits = loan.totalInterestCredits - loan.interestPaidCredits;
+    return {
+      principalCredits,
+      interestCredits,
+      totalCredits: principalCredits + interestCredits,
+      closesLoan: true,
+    };
+  }
+  const principalCredits =
+    principalDueAfterCredits(loan, hours) -
+    (loan.principalCredits - loan.remainingPrincipalCredits);
+  const interestCredits = interestDueAfterCredits(loan, hours) - loan.interestPaidCredits;
+  return {
+    principalCredits,
+    interestCredits,
+    totalCredits: Math.max(0, principalCredits + interestCredits),
+    closesLoan: false,
+  };
+}
+
+/** Whole credits of loan installments that land within `seconds` (each loan's next bill, if due by then). */
+export function loanInstallmentsDueWithin(loans: readonly ActiveLoan[], seconds: number): number {
+  return loans
+    .filter((loan) => loan.secondsSinceLastBill + seconds >= MAINTENANCE_INTERVAL_SECONDS)
+    .reduce((sum, loan) => sum + scheduledInstallment(loan).totalCredits, 0);
+}
+
+/** Steady hourly loan cost: what is still scheduled, spread over the bills that remain. */
+export function hourlyDebtServiceCredits(loans: readonly ActiveLoan[]): number {
+  return loans.reduce((sum, loan) => {
+    const scheduled =
+      loan.remainingPrincipalCredits + (loan.totalInterestCredits - loan.interestPaidCredits);
+    return sum + Math.ceil(scheduled / Math.max(1, loan.termHours - loan.hoursBilled));
+  }, 0);
+}
+
+/** Settle one hourly loan bill; the final bill closes the loan. */
 function billLoanHour(
   applyDelta: ApplyLoanDelta,
   state: GameState,
   loan: ActiveLoan,
   timestampElapsedSeconds: number
 ): { readonly state: GameState; readonly paidCredits: number } {
-  const hours = loan.hoursBilled + 1;
-  if (hours >= loan.termHours) {
-    const payment =
-      loan.remainingPrincipalCredits + (loan.totalInterestCredits - loan.interestPaidCredits);
+  const bill = scheduledInstallment(loan);
+  if (bill.closesLoan) {
     const withoutLoan: GameState = {
       ...state,
       activeLoans: state.activeLoans.filter((active) => active.id !== loan.id),
     };
-    if (payment <= 0) return { state: withoutLoan, paidCredits: 0 };
+    if (bill.totalCredits <= 0) return { state: withoutLoan, paidCredits: 0 };
     const paid = applyDelta(withoutLoan, {
       kind: 'LOAN_PAID_OFF',
-      deltaCredits: -payment,
-      description: `Loan ${loan.id} paid off (final scheduled payment): principal ${loan.principalCredits} CR, interest ${loan.totalInterestCredits} CR (-${payment} CR)`,
+      deltaCredits: -bill.totalCredits,
+      description: `Loan ${loan.id} paid off (final scheduled payment): principal ${loan.principalCredits} CR, interest ${loan.totalInterestCredits} CR (-${bill.totalCredits} CR)`,
       systemId: loan.systemId,
       timestampElapsedSeconds,
     });
-    return { state: paid, paidCredits: payment };
+    return { state: paid, paidCredits: bill.totalCredits };
   }
-  const principalPart =
-    principalDueAfterCredits(loan, hours) -
-    (loan.principalCredits - loan.remainingPrincipalCredits);
-  const interestPart = interestDueAfterCredits(loan, hours) - loan.interestPaidCredits;
-  const payment = Math.max(0, principalPart + interestPart);
   const settled: ActiveLoan = {
     ...loan,
-    hoursBilled: hours,
-    remainingPrincipalCredits: loan.remainingPrincipalCredits - principalPart,
-    interestPaidCredits: loan.interestPaidCredits + interestPart,
+    hoursBilled: loan.hoursBilled + 1,
+    remainingPrincipalCredits: loan.remainingPrincipalCredits - bill.principalCredits,
+    interestPaidCredits: loan.interestPaidCredits + bill.interestCredits,
     secondsSinceLastBill: loan.secondsSinceLastBill - MAINTENANCE_INTERVAL_SECONDS,
   };
   const updated: GameState = {
@@ -239,15 +275,15 @@ function billLoanHour(
         : active
     ),
   };
-  if (payment <= 0) return { state: updated, paidCredits: 0 };
+  if (bill.totalCredits <= 0) return { state: updated, paidCredits: 0 };
   const paidState = applyDelta(updated, {
     kind: 'LOAN_HOURLY_PAYMENT',
-    deltaCredits: -payment,
-    description: `Loan ${loan.id} hourly payment: principal ${principalPart} CR, interest ${interestPart} CR (-${payment} CR)`,
+    deltaCredits: -bill.totalCredits,
+    description: `Loan ${loan.id} hourly payment: principal ${bill.principalCredits} CR, interest ${bill.interestCredits} CR (-${bill.totalCredits} CR); ${settled.remainingPrincipalCredits} CR principal left`,
     systemId: loan.systemId,
     timestampElapsedSeconds,
   });
-  return { state: paidState, paidCredits: payment };
+  return { state: paidState, paidCredits: bill.totalCredits };
 }
 
 /** Bill every loan hour that came due in the segment that just ended, in origination order. */

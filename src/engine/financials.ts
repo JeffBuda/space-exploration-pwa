@@ -14,7 +14,12 @@ import {
   MAINTENANCE_INTERVAL_SECONDS,
   MAX_FINANCIAL_LEDGER_ENTRIES,
 } from './constants';
-import { ageLoans, billDueLoans } from './loans';
+import {
+  ageLoans,
+  billDueLoans,
+  hourlyDebtServiceCredits,
+  loanInstallmentsDueWithin,
+} from './loans';
 import type {
   EndGameOutcome,
   FinancialAlertKind,
@@ -87,10 +92,19 @@ export function dockingFeeForNode(
   return Math.max(1, Math.round(4 + distanceLY * 0.35 + variance * 5));
 }
 
-/** Whole hours of runway left before the next bills would breach the bankruptcy limit. */
+/** Everything the next hourly clock tick takes: maintenance plus the loan installments due by then. */
+export function nextHourBillsCredits(state: GameState): number {
+  return (
+    HOURLY_MAINTENANCE_COST_CR +
+    loanInstallmentsDueWithin(state.activeLoans, secondsUntilNextBill(state))
+  );
+}
+
+/** Whole hours of runway left before the hourly bills (maintenance and loan payments) breach the bankruptcy limit. */
 export function runwayHours(state: GameState): number {
   const headroom = state.credits - state.bankruptcyCreditLimit;
-  return Math.max(0, Math.floor(headroom / HOURLY_MAINTENANCE_COST_CR));
+  const hourlyBills = HOURLY_MAINTENANCE_COST_CR + hourlyDebtServiceCredits(state.activeLoans);
+  return Math.max(0, Math.floor(headroom / hourlyBills));
 }
 
 export function codexVictoryOutcome(): EndGameOutcome {
@@ -128,6 +142,14 @@ interface LedgerInput {
   readonly countsAsEarned?: boolean;
 }
 
+/** The ledger is capped, so its length repeats; a taken id gets a numeric suffix. */
+function uniqueLedgerEntryId(state: GameState, base: string): string {
+  const taken = new Set(state.financialLedger.map((entry) => entry.id));
+  let id = base;
+  for (let suffix = 2; taken.has(id); suffix += 1) id = `${base}-${String(suffix)}`;
+  return id;
+}
+
 /**
  * Apply a signed whole-credit delta and record it in the ledger atomically.
  * A zero delta records nothing. Positive income also grows `totalCreditsEarned`.
@@ -138,7 +160,10 @@ export function applyCreditDelta(state: GameState, input: LedgerInput): GameStat
   const credits = Math.floor(state.credits + delta);
   const entryTimestamp = Math.floor((input.timestampElapsedSeconds ?? state.elapsedSeconds) + 1e-6);
   const entry: FinancialLedgerEntry = {
-    id: `${input.kind}-${state.financialLedger.length}-${entryTimestamp}`,
+    id: uniqueLedgerEntryId(
+      state,
+      `${input.kind}-${state.financialLedger.length}-${entryTimestamp}`
+    ),
     timestampElapsedSeconds: entryTimestamp,
     kind: input.kind,
     deltaCredits: delta,
@@ -168,7 +193,7 @@ function activeAlertKinds(state: GameState): readonly FinancialAlertKind[] {
         ? 'LOW_BALANCE'
         : null;
   const finalBill: FinancialAlertKind | null =
-    state.credits - HOURLY_MAINTENANCE_COST_CR < state.bankruptcyCreditLimit
+    state.credits - nextHourBillsCredits(state) < state.bankruptcyCreditLimit
       ? 'FINAL_BILL_WARNING'
       : null;
   return [...(balanceKind ? [balanceKind] : []), ...(finalBill ? [finalBill] : [])];
@@ -182,7 +207,12 @@ function alertMessage(state: GameState, kind: FinancialAlertKind): string {
       return `Negative balance: ${Math.floor(state.credits)} CR. The bankruptcy limit is ${state.bankruptcyCreditLimit} CR.`;
     case 'FINAL_BILL_WARNING': {
       const seconds = secondsUntilNextBill(state);
-      return `Final bill warning: the next maintenance bill in ${seconds}s will take you below ${state.bankruptcyCreditLimit} CR and end the run.`;
+      const loanBills = nextHourBillsCredits(state) - HOURLY_MAINTENANCE_COST_CR;
+      const bills =
+        loanBills > 0
+          ? `hourly bills (maintenance plus ${loanBills} CR of loan payments)`
+          : 'maintenance bill';
+      return `Final bill warning: the next ${bills} in ${seconds}s will take you below ${state.bankruptcyCreditLimit} CR and end the run.`;
     }
   }
 }
@@ -267,6 +297,7 @@ export function recordLanding(state: GameState, bodyId: string | null): GameStat
 
 export interface FinancialClockResult {
   readonly state: GameState;
+  /** Hours actually billed: a bankruptcy mid-advance stops the count there. */
   readonly hoursBilled: number;
   readonly maintenanceBilledCredits: number;
   /** Whole credits of scheduled loan payments deducted by this advance. */
@@ -303,6 +334,7 @@ export function advanceFinancialClock(
     pendingMaintenanceCredits: pendingMaintenanceFor(remainderSeconds),
   };
   let loanPaidCredits = 0;
+  let billedHours = 0;
   let agedSeconds = 0;
   let segmentSeconds = Math.max(0, firstBillAfter);
   // Hour by hour, in contract order: maintenance bill, due loan bills, then the
@@ -324,6 +356,7 @@ export function advanceFinancialClock(
       description: `Hourly maintenance at ${systemNameOf(next, next.currentLocationId)} (-${HOURLY_MAINTENANCE_COST_CR} CR)`,
       timestampElapsedSeconds: billAtElapsedSeconds,
     });
+    billedHours += 1;
     const loansBilled = billDueLoans(applyCreditDelta, next, billAtElapsedSeconds);
     next = loansBilled.state;
     loanPaidCredits += loansBilled.loanPaidCredits;
@@ -338,8 +371,8 @@ export function advanceFinancialClock(
   }
   return {
     state: next,
-    hoursBilled,
-    maintenanceBilledCredits: hoursBilled * HOURLY_MAINTENANCE_COST_CR,
+    hoursBilled: billedHours,
+    maintenanceBilledCredits: billedHours * HOURLY_MAINTENANCE_COST_CR,
     loanPaidCredits,
   };
 }

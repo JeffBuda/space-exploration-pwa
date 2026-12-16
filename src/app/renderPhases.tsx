@@ -172,11 +172,7 @@ export function renderSpaceportBank(state: GameState, dispatch: GameDispatch) {
     <SpaceportBankScreen
       systemName={lookup(state.universeNodes, state.currentLocationId)?.name ?? 'Sol'}
       offers={bank.offers}
-      activeLoans={buildActiveLoanViews(state).map((view) => ({
-        id: view.loan.id,
-        remainingPrincipalCredits: view.remainingPrincipalCredits,
-        payoffCredits: view.payoffCredits,
-      }))}
+      activeLoans={buildActiveLoanViews(state)}
       activeCount={bank.activeCount}
       maxActive={bank.maxActive}
       onTakeLoan={(offerId) => dispatch({ type: 'TAKE_LOAN', payload: { offerId } })}

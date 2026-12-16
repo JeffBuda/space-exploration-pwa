@@ -1,8 +1,6 @@
 import { lookup } from '@/lib/records';
 
-import { HOURLY_MAINTENANCE_COST_CR, MAX_ACTIVE_LOANS } from '@/engine/constants';
 import { SECONDS_PER_ENERGY } from '@/engine/energy';
-import { LOAN_ORIGINATION_PHASES } from '@/engine/loans';
 import { traitsOf } from '@/engine/phaseTraits';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { DISCOVERY_CONSTANTS, getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
@@ -18,6 +16,7 @@ import {
   stacksValue,
 } from './finance';
 import { pathTo } from './graph';
+import { shouldBorrow } from './loanAdvice';
 import { undiscoveredSymbols } from './scoring';
 import type { KnownMap } from './types';
 
@@ -119,15 +118,9 @@ function localObjective(state: GameState): Objective | null {
   };
 }
 
-/**
- * The bank hint: docked at a spaceport with a free loan slot and less than two
- * hourly maintenance bills in hand, borrowing beats drifting toward bankruptcy.
- */
+/** The bank hint: docked with the same borrowing rule the Oracle follows (see `shouldBorrow`). */
 function loanObjective(state: GameState): Objective | null {
-  if (!LOAN_ORIGINATION_PHASES.has(state.gamePhase)) return null;
-  if (state.activeLoans.length >= MAX_ACTIVE_LOANS) return null;
-  if (state.credits >= HOURLY_MAINTENANCE_COST_CR * 2) return null;
-  return { kind: 'TAKE_LOAN' };
+  return shouldBorrow(state) ? { kind: 'TAKE_LOAN' } : null;
 }
 
 function contractObjective(state: GameState, map: KnownMap): Objective | null {

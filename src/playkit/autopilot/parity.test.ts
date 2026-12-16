@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import type { GameState } from '@/engine/gameStateMachine.types';
+import { getPortLoanOffers } from '@/engine/loans';
 import { gameReducer } from '@/game/gameReducer';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { walk } from '@/test/autopilotWalk';
 import { rankDestinations } from './advisor';
 import { pursuableStops } from './contractRules';
 import { createAutopilotMemory, rememberContract } from './memory';
+import { nextObjective } from './objective';
 import { ORACLES } from '@/test/oracles';
 import { solveNextAction } from './solver';
 
@@ -64,38 +67,65 @@ describe('autopilot memory', () => {
   });
 });
 
-describe('oracle loan guard', () => {
+describe('oracle borrowing', () => {
   const atPort = (credits: number, gamePhase: 'SPACEPORT_WELCOME' | 'SPACEPORT_BANK') =>
     buildCopilotState({ gamePhase, credits });
 
-  it('takes one loan when credits are short but still cover upcoming maintenance', () => {
-    const memory = createAutopilotMemory();
-    const welcome = solveNextAction(atPort(20, 'SPACEPORT_WELCOME'), memory, ORACLES);
-    expect(welcome.decision.action.type).toBe('ENTER_BANK');
-    const bank = solveNextAction(atPort(20, 'SPACEPORT_BANK'), memory, ORACLES);
-    expect(bank.decision.action.type).toBe('TAKE_LOAN');
-  });
+  const decisionOf = (state: GameState) =>
+    solveNextAction(state, createAutopilotMemory(), ORACLES).decision.action.type;
 
-  it('never borrows when credits cannot cover the upcoming maintenance bill', () => {
-    const memory = createAutopilotMemory();
-    const phases: readonly ('SPACEPORT_WELCOME' | 'SPACEPORT_BANK')[] = [
-      'SPACEPORT_WELCOME',
-      'SPACEPORT_BANK',
-    ];
-    for (const phase of phases) {
-      const step = solveNextAction(atPort(4, phase), memory, ORACLES);
-      expect(step.decision.action.type).not.toBe('TAKE_LOAN');
-      expect(step.decision.action.type).not.toBe('ENTER_BANK');
+  it('borrows when it holds under two hourly bills, exactly like the hint', () => {
+    for (const credits of [0, 4, 9]) {
+      expect(decisionOf(atPort(credits, 'SPACEPORT_WELCOME'))).toBe('ENTER_BANK');
+      expect(decisionOf(atPort(credits, 'SPACEPORT_BANK'))).toBe('TAKE_LOAN');
+      expect(nextObjective(atPort(credits, 'SPACEPORT_WELCOME')).kind).toBe('TAKE_LOAN');
     }
   });
 
-  it('does not borrow a second loan while one is active', () => {
-    const memory = createAutopilotMemory();
-    const withLoan = gameReducer(atPort(20, 'SPACEPORT_BANK'), {
+  it('keeps its cash when it holds two hourly bills or more', () => {
+    for (const phase of ['SPACEPORT_WELCOME', 'SPACEPORT_BANK'] as const) {
+      expect(decisionOf(atPort(10, phase))).not.toBe('TAKE_LOAN');
+      expect(decisionOf(atPort(10, phase))).not.toBe('ENTER_BANK');
+    }
+  });
+
+  it('takes the offer with the lightest hourly payment', () => {
+    const state = atPort(7, 'SPACEPORT_BANK');
+    const step = solveNextAction(state, createAutopilotMemory(), ORACLES).decision.action;
+    if (step.type !== 'TAKE_LOAN') throw new Error('expected TAKE_LOAN');
+    const offers = getPortLoanOffers(state, state.currentLocationId);
+    const lightest = Math.min(...offers.map((offer) => offer.totalOwedCredits / offer.termHours));
+    const chosen = offers.find((offer) => offer.id === step.payload.offerId);
+    expect((chosen?.totalOwedCredits ?? 0) / (chosen?.termHours ?? 1)).toBe(lightest);
+  });
+
+  it('does not stack a loan while payments outrun its cash', () => {
+    const borrowed = gameReducer(atPort(0, 'SPACEPORT_BANK'), {
       type: 'TAKE_LOAN',
-      payload: { offerId: 'sol-loan-1' },
+      payload: { offerId: 'sol-loan-3' },
     });
-    const step = solveNextAction(withLoan, memory, ORACLES);
-    expect(step.decision.action.type).not.toBe('TAKE_LOAN');
+    const broke: GameState = {
+      ...borrowed,
+      gamePhase: 'SPACEPORT_BANK',
+      credits: 3,
+      activeLoans: borrowed.activeLoans.map((loan) => ({ ...loan, secondsSinceLastBill: 3600 })),
+    };
+    expect(decisionOf(broke)).toBe('LEAVE_BANK');
+    expect(nextObjective({ ...broke, gamePhase: 'SPACEPORT_WELCOME' }).kind).not.toBe('TAKE_LOAN');
+  });
+
+  it('runs end to end through the reducer: enter the bank, borrow once, leave', () => {
+    let state: GameState = atPort(7, 'SPACEPORT_WELCOME');
+    const memory = createAutopilotMemory();
+    const taken: string[] = [];
+    for (let step = 0; step < 4 && state.activeLoans.length === 0; step += 1) {
+      const { action } = solveNextAction(state, memory, ORACLES).decision;
+      taken.push(action.type);
+      state = gameReducer(state, action);
+    }
+    expect(taken).toEqual(['ENTER_BANK', 'TAKE_LOAN']);
+    expect(state.activeLoans).toHaveLength(1);
+    expect(state.credits).toBeGreaterThan(7);
+    expect(solveNextAction(state, memory, ORACLES).decision.action.type).toBe('LEAVE_BANK');
   });
 });

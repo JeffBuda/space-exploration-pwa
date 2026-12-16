@@ -14,7 +14,6 @@ import {
   accruedInterestCredits,
   cargoValueAtStaticAverages,
   getLoanPayoffCredits,
-  getNetWorth,
   getPortLoanOffers,
   getStaticAverageElementPrice,
   interestDueAfterCredits,
@@ -281,22 +280,19 @@ describe('hourly ordering and bankruptcy', () => {
   });
 });
 
-describe('net worth on static average prices', () => {
+describe('static average prices', () => {
   it('values cargo at the mean port midpoint and falls back for unquoted symbols', () => {
     const state = base({ credits: 100, cargo: { Fe: 2 } });
     const average = getStaticAverageElementPrice(state, 'Fe');
     expect(average).toBeGreaterThan(0);
     expect(cargoValueAtStaticAverages(state)).toBe(average * 2);
     expect(getStaticAverageElementPrice(state, 'Xx')).toBe(FALLBACK_STATIC_AVERAGE_CREDITS);
-    expect(getNetWorth(state)).toBeCloseTo(100 + average * 2, 5);
   });
 
-  it('subtracts every credit of loan debt and counts negative credits against', () => {
+  it('totals the debt of every active loan', () => {
     const taken = takeFirstLoan(base({ credits: 100, cargo: {} }));
     const loan = taken.activeLoans[0];
     expect(totalOwedDebtCredits(taken)).toBeCloseTo(remainingOwedCredits(loan), 10);
-    expect(getNetWorth(taken)).toBeCloseTo(taken.credits - remainingOwedCredits(loan), 5);
-    expect(getNetWorth({ ...taken, credits: -50 })).toBeLessThan(getNetWorth(taken));
   });
 });
 

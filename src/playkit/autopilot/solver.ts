@@ -2,11 +2,11 @@ import { lookup } from '@/lib/records';
 
 import type { GameAction, GamePhase } from '@/engine/gameStateMachine';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
-import { HOURLY_MAINTENANCE_COST_CR } from '@/engine/constants';
 import { getPortLoanOffers } from '@/engine/loans';
 import { miningCycleSeconds } from '@/engine/mining';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { bestHintTarget, bestLocalBody, nearestUnscanned } from './advisor';
+import { shouldBorrow } from './loanAdvice';
 import { contractGoal } from './contractRules';
 import { decide, wait, waitForEnergy } from './decisions';
 import { pathTo } from './graph';
@@ -126,7 +126,7 @@ function decideContractsAtDock(state: GameState, memory: AutopilotMemory): Decis
   return goal ? decideNavigation(state, memory) : null;
 }
 
-/** At the bank: take the one guarded loan, or leave when the guard says no. */
+/** At the bank: take the loan the borrowing rule calls for, or leave when it does not. */
 function decideBank(state: GameState, memory: AutopilotMemory): Decision {
   const loan = loanDecision(state);
   if (loan) return loan;
@@ -150,15 +150,12 @@ function decideJobBoard(state: GameState, memory: AutopilotMemory): Decision {
 }
 
 /**
- * The Oracle's one-loan rule: borrow a single port loan only when credits are
- * short yet still cover the upcoming hourly maintenance bill. Below that guard
- * the bot never borrows — a loan whose first bills cannot be met only hastens
- * bankruptcy — and above it, cash on hand beats borrowed credits.
+ * The Oracle borrows exactly when the Hint would say to (`shouldBorrow`), taking the offer
+ * with the lightest hourly payment; cash on hand beats borrowed credits, so it never borrows
+ * while it holds two hourly bills.
  */
 function loanDecision(state: GameState): Decision | null {
-  if (state.activeLoans.length > 0) return null;
-  if (state.credits < HOURLY_MAINTENANCE_COST_CR) return null;
-  if (state.credits >= HOURLY_MAINTENANCE_COST_CR * 10) return null;
+  if (!shouldBorrow(state)) return null;
   const offers = getPortLoanOffers(state, state.currentLocationId);
   if (offers.length === 0) return null;
   if (state.gamePhase === 'SPACEPORT_WELCOME') {
@@ -179,6 +176,7 @@ function loanDecision(state: GameState): Decision | null {
 }
 
 function decideDock(state: GameState, memory: AutopilotMemory): Decision {
+  // A ready delivery pays out before the bot would consider borrowing.
   const delivery = completeHere(state);
   if (delivery) return delivery;
   const loan = loanDecision(state);

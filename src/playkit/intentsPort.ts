@@ -1,6 +1,6 @@
 /** Intents for the spaceport: market, job board, contracts, and probes for sale. */
 
-import { MAX_ACTIVE_CONTRACTS } from '@/engine/constants';
+import { MAX_ACTIVE_CONTRACTS, MAX_ACTIVE_LOANS } from '@/engine/constants';
 import type { GameAction } from '@/engine/gameStateMachine.types';
 import { isBuySell, isProbeTierId, labelArg, numArg, strArg, type Args } from './intentArgs';
 import { inPhase } from './legalRules';
@@ -58,6 +58,10 @@ function completePlan(obs: Observation, args: Args): readonly GameAction[] {
     : [];
 }
 
+/** Loans originate on the spaceport concourse or inside its bank. */
+const atBank = (obs: Observation): boolean =>
+  inPhase(obs, 'SPACEPORT_BANK') || inPhase(obs, 'SPACEPORT_WELCOME');
+
 export const PORT_INTENTS: Readonly<Record<PortKey, LedgerEntry>> = {
   ENTER_MARKET: {
     name: 'Market',
@@ -102,7 +106,7 @@ export const PORT_INTENTS: Readonly<Record<PortKey, LedgerEntry>> = {
   ENTER_BANK: {
     name: 'Bank',
     risk: 'navigate',
-    examples: ['bank', 'open the bank'],
+    examples: ['open bank', 'go to bank'],
     speechTemplate: () => speak('Open the spaceport bank.'),
     legal: (obs) => inPhase(obs, 'SPACEPORT_WELCOME'),
     plan: () => [{ type: 'ENTER_BANK' }],
@@ -110,7 +114,7 @@ export const PORT_INTENTS: Readonly<Record<PortKey, LedgerEntry>> = {
   LEAVE_BANK: {
     name: 'Leave bank',
     risk: 'navigate',
-    examples: ['leave bank'],
+    examples: ['leave bank', 'exit bank'],
     speechTemplate: () => speak('Leave the bank.'),
     legal: (obs) => inPhase(obs, 'SPACEPORT_BANK'),
     plan: () => [{ type: 'LEAVE_BANK' }],
@@ -120,11 +124,10 @@ export const PORT_INTENTS: Readonly<Record<PortKey, LedgerEntry>> = {
     risk: 'spend',
     examples: ['take loan <offerId>'],
     speechTemplate: (args) => speak(`Take loan ${labelArg(args, 'offerId')}.`),
-    legal: (obs) => inPhase(obs, 'SPACEPORT_BANK') || inPhase(obs, 'SPACEPORT_WELCOME'),
+    legal: (obs) => atBank(obs) && obs.activeLoanCount < MAX_ACTIVE_LOANS,
     plan: (obs, args) => {
       const offerId = strArg(args, 'offerId');
-      return offerId !== undefined &&
-        (inPhase(obs, 'SPACEPORT_BANK') || inPhase(obs, 'SPACEPORT_WELCOME'))
+      return offerId !== undefined && atBank(obs)
         ? [{ type: 'TAKE_LOAN', payload: { offerId } }]
         : [];
     },
@@ -134,7 +137,7 @@ export const PORT_INTENTS: Readonly<Record<PortKey, LedgerEntry>> = {
     risk: 'spend',
     examples: ['payoff loan <loanId>'],
     speechTemplate: (args) => speak(`Pay off loan ${labelArg(args, 'loanId')} in full.`),
-    legal: (obs) => obs.gamePhase !== 'END_GAME',
+    legal: (obs) => obs.gamePhase !== 'END_GAME' && obs.activeLoanCount > 0,
     plan: (_obs, args) => {
       const loanId = strArg(args, 'loanId');
       return loanId !== undefined ? [{ type: 'PAYOFF_LOAN', payload: { loanId } }] : [];
