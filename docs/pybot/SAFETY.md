@@ -1,7 +1,7 @@
 # PyBot safety: threat model, reducer audit, sandbox and scope guard
 
 PyBot lets the player's own code drive the game, so the design assumes that code is **buggy, hostile or
-pasted from a stranger** (import is paste-only, [OQ-18](DECISIONS.md#open-questions)). It also assumes that
+pasted from a stranger** (import is paste and file only, [PB-143](DECISIONS.md)). It also assumes that
 other agents keep changing the engine and the mobile UI while PyBot is built.
 
 ## Threat model

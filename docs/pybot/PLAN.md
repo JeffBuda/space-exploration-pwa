@@ -239,10 +239,11 @@ the committed generated parser.
 
 - **S1-1 charter:** for every program in the corpus the PyBot AST equals CPython's `ast.parse` on the accepted
   subset (compared through a normaliser script run once to produce committed JSON); tabs rejected; nesting
-  bombs (10,000 `(`) fail fast under a time and size limit; every "parse wide" construct yields a named node.
+  bombs (10,000 `(`) fail fast under a time and size limit; every "parse wide" construct yields a named node; chained comparison and `1_000` parse, and `0xFF`, `0b1`, `0o7` and triple quotes become named "not in v1" nodes (PB-137).
 - **S1-2 charter:** one test per message in [LANGUAGE.md](LANGUAGE.md); scope analysis (local vs global, the
   `UnboundLocalError` case) compared with CPython's `symtable`; `main` must exist with no parameters; only
-  whitelisted imports; reserved host names cannot be assigned.
+  the whitelisted imports (`math`, `random`, `pybot`); a helper used without its import names the import to add
+  (PB-144); reserved host names cannot be assigned.
 - Order: S1-4 first (the oracle), then S1-1, S1-2, S1-3.
 
 ## Phase 2: the VM
@@ -281,19 +282,19 @@ the committed generated parser.
 
 **Branch kind:** `pybot/`. **Depends on:** Phase 2 and S0b-1. Output: `src/pybot/host/`.
 
-| ID   | Story                                                                                                                                     | Build model, effort | Tests model, effort                                           | Review             | Size |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------- | ------------------ | ---- |
-| S3-1 | As a player, my script reads a fog-safe, read-only, lazy projection of the game built from `observe()`                                    | Sonnet 5.5, high    | Sonnet 5.5, medium (fog property), Haiku 5.5, medium (fields) | Sonnet 5.5, medium | L    |
-| S3-2 | As a player, returned commands are planned through the registry and rejected if they would change nothing (shadow reducer call)           | Sonnet 5.5, high    | Haiku 5.5, medium (one scenario per verb)                     | Sonnet 5.5, medium | L    |
-| S3-3 | As a player, native queries answer route and market questions cheaply                                                                     | Sonnet 5.5, medium  | Haiku 5.5, medium (slow reference implementation)             | Sonnet 5.5, low    | M    |
-| S3-4 | As a player, a prelude of step helpers (`survey_step`, `mine_step`, `trade_step`, `travel_step`, `minigame_step`, `sort_by`) is available | Sonnet 5.5, medium  | Haiku 5.5, medium                                             | Sonnet 5.5, low    | M    |
+| ID   | Story                                                                                                                                                                   | Build model, effort | Tests model, effort                                           | Review             | Size |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------- | ------------------ | ---- |
+| S3-1 | As a player, my script reads a fog-safe, read-only, lazy projection of the game built from `observe()`                                                                  | Sonnet 5.5, high    | Sonnet 5.5, medium (fog property), Haiku 5.5, medium (fields) | Sonnet 5.5, medium | L    |
+| S3-2 | As a player, returned commands are planned through the registry and rejected if they would change nothing (shadow reducer call)                                         | Sonnet 5.5, high    | Haiku 5.5, medium (one scenario per verb)                     | Sonnet 5.5, medium | L    |
+| S3-3 | As a player, native queries answer route and market questions cheaply                                                                                                   | Sonnet 5.5, medium  | Haiku 5.5, medium (slow reference implementation)             | Sonnet 5.5, low    | M    |
+| S3-4 | As a player, a prelude of step helpers (`survey_step`, `mine_step`, `trade_step`, `travel_step`, `minigame_step`, `sort_by`) is available through `from pybot import *` | Sonnet 5.5, medium  | Haiku 5.5, medium                                             | Sonnet 5.5, low    | M    |
 
 - **S3-1 charter:** scrambling every hidden field of the state leaves the projection unchanged; hidden and
   nonexistent ids give byte-identical errors; records are frozen; the projection field list equals the tables in
   [API.md](API.md); no reference to `GameState` escapes.
 - **S3-2 charter:** each verb in API.md: legal state gives the expected action list, illegal state gives a
   rejection with a clear message, wrong argument types fault; the host never accepts a payload argument.
-  Verify the minigame-timeout question (OQ-11) in the code and record the answer in DECISIONS.md; OQ-10 is settled (PB-134).
+  Add a test that an open minigame and a pending result never time out while PyBot is halted (verified in the engine, PB-149); OQ-10 is settled (PB-134).
 
 ## Phase 4: the runner
 

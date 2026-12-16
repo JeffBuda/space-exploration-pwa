@@ -120,7 +120,7 @@ Rules [Proposed]:
 
 - **No hidden information.** `body.minable` is empty before a scan, a hidden system id behaves exactly like a
   nonexistent one, and the error text for the two is byte-identical (an error oracle would leak the map).
-- **Real fields only.** If a field is not in the engine, it is not in the API (OQ-09).
+- **Real fields only.** If a field is not in the engine, it is not in the API [Owner, PB-147].
 - Records are frozen copies. A script that stores a record in a variable cannot change the game, and
   storing one in `memory` is a `MemoryTypeError` (convert with `list`/`dict` of the fields you want).
 - Names are snake_case and stable across language versions; additions only.
@@ -143,8 +143,8 @@ All queries obey fog (only revealed systems and seen prices).
 
 ## 3. Helper library
 
-A small library written **in PyBot Python**, always in scope, read-only, shown in the IDE's Library pane
-[Owner, PB-060; Proposed]. Each helper is itself a PyBot test: it runs through the same VM, so the
+A small library written **in PyBot Python**, imported with `from pybot import *` (or by name, such as
+`from pybot import trade_step`), read-only, shown in the IDE's Library pane [Owner, PB-060, PB-144]. Each helper is itself a PyBot test: it runs through the same VM, so the
 language is exercised by real code.
 
 | Helper                                   | Does                                                                             |
@@ -167,6 +167,8 @@ Step helpers return a command or `None`, one at a time, and keep their progress 
 Mines iron whenever it can and sells at the first port it finds. It runs in the v1 grammar.
 
 ```python
+from pybot import *
+
 SYMBOL = "Fe"
 TARGET_UNITS = 6
 
@@ -195,6 +197,8 @@ def main():
 Remembers the best price it has seen so a later heartbeat can decide without a fresh scan.
 
 ```python
+from pybot import *
+
 def main():
     step = minigame_step()
     if step is not None:

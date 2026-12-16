@@ -18,7 +18,7 @@ Each item says what unlocks it. Nothing here is committed work.
 ## Language ladder
 
 See [LANGUAGE.md](LANGUAGE.md#10-the-ladder-after-v1): keyword arguments and defaults, ternary, comprehensions,
-f-strings, slicing, chained comparison, lambda, `try/except` with `on_error`, `wake_in`, closures. Each step needs
+f-strings, slicing, triple-quoted strings, hex/octal/binary numbers, lambda, `try/except` with `on_error`, `wake_in`, closures. Each step needs
 its goldens, adversarial cases, fuzzer support and matrix row.
 
 ## Runtime and game ideas

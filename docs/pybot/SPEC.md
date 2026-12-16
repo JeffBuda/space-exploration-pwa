@@ -189,14 +189,14 @@ On a fault [Owner, PB-031]:
 
 ### Safe-idle table (what a halted PyBot leaves behind) [Proposed]
 
-| Phase                                             | While PyBot is halted                                                                    |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `STAR_SYSTEM_HUB`, `SPACEPORT_*`, `ORBITING_BODY` | Ship stays. Hourly maintenance and loan payments **keep billing**; the pill shows FAULT. |
-| `IN_TRANSIT`                                      | The hop completes on the clock; the ship arrives and waits.                              |
-| `LANDED_MINING`                                   | Mining continues and cargo accrues until the player or PyBot acts.                       |
-| `MINIGAME` (active or result pending)             | Waits for a human. Verify that nothing times out [Investigated in S3-2, PB-134].         |
-| `PIRATE_LOSS`                                     | Waits for acknowledgement.                                                               |
-| `END_GAME`                                        | Terminal; PyBot is ENDED.                                                                |
+| Phase                                             | While PyBot is halted                                                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `STAR_SYSTEM_HUB`, `SPACEPORT_*`, `ORBITING_BODY` | Ship stays. Hourly maintenance and loan payments **keep billing**; the pill shows FAULT.                                  |
+| `IN_TRANSIT`                                      | The hop completes on the clock; the ship arrives and waits.                                                               |
+| `LANDED_MINING`                                   | Mining continues and cargo accrues until the player or PyBot acts.                                                        |
+| `MINIGAME` (active or result pending)             | Waits for a human. Verified in the engine: `TICK` has no logic for these phases, so nothing times out [Verified, PB-149]. |
+| `PIRATE_LOSS`                                     | Waits for acknowledgement.                                                                                                |
+| `END_GAME`                                        | Terminal; PyBot is ENDED.                                                                                                 |
 
 The first row is the main cost of a fault: money keeps draining. Mitigations are the always-visible pill
 and a later "limp mode" ([ROADMAP.md](ROADMAP.md)).
@@ -252,7 +252,7 @@ stateDiagram-v2
   FAULT --> IDLE: Deactivate
 ```
 
-- Only one of AutoBot and PyBot may be ACTIVE [Owner, PB-025]. Starting either pauses the other.
+- Only one of AutoBot and PyBot may be ACTIVE [Owner, PB-025]. Starting either pauses the other. The UI and StarBot **ask first** and the engine itself never refuses: it pauses the other bot, so headless tests need no UI [Owner, PB-141].
 - **Captain override**: any manual or StarBot gameplay action pauses PyBot. In Phase 8 the reducer enforces
   this itself: a gameplay action that is not inside a `PYBOT_STEP` pauses PyBot. Passive actions (`TICK`,
   overlays, dismissals) do not [Proposed]. A human time-skip tap is passive and does not pause PyBot; PyBot's own `skip_time` is part of its run [Owner for the verb, PB-130; Proposed for the passive tap].

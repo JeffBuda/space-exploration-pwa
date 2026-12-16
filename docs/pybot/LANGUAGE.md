@@ -21,7 +21,7 @@ flowchart LR
 
 | Stage    | What it does                                                                                                                                                                                 | Size                                |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Limits   | Rejects sources over 32 KB or 2,000 lines, and any line over 200 characters [Proposed]                                                                                                       | 20 lines                            |
+| Limits   | Rejects sources over 32 KB or 2,000 lines, and any line over 200 characters [Owner, PB-142]                                                                                                  | 20 lines                            |
 | Pre-pass | Python marks blocks by indentation, which a grammar cannot see. This turns leading spaces into `INDENT` and `DEDENT` tokens. Tabs are an error [Proposed, PB-052]                            | about 80 lines                      |
 | Parser   | A Peggy grammar file produces the parser. The generated file is committed, so there is no runtime dependency and `npm run pybot:sync` plus a freshness check keep it current [Owner, PB-041] | about 250 grammar lines             |
 | AST      | A typed tree. Every node has `kind`, a source range (line, column, end line, end column) and children                                                                                        | types only                          |
@@ -43,11 +43,11 @@ the parser is tested with a nesting-bomb corpus ([SAFETY.md](SAFETY.md#adversari
 
 ## 2. What v1 runs
 
-| Group       | Allowed                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Statements  | assignment `x = 1`, tuple unpacking `a, b = b, a`, augmented `+= -= *= //= %=` (and `/=`), `if/elif/else`, `while`, `for x in ...`, `def`, `return`, `break`, `continue`, `pass`, expression statements, `import`, `from ... import`                                                                                                                                                                                  |
-| Expressions | literals (int, float, str, `True`, `False`, `None`), names, `+ - * / // % **`, unary `- + not`, `== != < <= > >=`, `and or`, `in`, `not in`, `is None`, `is not None`, calls, indexing `x[i]`, attribute access `x.y`, list, tuple and dict literals, parentheses                                                                                                                                                     |
-| Not in v1   | keyword arguments and defaults, comprehensions, ternary `a if c else b`, lambda, f-strings, generator expressions, slicing `x[1:3]`, chained comparison `a < b < c`, `try/except`, `with`, `class`, `global`, `nonlocal`, nested `def`, `del`, `assert`, bitwise operators, `async`, `yield`, walrus `:=`, decorators, `;`, backslash continuation, triple-quoted strings, hex/octal/binary/underscore numbers, `set` |
+| Group       | Allowed                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Statements  | assignment `x = 1`, tuple unpacking `a, b = b, a`, augmented `+= -= *= //= %=` (and `/=`), `if/elif/else`, `while`, `for x in ...`, `def`, `return`, `break`, `continue`, `pass`, expression statements, `import`, `from ... import`                                                                                                                                                              |
+| Expressions | literals (int, float, str, `True`, `False`, `None`; decimal numbers may use `_` between digits, as in `1_000`), names, `+ - * / // % **`, unary `- + not`, `== != < <= > >=` (comparisons may chain, as in `0 < x < 10`), `and or`, `in`, `not in`, `is None`, `is not None`, calls, indexing `x[i]`, attribute access `x.y`, list, tuple and dict literals, parentheses                          |
+| Not in v1   | keyword arguments and defaults, comprehensions, ternary `a if c else b`, lambda, f-strings, generator expressions, slicing `x[1:3]`, `try/except`, `with`, `class`, `global`, `nonlocal`, nested `def`, `del`, `assert`, bitwise operators, `async`, `yield`, walrus `:=`, decorators, `;`, backslash continuation, triple-quoted strings, hex/octal/binary numbers (`0xFF`, `0o7`, `0b1`), `set` |
 
 Everything under "Not in v1" is **parsed** where the grammar knows it and reported by Check with a plain
 message and a pointer to the ladder. Tabs and non-ASCII source characters outside strings and comments are
@@ -80,7 +80,7 @@ exist and take no arguments. Each run executes the top level once and then calls
 | `str`       | yes   | Immutable. At most 64 KB per string [Proposed]                                                         |
 | `list`      | yes   | At most 10,000 items [Proposed]                                                                        |
 | `tuple`     | yes   | A real immutable type, distinct from `list` [Proposed, PB-046]                                         |
-| `dict`      | yes   | Insertion ordered. Keys are `str` or `int` only [Delegated, PB-134]                                    |
+| `dict`      | yes   | Insertion ordered. Keys are `str` or `int` only [Owner, PB-136]                                        |
 | records     | host  | Read-only objects with dot access (`ship.energy`), not Python classes [Owner, PB-047]                  |
 | commands    | host  | Values built by `warp()`, `buy("Fe", 3)`. Building one has no effect                                   |
 | functions   | yes   | `def` only; passed by name. No closures in v1                                                          |
@@ -90,23 +90,25 @@ Because PyBot's `int` and `float` look the same in JavaScript, the VM tags each 
 
 ### Python rules that surprise newcomers (PyBot follows all of them)
 
-| Rule                                                                                                | Example                                                          |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Indentation is the block structure. Mixing tabs and spaces is the classic error, so tabs are banned | `if x:` then four spaces for the body                            |
-| `/` always gives a float                                                                            | `7 / 2 == 3.5`, `4 / 2 == 2.0`                                   |
-| `//` rounds **down**, toward minus infinity                                                         | `-7 // 2 == -4`                                                  |
-| `%` takes the sign of the divisor                                                                   | `-7 % 3 == 2`                                                    |
-| `round` rounds halves to the nearest **even** number                                                | `round(0.5) == 0`, `round(1.5) == 2`, `round(2.5) == 2`          |
-| `bool` is an `int`                                                                                  | `True + True == 2`                                               |
-| `1 == 1.0` is `True`, but `1 is 1.0` is not usable here                                             | `is` works only with `None`                                      |
-| Falsy values: `None`, `False`, `0`, `0.0`, `""`, `[]`, `()`, `{}`                                   | `if not cargo_list:`                                             |
-| `and` and `or` return one of their operands, not necessarily a bool                                 | `0 or 5 == 5`                                                    |
-| Assigning to a name anywhere in a function makes it local for the **whole** function                | reading it before assigning is an `UnboundLocalError`            |
-| A function that never returns gives `None`                                                          | `main` may simply end                                            |
-| Dict keys `1`, `1.0` and `True` are the same key in Python                                          | PyBot allows only `str` and `int` keys, so the trap cannot occur |
-| `x ** y` with integers stays an integer                                                             | `2 ** 10 == 1024`                                                |
+| Rule                                                                                                                | Example                                                          |
+| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Indentation is the block structure. Mixing tabs and spaces is the classic error, so tabs are banned                 | `if x:` then four spaces for the body                            |
+| `/` always gives a float                                                                                            | `7 / 2 == 3.5`, `4 / 2 == 2.0`                                   |
+| `//` rounds **down**, toward minus infinity                                                                         | `-7 // 2 == -4`                                                  |
+| `%` takes the sign of the divisor                                                                                   | `-7 % 3 == 2`                                                    |
+| `round` rounds halves to the nearest **even** number                                                                | `round(0.5) == 0`, `round(1.5) == 2`, `round(2.5) == 2`          |
+| `bool` is an `int`                                                                                                  | `True + True == 2`                                               |
+| `1 == 1.0` is `True`, but `1 is 1.0` is not usable here                                                             | `is` works only with `None`                                      |
+| Falsy values: `None`, `False`, `0`, `0.0`, `""`, `[]`, `()`, `{}`                                                   | `if not cargo_list:`                                             |
+| `and` and `or` return one of their operands, not necessarily a bool                                                 | `0 or 5 == 5`                                                    |
+| Assigning to a name anywhere in a function makes it local for the **whole** function                                | reading it before assigning is an `UnboundLocalError`            |
+| A function that never returns gives `None`                                                                          | `main` may simply end                                            |
+| Dict keys `1`, `1.0` and `True` are the same key in Python                                                          | PyBot allows only `str` and `int` keys, so the trap cannot occur |
+| A chained comparison `a < b < c` means `a < b and b < c`, with `b` evaluated once, stopping at the first false link | `0 < energy < 10`                                                |
+| `1_000` is the number 1000; underscores may sit only between digits                                                 | `1_000.5` is fine, `1__0` and `1_` are syntax errors             |
+| `x ** y` with integers stays an integer                                                                             | `2 ** 10 == 1024`                                                |
 
-### Numbers in detail [Delegated, PB-134]
+### Numbers in detail [Owner, PB-138]
 
 - `+ - *` on ints stay ints and are range-checked after every operation.
 - `**` accepts an `int` base and an `int` exponent of 0 or more only, and uses exact integer
@@ -163,21 +165,24 @@ If the rule proves impossible to make sound, v1 falls back to "no in-place chang
   message shape.
 - Recursion is allowed up to **64 frames**; the 65th raises `RecursionError`.
 - Host globals (`ship`, `system`, ... `memory`) are always in scope. **Prelude helpers** (written in
-  PyBot Python, listed in [API.md](API.md#3-helper-library)) are also always in scope [Proposed].
+  PyBot Python, listed in [API.md](API.md#3-helper-library)) come from the `pybot` module and need an import
+  line, `from pybot import *` or `from pybot import trade_step` [Owner, PB-144]. A helper used without its
+  import is a Check error that names the import to add.
 - Assigning to a host global (`ship = 1`) is a Check error, not a shadowing: the host names are reserved.
   Assigning to a field (`ship.energy = 0`) is a `TypeError` because records are read-only.
-- Only the two whitelisted modules import [Owner, PB-048]:
+- Only three modules import: `math` and `random` [Owner, PB-048] and `pybot`, the helper library [Owner, PB-144]:
 
 ```python
 import math
 import random
 from math import sqrt, floor
+from pybot import *
+from pybot import trade_step, route_cost
 ```
 
 ## 5. Builtins
 
-† marks entries not confirmed against the original draft's D-12 list, which was not carried into this
-folder [Delegated, PB-134].
+The owner confirmed this list on 2026-12-16, including `enumerate` and `print` [Owner, PB-139].
 
 | Name                                                                                                                                        | Behaviour                                                                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -186,8 +191,8 @@ folder [Delegated, PB-134].
 | `int`, `float`, `str`, `bool`, `round`                                                                                                      | As section 3                                                                                            |
 | `list`, `dict`, `tuple`                                                                                                                     | Constructors from an iterable (and `dict()` empty) [Owner]                                              |
 | `any`, `all`, `zip`, `reversed`                                                                                                             | As Python, over lists, tuples, strings, dict views and `range` [Owner]                                  |
-| `enumerate` †                                                                                                                               | As Python, yields `(index, item)` tuples                                                                |
-| `print` †                                                                                                                                   | Writes to the PyBot console, at most 20 lines of 200 characters per run, the rest dropped               |
+| `enumerate`                                                                                                                                 | As Python, yields `(index, item)` tuples                                                                |
+| `print`                                                                                                                                     | Writes to the PyBot console, at most 20 lines of 200 characters per run, the rest dropped               |
 | `isinstance`, `type`, `getattr`, `eval`, `exec`, `open`, `input`, `__import__`, `globals`, `locals`, `vars`, `dir`, `id`, `hash`, `compile` | Not available. Using one is a Check error                                                               |
 
 Methods [Owner, PB-050]:
@@ -226,7 +231,7 @@ Because the algorithm is CPython's own, the same state gives the same numbers.
 - Draws cost 5 instructions each. A reproducible-replay test (same save, same actions, same numbers) is
   part of [TESTING.md](TESTING.md).
 
-### `math` [Delegated, PB-134]
+### `math` [Owner, PB-138]
 
 `floor`, `ceil` (return `int`, fault past 2^53), `sqrt` (IEEE correctly rounded, so identical on every
 engine), `fabs`, `inf`, `pi`. No `pow`, `exp`, `log`, `sin`, `cos`, because browsers may disagree by one bit.
@@ -249,18 +254,18 @@ engine), `fabs`, `inf`, `pi`. No `pow`, `exp`, `log`, `sin`, `cos`, because brow
 All numbers are fields of one `PYBOT_LIMITS` constant [Owner, PB-007, PB-053]; the first four are the
 owner's.
 
-| Limit                          | Value                                                  |
-| ------------------------------ | ------------------------------------------------------ |
-| Instructions per run           | 10,000                                                 |
-| Call depth                     | 64 frames                                              |
-| Collection allocations per run | 10,000 lists, tuples and dicts                         |
-| Elements copied per run        | 200,000 [Proposed, PB-127]                             |
-| Memory                         | 64 KB serialised                                       |
-| Source                         | 32 KB, 2,000 lines, 200 characters per line [Proposed] |
-| One string, list or dict       | 64 KB of text, 10,000 items [Proposed]                 |
-| Library                        | 25 scripts [Proposed]                                  |
-| Console ring                   | 200 lines [Proposed]                                   |
-| Heartbeat                      | 10 game-seconds [Accepted, PB-134]                     |
+| Limit                          | Value                                                       |
+| ------------------------------ | ----------------------------------------------------------- |
+| Instructions per run           | 10,000                                                      |
+| Call depth                     | 64 frames                                                   |
+| Collection allocations per run | 10,000 lists, tuples and dicts                              |
+| Elements copied per run        | 200,000 [Proposed, PB-127]                                  |
+| Memory                         | 64 KB serialised                                            |
+| Source                         | 32 KB, 2,000 lines, 200 characters per line [Owner, PB-142] |
+| One string, list or dict       | 64 KB of text, 10,000 items [Proposed]                      |
+| Library                        | 25 scripts [Owner, PB-142]                                  |
+| Console ring                   | 200 lines [Owner, PB-142]                                   |
+| Heartbeat                      | 10 game-seconds [Owner, PB-140]                             |
 
 ### Instruction cost table [Proposed]
 
@@ -298,7 +303,7 @@ Each step adds one allowlist entry, its VM semantics, golden tests, adversarial 
 | L3   | list and dict comprehensions, then generator expressions in `any`, `all`, `sum`, `min`, `max`    | Filtering lists                                      |
 | L4   | f-strings                                                                                        | Readable `print`                                     |
 | L5   | slicing `x[a:b]`                                                                                 | Take the first N                                     |
-| L6   | chained comparison `a < b < c`                                                                   | Range checks                                         |
+| L6   | triple-quoted strings; hex, octal and binary numbers                                             | Multi-line text, bit masks [Owner, PB-137]           |
 | L7   | `lambda`                                                                                         | Needs L1 to be useful                                |
 | L8   | `try/except` and `on_error(err)`                                                                 | Recover from rejected commands [Owner, PB-033]       |
 | L9   | `wake_in(seconds)` with the reserved `wakeAt` slot                                               | Timed callbacks [Owner, PB-023]                      |
@@ -307,7 +312,9 @@ Each step adds one allowlist entry, its VM semantics, golden tests, adversarial 
 Until L1, the prelude supplies `sort_by(items, fn)`, `max_by`, `min_by` written in PyBot Python
 ([API.md](API.md#3-helper-library)).
 
-## 11. Versioning [Proposed]
+## 11. Versioning [Owner, PB-146]
 
 `languageVersion` is an integer saved with each snapshot. The ladder only adds features, so old scripts stay
 valid. A saved snapshot from a newer version than the running game is refused with "update the game".
+On load every saved script is Checked again: one that no longer passes is shown with its Check message and
+stays inactive until it is edited. It is never run with changed behaviour.

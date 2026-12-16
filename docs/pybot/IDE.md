@@ -6,18 +6,18 @@ its own bundle, so nothing about it can slow or break the mobile game.
 
 ## User stories (what the IDE must let a player do)
 
-| ID     | As a player I want to...                                                                                      | So that...                                              |
-| ------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| IDE-1  | type a script with syntax colours, four-space indentation and visible errors                                  | I find mistakes before the game does                    |
-| IDE-2  | press **Check** and see every problem with its line, a plain message, and a link to the language rule         | I learn the language as I go                            |
-| IDE-3  | start from a **new seed** or from a **copy of my real save**                                                  | I can test against a game that looks like mine          |
-| IDE-4  | press **Trial run** and see the command my script returns, what it would change, and the memory after the run | I see the effect without playing                        |
-| IDE-5  | **step** the game one run at a time and watch the state change                                                | I can follow what the script does                       |
-| IDE-6  | see **What the script sees** next to **Engine truth**                                                         | I know when fog of war is hiding something from my code |
-| IDE-7  | keep a **library** of named scripts that survives browser restarts                                            | My work is not lost                                     |
-| IDE-8  | **export** a script to a file and **import** one by paste or file                                             | I can move it to the game                               |
-| IDE-9  | read faults with line, column, call stack, the memory keys and a **copy dump** button                         | I can report or fix a bug quickly                       |
-| IDE-10 | read the language reference and the API reference without leaving the page                                    | I do not need to know Python                            |
+| ID     | As a player I want to...                                                                                                                                                             | So that...                                              |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| IDE-1  | type a script with syntax colours, four-space indentation and visible errors                                                                                                         | I find mistakes before the game does                    |
+| IDE-2  | press **Check** and see every problem with its line, a plain message, and a link to the language rule                                                                                | I learn the language as I go                            |
+| IDE-3  | start from a **new seed** or from a **copy of my real save**                                                                                                                         | I can test against a game that looks like mine          |
+| IDE-4  | press **Trial run** and see the command my script returns, what it would change, and the memory after the run                                                                        | I see the effect without playing                        |
+| IDE-5  | **step** the game one run at a time and watch the state change                                                                                                                       | I can follow what the script does                       |
+| IDE-6  | see **What the script sees** next to **Engine truth**                                                                                                                                | I know when fog of war is hiding something from my code |
+| IDE-7  | keep a **library** of named scripts that survives browser restarts                                                                                                                   | My work is not lost                                     |
+| IDE-8  | **export** a script to a file and **import** one by paste or file                                                                                                                    | I can move it to the game                               |
+| IDE-9  | read faults with line, column, call stack, the memory keys and a **copy dump** button (source, call stack, memory, last 25 commands, seed and phase, at most 128 KB [Owner, PB-145]) | I can report or fix a bug quickly                       |
+| IDE-10 | read the language reference and the API reference without leaving the page                                                                                                           | I do not need to know Python                            |
 
 ## Layout (desktop)
 
@@ -126,7 +126,7 @@ Built last, behind a feature flag that defaults to off [Draft, PB-067].
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Comms sub-tab | Comms gets a peer sub-tab bar: StarBot, PyBot, Log. The PyBot view shows the active script name, status, library list, Activate/Deactivate, Test now, Reset memory (with a confirm sheet) and the PyBot console |
 | Star Map pill | A small status pill (like AutoBot's): IDLE, RUNNING, PAUSED, FAULT with a one-tap Resume                                                                                                                        |
-| Script entry  | Import by paste or file. A read-only source view with Check results. **No in-game editor in v1** unless OQ-14 decides to ship CodeMirror in the PWA [Proposed]                                                  |
+| Script entry  | Import by paste or file, never by network [Owner, PB-143]. A read-only source view with Check results. **No in-game editor in v1** unless OQ-14 decides to ship CodeMirror in the PWA [Proposed]                |
 | Activate      | Runs Check, copies the source snapshot and the language version into the save, keeps memory unless Reset is pressed                                                                                             |
 | Attribution   | End-game summary labels PyBot-earned results "Automated" [Owner, PB-008]                                                                                                                                        |
 | StarBot       | Control and status commands only: `pybot status`, `activate <name>`, `deactivate`, `test`, `reset memory`, `list scripts`, `pybot log` [Owner, PB-066]                                                          |
