@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { REFERENCE_STATES, type ReferenceScenario } from '@/test/starbot/referenceStates';
+import { REFERENCE_STATES } from '@/test/starbot/referenceStates';
+import type { ReferenceScenario } from '@/starbot/reference/referenceTypes';
 import { planCopilotCommand } from './copilotPlanner';
 import { EMPTY_COPILOT_SESSION, submitCopilotInput } from './copilotSession';
 import { parseCopilotCommand } from './shipCopilotParser';
