@@ -7,7 +7,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { pressDrawerTab } from './helpers/drawer';
+import { pressDrawerTab, pressSubTab } from './helpers/drawer';
 import {
   expectCleanLayout,
   expectNoDocumentOverflow,
@@ -67,8 +67,11 @@ test.describe('Map sheet: route summary never clipped by the action dock', () =>
     });
   }
 
-  test('short height: inner map scroll works while shell and dock stay put', async ({ page }) => {
+  test('short height: the route list scrolls inside the tab while shell and dock stay put', async ({
+    page,
+  }) => {
     await openRoutedMap(page, 320, 568);
+    await pressSubTab(page, 'Route');
     const scroll = page.getByTestId('nav-scroll-area');
     const dims = await scroll.evaluate((el) => ({
       scrollHeight: el.scrollHeight,

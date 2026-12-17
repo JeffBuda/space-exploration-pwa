@@ -36,6 +36,19 @@ its goldens, adversarial cases, fuzzer support and matrix row.
 | Skip cap                     | A per-hour limit on `skip_time` if uncapped skipping turns out to trivialise the game (PB-130)                         |
 | PyBot minigames              | A minigame designed for scripts, where the script, not the d100 roll, is the player                                    |
 
+## Programmable game entities (Phase 9)
+
+The owner wants the game's other entities fully programmable in Python once the player's ship is [PB-151]. The plan
+is Phase 9 in [PLAN.md](PLAN.md#phase-9-programmable-game-entities-future); the design contract is in
+[SPEC.md](SPEC.md#10-future-programmable-entities-phase-9).
+
+| Entity                    | What a program could do                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| Enemy NPCs (pirates)      | Choose lanes to patrol, when to ambush and what toll to ask, from game-authored programs |
+| Space probes              | Run the player's survey rules: where to go, what to scan, when to retire                 |
+| Automated mining outposts | Decide what to extract, how much to hold and when to sell                                |
+| Later entities            | Traders, convoys and rival players, each as one class entry in the entity registry       |
+
 ## Testing ideas
 
 | Idea                             | What it is                                                                                                          |

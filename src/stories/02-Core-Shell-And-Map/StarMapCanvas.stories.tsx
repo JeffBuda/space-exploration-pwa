@@ -2,6 +2,7 @@ import { useReducer, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { RouteTab } from '@/components/drawer/RouteTab';
+import { SystemInfoPeekCard } from '@/components/drawer/SystemInfoPeekCard';
 import { RouteActionDock } from '@/components/drawer/RouteActionDock';
 import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { GAME_CONSTANTS } from '@/engine/constants';
@@ -169,17 +170,21 @@ function StarMapDemo({
         onInfoModeNodeTap={setInspectedId}
       />
       <div className="max-h-[65vh] shrink-0 overflow-y-auto rounded-t-xl border bg-card shadow-lg">
+        {inspectedId && nodes[inspectedId] ? (
+          <SystemInfoPeekCard
+            node={nodes[inspectedId]}
+            mode={mode}
+            onClose={() => setInspectedId(null)}
+          />
+        ) : null}
         <RouteTab
           anchorNode={nodes[routeAnchorId(state)]}
           anchorIsDestination={routeAnchorId(state) !== state.currentLocationId}
           summary={summary}
           currentEnergy={state.currentEnergy}
-          mode={mode}
-          inspectedNode={inspectedId ? (nodes[inspectedId] ?? null) : null}
           routeError={routeError}
           isCurrentSystemScanned={isScanned}
           onRemoveStopAtIndex={() => dispatch({ type: 'CLEAR_ROUTE' })}
-          onCloseInspectedNode={() => setInspectedId(null)}
         />
         <RouteActionDock
           summary={summary}

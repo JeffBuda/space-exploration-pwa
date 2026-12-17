@@ -1,6 +1,6 @@
 import { INTENTS, type SemanticIntentId } from '@/lib/copilotIntentCatalog';
-import type { ReferenceScenario } from './referenceStates';
-import type { ReferenceEntry, ReferenceGroup, ReferencePolicy } from './referenceTypes';
+import { REFERENCE_GROUPS } from './referenceGroups';
+import type { ReferenceEntry, ReferencePolicy, ReferenceScenario } from './referenceTypes';
 
 /**
  * The reference fixtures live in pipe-separated text rows, one per entry, so a table of 88
@@ -10,21 +10,6 @@ import type { ReferenceEntry, ReferenceGroup, ReferencePolicy } from './referenc
  * comma-separated, `inputs` phrases are semicolon-separated, and `expects` is a JSON object.
  */
 const COLUMN_COUNT = 11;
-
-const GROUPS: readonly ReferenceGroup[] = [
-  'Ship and chat',
-  'Lists',
-  'Map and route',
-  'Flight',
-  'Surface and mining',
-  'Port and trading',
-  'Probes',
-  'AutoBot',
-  'Contracts',
-  'Inspection',
-  'Questions and advice',
-  'Conversation',
-];
 
 const POLICIES: readonly ReferencePolicy[] = [
   'read-only',
@@ -118,7 +103,7 @@ export function parseReferenceTable(text: string): ReferenceEntry[] {
     const intentIdValue = intentIdOf(intentId, index + 1);
     return [
       {
-        group: oneOf(group, GROUPS, 'group', index + 1),
+        group: oneOf(group, REFERENCE_GROUPS, 'group', index + 1),
         name,
         result,
         expects: expectsOf(expects, index + 1),

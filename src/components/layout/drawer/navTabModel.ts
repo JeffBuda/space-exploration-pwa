@@ -1,6 +1,14 @@
 import { buildRouteHops, getStarName } from '@/lib/starmap';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 
+/** The parts of the Nav tab: the whole tab on the desktop deck, or one phone sub-tab. */
+export type NavSection = 'all' | 'map' | 'route' | 'probe';
+
+/** Whether a section shows one of the parts; 'all' shows every part. */
+export function showsNavPart(section: NavSection, part: Exclude<NavSection, 'all'>): boolean {
+  return section === 'all' || section === part;
+}
+
 export interface NavTabConfigProps {
   nodes?: Record<string, StarNode>;
   edges?: RouteEdge[];

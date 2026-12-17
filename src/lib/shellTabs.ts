@@ -5,17 +5,43 @@ export type ShellTabId = 'game' | 'missions' | 'hold' | 'comms' | 'nav';
 
 export const SHELL_TABS: readonly ShellTabId[] = ['game', 'missions', 'hold', 'comms', 'nav'];
 
-/** Which panels (drawer tab ids) each shell tab can show; the first is its default. */
-const SHELL_PANELS: Readonly<Record<ShellTabId, readonly DrawerTabId[]>> = {
-  game: ['game', 'debug'],
-  missions: ['achievements'],
-  hold: ['cargo'],
-  comms: ['chat', 'log', 'financials'],
-  nav: ['nav'],
+/** One sub-tab of a phone tab: the drawer panel it shows and its pill label. */
+export interface ShellSubTab {
+  readonly panel: DrawerTabId;
+  readonly label: string;
+  /** Offered only by a build that shows the Developer panel. */
+  readonly developerOnly?: boolean;
+}
+
+/** The sub-tabs of every phone tab, in pill order; the first is the tab's default panel. */
+export const SHELL_SUBTABS: Readonly<Record<ShellTabId, readonly ShellSubTab[]>> = {
+  game: [
+    { panel: 'game', label: 'Game' },
+    { panel: 'debug', label: 'Developer', developerOnly: true },
+  ],
+  missions: [
+    { panel: 'achievements', label: 'Milestones' },
+    { panel: 'next', label: 'Next' },
+    { panel: 'elements', label: 'Elements' },
+  ],
+  hold: [{ panel: 'cargo', label: 'Hold' }],
+  comms: [
+    { panel: 'chat', label: 'StarBot' },
+    { panel: 'log', label: 'Log' },
+    { panel: 'financials', label: 'Financials' },
+  ],
+  nav: [
+    { panel: 'nav', label: 'Map' },
+    { panel: 'route', label: 'Route' },
+    { panel: 'probe', label: 'Probe' },
+  ],
 };
 
+/** The phone tab each drawer panel belongs to; SHELL_SUBTABS must agree (see shellTabs.test). */
 const PANEL_TO_TAB: Readonly<Record<DrawerTabId, ShellTabId>> = {
   nav: 'nav',
+  route: 'nav',
+  probe: 'nav',
   cargo: 'hold',
   chat: 'comms',
   log: 'comms',
@@ -23,6 +49,8 @@ const PANEL_TO_TAB: Readonly<Record<DrawerTabId, ShellTabId>> = {
   game: 'game',
   debug: 'game',
   achievements: 'missions',
+  next: 'missions',
+  elements: 'missions',
 };
 
 /** The phone tab a panel belongs to. */
@@ -30,9 +58,14 @@ export function shellTabFor(panel: DrawerTabId): ShellTabId {
   return PANEL_TO_TAB[panel];
 }
 
+/** The sub-tabs a phone tab shows; Developer appears only where the build offers it. */
+export function subTabsFor(tab: ShellTabId, showDeveloper: boolean): readonly ShellSubTab[] {
+  return SHELL_SUBTABS[tab].filter((sub) => showDeveloper || sub.developerOnly !== true);
+}
+
 /** The panel a shell tab opens: the current one when it already belongs to the tab. */
 export function panelForShellTab(tab: ShellTabId, current: DrawerTabId): DrawerTabId {
-  const panels = SHELL_PANELS[tab];
+  const panels = SHELL_SUBTABS[tab].map((sub) => sub.panel);
   return panels.includes(current) ? current : panels[0];
 }
 
