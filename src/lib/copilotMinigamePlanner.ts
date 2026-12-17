@@ -3,11 +3,12 @@
  *
  * The engine's `MINIGAME_ASSIST` action is the always-available alternative to
  * playing a minigame: it judges the run by its deterministic, attempt-seeded
- * roll and holds the result for the player's acknowledgement. This planner only
- * names what that roll resolves (the orbital scan, the probe landing, or evading
- * a pirate ambush) and reports the outcome the reducer actually produced,
- * previewed through `actionPlan`; the roll itself is never altered, and StarBot
- * never acknowledges a held result itself — only the player's own words do.
+ * roll. "roll" then claims that result in the same step, so the player's one
+ * word settles it. This planner names what the roll resolves (the orbital scan,
+ * the probe landing, or evading a pirate ambush) and reports the outcome the
+ * reducer actually produced, previewed through `actionPlan`; the roll itself is
+ * never altered. A result already held on screen is claimed only by the
+ * player's own "acknowledge result".
  */
 import { lookup } from '@/lib/records';
 import { traitsOf } from '@/engine/phaseTraits';
@@ -17,7 +18,7 @@ import {
   SCAN_MINIGAME,
 } from '@/engine/minigames/minigame.types';
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { actionPlan, applyActions, blockedPlan, phaseLabel } from './copilotPlanSupport';
+import { actionPlan, blockedPlan, phaseLabel } from './copilotPlanSupport';
 import type { CopilotPlan, CopilotReply, FlightCommand } from './copilotTypes';
 
 /** The body a landing run is about, named for the summary and the reply. */
@@ -58,19 +59,17 @@ const HELD_SUFFIX =
   ' The result is held until you acknowledge it — Try saying: "acknowledge result".';
 
 /**
- * The outcome the previewed reducer run produced, with the retry guidance for a loss.
- * The previewed run is held, so the destination is read from an acknowledgement previewed
- * (never dispatched) here; nothing applies until the player acknowledges it themselves.
+ * The outcome of a roll that has already been claimed, with the retry guidance for a loss.
+ * `settled` is the state after the roll and its claim, so the words describe what happened.
  */
-function assistReply(state: GameState, next: GameState): CopilotReply {
-  const settled = applyActions(next, [{ type: 'MINIGAME_ACKNOWLEDGE_RESULT' }]);
+function assistReply(state: GameState, settled: GameState): CopilotReply {
   const assist = settled.minigames.lastAssist;
   const lead =
     assist === null ? 'Rolled the d100. ' : `Rolled ${assist.roll} (needed ${assist.threshold}+). `;
   if (settled.gamePhase === 'LANDED_MINING') {
     const name = landingBodyName(state);
     return {
-      text: `${lead}The probe landed${name === null ? '' : ` on ${name}`}. You are on the surface.${HELD_SUFFIX}`,
+      text: `${lead}The probe landed${name === null ? '' : ` on ${name}`}. You are on the surface.`,
     };
   }
   if (settled.gamePhase === 'ORBITING_BODY' && isScan(state)) {
@@ -81,28 +80,28 @@ function assistReply(state: GameState, next: GameState): CopilotReply {
       settled.scannedBodyIds.includes(state.minigames.active.subject);
     return scanned
       ? {
-          text: `${lead}The planet came into focus — ${name} is scanned and its minable elements are revealed.${HELD_SUFFIX}`,
+          text: `${lead}The planet came into focus — ${name} is scanned and its minable elements are revealed.`,
         }
       : {
-          text: `${lead}The scan did not come into focus and you are back in orbit. Say "scan" again to try another pass.${HELD_SUFFIX}`,
+          text: `${lead}The scan did not come into focus and you are back in orbit. Say "scan" again to try another pass.`,
         };
   }
   if (settled.gamePhase === 'ORBITING_BODY') {
     return {
-      text: `${lead}The probe was lost and you are back in orbit. Say "land" again to try another landing.${HELD_SUFFIX}`,
+      text: `${lead}The probe was lost and you are back in orbit. Say "land" again to try another landing.`,
     };
   }
   if (settled.gamePhase === 'IN_TRANSIT') {
     return {
-      text: `${lead}Ambush evaded — the pirates let you go and your transit has resumed.${HELD_SUFFIX}`,
+      text: `${lead}Ambush evaded — the pirates let you go and your transit has resumed.`,
     };
   }
   if (settled.gamePhase === 'PIRATE_LOSS') {
     return {
-      text: `${lead}The pirates breached the hold. Say "continue" to accept the toll and resume your transit.${HELD_SUFFIX}`,
+      text: `${lead}The pirates breached the hold. Say "continue" to accept the toll and resume your transit.`,
     };
   }
-  return { text: `${lead}The d100 resolved the minigame.${HELD_SUFFIX}` };
+  return { text: `${lead}The d100 resolved the minigame.` };
 }
 
 /** Plan calling off the run on screen: any run can be given up, and the loss is held like any finish. */
@@ -158,8 +157,11 @@ export function planMinigameAssist(state: GameState): CopilotPlan {
       `The minigame already finished and its result is held.${HELD_SUFFIX}`
     );
   }
-  return actionPlan(state, assistSummary(state), [{ type: 'MINIGAME_ASSIST' }], (next) =>
-    assistReply(state, next)
+  return actionPlan(
+    state,
+    assistSummary(state),
+    [{ type: 'MINIGAME_ASSIST' }, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' }],
+    (settled) => assistReply(state, settled)
   );
 }
 

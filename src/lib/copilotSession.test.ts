@@ -6,6 +6,8 @@
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
+import { COPILOT_ADVISOR } from '@/starbot';
+import { applyActions } from './copilotPlanSupport';
 import { MINIGAME_DEFS } from '@/minigames';
 import {
   EMPTY_COPILOT_SESSION,
@@ -439,12 +441,30 @@ describe('rolling the d100 (CBS-3)', () => {
     throw new Error('no landing attempt with a winning roll');
   }
 
-  it('"roll" releases the MINIGAME_ASSIST at once, with nothing to confirm', () => {
+  it('"roll" releases the MINIGAME_ASSIST and its claim at once, with nothing to confirm', () => {
     const state = landingState();
     const step = send(EMPTY_COPILOT_SESSION, 'roll', state);
     expect(step.session.pending).toBeNull();
-    expect(step.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(step.actions).toEqual([
+      { type: 'MINIGAME_ASSIST' },
+      { type: 'MINIGAME_ACKNOWLEDGE_RESULT' },
+    ]);
     expect(lastMessage(step.session).text).toContain('landed');
+  });
+
+  it('a result the screen already finished is what "what should I do next?" asks you to claim', () => {
+    const held = applyActions(landingState(), [{ type: 'MINIGAME_ASSIST' }]);
+    expect(held.minigames.pendingResult).not.toBeNull();
+    const step = submitCopilotInput(
+      EMPTY_COPILOT_SESSION,
+      'what should I do next?',
+      held,
+      NOW,
+      () => 0,
+      COPILOT_ADVISOR
+    );
+    expect(lastMessage(step.session).text).toContain('acknowledge result');
+    expect(lastMessage(step.session).text).not.toContain('Roll the d100');
   });
 });
 

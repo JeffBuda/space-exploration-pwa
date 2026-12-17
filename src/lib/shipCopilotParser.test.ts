@@ -1133,10 +1133,6 @@ function scannerState(succeeded: boolean): GameState {
 }
 
 describe('rolling the d100 for a minigame (CBS-3)', () => {
-  /** Apply the held result the way the player's own acknowledgement does. */
-  const applied = (held: GameState): GameState =>
-    applyActions(held, [{ type: 'MINIGAME_ACKNOWLEDGE_RESULT' }]);
-
   it.each([
     'roll',
     'roll d100',
@@ -1146,64 +1142,64 @@ describe('rolling the d100 for a minigame (CBS-3)', () => {
     'assist',
     'minigame assist',
     'auto resolve',
-  ])('"%s" holds the probe landing result for acknowledgement', (text) => {
+  ])('"%s" rolls and claims the probe landing result in one step', (text) => {
     const { proposal, plan, next } = run(text, landerState(true));
     expect(proposal.command).toEqual({ kind: 'roll' });
     expect(plan.blocked).toBeNull();
-    expect(plan.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(plan.actions).toEqual([
+      { type: 'MINIGAME_ASSIST' },
+      { type: 'MINIGAME_ACKNOWLEDGE_RESULT' },
+    ]);
     expect(plan.summary).toContain('probe landing');
-    expect(next.gamePhase).toBe('MINIGAME');
-    expect(next.minigames.pendingResult?.result.won).toBe(true);
-    expect(next.minigames.active).not.toBeNull();
-    expect(applied(next).gamePhase).toBe('LANDED_MINING');
+    expect(next.gamePhase).toBe('LANDED_MINING');
+    expect(next.minigames.pendingResult ?? null).toBeNull();
     expect(plan.reply.text).toContain('landed');
-    expect(plan.reply.text).toContain('Try saying: "acknowledge result"');
+    expect(plan.reply.text).not.toContain('acknowledge');
   });
 
-  it('a failed landing roll is held back in orbit once acknowledged, told how to retry', () => {
+  it('a failed landing roll is claimed back in orbit in the same step, told how to retry', () => {
     const { plan, next } = run('roll', landerState(false));
-    expect(plan.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
-    expect(next.gamePhase).toBe('MINIGAME');
-    expect(applied(next).gamePhase).toBe('ORBITING_BODY');
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(next.minigames.pendingResult ?? null).toBeNull();
     expect(plan.reply.text).toContain('back in orbit');
     expect(plan.reply.text).toContain('"land"');
   });
 
-  it('"roll" names the ambush it evades and resumes the transit once acknowledged', () => {
+  it('"roll" names the ambush it evades and resumes the transit in the same step', () => {
     const { proposal, plan, next } = run('roll', jammerState(true));
     expect(proposal.command).toEqual({ kind: 'roll' });
-    expect(plan.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(plan.actions).toEqual([
+      { type: 'MINIGAME_ASSIST' },
+      { type: 'MINIGAME_ACKNOWLEDGE_RESULT' },
+    ]);
     expect(plan.summary).toContain('pirate ambush');
-    expect(next.gamePhase).toBe('MINIGAME');
-    expect(applied(next).gamePhase).toBe('IN_TRANSIT');
+    expect(next.gamePhase).toBe('IN_TRANSIT');
     expect(plan.reply.text).toContain('transit has resumed');
   });
 
-  it('a failed ambush roll ends in the pirate-loss toll once acknowledged, told to continue', () => {
+  it('a failed ambush roll ends in the pirate-loss toll in the same step, told to continue', () => {
     const { plan, next } = run('roll', jammerState(false));
-    expect(next.gamePhase).toBe('MINIGAME');
-    expect(applied(next).gamePhase).toBe('PIRATE_LOSS');
+    expect(next.gamePhase).toBe('PIRATE_LOSS');
     expect(plan.reply.text).toContain('breached the hold');
     expect(plan.reply.text).toContain('"continue"');
   });
 
-  it('"roll" names the orbital scan it resolves; a win scans the body once acknowledged', () => {
+  it('"roll" names the orbital scan it resolves; a win scans the body in the same step', () => {
     const { plan, next } = run('roll', scannerState(true));
-    expect(plan.actions).toEqual([{ type: 'MINIGAME_ASSIST' }]);
+    expect(plan.actions).toEqual([
+      { type: 'MINIGAME_ASSIST' },
+      { type: 'MINIGAME_ACKNOWLEDGE_RESULT' },
+    ]);
     expect(plan.summary).toContain('orbital scan');
-    expect(next.gamePhase).toBe('MINIGAME');
-    expect(next.scannedBodyIds).not.toContain('sol-earth');
-    const settled = applied(next);
-    expect(settled.gamePhase).toBe('ORBITING_BODY');
-    expect(settled.scannedBodyIds).toContain('sol-earth');
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(next.scannedBodyIds).toContain('sol-earth');
     expect(plan.reply.text).toContain('is scanned');
   });
 
-  it('a failed scan roll leaves the body unscanned once acknowledged, told how to retry', () => {
+  it('a failed scan roll leaves the body unscanned in the same step, told how to retry', () => {
     const { plan, next } = run('roll', scannerState(false));
-    const settled = applied(next);
-    expect(settled.gamePhase).toBe('ORBITING_BODY');
-    expect(settled.scannedBodyIds).not.toContain('sol-earth');
+    expect(next.gamePhase).toBe('ORBITING_BODY');
+    expect(next.scannedBodyIds).not.toContain('sol-earth');
     expect(plan.reply.text).toContain('"scan" again');
   });
 
@@ -1211,14 +1207,14 @@ describe('rolling the d100 for a minigame (CBS-3)', () => {
     const { plan, next } = run('abort', scannerState(true));
     expect(plan.actions).toEqual([{ type: 'MINIGAME_ABORT' }]);
     expect(next.gamePhase).toBe('MINIGAME');
-    const settled = applied(next);
+    const settled = applyActions(next, [{ type: 'MINIGAME_ACKNOWLEDGE_RESULT' }]);
     expect(settled.gamePhase).toBe('ORBITING_BODY');
     expect(settled.scannedBodyIds).not.toContain('sol-earth');
     expect(plan.reply.text).toContain('Try saying: "acknowledge result"');
   });
 
-  it('"acknowledge result" applies a held result, and is blocked when nothing is held', () => {
-    const held = run('roll', landerState(true)).next;
+  it('"acknowledge result" applies a result the screen is holding, and is blocked when nothing is held', () => {
+    const held = applyActions(landerState(true), [{ type: 'MINIGAME_ASSIST' }]);
     const { proposal, plan, next } = run('acknowledge result', held);
     expect(proposal.command).toEqual({ kind: 'acknowledge_result' });
     expect(plan.actions).toEqual([{ type: 'MINIGAME_ACKNOWLEDGE_RESULT' }]);
@@ -1231,8 +1227,8 @@ describe('rolling the d100 for a minigame (CBS-3)', () => {
     expect(parse('should I acknowledge result?', held).rejection).not.toBeNull();
   });
 
-  it('StarBot never acknowledges on its own: a second "roll" while held only points at acknowledgement', () => {
-    const held = run('roll', landerState(true)).next;
+  it('a second "roll" on a result the screen already holds only points at acknowledgement', () => {
+    const held = applyActions(landerState(true), [{ type: 'MINIGAME_ASSIST' }]);
     const again = run('roll', held);
     expect(again.plan.actions).toEqual([]);
     expect(again.next).toBe(held);
