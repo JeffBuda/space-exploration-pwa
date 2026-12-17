@@ -20,6 +20,12 @@ const orbiting: GameState = {
   selectedBodyId: SOL_BODY?.id ?? null,
 };
 
+/** A rejected `DEBUG_*` action changes nothing but the debug-command flag. */
+const flagged = (state: GameState): GameState => ({
+  ...state,
+  debug: { ...state.debug, commandUsed: true },
+});
+
 const setParam = (
   state: GameState,
   kind: 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER',
@@ -52,24 +58,28 @@ describe('DEBUG_SET_MINIGAME_PARAM', () => {
   it.each([Number.NaN, Number.POSITIVE_INFINITY, 'abc' as unknown as number])(
     'ignores the non-finite value %s',
     (value) => {
-      expect(setParam(BASE, 'MINING_PROBE_LANDER', 'gravityPercent', value)).toBe(BASE);
+      expect(setParam(BASE, 'MINING_PROBE_LANDER', 'gravityPercent', value)).toEqual(flagged(BASE));
     }
   );
 
   it('ignores an unknown parameter and an unregistered game', () => {
-    expect(setParam(BASE, 'SIGNAL_JAMMER', 'gravityPercent', 150)).toBe(BASE);
+    expect(setParam(BASE, 'SIGNAL_JAMMER', 'gravityPercent', 150)).toEqual(flagged(BASE));
     const orphan = gameReducer(BASE, {
       type: 'DEBUG_SET_MINIGAME_PARAM',
       payload: { kind: 'NO_SUCH_GAME' as 'SIGNAL_JAMMER', paramId: 'x', value: 1 },
     });
-    expect(orphan).toBe(BASE);
+    expect(orphan).toEqual(flagged(BASE));
   });
 
   it('drops an override set back to the default, and the tuned flag with it', () => {
     const tuned = setParam(BASE, 'SIGNAL_JAMMER', 'tolerancePercent', 40);
     expect(tuned.debug.tuned).toBe(true);
     const back = setParam(tuned, 'SIGNAL_JAMMER', 'tolerancePercent', 10);
-    expect(back.debug).toEqual({ minigameTuning: { SIGNAL_JAMMER: {} }, tuned: false });
+    expect(back.debug).toEqual({
+      minigameTuning: { SIGNAL_JAMMER: {} },
+      tuned: false,
+      commandUsed: true,
+    });
   });
 
   it('keeps the overrides of other parameters and games', () => {
@@ -97,7 +107,7 @@ describe('DEBUG_RESET_MINIGAME_PARAMS', () => {
   );
 
   it('clears every override with no payload', () => {
-    expect(reset(tuned, {}).debug).toEqual(INITIAL_DEBUG);
+    expect(reset(tuned, {}).debug).toEqual({ ...INITIAL_DEBUG, commandUsed: true });
   });
 
   it('clears one game, or one parameter of a game', () => {
@@ -121,9 +131,9 @@ describe('DEBUG_START_MINIGAME (live)', () => {
     gameReducer(state, { type: 'DEBUG_START_MINIGAME', payload: { kind, practice: false } });
 
   it('starts a jammer run only on a hop, and a lander run only at a selected body', () => {
-    expect(start(BASE, 'SIGNAL_JAMMER')).toBe(BASE);
-    expect(start(BASE, 'MINING_PROBE_LANDER')).toBe(BASE);
-    expect(start(inTransit, 'MINING_PROBE_LANDER')).toBe(inTransit);
+    expect(start(BASE, 'SIGNAL_JAMMER')).toEqual(flagged(BASE));
+    expect(start(BASE, 'MINING_PROBE_LANDER')).toEqual(flagged(BASE));
+    expect(start(inTransit, 'MINING_PROBE_LANDER')).toEqual(flagged(inTransit));
     const jammer = start(inTransit, 'SIGNAL_JAMMER');
     expect(jammer.gamePhase).toBe('MINIGAME');
     expect(jammer.minigames.active?.kind).toBe('SIGNAL_JAMMER');
