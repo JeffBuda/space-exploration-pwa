@@ -205,7 +205,7 @@ describe('how do I… guidance by topic and phase', () => {
   it('warp: picks up the plotted route, or asks for one first', () => {
     expect(howTo('warp', buildCopilotState())).toContain('No route yet');
     const routed = buildCopilotState({ activeRoute: ['kepler-186'] });
-    expect(howTo('warp', routed)).toBe('Say "warp" to fly the first hop of your route (3 EN).');
+    expect(howTo('warp', routed)).toBe('Say "warp" to fly the first hop of your route (1 EN).');
     expect(howTo('warp', buildCopilotState({ gamePhase: 'LANDED_MINING' }))).toContain(
       'Warp starts from a star system or spaceport'
     );

@@ -23,10 +23,10 @@ export const TIME_SKIP_CONFIG = {
 
 export const GAME_CONSTANTS = {
   // ── Economy / energy ──────────────────────────────────────────────────
-  ENERGY_PER_LY: 1,
+  ENERGY_PER_LY: 0.25,
   SECONDS_PER_LY: 60,
   PASSIVE_SOLAR_REGEN_PER_MIN: 1.0,
-  INITIAL_CREDITS: 100,
+  INITIAL_CREDITS: 5000,
   INITIAL_ENERGY: 100,
   MAX_ENERGY: 100,
 
@@ -62,11 +62,11 @@ export const GAME_CONSTANTS = {
 
 /**
  * Balance knobs for how far apart things sit on the star map. Distances here are map light-years
- * (what the map draws); what a trip costs is `travelLyFromMapLy(mapLy)`. With the current values
- * the map is ~20x wider than the original layout while a typical hop costs about half what it
- * used to, because the headless endgame bot goes broke on some seeds when hops keep their old
- * length. Lower `MAP_LY_PER_TRAVEL_LY` to make space feel vaster in play too, and retune
- * `INITIAL_CREDITS`, `ENERGY_PER_LY`, `SECONDS_PER_LY` and the fee/price constants to match.
+ * (what the map draws); what a trip costs is `travelLyFromMapLy(mapLy)`. A trip takes
+ * `SECONDS_PER_LY` per travel LY, so with the current values a median hop is about 25 minutes
+ * before any speed-up taps. Hops are capped at `MAX_EDGE_DISTANCE_LY` (64 min), so the longest
+ * lanes all take the same time. A full tank must cover the longest contract tour, so raising
+ * `MAP_LY_PER_TRAVEL_LY` (shorter trips) or `ENERGY_PER_LY` needs the endgame bot re-run.
  */
 export const UNIVERSE_LAYOUT = {
   /** Closest two systems may sit in the original layout, in LY (the unscaled baseline). */
@@ -91,7 +91,7 @@ export const UNIVERSE_LAYOUT = {
   MEMBER_RADIUS_JITTER_MIN: 0.3,
   MEMBER_RADIUS_JITTER_MAX: 1.4,
   /** Map LY per LY of travel: one trip's distance, energy and duration are the map distance divided by this. */
-  MAP_LY_PER_TRAVEL_LY: 40,
+  MAP_LY_PER_TRAVEL_LY: 5,
 } as const;
 
 /**

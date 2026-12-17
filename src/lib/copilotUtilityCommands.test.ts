@@ -309,8 +309,8 @@ describe('list energy: recent travel that spent Energy', () => {
     const state = buildCopilotState({ visitedSystemIds: ['sol', 'kepler-186', 'tesla'] });
     const reply = lastReply(send(EMPTY_COPILOT_SESSION, 'ls energy', state));
     expect(reply).toContain('Energy: 100 / 100 EN.');
-    expect(reply).toContain('• Warp Kepler-186 → Tesla: -4 EN');
-    expect(reply).toContain('• Warp Sol → Kepler-186: -3 EN');
+    expect(reply).toContain('• Warp Kepler-186 → Tesla: -1 EN');
+    expect(reply).toContain('• Warp Sol → Kepler-186: -1 EN');
     expect(reply.indexOf('Kepler-186 → Tesla')).toBeLessThan(reply.indexOf('Sol → Kepler-186'));
     expect(lastReply(send(EMPTY_COPILOT_SESSION, 'energy', state))).not.toContain('Warp');
   });
