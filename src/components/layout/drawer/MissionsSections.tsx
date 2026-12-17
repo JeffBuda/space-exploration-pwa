@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { ActiveContractsPanel } from '@/components/contracts/ActiveContractsPanel';
 import { WhereNextCard } from '@/components/codex/WhereNextCard';
+import { MenuRow } from '@/components/elements/MenuRow';
+import { ModalSheet } from '@/components/elements/ModalSheet';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { cn } from '@/lib/utils';
@@ -7,51 +10,78 @@ import type { AchievementsViewModel, AchievementViewItem } from '@/lib/achieveme
 import type { WhereNextView } from '@/lib/codexView';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 
-function AchievementRow({ item, index }: { item: AchievementViewItem; index: number }) {
+function AchievementRow({
+  item,
+  index,
+  onClick,
+}: {
+  item: AchievementViewItem;
+  index: number;
+  onClick: () => void;
+}) {
   const { spec, unlocked, isNextGoal } = item;
 
   return (
-    <div
-      className={cn(
-        'flex items-center gap-2 rounded-lg border p-2 transition-colors',
-        unlocked ? 'border-success/30 bg-success-bg/20' : 'border-border bg-card',
-        isNextGoal && 'ring-1 ring-primary/50'
-      )}
-    >
-      {/* Order badge */}
-      <StatusBadge
-        tone={unlocked ? 'success' : 'neutral'}
-        compact
-        className="w-8 shrink-0 text-center"
-      >
-        {index + 1}
-      </StatusBadge>
-
-      {/* Title and description */}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <p
-            className={cn(
-              'truncate font-medium',
-              unlocked ? 'text-foreground' : 'text-muted-foreground'
-            )}
-          >
-            {spec.title}
-          </p>
+    <MenuRow
+      icon={
+        <StatusBadge
+          tone={unlocked ? 'success' : 'neutral'}
+          compact
+          className="w-8 shrink-0 text-center"
+        >
+          {index + 1}
+        </StatusBadge>
+      }
+      title={spec.title}
+      subtitle={spec.goalDescription}
+      trailing={
+        <div className="flex shrink-0 items-center gap-2">
+          <StatusBadge tone={unlocked ? 'success' : 'neutral'} compact>
+            {unlocked ? 'Unlocked' : 'Locked'}
+          </StatusBadge>
           {isNextGoal ? (
             <StatusBadge tone="caution" compact>
               Next Goal
             </StatusBadge>
           ) : null}
         </div>
-        <p className="truncate text-label text-muted-foreground">{spec.goalDescription}</p>
-      </div>
+      }
+      onClick={onClick}
+      ariaLabel={`${spec.title}. ${spec.goalDescription}. ${unlocked ? 'Unlocked' : 'Locked'}.`}
+      className={cn(isNextGoal && 'ring-1 ring-primary/50')}
+    />
+  );
+}
 
-      {/* Status badge */}
-      <StatusBadge tone={unlocked ? 'success' : 'neutral'} compact className="shrink-0">
-        {unlocked ? 'Unlocked' : 'Locked'}
-      </StatusBadge>
-    </div>
+/** The detail modal for one milestone: what the mission is and why it matters for winning. */
+export function MilestoneDetail({
+  item,
+  onClose,
+}: {
+  item: AchievementViewItem;
+  onClose: () => void;
+}) {
+  const { spec, unlocked } = item;
+  return (
+    <ModalSheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={spec.title}
+      description={spec.mission}
+      primaryActionLabel="Done"
+      onPrimaryAction={onClose}
+      secondaryActionLabel=""
+    >
+      <div className="space-y-3">
+        <StatusBadge tone={unlocked ? 'success' : 'neutral'} compact>
+          {unlocked ? 'Achieved' : 'Locked'}
+        </StatusBadge>
+        <p className="text-label font-medium text-foreground">Why it matters</p>
+        <p className="text-label text-muted-foreground">{spec.howItHelps}</p>
+      </div>
+    </ModalSheet>
   );
 }
 
@@ -77,13 +107,22 @@ export function MilestonesSummary({ viewModel }: { viewModel: AchievementsViewMo
   );
 }
 
-/** The milestones in ascending difficulty order, each with its status. */
+/** The milestones in ascending difficulty order; tapping a row opens its detail modal. */
 export function MilestoneList({ viewModel }: { viewModel: AchievementsViewModel }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openItem = viewModel.items.find((item) => item.spec.id === openId);
+
   return (
     <div className="space-y-1.5">
       {viewModel.items.map((item, index) => (
-        <AchievementRow key={item.spec.id} item={item} index={index} />
+        <AchievementRow
+          key={item.spec.id}
+          item={item}
+          index={index}
+          onClick={() => setOpenId(item.spec.id)}
+        />
       ))}
+      {openItem ? <MilestoneDetail item={openItem} onClose={() => setOpenId(null)} /> : null}
     </div>
   );
 }
