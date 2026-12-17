@@ -402,7 +402,7 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 | ------ | ----------- | ---- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | S0a-1  | in review   | #318 |      | `ENGAGE_WARP` first leg and port flags are derived by the engine; `TICK` is finite and capped at `MAX_TICK_SECONDS` (24 h, a clamp, not a reject) |
 | S0a-2  | in review   | #320 |      | The pirate toll is always `computePirateToll`; `ADVANCE_MINING` is no longer a `GameAction`, and only the mining timer credits cargo              |
-| S0a-3  | in review   |      |      | Credit, energy and bankruptcy-limit `DEBUG_*` handlers only in a developer build; minigame `DEBUG_*` not gated yet                                |
+| S0a-3  | in review   | #322 |      | Credit, energy and bankruptcy-limit `DEBUG_*` handlers only in a developer build; minigame `DEBUG_*` not gated yet                                |
 | S0a-4  | not started |      |      |                                                                                                                                                   |
 | S0b-1  | not started |      |      |                                                                                                                                                   |
 | S0b-2  | not started |      |      |                                                                                                                                                   |
