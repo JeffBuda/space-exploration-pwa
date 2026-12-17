@@ -46,6 +46,16 @@ describe('MilestonesSection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('closes the detail modal via the header close button', async () => {
+    render(<MilestonesSection viewModel={VIEW} />);
+    await userEvent.click(screen.getByRole('button', { name: /First Orbit/ }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    const closeButtons = screen.getAllByRole('button', { name: /close/i });
+    await userEvent.click(closeButtons[0]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });
 
 describe('NextSection', () => {
