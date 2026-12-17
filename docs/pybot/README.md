@@ -70,11 +70,13 @@ flowchart LR
   P7 --> G2{{"G2 owner: go for mobile"}}
   G2 --> P8["8 Mobile integration<br/>(flag off)"]
   P8 --> G3{{"G3 iPhone test, owner enables"}}
+  G3 --> P9["9 Programmable entities<br/>(future: NPCs, probes, mining)"]
 ```
 
 Phase 0a (the reducer fix) is independent of PyBot and can land at any time. Phases 1 to 7 add code the
-mobile game never imports. Phase 8 is the only phase that touches `GameState`, the save format and the
-mobile UI.
+mobile game never imports. Phase 8 is the first phase that touches `GameState`, the save format and the
+mobile UI. Phase 9 (future) reuses the same VM to program other game entities: enemy NPCs, space probes and
+automated mining operations. S9-1 designs it before anything is built [PB-151].
 
 ## Provenance tags used in these files
 
