@@ -205,6 +205,23 @@ Owner instruction given in the S0a-4 implementation thread, after the design fol
 | PB-150 | `DEBUG_*` actions stay callable in every build (this replaces the S0a-3 plan text "register `DEBUG_*` handlers only in developer mode"). The first `DEBUG_*` action of a run sets a persistent engine state flag, and every end-game screen (victory, bankruptcy, skull) shows a note that debug mode was used, so the player knows they cheated. The S0a-4 hostile-payload suite treats `DEBUG_*` as legal cheats, not as bugs. | Owner |
 | PB-151 | A final phase (Phase 9) makes future game entities fully programmable in Python on the same VM: enemy NPCs, space probes and automated mining operations. Direction only; story S9-1 designs the entity contract, fairness, determinism, budgets and saves, and the owner approves it before S9-2 to S9-4 start. It needs G3.                                                                                                    | Owner |
 
+### API documentation site (2026-12-17)
+
+Requested by the owner for the PyBot scripting API. Design in [API-DOCS.md](API-DOCS.md). Open questions OQ-28 and
+OQ-29 from this section are listed in API-DOCS.md §7; they are not part of the 27 below.
+
+| ID     | Decision                                                                                                                                                                                                                                                                                                      | Tag      |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| PB-152 | The scripting API reference is built with **MkDocs and `mkdocstrings[python]`**, with Material for MkDocs as the optional theme, pinned at `mkdocs<2`. `mkdocs build --strict` and a CPython contract check are the automated gates. Chosen over pdoc and Sphinx for testability and the prose the API needs. | Owner    |
+| PB-153 | Typed `.py` stub modules in `pybot-stubs/` are the single source of truth for the API. A committed manifest generated from the command registry and the telemetry schema is checked for parity (R4), and the contract rules R1 to R6 are in API-DOCS.md §4. Stubs carry player verbs only (PB-011).           | Proposed |
+| PB-154 | The docs site is served at `/space-exploration-pwa/pybot-docs/`, beside `/pybot-ide/`, from `dist-pybot-docs/` copied into the Pages artifact. Its path is added to `navigateFallbackDenylist` with the copy step. It publishes only after G1.                                                                | Proposed |
+| PB-155 | Prose must document the design's names: the entry point is `main()` and state lives in `memory` (PB-133, PB-007). The brief's `on_tick` and `pyBotState` are not part of the design and are not used in the docs unless a new decision adds them.                                                             | Proposed |
+
+| ID    | Open question                                                                                                                               | Status |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| OQ-28 | API.md lists `probes` in v1 telemetry, but PLAN puts probes in Phase 9. Proposal: remove it from v1 and add it back in S9-2.                | Open   |
+| OQ-29 | Material for MkDocs is in maintenance mode, and Zensical is its successor. Proposal: pin Material for v1 and evaluate Zensical before S7-4. | Open   |
+
 ## Open questions
 
 All 27 were reviewed with the owner on 2026-12-16 and **21 are answered or verified**. Six remain, and none needs an owner answer today: OQ-04 and OQ-27 are engineering details settled inside their stories, OQ-10 is an accepted registry detail, and OQ-14, OQ-20 and OQ-24 return at their phases. Where the owner chose differently from the proposal, the Status says so.
