@@ -2530,6 +2530,11 @@ describe('discovery reveal', () => {
 
 describe('debug actions', () => {
   const base = make({ credits: 1000, currentEnergy: 50, maxEnergy: 100 });
+  /** A rejected `DEBUG_*` action changes nothing but the debug-command flag. */
+  const flagged = (state: GameState): GameState => ({
+    ...state,
+    debug: { ...state.debug, commandUsed: true },
+  });
 
   it('DEBUG_SET_CREDITS clamps to non-negative integer', () => {
     const r1 = run(base, { type: 'DEBUG_SET_CREDITS', payload: { credits: 12345 } });
@@ -2568,7 +2573,7 @@ describe('debug actions', () => {
         payload: { kind: 'MINING_PROBE_LANDER', paramId: 'gravityPercent', value },
       });
     expect(tune(1e9).debug.minigameTuning.MINING_PROBE_LANDER).toEqual({ gravityPercent: 300 });
-    expect(tune(Number.NaN)).toBe(base);
+    expect(tune(Number.NaN)).toEqual(flagged(base));
     const cleared = run(tune(150), { type: 'DEBUG_RESET_MINIGAME_PARAMS', payload: {} });
     expect(cleared.debug.tuned).toBe(false);
   });
@@ -2576,7 +2581,7 @@ describe('debug actions', () => {
   it('DEBUG_START_MINIGAME enters a live run only where the game can start, a practice run anywhere', () => {
     const start = (state: GameState, practice: boolean) =>
       run(state, { type: 'DEBUG_START_MINIGAME', payload: { kind: 'SIGNAL_JAMMER', practice } });
-    expect(start(base, false)).toBe(base);
+    expect(start(base, false)).toEqual(flagged(base));
     expect(start(PHASE_STATES.IN_TRANSIT, false).gamePhase).toBe('MINIGAME');
     expect(start(base, true).gamePhase).toBe('MINIGAME');
   });

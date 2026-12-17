@@ -30,6 +30,12 @@ const ack = (state: GameState): GameState =>
   gameReducer(state, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
 
 type Kind = 'SIGNAL_JAMMER' | 'MINING_PROBE_LANDER';
+/** A rejected `DEBUG_*` action changes nothing but the debug-command flag. */
+const flagged = (state: GameState): GameState => ({
+  ...state,
+  debug: { ...state.debug, commandUsed: true },
+});
+
 const start = (state: GameState, kind: Kind, practice?: boolean) =>
   gameReducer(state, { type: 'DEBUG_START_MINIGAME', payload: { kind, practice } });
 
@@ -63,7 +69,9 @@ describe('a practice run', () => {
   it('starts from any phase, even where a live run could not', () => {
     const hub = start(withEconomy(BASE), 'MINING_PROBE_LANDER');
     expect(hub.minigames.active?.kind).toBe('MINING_PROBE_LANDER');
-    expect(start(withEconomy(BASE), 'MINING_PROBE_LANDER', false)).toEqual(withEconomy(BASE));
+    expect(start(withEconomy(BASE), 'MINING_PROBE_LANDER', false)).toEqual(
+      flagged(withEconomy(BASE))
+    );
   });
 
   it('burns no attempt', () => {
@@ -147,7 +155,7 @@ describe('a practice run', () => {
 
   it('ignores a kind the registry does not know', () => {
     const empty = { type: 'DEBUG_START_MINIGAME', payload: { kind: 'NOPE' } } as never;
-    expect(gameReducer(inTransit, empty)).toBe(inTransit);
+    expect(gameReducer(inTransit, empty)).toEqual(flagged(inTransit));
   });
 });
 
