@@ -13,6 +13,7 @@ const summary: EndGameSummary = {
   totalLoanBorrowedCredits: 250,
   totalCreditsEarned: 1234.9,
   durationLabel: '1d 2h 0m 5s',
+  debugCommandUsed: false,
 };
 
 describe('EndGameScreen', () => {
@@ -83,4 +84,29 @@ describe('EndGameScreen', () => {
     expect(emblem).toHaveClass('h-24', 'w-24');
     expect(container.querySelector('svg.lucide-skull')).toHaveClass('h-14', 'w-14');
   });
+
+  it.each(['CODEX_VICTORY', 'BANKRUPTCY'] as const)(
+    'discloses debug mode on the %s screen only when a debug command ran',
+    (outcome) => {
+      const { unmount } = render(
+        <EndGameScreen
+          outcome={outcome}
+          headline="Run over"
+          narrative="The run is over."
+          summary={summary}
+        />
+      );
+      expect(screen.queryByText(/DEBUG MODE ENABLED/)).not.toBeInTheDocument();
+      unmount();
+      render(
+        <EndGameScreen
+          outcome={outcome}
+          headline="Run over"
+          narrative="The run is over."
+          summary={{ ...summary, debugCommandUsed: true }}
+        />
+      );
+      expect(screen.getByText(/DEBUG MODE ENABLED/)).toBeInTheDocument();
+    }
+  );
 });

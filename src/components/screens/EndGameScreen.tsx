@@ -17,6 +17,14 @@ export interface EndGameScreenProps {
   readonly summary: EndGameSummary;
 }
 
+function DebugModeNotice() {
+  return (
+    <StatusBadge tone="caution" compact>
+      DEBUG MODE ENABLED: debug commands were used this run
+    </StatusBadge>
+  );
+}
+
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3">
@@ -55,6 +63,7 @@ export function EndGameScreen({ outcome, headline, narrative, summary }: EndGame
       <StatusBadge tone={victory ? 'success' : 'danger'} compact>
         {victory ? 'ALL 118 ELEMENTS DISCOVERED' : 'SHIP REPOSSESSED'}
       </StatusBadge>
+      {summary.debugCommandUsed ? <DebugModeNotice /> : null}
       <p className="max-w-sm text-sm text-muted-foreground">{narrative}</p>
       <div className="grid w-full max-w-md gap-2.5 rounded-lg border border-border bg-muted/30 p-4 text-left">
         <SummaryRow
