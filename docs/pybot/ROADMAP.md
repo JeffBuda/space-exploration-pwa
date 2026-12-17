@@ -49,6 +49,15 @@ is Phase 9 in [PLAN.md](PLAN.md#phase-9-programmable-game-entities-future); the 
 | Automated mining outposts | Decide what to extract, how much to hold and when to sell                                |
 | Later entities            | Traders, convoys and rival players, each as one class entry in the entity registry       |
 
+## Documentation site
+
+| Idea               | What it is                                                                                                                           | Unlocked by                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| Zensical theme     | Move the API reference site from Material for MkDocs (maintenance mode) to Zensical, if it renders the mkdocstrings reference blocks | OQ-29 decision, then S7-4            |
+| Versioned API docs | One docs build per `languageVersion`, so an old script keeps the page it was written against (the ladder only adds)                  | PB-146 and a second language version |
+| Examples run in CI | Every `Example:` block runs through Check and the VM in a test, so the docs cannot show code that faults                             | S1-2 Check and S2-1 VM               |
+| `.pyi` stubs       | Switch the stubs to `.pyi` only if mkdocstrings reads them reliably; the S3-5 spike decides                                          | S3-5 spike                           |
+
 ## Testing ideas
 
 | Idea                             | What it is                                                                                                          |

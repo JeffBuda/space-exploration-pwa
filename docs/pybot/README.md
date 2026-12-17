@@ -51,6 +51,7 @@ beside the two existing automation agents:
 | [TESTING.md](TESTING.md)     | The no-manual-QA test pyramid, feature-to-test matrix, CPython oracle, CI wiring                    |
 | [PLAN.md](PLAN.md)           | Phased stories with the Claude model and effort for each, test expectations, owner gates            |
 | [ROADMAP.md](ROADMAP.md)     | Deferred ideas, including the IDE features you chose to postpone                                    |
+| [API-DOCS.md](API-DOCS.md)   | The scripting API reference site: typed stubs, the contract check and the `/pybot-docs/` route      |
 | [GATES.md](GATES.md)         | Owner gate status G1 to G3, read by the scope guard from the base branch                            |
 
 ## Phases at a glance
