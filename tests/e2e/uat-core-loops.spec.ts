@@ -278,6 +278,9 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
   test('scans a Safe body, lands, mines an element and takes off with solar regen restored', async ({
     page,
   }) => {
+    // Scan, landing and mining chain several minigames; under a full parallel run on WebKit this
+    // journey runs past the 30 s default, so it gets a longer budget of its own.
+    test.setTimeout(60_000);
     const body = getSafeSolBody();
     await seedSolHub(page, { minigames: landingAssistWins(body) });
     const elementSymbol = body.minableElements[0];
@@ -287,9 +290,10 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     const elementName = element.name;
 
     // Select the Safe starter body (info card), then accept its Scan offer: the
-    // Orbital Planet Scanr starts at once. The comma keeps the match on the body
-    // card ("Sol b, planet, unscanned") and off the NEXT strip ("Next: Scan Sol b.").
-    await tap(page, page.getByRole('button', { name: `${bodyName}, ` }));
+    // Orbital Planet Scanr starts at once. At fit zoom the orbit diagram's bodies overlap, so
+    // pick the body from the List view; the card comes before the NEXT strip in the DOM.
+    await tap(page, page.getByRole('radio', { name: 'List', exact: true }));
+    await tap(page, page.getByRole('button', { name: bodyName, exact: false }).first());
     await tap(page, page.getByRole('button', { name: `Scan ${bodyName}`, exact: true }));
 
     // Pre-scan: Land not available.
