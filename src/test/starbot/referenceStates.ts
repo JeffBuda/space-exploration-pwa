@@ -4,33 +4,7 @@ import { isUndockGateTriggered } from '@/engine/gameStateMachine.minigames';
 import { launchProbe } from '@/engine/probeEngine';
 import { gameReducer } from '@/game/gameReducer';
 import { buildCopilotState } from '@/test/copilotFixture';
-
-/** The game situations a reference phrase is tried in, so each order can really run. */
-export type ReferenceScenario =
-  | 'base'
-  | 'routed'
-  | 'orbiting'
-  | 'landed'
-  | 'market'
-  | 'port'
-  | 'install'
-  | 'pirate'
-  | 'board'
-  | 'delivery'
-  | 'drained'
-  | 'unscanned'
-  | 'landing'
-  | 'held_result'
-  | 'flying'
-  | 'hawking'
-  | 'endgame_victory'
-  | 'saved_route'
-  | 'ambush_run'
-  | 'travelled'
-  | 'autobot_active'
-  | 'autobot_paused'
-  | 'bank'
-  | 'borrowed';
+import type { ReferenceScenario } from '@/starbot/reference/referenceTypes';
 
 /** A charter on the books in `mode`, so AutoBot's pause, resume and stop have something to change. */
 function withCharter(mode: AutoBotMode): GameState {

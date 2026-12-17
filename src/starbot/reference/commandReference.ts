@@ -1,9 +1,3 @@
-/**
- * The reference of everything a player can type to StarBot. It is the single source for three
- * things: the table in `docs/starbot/COMMANDS.md`, the behavior test that runs every phrase
- * through the real parser and session, and the coverage test that fails when a verb phrase,
- * catalog intent or whole-line command has no entry here.
- */
 import { AUTOBOT_ENTRIES } from './referenceAutobot';
 import { FLIGHT_ENTRIES } from './referenceGame';
 import { INFO_ENTRIES } from './referenceInfo';
@@ -21,10 +15,7 @@ export const REFERENCE_ENTRIES: readonly ReferenceEntry[] = [
   ...TALK_ENTRIES,
 ];
 
-/**
- * Phrases the catalog or a player may expect to work, which StarBot does not turn into a command.
- * The test fails when one starts to work, so it moves into an entry above.
- */
+/** The test fails once one of these works, so it moves into an entry. */
 export const UNSUPPORTED_PHRASES: readonly UnsupportedPhrase[] = [
   {
     input: 'job board',

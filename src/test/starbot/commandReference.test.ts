@@ -14,8 +14,8 @@ import { INTENTS, intentOfId } from '@/lib/copilotIntentCatalog';
 import { EMPTY_COPILOT_SESSION, submitCopilotInput } from '@/lib/copilotSession';
 import { CANCEL_WORDS, CONFIRM_WORDS, VERB_PHRASES } from '@/lib/copilotVocabulary';
 import { parseCopilotCommand } from '@/lib/shipCopilotParser';
-import { REFERENCE_ENTRIES, UNSUPPORTED_PHRASES } from './commandReference';
-import type { ReferenceEntry } from './referenceTypes';
+import { REFERENCE_ENTRIES, UNSUPPORTED_PHRASES } from '@/starbot/reference/commandReference';
+import type { ReferenceEntry } from '@/starbot/reference/referenceTypes';
 import { REFERENCE_STATES } from './referenceStates';
 import { renderCommandReference } from './renderCommandReference';
 

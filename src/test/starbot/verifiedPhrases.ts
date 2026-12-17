@@ -10,7 +10,7 @@
  * sessionOutcome | replyIncludes | note. Drop or fix a row when behavior changes — never
  * weaken an expectation to match a regression.
  */
-import type { ReferenceScenario } from './referenceStates';
+import type { ReferenceScenario } from '@/starbot/reference/referenceTypes';
 
 export type VerifiedCategory =
   | 'Mistyped verbs'
