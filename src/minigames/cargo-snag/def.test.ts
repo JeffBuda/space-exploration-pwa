@@ -113,6 +113,7 @@ describe('Cargo Snag endings', () => {
       debug: {
         minigameTuning: { CARGO_SNAG: { targetTriplets: 3 } },
         tuned: true,
+        commandUsed: true,
       },
     };
     const started = startLive(tuned);

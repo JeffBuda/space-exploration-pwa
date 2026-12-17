@@ -17,6 +17,8 @@ export interface EndGameSummary {
   /** Principal borrowed from spaceport banks over the whole run. */
   readonly totalLoanBorrowedCredits: number;
   readonly durationLabel: string;
+  /** A `DEBUG_*` command ran this run, so the end screens say debug mode was enabled. */
+  readonly debugCommandUsed: boolean;
 }
 
 export function buildEndGameSummary(state: GameState): EndGameSummary {
@@ -30,5 +32,6 @@ export function buildEndGameSummary(state: GameState): EndGameSummary {
     totalCreditsEarned: Math.floor(state.totalCreditsEarned),
     totalLoanBorrowedCredits: Math.floor(state.totalLoanBorrowedCredits),
     durationLabel: formatElapsedDurationDHMS(state.totalElapsedSeconds || state.elapsedSeconds),
+    debugCommandUsed: state.debug.commandUsed,
   };
 }
