@@ -51,11 +51,11 @@ function WaitCardChips({ chips }: { chips: readonly string[] }) {
 function WhileYouWait({ cards }: { cards: readonly WaitCard[] }) {
   if (cards.length === 0) return null;
   return (
-    <section aria-label="While you wait" className="w-full space-y-2">
+    <section aria-label="While you wait" className="w-full space-y-2 xl:hidden">
       <h3 className="text-label font-semibold tracking-wide text-muted-foreground uppercase">
         While you wait
       </h3>
-      <ul className="flex flex-col gap-2 xl:grid xl:grid-cols-3">
+      <ul className="flex flex-col gap-2">
         {cards.map((card) => (
           <li key={card.id} className="rounded-lg border border-border bg-card p-3">
             <p className="text-body font-semibold text-foreground">{card.title}</p>

@@ -1,10 +1,9 @@
-import type { ReactNode } from 'react';
 import { noop } from '@/lib/noop';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
 import type { MinigameDebugProps } from '@/lib/minigameDebug.types';
 import { MinigameDebugPanel } from './MinigameDebugPanel';
-import { SECTION_CAPTION } from './sectionCaption';
+import { SettingsGroup } from './SettingsGroup';
 
 export interface DebugTabProps {
   /** Whether the in-memory 'Show WIP Features' toggle is on. Default: false. */
@@ -29,20 +28,6 @@ export interface DebugTabProps {
   minigameDebug?: MinigameDebugProps;
 }
 
-const GROUP_CARD = 'space-y-3 rounded-xl border border-border bg-muted/30 p-3';
-
-/** One labelled iOS-Settings-style group: caption heading above a bordered card. */
-function DebugGroup({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <section aria-label={label} className="space-y-1.5">
-      <h3 data-ux-critical className={SECTION_CAPTION}>
-        {label}
-      </h3>
-      {children}
-    </section>
-  );
-}
-
 interface WipFeaturesToggleProps {
   showWipFeatures: boolean;
   onToggleShowWipFeatures: () => void;
@@ -52,20 +37,18 @@ interface WipFeaturesToggleProps {
 function WipFeaturesToggle({ showWipFeatures, onToggleShowWipFeatures }: WipFeaturesToggleProps) {
   if (!isControlEnabled('debug.show-wip-features', showWipFeatures)) return null;
   return (
-    <DebugGroup label="Session">
-      <div className={GROUP_CARD}>
-        <InputControls.ToggleSwitch
-          checked={showWipFeatures}
-          onChange={onToggleShowWipFeatures}
-          label="Show WIP Features"
-          switchClassName="min-h-[44px]"
-          ariaChecked={showWipFeatures}
-        />
-        <p data-ux-critical className="text-label text-muted-foreground">
-          Default: Verified features only (in-memory session toggle)
-        </p>
-      </div>
-    </DebugGroup>
+    <SettingsGroup label="Session">
+      <InputControls.ToggleSwitch
+        checked={showWipFeatures}
+        onChange={onToggleShowWipFeatures}
+        label="Show WIP Features"
+        switchClassName="min-h-[44px]"
+        ariaChecked={showWipFeatures}
+      />
+      <p data-ux-critical className="text-label text-muted-foreground">
+        Default: Verified features only (in-memory session toggle)
+      </p>
+    </SettingsGroup>
   );
 }
 
@@ -150,13 +133,11 @@ function ShipDebugGroup({
   onSetBankruptcyCreditLimit = noop,
 }: DebugTabProps) {
   return (
-    <DebugGroup label="Ship">
-      <div className={GROUP_CARD}>
-        <CreditsInput value={credits} onChange={onSetCredits} />
-        <EnergyInput value={energy} maxEnergy={maxEnergy} onChange={onSetEnergy} />
-        <BankruptcyLimitInput value={bankruptcyCreditLimit} onChange={onSetBankruptcyCreditLimit} />
-      </div>
-    </DebugGroup>
+    <SettingsGroup label="Ship">
+      <CreditsInput value={credits} onChange={onSetCredits} />
+      <EnergyInput value={energy} maxEnergy={maxEnergy} onChange={onSetEnergy} />
+      <BankruptcyLimitInput value={bankruptcyCreditLimit} onChange={onSetBankruptcyCreditLimit} />
+    </SettingsGroup>
   );
 }
 
@@ -173,7 +154,7 @@ export function DebugTab({
   minigameDebug,
 }: DebugTabProps = {}) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-2">
       <WipFeaturesToggle
         showWipFeatures={showWipFeatures}
         onToggleShowWipFeatures={onToggleShowWipFeatures}

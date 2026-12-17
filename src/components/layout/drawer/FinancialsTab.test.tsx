@@ -16,6 +16,11 @@ describe('FinancialsTab', () => {
     expect(within(net).getByText('660 CR')).toHaveClass('text-success');
   });
 
+  it('caps the statement width on desktop so values stay next to their labels', () => {
+    render(<FinancialsTab view={FINANCIALS} />);
+    expect(screen.getByTestId('financials-tab')).toHaveClass('lg:max-w-md');
+  });
+
   it('shows a negative net worth as a debt', () => {
     render(<FinancialsTab view={{ ...FINANCIALS, netWorthCredits: -90 }} />);
     expect(within(screen.getByLabelText('Net worth')).getByText('-90 CR')).toHaveClass(

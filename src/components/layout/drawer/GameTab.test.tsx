@@ -29,11 +29,13 @@ describe('GameTab', () => {
     for (const fn of Object.values(handlers)) expect(fn).toHaveBeenCalledTimes(1);
   });
 
-  it('right-aligns the buttons on desktop and keeps the dividers full width', () => {
-    const { container } = render(<GameTab onExportSave={vi.fn()} />);
-    const stack = screen.getByRole('button', { name: 'Export Save' }).parentElement;
-    expect(stack).toHaveClass('flex', 'flex-col', 'lg:items-end');
-    expect(container.querySelector('.border-t')).toHaveClass('lg:self-stretch');
+  it('groups the controls in captioned cards, with the danger zone tinted', () => {
+    render(<GameTab onExportSave={vi.fn()} />);
+    const save = screen.getByRole('region', { name: 'Save data' });
+    expect(save.querySelector('div')).toHaveClass('rounded-xl', 'border', 'lg:flex-row');
+    const danger = screen.getByRole('region', { name: 'Danger zone' });
+    expect(danger.querySelector('div')).toHaveClass('border-destructive/50');
+    expect(screen.getByRole('button', { name: 'Export Save' })).toHaveClass('lg:w-auto');
   });
 
   it('Export Save fires its callback; New Run / Reset fires only after the confirm', async () => {
