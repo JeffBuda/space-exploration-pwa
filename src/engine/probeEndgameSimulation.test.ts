@@ -17,6 +17,7 @@ import {
   buyProbe,
   advanceProbesBySeconds,
   PROBE_DIRECTIONS,
+  PROBE_SPECS,
   PROBE_TIER_IDS,
 } from './probeEngine';
 import { resolveOfflineProgression } from './offlineProgression';
@@ -340,7 +341,13 @@ describe('Probe Engine - Purchase and Launch Constraints', () => {
     const longEdge = {
       ...withProbe,
       universeEdges: [
-        { id: 'sol~b', sourceId: 'sol', targetId: 'b', distanceLY: 11, hasPirates: false },
+        {
+          id: 'sol~b',
+          sourceId: 'sol',
+          targetId: 'b',
+          distanceLY: PROBE_SPECS.recon.maxRangeLY + 1,
+          hasPirates: false,
+        },
       ],
     } as GameState;
     expect(getProbeLaunchBlocker(longEdge, 'recon', 'E')).toBe('out_of_range');

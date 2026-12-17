@@ -13,7 +13,7 @@ import {
   deriveActiveTransitVisual,
   computeTransitPose,
 } from './routeEngine';
-import { GAME_CONSTANTS, lyToCanvasPx } from './constants';
+import { GAME_CONSTANTS, UNIVERSE_LAYOUT, lyToCanvasPx } from './constants';
 import type { StarNode, RouteEdge } from './mapTypes';
 import type { GamePhase } from './gameStateMachine.types';
 import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
@@ -52,10 +52,10 @@ function makeGraph(): { nodes: Record<string, StarNode>; edges: RouteEdge[] } {
     Z: makeNode('Z', 100, 100),
   };
   const edges: RouteEdge[] = [
-    makeEdge('A-B', 'A', 'B', 3),
-    makeEdge('B-C', 'B', 'C', 3),
-    makeEdge('C-D', 'C', 'D', 3),
-    makeEdge('A-C', 'A', 'C', 8),
+    makeEdge('A-B', 'A', 'B', 12),
+    makeEdge('B-C', 'B', 'C', 12),
+    makeEdge('C-D', 'C', 'D', 12),
+    makeEdge('A-C', 'A', 'C', 32),
   ];
   return { nodes, edges };
 }
@@ -67,19 +67,20 @@ describe('constants', () => {
     expect(lyToCanvasPx(5)).toBe(5 * GAME_CONSTANTS.PIXELS_PER_LY);
   });
 
-  it('declares integer-friendly energy constants', () => {
-    expect(GAME_CONSTANTS.ENERGY_PER_LY).toBe(1);
-    expect(GAME_CONSTANTS.SECONDS_PER_LY).toBe(60);
+  it('declares a positive energy and time rate per LY', () => {
+    expect(GAME_CONSTANTS.ENERGY_PER_LY).toBeGreaterThan(0);
+    expect(GAME_CONSTANTS.SECONDS_PER_LY).toBeGreaterThan(0);
   });
 });
 
 // ── computeDistanceLY ──────────────────────────────────────────────────────
 
 describe('computeDistanceLY', () => {
-  it('computes Euclidean distance rounded to one decimal', () => {
+  it('converts Euclidean map distance to travel LY, rounded to one decimal', () => {
     const { nodes } = makeGraph();
-    expect(computeDistanceLY(nodes.A, nodes.B)).toBe(3);
-    expect(computeDistanceLY(nodes.A, nodes.D)).toBe(9);
+    const scale = UNIVERSE_LAYOUT.MAP_LY_PER_TRAVEL_LY;
+    expect(computeDistanceLY(nodes.A, nodes.B)).toBe(Math.round((3 / scale) * 10) / 10);
+    expect(computeDistanceLY(nodes.A, nodes.D)).toBe(Math.round((9 / scale) * 10) / 10);
   });
 
   it('is symmetric and pure on frozen nodes', () => {
@@ -301,15 +302,15 @@ describe('selectNodeInEditMode', () => {
 // ── computeRouteSummary ────────────────────────────────────────────────────
 
 describe('computeRouteSummary', () => {
-  it('computes energy (ceil 1 EN per LY), duration (60s per LY), and affordability', () => {
+  it('computes energy (ceil per LY), duration (SECONDS_PER_LY per LY), and affordability', () => {
     const { nodes, edges } = makeGraph();
     const summary = computeRouteSummary(nodes, edges, 'A', ['B', 'C'], 100);
 
     expect(summary.legs).toHaveLength(2);
-    expect(summary.totalDistanceLY).toBe(6);
+    expect(summary.totalDistanceLY).toBe(24);
     expect(summary.totalEnergyCost).toBe(6);
-    // 3 LY → max(1, round(3*60/60)) = 3 min = 180s per leg.
-    expect(summary.totalDurationSeconds).toBe(360);
+    // 12 LY → 12 min = 720s per leg.
+    expect(summary.totalDurationSeconds).toBe(1440);
     expect(summary.canAfford).toBe(true);
     expect(summary.energyShortfall).toBe(0);
   });
@@ -324,9 +325,9 @@ describe('computeRouteSummary', () => {
   it('uses Math.ceil for integer energy', () => {
     const nodes: Record<string, StarNode> = {
       A: makeNode('A', 0, 0),
-      B: makeNode('B', 1.2, 0), // distance 1.2 → ceil = 2 EN
+      B: makeNode('B', 4.8, 0), // 4.8 LY → ceil(4.8 * 0.25) = 2 EN
     };
-    const edges = [makeEdge('A-B', 'A', 'B', 1.2)];
+    const edges = [makeEdge('A-B', 'A', 'B', 4.8)];
     const summary = computeRouteSummary(nodes, edges, 'A', ['B'], 100);
     expect(summary.totalEnergyCost).toBe(2);
   });

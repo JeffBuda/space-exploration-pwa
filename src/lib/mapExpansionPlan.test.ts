@@ -3,7 +3,6 @@ import { layoutSystemOrbits } from '@/engine/systemOrbitLayout';
 import type { StarNode } from '@/engine/mapTypes';
 import { bodyDetail, richSystem, systemDetail } from '@/test/mapDetailFixture';
 import {
-  MAP_LAYOUT_RADIUS,
   bodyRadiusPx,
   bodyScaleFor,
   planExpansions,
@@ -33,10 +32,7 @@ function input(zoom: number, extra: Partial<ExpansionInput> = {}): ExpansionInpu
     far: systemDetail('far', [bodyDetail({ id: 'far-a' })]),
   };
   const layouts = Object.fromEntries(
-    Object.values(systems).map((s) => [
-      s.systemId,
-      layoutSystemOrbits('tier-seed', s.bodies, MAP_LAYOUT_RADIUS),
-    ])
+    Object.values(systems).map((s) => [s.systemId, layoutSystemOrbits('tier-seed', s.bodies)])
   );
   const nodes = [node('sol', 0), node('far', 6), node('unscanned', 2, 1)];
   return {

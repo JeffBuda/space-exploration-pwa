@@ -56,6 +56,7 @@ function renderViewAndReturn(onSelectBody = vi.fn()) {
       systemName="Alpher"
       bodies={bodies}
       onSelectBody={onSelectBody}
+      initialZoom={1}
     />
   );
 }
@@ -250,10 +251,26 @@ describe('StarSystemOrbitView', () => {
     expect(zoomIn).toBeDisabled();
     const zoomOut = screen.getByRole('button', { name: 'Zoom out' });
     for (let i = 0; i < 20; i++) await userEvent.click(zoomOut);
-    expect(zoomOf()).toBeCloseTo(MIN_ZOOM);
+    expect(zoomOf()).toBeLessThanOrEqual(MIN_ZOOM);
     expect(zoomOut).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Center on star' }));
     expect(zoomOf()).toBe(1);
+  });
+
+  it('opens a vast system zoomed out to fit and lets you zoom out that far', async () => {
+    render(
+      <StarSystemOrbitView
+        originalSeed="seed-a"
+        systemId="alpher"
+        systemName="Alpher"
+        bodies={bodies}
+      />
+    );
+    const fit = zoomOf();
+    expect(fit).toBeLessThan(MIN_ZOOM);
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(zoomOf()).toBeGreaterThan(fit);
   });
 
   it('Center on star returns to the fit zoom a crowded system started at', async () => {

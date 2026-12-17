@@ -17,7 +17,7 @@
  *  - Pathfinding / rendering operate on `getKnownUniverseSubgraph` only.
  */
 import { lookup } from '@/lib/records';
-import { GAME_CONSTANTS } from './constants';
+import { GAME_CONSTANTS, UNIVERSE_LAYOUT, travelLyFromMapLy } from './constants';
 import { createScopedRng, type SeededRng } from './codexNaming';
 import type { RouteEdge, StarNode } from './mapTypes';
 
@@ -25,10 +25,11 @@ export const DISCOVERY_CONSTANTS = {
   MIN_OUTGOING_EDGES: 1,
   MAX_OUTGOING_EDGES: 5,
   MIN_EDGE_DISTANCE_LY: 1.8,
-  /** Longest lane: inter-cluster bridges span the 10–15x centroid gaps; local lanes stay far shorter. */
+  /** Longest lane to fly, in travel LY: bridges between far clusters are clamped to it. */
   MAX_EDGE_DISTANCE_LY: 64,
-  /** 2.8 LY * 24 px/LY = 67.2 px minimum center-to-center spacing (clears 44px hitbox + label). */
-  MIN_LAYOUT_SPACING_LY: 2.8,
+  /** Closest two systems may sit on the map, in map LY (the baseline 2.8 LY scaled out). */
+  MIN_LAYOUT_SPACING_LY:
+    UNIVERSE_LAYOUT.BASE_SYSTEM_SPACING_LY * UNIVERSE_LAYOUT.SYSTEM_SPACING_SCALE,
   /** Energy spent to scan a system (shared with the legacy frontier-chart cost). */
   SYSTEM_SCAN_ENERGY_COST: GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST,
 } as const;
@@ -295,7 +296,8 @@ export function enforceNonOverlappingCoordinates<T extends PositionedNode>(
 
 /**
  * Recomputes edge `distanceLY` after coordinate spacing so visual edge length,
- * travel duration, and energy cost stay 100% proportional.
+ * travel duration, and energy cost stay proportional (map length / `MAP_LY_PER_TRAVEL_LY`,
+ * clamped to the shortest and longest flyable lane).
  */
 export function syncEdgeDistancesToCoordinates(
   nodes: Readonly<Record<string, PositionedNode>>,
@@ -305,8 +307,12 @@ export function syncEdgeDistancesToCoordinates(
     const a = lookup(nodes, edge.sourceId);
     const b = lookup(nodes, edge.targetId);
     if (!a || !b) return edge;
-    const raw = roundOneDecimal(Math.hypot(b.x - a.x, b.y - a.y));
-    return { ...edge, distanceLY: Math.max(DISCOVERY_CONSTANTS.MIN_EDGE_DISTANCE_LY, raw) };
+    const raw = roundOneDecimal(travelLyFromMapLy(Math.hypot(b.x - a.x, b.y - a.y)));
+    const { MIN_EDGE_DISTANCE_LY, MAX_EDGE_DISTANCE_LY } = DISCOVERY_CONSTANTS;
+    return {
+      ...edge,
+      distanceLY: Math.min(MAX_EDGE_DISTANCE_LY, Math.max(MIN_EDGE_DISTANCE_LY, raw)),
+    };
   });
 }
 

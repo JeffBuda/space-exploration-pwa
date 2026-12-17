@@ -62,11 +62,11 @@ const NODES = [
   node('s', 4, 5),
 ];
 const EDGES = [
-  edge('sol', 'b', 4),
-  edge('b', 'c', 4),
-  edge('c', 'd', 4),
-  edge('sol', 'n', 3),
-  edge('b', 's', 5),
+  edge('sol', 'b', 16),
+  edge('b', 'c', 16),
+  edge('c', 'd', 16),
+  edge('sol', 'n', 12),
+  edge('b', 's', 20),
 ];
 
 function world(overrides: Partial<GameState> = {}): GameState {
@@ -107,12 +107,12 @@ describe('PROBE_SPECS', () => {
   it('uses whole-integer Credit prices and the specified ranges', () => {
     expect(PROBE_SPECS.recon).toMatchObject({
       costCredits: 45,
-      maxRangeLY: 10,
+      maxRangeLY: 40,
       scansSystems: false,
     });
     expect(PROBE_SPECS.survey).toMatchObject({
       costCredits: 120,
-      maxRangeLY: 15,
+      maxRangeLY: 60,
       scansSystems: true,
     });
     for (const tier of PROBE_TIER_IDS) {
@@ -236,12 +236,12 @@ describe('launchProbe', () => {
       currentNodeId: 'sol',
       legToNodeId: 'b',
       legEdgeId: 'sol~b',
-      legDistanceLY: 4,
-      remainingRangeLY: 10,
+      legDistanceLY: 16,
+      remainingRangeLY: 40,
       visitedNodeIds: ['sol'],
       discoveredCount: 0,
     });
-    expect(probe.legRemainingSeconds).toBe(4 * PROBE_SPECS.recon.secondsPerLY);
+    expect(probe.legRemainingSeconds).toBe(16 * PROBE_SPECS.recon.secondsPerLY);
   });
 
   it('does not reveal anything at launch', () => {
@@ -272,7 +272,9 @@ describe('launchProbe', () => {
   });
 
   it('refuses a first lane longer than the probe range without consuming it', () => {
-    const state = frozen({ universeEdges: [edge('sol', 'b', 11), ...EDGES.slice(1)] });
+    const state = frozen({
+      universeEdges: [edge('sol', 'b', PROBE_SPECS.recon.maxRangeLY + 1), ...EDGES.slice(1)],
+    });
     expect(getProbeLaunchBlocker(state, 'recon', 'E')).toBe('out_of_range');
     expect(launchProbe(state, 'recon', 'E')).toBe(state);
   });
@@ -316,28 +318,28 @@ describe('advanceProbesBySeconds', () => {
 
   it('counts down the leg without revealing anything mid-flight', () => {
     const next = advanceProbesBySeconds(deepFreeze(launched('recon', 'E')), 30);
-    expect(probeOf(next).legRemainingSeconds).toBe(50);
+    expect(probeOf(next).legRemainingSeconds).toBe(290);
     expect(next.revealedNodeIds).toEqual(['sol']);
     expect(next.latestRetiredProbeNotice).toBeNull();
   });
 
   it('Recon reveals only the systems and lanes it reaches', () => {
-    // 80 s = leg to b (4 LY × 20 s); b's neighbors (s) must stay hidden.
-    const next = advanceProbesBySeconds(deepFreeze(launched('recon', 'E')), 80);
+    // 320 s = leg to b (16 LY × 20 s); b's neighbors (s) must stay hidden.
+    const next = advanceProbesBySeconds(deepFreeze(launched('recon', 'E')), 320);
     expect(next.revealedNodeIds).toEqual(['sol', 'b']);
     expect(next.scannedSystemIds).toEqual(['sol']);
     expect(next.probeChartedEdgeIds).toEqual(['sol~b']);
     expect(probeOf(next)).toMatchObject({
       currentNodeId: 'b',
       legToNodeId: 'c',
-      remainingRangeLY: 6,
+      remainingRangeLY: 24,
       discoveredCount: 1,
       visitedNodeIds: ['sol', 'b'],
     });
   });
 
   it('charts the lanes a Recon probe flew even though neither end is scanned', () => {
-    const next = advanceProbesBySeconds(deepFreeze(launched('recon', 'E')), 160);
+    const next = advanceProbesBySeconds(deepFreeze(launched('recon', 'E')), 640);
     expect(next.revealedNodeIds).toEqual(['sol', 'b', 'c']);
     const { knownEdges } = getKnownUniverseSubgraph(
       next.universeNodes,
@@ -350,8 +352,8 @@ describe('advanceProbesBySeconds', () => {
   });
 
   it('Survey also scans each reached system, revealing its neighbors', () => {
-    const next = advanceProbesBySeconds(deepFreeze(launched('survey', 'E')), 120);
-    // Reached b (120 s = 4 LY × 30 s): scans b → reveals sol, c, s.
+    const next = advanceProbesBySeconds(deepFreeze(launched('survey', 'E')), 480);
+    // Reached b (480 s = 16 LY × 30 s): scans b → reveals sol, c, s.
     expect(next.scannedSystemIds).toEqual(['sol', 'b']);
     expect([...next.revealedNodeIds].sort()).toEqual(['b', 'c', 's', 'sol']);
     expect(next.universeNodes.b).toMatchObject({ isDiscovered: true, isFrontier: false });
@@ -365,7 +367,7 @@ describe('advanceProbesBySeconds', () => {
   });
 
   it('retires before an overly long lane without revealing the far system', () => {
-    // Recon range 10: legs sol→b (4) and b→c (4) leave 2 LY; c→d needs 4.
+    // Recon range 40: legs sol→b (16) and b→c (16) leave 8 LY; c→d needs 16.
     const next = advanceProbesBySeconds(deepFreeze(launched('recon', 'E')), 100_000);
     expect(next.activeProbes).toEqual([]);
     expect(next.revealedNodeIds).toEqual(['sol', 'b', 'c']);
@@ -382,7 +384,7 @@ describe('advanceProbesBySeconds', () => {
 
   it('retires at a dead end (no unvisited forward lane)', () => {
     const next = advanceProbesBySeconds(deepFreeze(launched('survey', 'E')), 100_000);
-    // Survey range 15 covers sol→b→c→d (12 LY); d has no lane further east.
+    // Survey range 60 covers sol→b→c→d (48 LY); d has no lane further east.
     expect(next.activeProbes).toEqual([]);
     expect(next.latestRetiredProbeNotice).toMatchObject({
       tierId: 'survey',
@@ -428,7 +430,7 @@ describe('advanceProbesBySeconds', () => {
       'survey',
       'E'
     );
-    const next = advanceProbesBySeconds(deepFreeze(state), 70);
+    const next = advanceProbesBySeconds(deepFreeze(state), 240);
     expect(next.activeProbes.map((p) => p.tierId)).toEqual(['survey']);
     expect(next.latestRetiredProbeNotice).toMatchObject({ lastSystemId: 'n' });
   });
@@ -480,7 +482,7 @@ describe('reducer integration', () => {
       const start = deepFreeze(launched('recon', 'E', { gamePhase }));
       const next = gameReducer(start, {
         type: 'TICK',
-        payload: { deltaMs: 80_000, deltaSeconds: 80 },
+        payload: { deltaMs: 320_000, deltaSeconds: 320 },
       });
       expect(next.revealedNodeIds).toContain('b');
     }
@@ -565,7 +567,7 @@ describe('resolveOfflineProgression', () => {
   it('leaves a short absence mid-flight', () => {
     const start = deepFreeze(launched('recon', 'E'));
     const { state } = resolveOfflineProgression(start, 1_030_000, 1_000_000);
-    expect(probeOf(state).legRemainingSeconds).toBe(50);
+    expect(probeOf(state).legRemainingSeconds).toBe(290);
   });
 
   it('matches the live tick result for the same elapsed time', () => {

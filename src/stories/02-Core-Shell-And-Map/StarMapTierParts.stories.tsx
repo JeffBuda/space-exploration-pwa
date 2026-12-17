@@ -8,7 +8,6 @@ import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { RouteEdge as Edge, StarNode } from '@/engine/mapTypes';
 import { layoutSystemOrbits } from '@/engine/systemOrbitLayout';
 import { ELEMENTS } from '@/lib/elements';
-import { MAP_LAYOUT_RADIUS } from '@/lib/mapExpansionPlan';
 import { createProjection } from '@/lib/mapProjection';
 import { bodyReadout, portReadout } from '@/lib/mapReadoutText';
 import type { MapBodyDetail } from '@/lib/mapDetail';
@@ -110,7 +109,7 @@ function NavPart() {
 }
 
 function SystemPart() {
-  const layout = layoutSystemOrbits(SEED, SOL.bodies, MAP_LAYOUT_RADIUS);
+  const layout = layoutSystemOrbits(SEED, SOL.bodies);
   const planned = {
     node: { ...star('sol', 0), hasSpaceport: true },
     center: { x: FRAME.width / 2, y: FRAME.height / 2 },

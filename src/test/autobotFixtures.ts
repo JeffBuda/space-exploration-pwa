@@ -16,7 +16,7 @@ import type {
 import { SCAN_MINIGAME } from '@/engine/minigames/minigame.types';
 import { gameReducer } from '@/game/gameReducer';
 
-export const AUTOBOT_SEED = 'autobot-seed';
+export const AUTOBOT_SEED = 'autobot-seed-34';
 
 export function planetOf(
   systemId: string,

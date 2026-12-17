@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { deepFreeze } from '@/test/deepFreeze';
 import { winAmbush } from '@/test/pirateHelpers';
-import { SAVED_COURSE_SLOT_ID } from './constants';
+import {
+  GAME_CONSTANTS,
+  SAVED_COURSE_SLOT_ID,
+  TIME_SKIP_CONFIG,
+  UNIVERSE_LAYOUT,
+  travelLyFromMapLy,
+} from './constants';
 import { createInitialGameState } from './gameStateMachine';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
@@ -213,9 +219,13 @@ describe('non-overlapping coordinates & proportional edge distances', () => {
   it.each(SEEDS)('seed %s: every edge distance equals its drawn endpoint distance', (seed) => {
     const u = generateUniverseFromSeed(seed);
     for (const e of u.universeEdges) {
-      const raw = distance(u.universeNodes[e.sourceId], u.universeNodes[e.targetId]);
-      expect(e.distanceLY).toBe(Math.max(1.8, Math.round(raw * 10) / 10));
-      expect(e.distanceLY).toBeGreaterThanOrEqual(1.8);
+      const raw = travelLyFromMapLy(
+        distance(u.universeNodes[e.sourceId], u.universeNodes[e.targetId])
+      );
+      const { MIN_EDGE_DISTANCE_LY, MAX_EDGE_DISTANCE_LY } = DISCOVERY_CONSTANTS;
+      expect(e.distanceLY).toBe(
+        Math.min(MAX_EDGE_DISTANCE_LY, Math.max(MIN_EDGE_DISTANCE_LY, Math.round(raw * 10) / 10))
+      );
     }
   });
 
@@ -225,7 +235,7 @@ describe('non-overlapping coordinates & proportional edge distances', () => {
     );
     const metrics = lengths.map(getEdgeTravelMetrics);
     for (const a of metrics) {
-      expect(a.energyCost).toBe(Math.ceil(a.distanceLY));
+      expect(a.energyCost).toBe(Math.ceil(a.distanceLY * GAME_CONSTANTS.ENERGY_PER_LY));
       expect(a.durationSeconds % 60).toBe(0);
       for (const b of metrics.slice(0, 40)) {
         if (a.distanceLY < b.distanceLY) {
@@ -256,11 +266,27 @@ describe('non-overlapping coordinates & proportional edge distances', () => {
     expect(stacked.a).toMatchObject({ x: 0.2, y: 0.1 });
   });
 
-  it('syncEdgeDistancesToCoordinates rewrites distances and clamps to the 1.8 LY minimum', () => {
-    const nodes = deepFreeze({ a: node('a', 0, 0), b: node('b', 3, 4), c: node('c', 0.5, 0) });
-    const edges = deepFreeze([edge('a', 'b', 99), edge('a', 'c', 99), edge('a', 'ghost', 7)]);
+  it('syncEdgeDistancesToCoordinates converts map length to travel LY and clamps to the lane limits', () => {
+    const scale = UNIVERSE_LAYOUT.MAP_LY_PER_TRAVEL_LY;
+    const nodes = deepFreeze({
+      a: node('a', 0, 0),
+      b: node('b', 3 * scale, 4 * scale),
+      c: node('c', 0.5, 0),
+      far: node('far', 1000 * scale, 0),
+    });
+    const edges = deepFreeze([
+      edge('a', 'b', 99),
+      edge('a', 'c', 99),
+      edge('a', 'far', 1),
+      edge('a', 'ghost', 7),
+    ]);
     const synced = syncEdgeDistancesToCoordinates(nodes, edges);
-    expect(synced.map((e) => e.distanceLY)).toEqual([5, 1.8, 7]);
+    expect(synced.map((e) => e.distanceLY)).toEqual([
+      5,
+      DISCOVERY_CONSTANTS.MIN_EDGE_DISTANCE_LY,
+      DISCOVERY_CONSTANTS.MAX_EDGE_DISTANCE_LY,
+      7,
+    ]);
   });
 });
 
@@ -305,12 +331,15 @@ describe('arrival vs scan visibility', () => {
     const start = hubState();
     const target = pickFrontierNeighbor(start);
     const plotted = run(start, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: target } });
-    const engaged = run(plotted, uiWarpAction(plotted), {
-      type: 'TIME_SKIP_CLICK',
-      payload: { comboTier: 40 },
-    });
-    expect(engaged.currentLocationId).toBe(target);
-    expect(engaged.revealedNodeIds).toEqual(start.revealedNodeIds);
+    let arrived = run(plotted, uiWarpAction(plotted));
+    for (let clicks = 0; clicks < 500 && arrived.currentLocationId !== target; clicks++) {
+      arrived = run(arrived, {
+        type: 'TIME_SKIP_CLICK',
+        payload: { comboTier: TIME_SKIP_CONFIG.maxTier },
+      });
+    }
+    expect(arrived.currentLocationId).toBe(target);
+    expect(arrived.revealedNodeIds).toEqual(start.revealedNodeIds);
   });
 
   it('scanning an unknown, unrevealed or already-scanned system leaves state untouched', () => {

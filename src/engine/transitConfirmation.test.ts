@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from './gameStateMachine';
 import { gameReducer } from '@/game/gameReducer';
 import type { GameState } from './gameStateMachine.types';
-import { HOURLY_MAINTENANCE_COST_CR, TRANSIT_EXPENSE_CR_PER_HOUR } from './constants';
+import {
+  GAME_CONSTANTS,
+  HOURLY_MAINTENANCE_COST_CR,
+  TRANSIT_EXPENSE_CR_PER_HOUR,
+} from './constants';
 import { handleEngageWarp } from './gameStateMachine.transitions';
 import {
   buildTransitConfirmationViewModel,
@@ -210,6 +214,7 @@ describe('buildTransitConfirmationViewModel flavors', () => {
 describe('ENGAGE_WARP upfront transit expense', () => {
   /** An hour-long hop is a 60 LY lane: the engine prices a leg at 1 EN and 60 s per light-year. */
   const HOUR_LANE_LY = 60;
+  const HOUR_LANE_ENERGY = Math.ceil(HOUR_LANE_LY * GAME_CONSTANTS.ENERGY_PER_LY);
 
   function warp(state: GameState): GameState {
     return handleEngageWarp(state, uiWarpAction(state));
@@ -231,9 +236,9 @@ describe('ENGAGE_WARP upfront transit expense', () => {
     const state = routedState();
     const next = warp(deepFreeze(state));
     expect(next.gamePhase).toBe('IN_TRANSIT');
-    expect(next.currentEnergy).toBe(100 - HOUR_LANE_LY);
+    expect(next.currentEnergy).toBe(100 - HOUR_LANE_ENERGY);
     expect(next.credits).toBe(100 - TRANSIT_EXPENSE_CR_PER_HOUR);
-    expect(next.activeHop?.energyCost).toBe(HOUR_LANE_LY);
+    expect(next.activeHop?.energyCost).toBe(HOUR_LANE_ENERGY);
     const entry = next.financialLedger.at(-1);
     expect(entry?.kind).toBe('TRANSIT_EXPENSE');
     expect(entry?.deltaCredits).toBe(-TRANSIT_EXPENSE_CR_PER_HOUR);

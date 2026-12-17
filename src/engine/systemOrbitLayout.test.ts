@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { ORBIT_LAYOUT } from './constants';
 import { generateUniverseFromSeed } from './universeGenerator';
 import {
-  FIRST_MOON_RADIUS,
   FIRST_PLANET_RADIUS,
   MOON_RING_STEP,
+  PLANET_RING_STEP,
   getBodyPhaseAngle,
   getLabelBox,
   getStarSpectrum,
@@ -45,7 +46,6 @@ describe('getBodyPhaseAngle', () => {
 });
 
 describe('layoutSystemOrbits', () => {
-  const R = 170;
   const bodies = [
     { id: 'p1', parentBodyId: null },
     { id: 'p2', parentBodyId: null },
@@ -59,38 +59,50 @@ describe('layoutSystemOrbits', () => {
 
   it('is deterministic and does not mutate input', () => {
     const frozen = Object.freeze(bodies.map((b) => Object.freeze({ ...b })));
-    expect(layoutSystemOrbits('s', frozen, R)).toEqual(layoutSystemOrbits('s', frozen, R));
+    expect(layoutSystemOrbits('s', frozen)).toEqual(layoutSystemOrbits('s', frozen));
   });
 
   it('places planets on distinct, increasing rings and moons on smaller rings around their parent', () => {
-    const placed = byId(layoutSystemOrbits('s', bodies, R));
+    const placed = byId(layoutSystemOrbits('s', bodies));
     expect(Object.keys(placed).sort()).toEqual(['m1', 'm2', 'orphan', 'p1', 'p2', 'p3']);
     expect(placed.p1.ringRadius).toBeLessThan(placed.p2.ringRadius);
     expect(placed.p2.ringRadius).toBeLessThan(placed.p3.ringRadius);
     expect(placed.orphan.parentBodyId).toBeNull();
     expect(placed.m1.parentBodyId).toBe('p2');
-    expect(placed.m1.ringRadius).toBe(FIRST_MOON_RADIUS);
-    expect(placed.m2.ringRadius).toBe(FIRST_MOON_RADIUS + MOON_RING_STEP);
+    expect(placed.m1.ringRadius).toBeLessThan(placed.m2.ringRadius);
     const dist = Math.hypot(placed.m1.x - placed.p2.x, placed.m1.y - placed.p2.y);
-    expect(dist).toBeCloseTo(FIRST_MOON_RADIUS, 5);
+    expect(dist).toBeCloseTo(placed.m1.ringRadius, 5);
   });
 
-  it('shrinks planet rings in crowded systems (down to a floor) but never moon rings', () => {
+  it('never shrinks rings to fit: a crowded system reaches far past the first ring', () => {
     const planets = Array.from({ length: 9 }, (_, i) => ({ id: `p${i}` }));
-    const crowded = [...planets, { id: 'cm', parentBodyId: 'p8' }];
-    const placed = byId(layoutSystemOrbits('s', crowded, R));
-    expect(placed.p0.ringRadius).toBeLessThan(FIRST_PLANET_RADIUS);
-    expect(placed.p0.ringRadius).toBeGreaterThanOrEqual(FIRST_PLANET_RADIUS * 0.55 - 1e-9);
-    expect(placed.cm.ringRadius).toBeGreaterThanOrEqual(FIRST_MOON_RADIUS);
+    const placed = byId(layoutSystemOrbits('s', [...planets, { id: 'cm', parentBodyId: 'p8' }]));
+    expect(placed.p8.ringRadius).toBeGreaterThan(FIRST_PLANET_RADIUS * 2);
+    expect(placed.cm.ringRadius).toBeGreaterThan(0);
   });
 
-  it('caps planet ring growth in sparse systems', () => {
-    const placed = byId(layoutSystemOrbits('s', [{ id: 'only' }], R));
-    expect(placed.only.ringRadius).toBeCloseTo(FIRST_PLANET_RADIUS * 1.3, 5);
+  it('spaces rings with seeded gaps whose widest is far wider than the narrowest, averaging the base step', () => {
+    const planets = Array.from({ length: 40 }, (_, i) => ({ id: `p${i}` }));
+    const rings = layoutSystemOrbits('gap-seed', planets).placements.map((p) => p.ringRadius);
+    const gaps = rings.slice(1).map((ring, i) => ring - rings[i]);
+    const mean = gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length;
+    expect(Math.max(...gaps) / Math.min(...gaps)).toBeGreaterThan(ORBIT_LAYOUT.GAP_SPREAD / 4);
+    expect(Math.max(...gaps) / Math.min(...gaps)).toBeLessThanOrEqual(
+      ORBIT_LAYOUT.GAP_SPREAD * 1.001
+    );
+    expect(mean).toBeGreaterThan(PLANET_RING_STEP * 0.6);
+    expect(mean).toBeLessThan(PLANET_RING_STEP * 1.4);
+  });
+
+  it('spreads orbits by ORBIT_LAYOUT.DISTANCE_SCALE over the original layout', () => {
+    expect(FIRST_PLANET_RADIUS).toBe(
+      ORBIT_LAYOUT.FIRST_PLANET_RADIUS * ORBIT_LAYOUT.DISTANCE_SCALE
+    );
+    expect(MOON_RING_STEP).toBe(ORBIT_LAYOUT.MOON_RING_STEP * ORBIT_LAYOUT.DISTANCE_SCALE);
   });
 
   it('handles an empty system', () => {
-    expect(layoutSystemOrbits('s', [], R)).toEqual({
+    expect(layoutSystemOrbits('s', [])).toEqual({
       placements: [],
       extent: FIRST_PLANET_RADIUS,
     });
@@ -118,7 +130,7 @@ describe('label overlap avoidance', () => {
   }
 
   function overlappingPairs(seed: string, bodies: readonly TestBody[]): string[] {
-    const { placements } = layoutSystemOrbits(seed, bodies, 170);
+    const { placements } = layoutSystemOrbits(seed, bodies);
     const boxes = placements.map((p) => ({
       id: p.bodyId,
       box: getLabelBox(bodies.find((b) => b.id === p.bodyId) as TestBody, p),
@@ -163,11 +175,11 @@ describe('label overlap avoidance', () => {
 
   it('is still deterministic once collisions are resolved', () => {
     const bodies = systemOf(8, 2);
-    expect(layoutSystemOrbits('s', bodies, 170)).toEqual(layoutSystemOrbits('s', bodies, 170));
+    expect(layoutSystemOrbits('s', bodies)).toEqual(layoutSystemOrbits('s', bodies));
   });
 
-  it('reports an extent that exceeds the radius only when rings cannot shrink further', () => {
-    expect(layoutSystemOrbits('s', systemOf(2, 0), 170).extent).toBeLessThanOrEqual(170);
-    expect(layoutSystemOrbits('s', systemOf(14, 2), 170).extent).toBeGreaterThan(170);
+  it('reports an extent that grows with the number of planets', () => {
+    const small = layoutSystemOrbits('s', systemOf(2, 0)).extent;
+    expect(layoutSystemOrbits('s', systemOf(14, 2)).extent).toBeGreaterThan(small);
   });
 });

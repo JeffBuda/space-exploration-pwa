@@ -116,7 +116,7 @@ export const PHRASING_CORPUS = [
       commandKind: 'probe_detail',
       outcome: 'none',
       scenario: 'probes-flying',
-      replyIncludes: '10 of 10 LY',
+      replyIncludes: '40 of 40 LY',
     }),
     question('What has probe 9 found?', {
       commandKind: 'probe_detail',

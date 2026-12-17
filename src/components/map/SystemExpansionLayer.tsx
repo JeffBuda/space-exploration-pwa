@@ -4,7 +4,6 @@ import type { StarNode } from '@/engine/mapTypes';
 import type { MapSystemDetail, StarMapDetail } from '@/lib/mapDetail';
 import {
   BODY_LABEL_GAP_PX,
-  MAP_LAYOUT_RADIUS,
   PORT_BLOCK_TOP_PX,
   bodyRadiusPx,
   planExpansions,
@@ -42,7 +41,7 @@ export function SystemExpansionLayer({
       Object.fromEntries(
         Object.values(detail.systems).map((system) => [
           system.systemId,
-          layoutSystemOrbits(detail.originalSeed, system.bodies, MAP_LAYOUT_RADIUS),
+          layoutSystemOrbits(detail.originalSeed, system.bodies),
         ])
       ),
     [detail]

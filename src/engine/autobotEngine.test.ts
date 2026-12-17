@@ -10,6 +10,7 @@ import {
   WARP_ENERGY_HOLD_REASON,
   planNextAutoBotDecision,
 } from './autobotEngine';
+import { GAME_CONSTANTS } from './constants';
 import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
 import type { AutoBotDecision, GameAction, GameState } from './gameStateMachine.types';
 import {
@@ -308,7 +309,9 @@ describe('planNextAutoBotDecision: travel', () => {
   });
 
   it('pauses when no leg fits the tank above the reserve', () => {
-    expect(decide(solDone({}, {}, { minEnergyReserve: 96 })).kind).toBe('PAUSE');
+    const cheapest = getEdgeTravelMetrics(distanceOf(NEAREST)).energyCost;
+    const reserve = GAME_CONSTANTS.MAX_ENERGY - cheapest + 1;
+    expect(decide(solDone({}, {}, { minEnergyReserve: reserve })).kind).toBe('PAUSE');
   });
 
   it('completes when every reachable known system is surveyed', () => {

@@ -13,8 +13,6 @@ import type { MapPoint, MapProjection } from '@/lib/mapProjection';
 import { READOUT_CHAR_PX, READOUT_LINE_PX, bodyReadout, portReadout } from '@/lib/mapReadoutText';
 import { mapZoomTier, neighbourOrbitCap, orbitUnitPx } from '@/lib/mapZoomTier';
 
-/** Outer reach the orbit layout fits its rings to, in layout units (the orbit view's own radius). */
-export const MAP_LAYOUT_RADIUS = 170;
 const OFFSCREEN_MARGIN_PX = 80;
 /** Body dots grow with the orbit unit, but only inside this band so art never turns chunky. */
 const BODY_SCALE_BAND = { min: 0.5, max: 1.5 } as const;

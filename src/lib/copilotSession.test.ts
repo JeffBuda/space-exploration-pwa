@@ -353,7 +353,7 @@ describe('transcript', () => {
     const done = send(EMPTY_COPILOT_SESSION, 'tell me about tesla').session;
     const text = formatCopilotTranscript(done, { seed: 's', exportedAtMs: NOW });
     expect(text).toContain('  - Safety: Unsafe');
-    expect(text).toContain('  - From here: 2 hops, 7 EN · 7.0 LY');
+    expect(text).toContain('  - From here: 2 hops, 2 EN · 7.0 LY');
   });
 });
 

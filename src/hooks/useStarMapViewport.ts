@@ -117,7 +117,7 @@ function computeFitTransform(bounds: WorldBounds, size: ViewportSize): ViewportT
   const spanY = Math.max(1, bounds.maxY - bounds.minY);
   const fitScale = Math.min(availW / spanX, availH / spanY);
   const scale = Math.min(
-    Math.max(fitScale, GAME_CONSTANTS.MIN_MAP_ZOOM),
+    Math.max(fitScale, GAME_CONSTANTS.MAP_FIT_MIN_ZOOM),
     GAME_CONSTANTS.MAP_FIT_MAX_ZOOM
   );
   const centerX = (bounds.minX + bounds.maxX) / 2;

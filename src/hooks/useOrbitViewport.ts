@@ -40,8 +40,16 @@ export interface OrbitViewport {
 
 const HOME: ViewState = { zoom: 1, x: 0, y: 0 };
 
-function clampZoom(z: number): number {
-  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+/** Optional limits for a diagram larger than the viewBox (layout units). */
+export interface OrbitViewportLimits {
+  /** Farthest content from the centre; panning can reach it. Defaults to half the view width. */
+  readonly contentRadius?: number;
+  /** Zoom-out floor; defaults to `MIN_ZOOM`. */
+  readonly minZoom?: number;
+}
+
+function clampZoom(z: number, minZoom: number): number {
+  return Math.min(MAX_ZOOM, Math.max(minZoom, z));
 }
 
 function distance(a: Point, b: Point): number {
@@ -54,17 +62,23 @@ function distance(a: Point, b: Point): number {
  * bodies still register), mouse wheel, and button-driven zoom. `viewWidth` is the
  * SVG viewBox width, used to convert screen pixels into viewBox units for panning.
  */
-export function useOrbitViewport(viewWidth: number, initialZoom = 1): OrbitViewport {
-  const start: ViewState = { ...HOME, zoom: clampZoom(initialZoom) };
+export function useOrbitViewport(
+  viewWidth: number,
+  initialZoom = 1,
+  limits: OrbitViewportLimits = {}
+): OrbitViewport {
+  const minZoom = limits.minZoom ?? MIN_ZOOM;
+  const contentRadius = Math.max(viewWidth / 2, limits.contentRadius ?? 0);
+  const start: ViewState = { ...HOME, zoom: clampZoom(initialZoom, minZoom) };
   const [view, setView] = useState<ViewState>(start);
   const viewRef = useRef<ViewState>(start);
   const pointers = useRef(new Map<number, Point>());
   const gesture = useRef<Gesture | null>(null);
 
   const commit = (next: ViewState) => {
-    const limit = (viewWidth / 2) * next.zoom;
+    const limit = contentRadius * next.zoom;
     const bounded = {
-      zoom: clampZoom(next.zoom),
+      zoom: clampZoom(next.zoom, minZoom),
       x: Math.max(-limit, Math.min(limit, next.x)),
       y: Math.max(-limit, Math.min(limit, next.y)),
     };
@@ -136,7 +150,7 @@ export function useOrbitViewport(viewWidth: number, initialZoom = 1): OrbitViewp
     panX: view.x,
     panY: view.y,
     canZoomIn: view.zoom < MAX_ZOOM,
-    canZoomOut: view.zoom > MIN_ZOOM,
+    canZoomOut: view.zoom > minZoom,
     zoomIn: () => zoomBy(ZOOM_STEP),
     zoomOut: () => zoomBy(1 / ZOOM_STEP),
     reset: () => commit(start),

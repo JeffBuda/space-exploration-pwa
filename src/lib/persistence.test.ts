@@ -11,6 +11,7 @@ import { createInitialGameState, type GameState } from '@/engine/gameStateMachin
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { persistRun, loadSavedRun, exportSave, importSave, type PersistedRun } from './persistence';
+import { GAME_CONSTANTS } from '@/engine/constants';
 
 // ── Minimal fake IndexedDB ────────────────────────────────────────────────────
 
@@ -489,7 +490,7 @@ describe('importSave', () => {
   it('does not mutate the source state', () => {
     const state = baseState();
     importSave(validPayload(state));
-    expect(state.credits).toBe(100);
+    expect(state.credits).toBe(GAME_CONSTANTS.INITIAL_CREDITS);
     expect(state.gamePhase).toBe('INSTALL_GATE');
   });
 });
@@ -499,7 +500,7 @@ describe('importSave', () => {
 describe('PersistedRun type', () => {
   it('describes the persisted shape', () => {
     const run: PersistedRun = { state: baseState(), lastTimestampMs: SAVED_AT };
-    expect(run.state.credits).toBe(100);
+    expect(run.state.credits).toBe(GAME_CONSTANTS.INITIAL_CREDITS);
   });
 });
 
