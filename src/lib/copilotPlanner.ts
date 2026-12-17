@@ -39,6 +39,10 @@ const ROUTE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'route_list',
   'chart',
   'systems',
+  'nav',
+  'next_hops',
+  'lanes',
+  'new_course',
 ]);
 
 const INFO_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([

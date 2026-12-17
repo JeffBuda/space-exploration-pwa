@@ -23,6 +23,18 @@ export const SPACEPORT_PHASES: ReadonlySet<GamePhase> = new Set([
   'SPACEPORT_BANK',
 ]);
 
+/** Screens the ship may warp from. */
+export const WARP_PHASES: ReadonlySet<GamePhase> = new Set([
+  'STAR_SYSTEM_HUB',
+  'SPACEPORT_WELCOME',
+]);
+
+/** Screens a system scan may start from. */
+export const SYSTEM_SCAN_PHASES: ReadonlySet<GamePhase> = new Set([
+  'STAR_SYSTEM_HUB',
+  'SPACEPORT_WELCOME',
+]);
+
 export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
 }

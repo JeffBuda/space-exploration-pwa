@@ -12,6 +12,7 @@ import { contractTitle, getAvailableContractsForPort } from '@/engine/contractEn
 import { marketAt } from '@/engine/portMarkets';
 import { formatWholeNumber } from './formatNumber';
 import { lookup } from '@/lib/records';
+import { planLanes } from './copilotNavPlanner';
 import { plural, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
 import { isVisitedSystem } from './copilotTargetScope';
 import type { CopilotCardRow, CopilotPlan, InspectCommand } from './copilotTypes';
@@ -81,8 +82,17 @@ function planPlanets(state: GameState, systemId: string): CopilotPlan {
   const name = systemNameOf(state, systemId);
   const intent = `List the bodies at ${name}`;
   const bodies = bodiesOf(state, systemId);
-  const planets = bodies.filter((body) => body.kind === 'planet').map((body) => body.name);
-  const moons = bodies.filter((body) => body.kind === 'moon').map((body) => body.name);
+  const scanMark = (body: CelestialBody) =>
+    state.scannedBodyIds.includes(body.id) ? 'scanned' : 'unscanned';
+  const planets = bodies
+    .filter((body) => body.kind === 'planet')
+    .map((body) => `${body.name} (${scanMark(body)})`);
+  const moons = bodies
+    .filter((body) => body.kind === 'moon')
+    .map((body) => {
+      const parent = bodies.find((planet) => planet.id === body.parentBodyId);
+      return `${body.name} (${parent ? `of ${parent.name}, ` : ''}${scanMark(body)})`;
+    });
   return readOnlyPlan(intent, {
     text: `${name} has ${bodies.length} ${bodies.length === 1 ? 'body' : 'bodies'}. Ask about one by name for details.`,
     card: {
@@ -182,6 +192,8 @@ export function planInspectCommand(command: InspectCommand, state: GameState): C
   switch (command.aspect) {
     case 'planets':
       return planPlanets(state, command.systemId);
+    case 'lanes':
+      return planLanes(state, command.systemId);
     case 'base':
       return planBase(state, command.systemId);
     case 'contracts':

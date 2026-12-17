@@ -68,7 +68,7 @@ function buildDrawerControl(args: DrawerArgs): DrawerControl {
     contractAlerts: args.contractAlerts,
     onDismissContractAlert: args.onDismissContractAlert,
     unreadLogAlerts: args.unreadLogAlerts,
-    chat: { ...copilot, onViewOnMap: openStarChart },
+    chat: copilot,
   };
 }
 
