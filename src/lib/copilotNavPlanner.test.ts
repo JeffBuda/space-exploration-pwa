@@ -25,14 +25,14 @@ describe('nav overview', () => {
         'NAV · you are in Sol.',
         'Course: empty. It starts at Sol.',
         'Next from Sol:',
-        '1. Kepler-186 · 3 LY · 3 EN · 3m · clear',
+        '1. Kepler-186 · 3 LY · 1 EN · 3m · clear',
       ].join('\n')
     );
   });
 
   it('shows the course, its totals and what Energy allows', () => {
     const text = reply(buildCopilotState({ activeRoute: ['kepler-186'] }), 'open nav panel');
-    expect(text).toContain('Course: Sol → Kepler-186 · 1 hop · 3 LY · 3 EN · 3m');
+    expect(text).toContain('Course: Sol → Kepler-186 · 1 hop · 3 LY · 1 EN · 3m');
     expect(text).toContain('You have 100 EN — enough.');
     expect(text).toContain('Next from Kepler-186:\n1. Tesla · 4 LY');
   });
@@ -197,7 +197,7 @@ describe('quick prompts', () => {
   });
 
   it('leave out warp when the first hop costs more Energy than the ship has', () => {
-    const state = buildCopilotState({ activeRoute: ['kepler-186'], currentEnergy: 1 });
+    const state = buildCopilotState({ activeRoute: ['kepler-186'], currentEnergy: 0 });
     expect(navQuickPrompts(state)).not.toContain('warp');
   });
 
