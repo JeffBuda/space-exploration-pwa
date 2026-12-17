@@ -19,14 +19,20 @@ function fresh(): GameState {
 }
 
 describe('developer-only overrides without developer mode', () => {
-  it.each(OVERRIDES)('$type leaves the state identical and returns the same object', (action) => {
+  it.each(OVERRIDES)('$type does not apply the economy override but flags the run', (action) => {
     const state = fresh();
-    expect(PRODUCTION(state, action)).toBe(state);
+    const result = PRODUCTION(state, action);
+    // #325 flags every DEBUG_* action, so production returns a new object; the
+    // economy values themselves are unchanged (S0a-3's production behaviour).
+    expect(result.debug.commandUsed).toBe(true);
+    expect(result).toEqual({ ...state, debug: { ...state.debug, commandUsed: true } });
   });
 
   it('is the production behaviour when developerMode is not given at all', () => {
     const state = fresh();
-    expect(DEFAULT_ENV(state, OVERRIDES[0])).toBe(state);
+    const result = DEFAULT_ENV(state, OVERRIDES[0]);
+    expect(result.debug.commandUsed).toBe(true);
+    expect(result).toEqual({ ...state, debug: { ...state.debug, commandUsed: true } });
   });
 
   it('production keeps the energy the save holds', () => {
