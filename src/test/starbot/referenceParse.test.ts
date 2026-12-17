@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseReferenceTable } from './referenceParse';
+import { parseReferenceTable } from '@/starbot/reference/referenceParse';
 
 describe('parseReferenceTable', () => {
   it('parses a row with every optional field set', () => {

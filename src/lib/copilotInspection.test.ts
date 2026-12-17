@@ -247,8 +247,8 @@ describe('planets', () => {
       'Sol has 2 bodies. Ask about one by name for details.'
     );
     expect(cardRows('What planets are here?', state)).toEqual([
-      { label: 'Planets', value: 'Earth' },
-      { label: 'Moons', value: 'Luna' },
+      { label: 'Planets', value: 'Earth (unscanned)' },
+      { label: 'Moons', value: 'Luna (of Earth, unscanned)' },
     ]);
   });
 

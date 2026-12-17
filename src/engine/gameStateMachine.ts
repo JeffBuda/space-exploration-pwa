@@ -71,7 +71,11 @@ import {
   handleStartOrAdvanceScan,
   handleUndockToOrbit,
 } from './gameStateMachine.minigames';
-import { INITIAL_DEBUG, createDebugHandlers } from './gameStateMachine.minigameDebug';
+import {
+  INITIAL_DEBUG,
+  createDebugHandlers,
+  markDebugCommandUsed,
+} from './gameStateMachine.minigameDebug';
 import type { EngineEnv } from './engineEnv';
 import {
   handleAcknowledgePirateLoss,
@@ -311,17 +315,18 @@ const BANKRUPT_ALLOWED_ACTIONS: ReadonlySet<GameAction['type']> = new Set([
 export function createGameReducer(env: EngineEnv) {
   const handlers = createHandlers(env);
   return function gameReducer(state: GameState, action: GameAction): GameState {
+    const marked = markDebugCommandUsed(state, action);
     const handler = lookup(handlers, action.type);
-    if (!handler) return state;
+    if (!handler) return marked;
     // Bankruptcy is terminal: no gameplay action may resurrect the run below the limit.
     if (
-      state.gamePhase === 'END_GAME' &&
-      state.endGameOutcome?.outcome === 'BANKRUPTCY' &&
+      marked.gamePhase === 'END_GAME' &&
+      marked.endGameOutcome?.outcome === 'BANKRUPTCY' &&
       !BANKRUPT_ALLOWED_ACTIONS.has(action.type)
     ) {
-      return state;
+      return marked;
     }
-    return resetFlownLegsWhenRouteEmpty(handler(state, action));
+    return resetFlownLegsWhenRouteEmpty(handler(marked, action));
   };
 }
 

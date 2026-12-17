@@ -46,6 +46,8 @@ export interface ScreenHelpContent {
   readonly summary: string;
   /** "Where you can go next": the available decisions and destinations. */
   readonly nextSteps: readonly string[];
+  /** Lists every StarBot command example below the summary (the Comms tab). */
+  readonly commandExamples?: boolean;
 }
 
 /** The facts the resolver needs; the app layer reads them off the game state. */
@@ -252,16 +254,19 @@ const TAB_MISSIONS_HELP = screenHelpEntry(
   ]
 );
 
-const TAB_COMMS_HELP = screenHelpEntry(
-  'tab-comms',
-  'Comms',
-  'Your ship communications hub: StarBot, your text and command assistant, the chronological Log of past events, and your Financials.',
-  [
-    'Chat with StarBot: Ask questions, check your status or where you are, or issue commands — actions that change things ask for confirmation first.',
-    'Read the Log: Review jumps, scans, landings, trades, discoveries, and alerts to trace what happened and when.',
-    'Check Financials: See your assets, liabilities, and net worth, plus the bills due in the next hour.',
-  ]
-);
+const TAB_COMMS_HELP: ScreenHelpContent = {
+  ...screenHelpEntry(
+    'tab-comms',
+    'Comms',
+    'Your ship communications hub: StarBot, your text and command assistant, the chronological Log of past events, and your Financials.',
+    [
+      'Chat with StarBot: Ask questions, check your status or where you are, or issue commands — actions that change things ask for confirmation first.',
+      'Read the Log: Review jumps, scans, landings, trades, discoveries, and alerts to trace what happened and when.',
+      'Check Financials: See your assets, liabilities, and net worth, plus the bills due in the next hour.',
+    ]
+  ),
+  commandExamples: true,
+};
 
 const TAB_GAME_HELP = screenHelpEntry(
   'tab-game',

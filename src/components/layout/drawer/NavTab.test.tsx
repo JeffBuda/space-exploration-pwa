@@ -333,3 +333,48 @@ describe('NavTab', () => {
     expect(screen.getByText(/Outgoing routes from SOL are uncharted/)).toBeInTheDocument();
   });
 });
+
+describe('NavTab sections (phone sub-tabs)', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const PROBE = {
+    owned: { recon: 1, survey: 0 },
+    activeCount: 0,
+    getLaunchError: () => null,
+    onLaunch: vi.fn(),
+  };
+
+  it('the map section shows the star map alone', () => {
+    renderNav({ section: 'map', probeLaunch: PROBE });
+    expect(screen.getByTestId('star-map-canvas')).toBeInTheDocument();
+    expect(screen.queryByText('Anchored Itinerary (2 Hops)')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Launch Probe/ })).not.toBeInTheDocument();
+  });
+
+  it('the route section shows the hop list and keeps the route actions pinned', () => {
+    renderNav({ section: 'route', probeLaunch: PROBE });
+    expect(screen.getByText('Anchored Itinerary (2 Hops)')).toBeInTheDocument();
+    expect(screen.queryByTestId('star-map-canvas')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Launch Probe/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Begin Transit' })).toBeInTheDocument();
+  });
+
+  it('the probe section shows the launcher alone', () => {
+    renderNav({ section: 'probe', probeLaunch: PROBE });
+    expect(screen.getByRole('button', { name: /^Launch Probe/ })).toBeInTheDocument();
+    expect(screen.queryByTestId('star-map-canvas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Anchored Itinerary (2 Hops)')).not.toBeInTheDocument();
+  });
+});

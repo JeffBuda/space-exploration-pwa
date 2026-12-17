@@ -66,14 +66,122 @@ function lastCopilotText(view: readonly ChatViewMessage[]): string | null {
   return null;
 }
 
+// ── Text navigation: plan a course from the chat's own lists ────────────────
+
+const SELECT_ADVICE = /Try saying: "select (.+)"/;
+const LANE_LINE = /^(.+) — (.+) · ([\d.]+) LY/;
+
+/** The replies StarBot gave while the player was planning a course to `target`. */
+interface NavigationSession {
+  readonly target: string;
+  readonly replies: readonly string[];
+}
+
+/** True for the reply of a chart-planning command the navigator itself asked for. */
+function isPlanningReply(text: string): boolean {
+  return (
+    text.startsWith('NAV ·') ||
+    text.startsWith('Charted lanes') ||
+    text.startsWith('Route plotted to') ||
+    /^.+ has \d+ bod(?:y|ies)\./.test(text)
+  );
+}
+
+/**
+ * The course-planning conversation in progress: it opens when StarBot advises "select <place>"
+ * and lasts while the replies are the planning lists. Any other reply ends it.
+ */
+function navigationSession(view: readonly ChatViewMessage[]): NavigationSession | null {
+  const copilot = view.filter((message) => message.role === 'copilot').map((m) => m.text);
+  const replies: string[] = [];
+  for (let i = copilot.length - 1; i >= 0; i -= 1) {
+    const text = copilot[i] ?? '';
+    const target = SELECT_ADVICE.exec(text)?.[1];
+    if (target !== undefined) return { target, replies: replies.reverse() };
+    if (!isPlanningReply(text)) return null;
+    replies.push(text);
+  }
+  return null;
+}
+
+type Graph = ReadonlyMap<string, ReadonlyMap<string, number>>;
+
+/** The charted lanes as StarBot printed them: `A — B · 3.1 LY`, never read from game state. */
+function parseLanes(lanesReply: string): Graph {
+  const graph = new Map<string, Map<string, number>>();
+  const link = (from: string, to: string, ly: number) =>
+    graph.set(from, new Map([...(graph.get(from) ?? []), [to, ly]]));
+  for (const line of lanesReply.split('\n')) {
+    const match = LANE_LINE.exec(line);
+    if (match?.[1] === undefined || match[2] === undefined) continue;
+    const ly = Number(match[3]);
+    link(match[1], match[2], ly);
+    link(match[2], match[1], ly);
+  }
+  return graph;
+}
+
+/** The shortest path in light-years between two printed names, or null when none is charted. */
+function shortestPath(graph: Graph, from: string, to: string): readonly string[] | null {
+  const dist = new Map<string, number>([[from, 0]]);
+  const prev = new Map<string, string>();
+  const open = new Set<string>([from]);
+  while (open.size > 0) {
+    const here = [...open].sort((a, b) => (dist.get(a) ?? 0) - (dist.get(b) ?? 0))[0] ?? from;
+    open.delete(here);
+    for (const [next, ly] of graph.get(here) ?? []) {
+      const total = (dist.get(here) ?? 0) + ly;
+      if (total >= (dist.get(next) ?? Infinity)) continue;
+      dist.set(next, total);
+      prev.set(next, here);
+      open.add(next);
+    }
+  }
+  if (!dist.has(to)) return null;
+  const path = [to];
+  for (let at = prev.get(to); at !== undefined; at = prev.get(at)) path.unshift(at);
+  return path;
+}
+
+function lastMatch(replies: readonly string[], pattern: RegExp): string | null {
+  for (let i = replies.length - 1; i >= 0; i -= 1) {
+    const found = pattern.exec(replies[i] ?? '')?.[1];
+    if (found !== undefined) return found;
+  }
+  return null;
+}
+
+/**
+ * The next line of a course-planning conversation, from the chat's text alone: open NAV, read the
+ * lanes, look at the destination's bodies, then add one hop at a time and warp. The only things
+ * the player knows are the numbers and names StarBot printed.
+ */
+export function planCourseByText(session: NavigationSession): string {
+  const { target, replies } = session;
+  const lanes = replies.find((reply) => reply.startsWith('Charted lanes'));
+  const location = lastMatch(replies, /^NAV · you are in (.+)\.$/m);
+  if (location === null) return 'nav';
+  if (lanes === undefined) return 'lanes';
+  if (!replies.some((reply) => /^.+ has \d+ bod(?:y|ies)\./.test(reply)))
+    return `planets in ${target}`;
+  const path = shortestPath(parseLanes(lanes), location, target);
+  if (path === null) return `select ${target}`;
+  const end = lastMatch(replies, /^Route plotted to (.+)\.$/m) ?? location;
+  const next = path[path.indexOf(end) + 1];
+  return end === target || next === undefined ? 'warp' : `add ${next}`;
+}
+
 /**
  * The whole chat-only strategy, decided from StarBot's user-facing words alone:
- * confirm what StarBot proposed, do what StarBot suggested saying, else ask for advice.
+ * confirm what StarBot proposed, plan a suggested trip hop by hop from the chat's lists,
+ * do what StarBot suggested saying, else ask for advice.
  */
 export function decideUtterance(view: readonly ChatViewMessage[]): string {
   const last = lastCopilotText(view);
   if (last === null) return 'What should I do next?';
   if (last.includes('Proceed?')) return 'yes';
+  const session = navigationSession(view);
+  if (session !== null) return planCourseByText(session);
   const suggested = /Try saying: "(.+)"/.exec(last)?.[1];
   if (suggested !== undefined) return suggested;
   return 'What should I do next?';
@@ -247,6 +355,30 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
     expect(classifyFailure('anything', 'budget')).toBe('BUDGET_EXHAUSTED');
   });
 
+  it('plans a suggested trip from the printed lists: nav, lanes, bodies, hops, warp', () => {
+    const lanes = [
+      'Charted lanes (3):',
+      'Hawking — Sol · 3.1 LY · clear',
+      'Hawking — Tesla · 2.2 LY',
+      'Sol — Tesla · 9.9 LY · clear',
+    ].join('\n');
+    const nav = 'NAV · you are in Sol.\nCourse: empty. It starts at Sol.';
+    const bodies = 'Tesla has 3 bodies. Ask about one by name for details.';
+    const advice = 'Tesla is your best next stop.\nTry saying: "select Tesla"';
+    const say = (...replies: string[]) => planCourseByText({ target: 'Tesla', replies });
+    expect(say()).toBe('nav');
+    expect(say(nav)).toBe('lanes');
+    expect(say(nav, lanes)).toBe('planets in Tesla');
+    expect(say(nav, lanes, bodies)).toBe('add Hawking');
+    expect(say(nav, lanes, bodies, 'Route plotted to Hawking.')).toBe('add Tesla');
+    expect(say(nav, lanes, bodies, 'Route plotted to Hawking.', 'Route plotted to Tesla.')).toBe(
+      'warp'
+    );
+    const view = (text: string): ChatViewMessage[] => [{ role: 'copilot', text }];
+    expect(decideUtterance(view(advice))).toBe('nav');
+    expect(decideUtterance(view(nav))).toBe('What should I do next?');
+  });
+
   it('the bankrupt strategy reads finances first, then alternates waits and finance reads', () => {
     const user = (count: number): ChatViewMessage[] =>
       Array.from({ length: count }, () => ({ role: 'user' as const, text: 'x' }));
@@ -282,6 +414,9 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
     expect(second.transcript).toBe(first.transcript);
     expect(first.won).toBe(true);
     expect(first.outcome).toBe('CODEX_VICTORY');
+    for (const line of ['nav', 'lanes', 'planets in ', 'add ']) {
+      expect(first.transcript, line).toContain(line);
+    }
     expect(first.turns).toBeLessThan(MAX_CHAT_TURNS);
     expect(first.category).toBeNull();
     expect(formatChatLoss(first)).toContain('CHAT-ONLY LOSS seed=53');

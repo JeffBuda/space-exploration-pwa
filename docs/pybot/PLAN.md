@@ -19,6 +19,7 @@ flowchart LR
   P7 --> G2{{"G2"}}
   G2 --> P8["8 Mobile integration"]
   P8 --> G3{{"G3"}}
+  G3 --> P9["9 Programmable entities (future)"]
 ```
 
 ## How to use this plan
@@ -393,6 +394,52 @@ phase that touches `GameState`, the save format and mobile UI.
   no PyBot element renders. Decide OQ-14 (CodeMirror in the PWA or paste/import only) with the owner here.
 - **G3** follows: the owner's optional device check, then a tiny PR flips the flag.
 
+## Phase 9: programmable game entities (future)
+
+**Branch kind:** `docs/` for S9-1, then `pybot-integration/` (these stories touch `GameState`, saves and the
+engine). **Depends on:** G3 (Phase 8 shipped and the flag enabled) and the owner's approval of S9-1. [Owner, PB-151]
+
+The goal: after PyBot runs the player's ship, the same VM, language and sandbox can drive **other game
+entities**: enemy NPCs, space probes and automated mining operations. Direction only today. S9-1 designs it
+before any entity is built, and S9-2 to S9-4 do not start until the owner approves S9-1.
+
+| ID   | Story                                                                                                                                                            | Build model, effort | Tests model, effort | Review             | Size |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------- | ------------------ | ---- |
+| S9-1 | As an owner, I have an approved design for running many programs on one VM (an entity contract), so each entity class can be added without changing the language | **Opus 5.5, high**  | (design only)       | Sonnet 5.5, high   | M    |
+| S9-2 | As a player, I program my space probes in Python, so a probe fleet runs my survey rules while I do something else                                                | Sonnet 5.5, high    | Haiku 5.5, medium   | Sonnet 5.5, medium | L    |
+| S9-3 | As a player, I program automated mining operations in Python, so a mining outpost follows my rules for what to extract, hold and sell                            | Sonnet 5.5, high    | Haiku 5.5, medium   | Sonnet 5.5, medium | L    |
+| S9-4 | As the game, enemy NPCs such as pirates are driven by game-authored Python programs that run on the same VM and are reproducible from the seed                   | Sonnet 5.5, high    | Haiku 5.5, medium   | Sonnet 5.5, high   | L    |
+
+- **S9-1 deliverable:** a design PR that adds decision rows to [DECISIONS.md](DECISIONS.md), a "programmable
+  entities" section in [SPEC.md](SPEC.md#10-future-programmable-entities-phase-9) made concrete, and an
+  owner question list. It must settle, with the engine code as evidence (`probeEngine`, `pirates`, `mining`):
+  - **Entity contract.** One `ENTITY_CLASSES` registry beside `COMMANDS`: per class its projection fields, its
+    allowed commands (default deny, as PB-100), its trigger fingerprint, and its budgets.
+  - **Fairness and fog.** An entity script sees only what that entity could see. An NPC never reads the
+    player's hidden state, and a probe never reads systems it has not reached.
+  - **Determinism.** Each entity gets its own random stream derived from the run seed and the entity id, so
+    adding or removing one entity never changes another's draws. The headless run stays reproducible.
+  - **Budgets.** Per-entity limits from `PYBOT_LIMITS` plus a **global per-tick budget** shared by all
+    entities, and a rule for what happens when the global budget runs out (defer, never skip silently).
+  - **Authors and trust.** Player-authored programs are untrusted and sandboxed as in Phase 2. Game-authored
+    NPC programs ship with the game, pass the same Check and tests, and are not editable by the player.
+  - **State and saves.** What is saved per entity (source snapshot, memory, random state), the size caps, and
+    the save migration.
+  - **Arbitration.** How a human order, AutoBot and an entity program share one entity, extending PB-025.
+  - **Acceptance.** For each class a headless test, in the style of S5-2, that plays a fixed seed with the
+    entity programmed and requires no faults and a stable result hash.
+- **S9-2 to S9-4:** one entity class each, in the order the owner chooses after S9-1. Each reuses the Phase 2
+  VM and the Phase 3 host pattern (projection, command planning through the registry, shadow reducer call)
+  with its own class entry. The language does not change. If a story needs a new language feature, stop: it
+  belongs on the ladder ([LANGUAGE.md](LANGUAGE.md#10-the-ladder-after-v1)), not here.
+- **Test charter (every Phase 9 story):** fog per entity (scrambling state the entity cannot see leaves its
+  projection unchanged); one entity's fault never halts another; adding an entity does not change another's
+  random draws; a rejected command is a fault for that entity only; the saved state round-trips; the acceptance
+  run is reproducible from the seed.
+- **Stop and report if:** S9-1 is not approved; the change would alter how an existing, unprogrammed entity
+  behaves when no program is attached (default behaviour must be byte-identical); or a limit would have to be
+  raised for the player's own ship.
+
 ## Status
 
 Update this table in each PR. "Cost" is the actual share of a weekly allowance, so the model table can be tuned
@@ -452,8 +499,12 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 | S8-5   | not started |      |      |                                                                                                                                                   |
 | S8-6   | not started |      |      |                                                                                                                                                   |
 | G3     | pending     |      |      |                                                                                                                                                   |
+| S9-1   | not started |      |      |                                                                                                                                                   |
+| S9-2   | not started |      |      |                                                                                                                                                   |
+| S9-3   | not started |      |      |                                                                                                                                                   |
+| S9-4   | not started |      |      |                                                                                                                                                   |
 
-**Totals:** 49 stories, plus three gates. Built by Opus 5, Sonnet 36, Haiku 8. Phase 2 and Phase 8 hold the largest costs.
+**Totals:** 53 stories, plus three gates. Built by Opus 6, Sonnet 39, Haiku 8. Phase 2 and Phase 8 hold the largest costs; Phase 9 is future work and is designed in S9-1 before it is built.
 
 ## Proposed CLAUDE.md and AGENTS.md paragraph (story S0c-3)
 

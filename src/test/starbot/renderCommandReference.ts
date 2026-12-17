@@ -1,24 +1,10 @@
+import { REFERENCE_GROUPS } from '@/starbot/reference/referenceGroups';
 import type {
   ReferenceEntry,
   ReferenceGroup,
   ReferencePolicy,
   UnsupportedPhrase,
-} from './referenceTypes';
-
-const GROUP_ORDER: readonly ReferenceGroup[] = [
-  'Ship and chat',
-  'Lists',
-  'Map and route',
-  'Flight',
-  'Surface and mining',
-  'Port and trading',
-  'Probes',
-  'AutoBot',
-  'Contracts',
-  'Inspection',
-  'Questions and advice',
-  'Conversation',
-];
+} from '@/starbot/reference/referenceTypes';
 
 const CONFIRMS: Readonly<Record<ReferencePolicy, string>> = {
   'read-only': 'No. Answers at once.',
@@ -110,6 +96,6 @@ export function renderCommandReference(
   entries: readonly ReferenceEntry[],
   unsupported: readonly UnsupportedPhrase[]
 ): string {
-  const sections = GROUP_ORDER.flatMap((group) => section(group, entries));
+  const sections = REFERENCE_GROUPS.flatMap((group) => section(group, entries));
   return [...INTRO, ...sections, ...unsupportedSection(unsupported)].join('\n').trimEnd() + '\n';
 }

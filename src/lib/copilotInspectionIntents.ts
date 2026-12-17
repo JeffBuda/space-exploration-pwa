@@ -23,6 +23,12 @@ export const INSPECTION_INTENTS = [
     ...inspectionIntentBase,
   },
   {
+    id: 'inspect_lanes',
+    examples: ['lanes of {location}', 'lanes from {location}'],
+    ...inspectionIntentBase,
+    exactOnly: true,
+  },
+  {
     id: 'inspect_base',
     examples: [
       'is there a space base here',

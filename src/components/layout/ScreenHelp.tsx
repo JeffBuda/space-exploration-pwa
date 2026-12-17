@@ -3,6 +3,7 @@ import { CircleHelp } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ModalSheet } from '@/components/elements/ModalSheet';
 import type { ScreenHelpContent } from '@/lib/screenHelpContent';
+import { StarBotCommandExamples } from './StarBotCommandExamples';
 
 export interface ScreenHelpButtonProps {
   /** The resolved guidance for the current screen, from the screen-help registry. */
@@ -29,6 +30,27 @@ function NextStepLine({ step }: { step: string }) {
   );
 }
 
+/**
+ * The scrolling part of the dialog: the summary, the next steps and, for the Comms tab, every
+ * StarBot command example. The Close button sits outside it so it stays in view.
+ */
+function HelpBody({ content }: { content: ScreenHelpContent }) {
+  return (
+    <div className="flex max-h-[60dvh] flex-col space-y-3 overflow-y-auto overscroll-contain pr-1">
+      <p className="text-sm text-foreground">{content.summary}</p>
+      <section aria-label="Where you can go next" className="space-y-1.5">
+        <h3 className="text-xs font-semibold text-secondary-foreground">Where you can go next</h3>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+          {content.nextSteps.map((step) => (
+            <NextStepLine key={step} step={step} />
+          ))}
+        </ul>
+      </section>
+      {content.commandExamples ? <StarBotCommandExamples /> : null}
+    </div>
+  );
+}
+
 interface ShownHelp {
   content: ScreenHelpContent;
   title: string;
@@ -38,8 +60,8 @@ interface ShownHelp {
  * ScreenHelpButton — the HUD `Help` pill. The pill itself matches the sibling
  * HUD chips (compact muted pill with an icon); the button around it keeps a
  * full 44px touch target. Tapping it opens a centered dialog with the guidance
- * registered for the current screen (the copy is short enough to fit above
- * the fold, so a centered dialog beats a bottom sheet here); it dismisses via its close
+ * registered for the current screen. Long guidance, such as the Comms tab's
+ * command examples, scrolls inside the dialog. It dismisses via its close
  * button, its Close action, the backdrop, or Escape.
  *
  * When a drawer tab is expanded (`tabHelp` given), the tab's guidance overrides
@@ -89,17 +111,7 @@ export function ScreenHelpButton({ content, title, tabHelp }: ScreenHelpButtonPr
         title={shown?.title ?? title ?? content.title}
       >
         <div className="flex flex-col space-y-3">
-          <p className="text-sm text-foreground">{shownContent.summary}</p>
-          <section aria-label="Where you can go next" className="space-y-1.5">
-            <h3 className="text-xs font-semibold text-secondary-foreground">
-              Where you can go next
-            </h3>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-              {shownContent.nextSteps.map((step) => (
-                <NextStepLine key={step} step={step} />
-              ))}
-            </ul>
-          </section>
+          <HelpBody content={shownContent} />
           <ActionButton
             variant="outline"
             className="min-w-[120px] self-center px-6"

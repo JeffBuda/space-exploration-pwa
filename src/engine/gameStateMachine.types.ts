@@ -259,6 +259,11 @@ export interface DebugState {
   readonly minigameTuning: MinigameTuning;
   /** True while any override is set; a tuned run is labelled so it is never mistaken for a normal one. */
   readonly tuned: boolean;
+  /**
+   * Set by the first `DEBUG_*` action of a run, valid or not; only a new run clears it. Optional so
+   * states built before the flag existed still type-check; a missing value reads as unused.
+   */
+  readonly commandUsed?: boolean;
 }
 
 export interface DebugSetMinigameParam {

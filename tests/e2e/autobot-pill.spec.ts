@@ -43,7 +43,9 @@ test.describe('AutoBot pill (iOS portrait 390x844)', () => {
     await expect(pill).toContainText('AUTOBOT ACTIVE');
     await expect(pill).toContainText('Survey systems');
 
-    const viewport = await page.getByTestId('star-map-viewport').boundingBox();
+    const viewportLocator = page.getByTestId('star-map-viewport');
+    await expect(viewportLocator).toBeVisible();
+    const viewport = await viewportLocator.boundingBox();
     if (!viewport) throw new Error('missing viewport box');
     // AutoBot steps on its tick, so boxes can be mid-render; poll for each one.
     interface Box {

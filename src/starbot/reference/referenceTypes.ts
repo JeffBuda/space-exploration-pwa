@@ -1,5 +1,30 @@
 import type { SemanticIntentId } from '@/lib/copilotIntentCatalog';
-import type { ReferenceScenario } from './referenceStates';
+
+export type ReferenceScenario =
+  | 'base'
+  | 'routed'
+  | 'orbiting'
+  | 'landed'
+  | 'market'
+  | 'port'
+  | 'install'
+  | 'pirate'
+  | 'board'
+  | 'delivery'
+  | 'drained'
+  | 'unscanned'
+  | 'landing'
+  | 'held_result'
+  | 'flying'
+  | 'hawking'
+  | 'endgame_victory'
+  | 'saved_route'
+  | 'ambush_run'
+  | 'travelled'
+  | 'autobot_active'
+  | 'autobot_paused'
+  | 'bank'
+  | 'borrowed';
 
 export type ReferenceGroup =
   | 'Ship and chat'
@@ -21,18 +46,12 @@ export type ReferencePolicy =
 
 export interface ReferenceEntry {
   readonly group: ReferenceGroup;
-  /** What the player means, as a short heading. */
   readonly name: string;
-  /** What StarBot does with it. */
   readonly result: string;
-  /** The command every phrase parses to (a partial match), or `null` for a chat-only line. */
   readonly expects: Readonly<Record<string, unknown>> | null;
   readonly policy: ReferencePolicy;
-  /** The engine action types the command dispatches in `scenario`. Empty for a read. */
   readonly engine?: readonly string[];
-  /** The catalog intent the phrase belongs to, when it has one. */
   readonly intentId?: SemanticIntentId;
-  /** Text the reply to every phrase must contain. */
   readonly replyIncludes: string;
   /** A line sent first, so a phrase such as "yes" has a proposal to answer. */
   readonly after?: string;

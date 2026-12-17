@@ -7,7 +7,7 @@
  * The reducer stays the single source of truth for outcomes.
  */
 import { lookup } from '@/lib/records';
-import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
+import type { GameState } from '@/engine/gameStateMachine.types';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
 import { formatDuration, getElementBySymbol } from '@/lib/game';
 import { formatWholeNumber } from './formatNumber';
@@ -15,6 +15,8 @@ import { marketAt } from '@/engine/portMarkets';
 import { PROBE_SPECS } from '@/lib/probeView';
 import {
   SPACEPORT_PHASES,
+  SYSTEM_SCAN_PHASES,
+  WARP_PHASES,
   actionPlan,
   applyActions,
   blockedPlan,
@@ -31,12 +33,6 @@ import { isTradeCommand, planTradeCommand } from './copilotTradePlanner';
 import { planWait } from './copilotTimePlanner';
 import type { CopilotCommand, CopilotPlan, FlightCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
-
-const WARP_PHASES: ReadonlySet<GamePhase> = new Set(['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME']);
-const SYSTEM_SCAN_PHASES: ReadonlySet<GamePhase> = new Set([
-  'STAR_SYSTEM_HUB',
-  'SPACEPORT_WELCOME',
-]);
 
 function planWarp(state: GameState): CopilotPlan {
   const intent = 'Engage warp';
@@ -83,7 +79,6 @@ function planSystemScan(state: GameState): CopilotPlan {
   }
   return actionPlan(state, intent, [{ type: 'SCAN_CURRENT_SYSTEM' }], () => ({
     text: `${name} scanned. Nearby hyperlanes are now charted.`,
-    viewOnMap: true,
   }));
 }
 
@@ -176,7 +171,7 @@ function planScanFrontier(state: GameState, systemId: string | undefined): Copil
         fresh.length === 0
           ? 'No new systems beyond it.'
           : `Newly charted: ${fresh.map((id) => systemNameOf(next, id)).join(', ')}.`;
-      return { text: `${name} scanned. ${charted}`, viewOnMap: true };
+      return { text: `${name} scanned. ${charted}` };
     }
   );
 }

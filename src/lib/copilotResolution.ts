@@ -24,6 +24,7 @@ import {
   type Failure,
   type Target,
 } from './copilotTargetReply';
+import { nextHops } from './copilotNavHops';
 import type { VerbKind } from './copilotVerbSelection';
 import {
   DIRECTION_WORDS,
@@ -58,6 +59,15 @@ function resolutionFromBody(body: {
 
 export type Resolved = Resolution | Failure;
 
+/** "add 2": the second entry of the numbered next hops, which the last course reply printed. */
+function resolveHopPick(position: number, state: GameState): Resolved {
+  const hop = position >= 1 ? nextHops(state).at(position - 1) : undefined;
+  if (hop === undefined) {
+    return { error: `There is no #${position} in the next hops. Say "next" to list them.` };
+  }
+  return { command: { kind: 'select', systemId: hop.id }, note: null };
+}
+
 function resolveSystemCommand(
   kind: 'select' | 'deselect' | 'info',
   args: readonly string[],
@@ -71,6 +81,7 @@ function resolveSystemCommand(
       return { command: { kind, systemId: state.currentLocationId }, note: null };
     return { error: 'Which system? For example: "select <system>".' };
   }
+  if (kind === 'select' && /^\d+$/.test(query)) return resolveHopPick(Number(query), state);
   const body = kind === 'info' ? resolveBodyInfo(query, state) : null;
   if (body && preferBody) return 'command' in body ? resolutionFromBody(body) : body;
   const target = resolveTarget(query, systemCandidates(state), SYSTEM_LABELS);

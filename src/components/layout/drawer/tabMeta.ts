@@ -1,11 +1,15 @@
 import type { ElementType } from 'react';
 import {
+  Atom,
   Bug,
   FileText,
+  ListChecks,
   Map,
   MessageSquare,
   Package,
+  Radar,
   Rocket,
+  Route,
   Save,
   Scale,
   Trophy,
@@ -16,23 +20,31 @@ import type { ShellTabId } from '@/lib/shellTabs';
 /** Icon and label for each drawer tab, shared by the tab triggers and the drawer header. */
 export const TAB_ICONS: Record<DrawerTabId, ElementType> = {
   nav: Map,
+  route: Route,
+  probe: Radar,
   cargo: Package,
   chat: MessageSquare,
   log: FileText,
   financials: Scale,
   game: Save,
   achievements: Trophy,
+  next: ListChecks,
+  elements: Atom,
   debug: Bug,
 };
 
 export const TAB_LABELS: Record<DrawerTabId, string> = {
   nav: 'Nav',
+  route: 'Route',
+  probe: 'Probe',
   cargo: 'Cargo',
   chat: 'StarBot',
   log: 'Log',
   financials: 'Financials',
   game: 'Game',
   achievements: 'Goals',
+  next: 'Next',
+  elements: 'Elements',
   debug: 'Debug',
 };
 

@@ -116,7 +116,7 @@ export function confirmPending(
       role: 'copilot',
       text: plan.reply.text,
       card: plan.reply.card,
-      viewOnMap: plan.reply.viewOnMap,
+      ...(plan.reply.quickPrompts === undefined ? {} : { quickPrompts: plan.reply.quickPrompts }),
     },
     state,
     nowMs

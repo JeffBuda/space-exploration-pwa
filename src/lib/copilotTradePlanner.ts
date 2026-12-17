@@ -107,7 +107,7 @@ function planProbe(state: GameState, command: SingleKind<'probe'>): CopilotPlan 
     state,
     intent,
     [{ type: 'LAUNCH_PROBE', payload: { tierId, direction } }],
-    () => ({ text: `${intent}. Watch the Nav map for its reports.`, viewOnMap: true })
+    () => ({ text: `${intent}. Watch the Nav map for its reports.` })
   );
 }
 

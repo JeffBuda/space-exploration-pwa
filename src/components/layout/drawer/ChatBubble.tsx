@@ -1,5 +1,4 @@
 import { Fragment, type MouseEvent } from 'react';
-import { Map } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge, type StatusTone } from '@/components/elements/StatusBadge';
 import type { CopilotMessage, ConfirmationStatus } from '@/lib/copilotSession';
@@ -103,7 +102,6 @@ interface ChatBubbleProps {
   pending: boolean;
   onConfirm: () => void;
   onCancel: () => void;
-  onViewOnMap: () => void;
   /** Sends a quick-prompt chip as if typed. Absent in standalone renders. */
   onQuickPrompt?: (text: string) => void;
 }
@@ -114,7 +112,6 @@ export function ChatBubble({
   pending,
   onConfirm,
   onCancel,
-  onViewOnMap,
   onQuickPrompt,
 }: ChatBubbleProps) {
   const isUser = message.role === 'user';
@@ -135,17 +132,6 @@ export function ChatBubble({
         <QuickPrompts prompts={message.quickPrompts} onQuickPrompt={onQuickPrompt} />
       ) : null}
       {pending ? <ProposalActions onConfirm={onConfirm} onCancel={onCancel} /> : null}
-      {message.viewOnMap ? (
-        <ActionButton
-          size="sm"
-          variant="outline"
-          className="mt-2 min-h-[44px]"
-          onClick={onViewOnMap}
-        >
-          <Map className="mr-1 h-4 w-4" aria-hidden="true" />
-          View on Map
-        </ActionButton>
-      ) : null}
       {badge && !pending ? (
         <StatusBadge tone={badge.tone} compact className="mt-1 ml-1">
           {badge.label}
