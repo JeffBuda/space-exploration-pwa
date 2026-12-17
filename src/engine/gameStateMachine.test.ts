@@ -27,6 +27,7 @@ import { winAmbush } from '@/test/pirateHelpers';
 import { gameReducer } from '@/game/gameReducer';
 import { isUndockGateTriggered } from './gameStateMachine.minigames';
 import { portQuote } from '@/test/portQuote';
+import { tickFor, uiFirstLeg, uiWarpAction } from '@/test/warpAction';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -63,6 +64,12 @@ const NA = must(
 const NB = must(
   getDirectNeighborIds(NA, WORLD.universeEdges).find((n) => n !== 'sol'),
   'non-sol neighbour of NA'
+);
+const PORT_ID = must(
+  Object.keys(WORLD.universeNodes).find(
+    (id) => id !== 'sol' && WORLD.universeNodes[id]?.hasSpaceport
+  ),
+  'non-sol system with a spaceport'
 );
 const KNOWN_AB: readonly string[] = [...new Set([...WORLD.revealedNodeIds, NA, NB])];
 
@@ -319,13 +326,14 @@ describe('STAR_SYSTEM_HUB', () => {
       currentEnergy: 100,
       activeRoute: [NA, NB],
     });
-    const result = gameReducer(state, {
-      type: 'ENGAGE_WARP',
-      payload: { firstLegEnergyCost: 7, firstLegSeconds: 120 },
-    });
+    const leg = must(uiFirstLeg(state), 'first leg');
+    const result = gameReducer(state, uiWarpAction(state));
     expect(result.gamePhase).toBe('IN_TRANSIT');
-    expect(result.currentEnergy).toBe(93);
-    expect(result.activeHop).toEqual({ ...hop('sol', NA, 120, 7), totalSeconds: 120 });
+    expect(result.currentEnergy).toBe(100 - leg.energyCost);
+    expect(result.activeHop).toEqual({
+      ...hop('sol', NA, leg.durationSeconds, leg.energyCost),
+      totalSeconds: leg.durationSeconds,
+    });
     // Departure moves the first stop (NA) into the in-flight leg; only later stops stay planned.
     expect(result.activeRoute).toEqual([NB]);
   });
@@ -336,10 +344,7 @@ describe('STAR_SYSTEM_HUB', () => {
       currentEnergy: 100,
       activeRoute: [NA],
     });
-    gameReducer(state, {
-      type: 'ENGAGE_WARP',
-      payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
-    });
+    gameReducer(state, uiWarpAction(state));
     expect(state.currentEnergy).toBe(100);
     expect(state.activeHop).toBeNull();
   });
@@ -389,12 +394,10 @@ describe('SPACEPORT_WELCOME', () => {
       currentEnergy: 100,
       activeRoute: [NA],
     });
-    const result = gameReducer(state, {
-      type: 'ENGAGE_WARP',
-      payload: { firstLegEnergyCost: 4, firstLegSeconds: 90 },
-    });
+    const leg = must(uiFirstLeg(state), 'first leg');
+    const result = gameReducer(state, uiWarpAction(state));
     expect(result.gamePhase).toBe('IN_TRANSIT');
-    expect(result.currentEnergy).toBe(96);
+    expect(result.currentEnergy).toBe(100 - leg.energyCost);
     expect(result.activeHop?.fromNodeId).toBe('sol');
     expect(result.activeHop?.toNodeId).toBe(NA);
   });
@@ -719,14 +722,14 @@ describe('PIRATE_LOSS', () => {
       gamePhase: 'PIRATE_LOSS',
       cargo: {},
       currentEnergy: 10,
-      activeHop: hop('alpha', 'beta', 0, 5), // timer already 0
+      activeHop: hop('alpha', PORT_ID, 0, 5), // timer already 0
     });
     const result = gameReducer(state, {
       type: 'ACKNOWLEDGE_PIRATE_LOSS',
-      payload: { stolenCargo: {}, destinationHasSpaceport: true },
+      payload: { stolenCargo: {} },
     });
     expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(result.currentLocationId).toBe('beta');
+    expect(result.currentLocationId).toBe(PORT_ID);
     expect(result.activeHop).toBeNull();
   });
 });
@@ -1469,25 +1472,24 @@ describe('Slice 2 end-to-end flow', () => {
     expect(state.activeRoute).toEqual([NA, NB]);
     expect(state.gamePhase).toBe('SPACEPORT_WELCOME');
 
-    // ── Engage warp on leg 1 (Sol → Proxima, 5 EN / 60s) ──
-    state = gameReducer(state, {
-      type: 'ENGAGE_WARP',
-      payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 },
-    });
+    // ── Engage warp on leg 1 (Sol → NA, priced by the lane) ──
+    const leg1 = must(uiFirstLeg(state), 'first leg');
+    const energyBefore = state.currentEnergy;
+    state = gameReducer(state, uiWarpAction(state));
     expect(state.gamePhase).toBe('IN_TRANSIT');
-    expect(state.currentEnergy).toBe(95);
-    expect(state.activeHop).toEqual({ ...hop('sol', NA, 60, 5), totalSeconds: 60 });
+    expect(state.currentEnergy).toBe(energyBefore - leg1.energyCost);
+    expect(state.activeHop).toEqual({
+      ...hop('sol', NA, leg1.durationSeconds, leg1.energyCost),
+      totalSeconds: leg1.durationSeconds,
+    });
     expect(state.activeRoute).toEqual([NB]);
 
     // ── Exponential time-skip clicker (tier 3 → floor(1.35^3) = 2s) ──
     state = gameReducer(state, { type: 'TIME_SKIP_CLICK', payload: { comboTier: 3 } });
-    expect(state.activeHop?.remainingSeconds).toBe(58);
+    expect(state.activeHop?.remainingSeconds).toBe(leg1.durationSeconds - 2);
 
     // ── Tick to arrival at the intermediate system (no spaceport in test seed) → route shifts ──
-    state = gameReducer(state, {
-      type: 'TICK',
-      payload: { deltaMs: 58000, deltaSeconds: 58 },
-    });
+    state = gameReducer(state, tickFor(leg1.durationSeconds - 2));
     // In the test seed, proxima doesn't have a spaceport
     expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(state.currentLocationId).toBe(NA);
@@ -1496,15 +1498,12 @@ describe('Slice 2 end-to-end flow', () => {
     expect(state.activeHop).toBeNull();
 
     // ── Re-engage from the system hub for leg 2, then arrive at the end of the route ──
-    state = gameReducer(state, {
-      type: 'ENGAGE_WARP',
-      payload: { firstLegEnergyCost: 7, firstLegSeconds: 100 },
-    });
+    state = gameReducer(state, uiWarpAction(state));
     expect(state.gamePhase).toBe('IN_TRANSIT');
     expect(state.activeHop?.fromNodeId).toBe(NA);
     expect(state.activeHop?.toNodeId).toBe(NB);
 
-    state = gameReducer(state, { type: 'TICK', payload: { deltaMs: 100000, deltaSeconds: 100 } });
+    state = gameReducer(state, tickFor(state.activeHop?.remainingSeconds ?? 0));
     expect(state.currentLocationId).toBe(NB);
     expect(state.activeRoute).toEqual([]);
     expect(state.routeLegsDone).toBe(0); // a finished route restarts leg counting
@@ -1513,17 +1512,11 @@ describe('Slice 2 end-to-end flow', () => {
 
   it('counts flown legs across arrivals and restarts once the route is finished', () => {
     let state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', activeRoute: [NA, NB] });
-    state = gameReducer(state, {
-      type: 'ENGAGE_WARP',
-      payload: { firstLegEnergyCost: 5, firstLegSeconds: 10 },
-    });
-    state = gameReducer(state, { type: 'TICK', payload: { deltaMs: 10000, deltaSeconds: 10 } });
+    state = gameReducer(state, uiWarpAction(state));
+    state = gameReducer(state, tickFor(state.activeHop?.remainingSeconds ?? 0));
     expect(state.routeLegsDone).toBe(1);
-    state = gameReducer(state, {
-      type: 'ENGAGE_WARP',
-      payload: { firstLegEnergyCost: 5, firstLegSeconds: 10 },
-    });
-    state = gameReducer(state, { type: 'TICK', payload: { deltaMs: 10000, deltaSeconds: 10 } });
+    state = gameReducer(state, uiWarpAction(state));
+    state = gameReducer(state, tickFor(state.activeHop?.remainingSeconds ?? 0));
     expect(state.activeRoute).toEqual([]);
     expect(state.routeLegsDone).toBe(0);
   });

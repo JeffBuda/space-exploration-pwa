@@ -398,60 +398,60 @@ phase that touches `GameState`, the save format and mobile UI.
 Update this table in each PR. "Cost" is the actual share of a weekly allowance, so the model table can be tuned
 (OQ-24).
 
-| Story  | Status      | PR  | Cost | Notes |
-| ------ | ----------- | --- | ---- | ----- |
-| S0a-1  | not started |     |      |       |
-| S0a-2  | not started |     |      |       |
-| S0a-3  | not started |     |      |       |
-| S0a-4  | not started |     |      |       |
-| S0b-1  | not started |     |      |       |
-| S0b-2  | not started |     |      |       |
-| S0c-1  | not started |     |      |       |
-| S0c-2  | not started |     |      |       |
-| S0c-3  | not started |     |      |       |
-| S0c-4a | not started |     |      |       |
-| S0c-4b | not started |     |      |       |
-| S0c-5  | not started |     |      |       |
-| S1-4   | not started |     |      |       |
-| S1-1   | not started |     |      |       |
-| S1-2   | not started |     |      |       |
-| S1-3   | not started |     |      |       |
-| S2-1   | not started |     |      |       |
-| S2-2   | not started |     |      |       |
-| S2-3   | not started |     |      |       |
-| S2-4   | not started |     |      |       |
-| S2-5   | not started |     |      |       |
-| S2-6   | not started |     |      |       |
-| S2-7   | not started |     |      |       |
-| S2-8   | not started |     |      |       |
-| S3-1   | not started |     |      |       |
-| S3-2   | not started |     |      |       |
-| S3-3   | not started |     |      |       |
-| S3-4   | not started |     |      |       |
-| S4-1   | not started |     |      |       |
-| S4-2   | not started |     |      |       |
-| S4-3   | not started |     |      |       |
-| S5-1   | not started |     |      |       |
-| S5-2   | not started |     |      |       |
-| G1     | pending     |     |      |       |
-| S6-1   | not started |     |      |       |
-| S6-2   | not started |     |      |       |
-| S6-3   | not started |     |      |       |
-| S6-4   | not started |     |      |       |
-| S6-5   | not started |     |      |       |
-| S6-6   | not started |     |      |       |
-| S6-7   | not started |     |      |       |
-| S7-1   | not started |     |      |       |
-| S7-2   | not started |     |      |       |
-| S7-3   | not started |     |      |       |
-| G2     | pending     |     |      |       |
-| S8-1   | not started |     |      |       |
-| S8-2   | not started |     |      |       |
-| S8-3   | not started |     |      |       |
-| S8-4   | not started |     |      |       |
-| S8-5   | not started |     |      |       |
-| S8-6   | not started |     |      |       |
-| G3     | pending     |     |      |       |
+| Story  | Status      | PR   | Cost | Notes                                                                                                                                             |
+| ------ | ----------- | ---- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S0a-1  | in review   | #318 |      | `ENGAGE_WARP` first leg and port flags are derived by the engine; `TICK` is finite and capped at `MAX_TICK_SECONDS` (24 h, a clamp, not a reject) |
+| S0a-2  | not started |      |      |                                                                                                                                                   |
+| S0a-3  | not started |      |      |                                                                                                                                                   |
+| S0a-4  | not started |      |      |                                                                                                                                                   |
+| S0b-1  | not started |      |      |                                                                                                                                                   |
+| S0b-2  | not started |      |      |                                                                                                                                                   |
+| S0c-1  | not started |      |      |                                                                                                                                                   |
+| S0c-2  | not started |      |      |                                                                                                                                                   |
+| S0c-3  | not started |      |      |                                                                                                                                                   |
+| S0c-4a | not started |      |      |                                                                                                                                                   |
+| S0c-4b | not started |      |      |                                                                                                                                                   |
+| S0c-5  | not started |      |      |                                                                                                                                                   |
+| S1-4   | not started |      |      |                                                                                                                                                   |
+| S1-1   | not started |      |      |                                                                                                                                                   |
+| S1-2   | not started |      |      |                                                                                                                                                   |
+| S1-3   | not started |      |      |                                                                                                                                                   |
+| S2-1   | not started |      |      |                                                                                                                                                   |
+| S2-2   | not started |      |      |                                                                                                                                                   |
+| S2-3   | not started |      |      |                                                                                                                                                   |
+| S2-4   | not started |      |      |                                                                                                                                                   |
+| S2-5   | not started |      |      |                                                                                                                                                   |
+| S2-6   | not started |      |      |                                                                                                                                                   |
+| S2-7   | not started |      |      |                                                                                                                                                   |
+| S2-8   | not started |      |      |                                                                                                                                                   |
+| S3-1   | not started |      |      |                                                                                                                                                   |
+| S3-2   | not started |      |      |                                                                                                                                                   |
+| S3-3   | not started |      |      |                                                                                                                                                   |
+| S3-4   | not started |      |      |                                                                                                                                                   |
+| S4-1   | not started |      |      |                                                                                                                                                   |
+| S4-2   | not started |      |      |                                                                                                                                                   |
+| S4-3   | not started |      |      |                                                                                                                                                   |
+| S5-1   | not started |      |      |                                                                                                                                                   |
+| S5-2   | not started |      |      |                                                                                                                                                   |
+| G1     | pending     |      |      |                                                                                                                                                   |
+| S6-1   | not started |      |      |                                                                                                                                                   |
+| S6-2   | not started |      |      |                                                                                                                                                   |
+| S6-3   | not started |      |      |                                                                                                                                                   |
+| S6-4   | not started |      |      |                                                                                                                                                   |
+| S6-5   | not started |      |      |                                                                                                                                                   |
+| S6-6   | not started |      |      |                                                                                                                                                   |
+| S6-7   | not started |      |      |                                                                                                                                                   |
+| S7-1   | not started |      |      |                                                                                                                                                   |
+| S7-2   | not started |      |      |                                                                                                                                                   |
+| S7-3   | not started |      |      |                                                                                                                                                   |
+| G2     | pending     |      |      |                                                                                                                                                   |
+| S8-1   | not started |      |      |                                                                                                                                                   |
+| S8-2   | not started |      |      |                                                                                                                                                   |
+| S8-3   | not started |      |      |                                                                                                                                                   |
+| S8-4   | not started |      |      |                                                                                                                                                   |
+| S8-5   | not started |      |      |                                                                                                                                                   |
+| S8-6   | not started |      |      |                                                                                                                                                   |
+| G3     | pending     |      |      |                                                                                                                                                   |
 
 **Totals:** 49 stories, plus three gates. Built by Opus 5, Sonnet 36, Haiku 8. Phase 2 and Phase 8 hold the largest costs.
 
