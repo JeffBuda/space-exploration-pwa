@@ -1,5 +1,7 @@
 import { lookup } from '@/lib/records';
 import { buildWarpView } from '@/app/warpView';
+import { buildTransitMapView } from '@/app/transitMapView';
+import { TransitMap } from '@/components/map/TransitMap';
 import { noop } from '@/lib/noop';
 import type { GameState } from '@/engine/gameStateMachine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
@@ -154,6 +156,7 @@ export function renderStarTravel(
       arrivalClock={warp.arrivalClock}
       progress={warp.progress}
       waitCards={warp.waitCards}
+      map={<TransitMap {...buildTransitMapView(state, mapNodes, mapEdges)} />}
     />,
     gameTabCallbacks,
     shellView,

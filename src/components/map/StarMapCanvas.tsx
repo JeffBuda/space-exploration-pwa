@@ -62,6 +62,8 @@ export interface StarMapCanvasProps {
   /** Bottom region (CSS px) occluded by an overlay such as a bottom drawer.
    *  Auto-fit centers content in the visible area above the inset. Default 0. */
   insetBottomPx?: number;
+  /** Hides the Plan/Info switch: the map only pans, zooms and inspects (e.g. while warping). */
+  readOnly?: boolean;
 }
 
 /** Interactive Star Map: pan/pinch, wheel-zoom, auto-center, mode switcher, re-center button. */
@@ -85,6 +87,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     onEditModeNodeTap,
     onInfoModeNodeTap,
     insetBottomPx = 0,
+    readOnly = false,
   } = props;
 
   // Mid-lane the ship is the interpolated point on the edge, not the origin star.
@@ -142,8 +145,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     >
       <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-2 py-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <MapModeSwitcher mode={mode} onModeChange={onModeChange} />
-          <div className="flex items-center gap-1.5">
+          {readOnly ? null : <MapModeSwitcher mode={mode} onModeChange={onModeChange} />}
+          <div className="ml-auto flex items-center gap-1.5">
             <ZoomControls scale={transform.scale} onZoom={zoomBy} />
             <RecenterButton onClick={recenterOnShip} />
           </div>

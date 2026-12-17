@@ -79,6 +79,7 @@ const tierOf = (page: Page) => map(page).getAttribute('data-zoom-tier');
 async function openMap(page: Page, withDrawer: boolean) {
   await seedGameRun(page, { state: TIER_STATE, lastTimestampMs: Date.now() });
   if (withDrawer) await pressDrawerTab(page, 'Nav');
+  else await page.getByRole('tab', { name: 'Nav', exact: true }).click();
   await expect(map(page)).toBeVisible();
   // The map auto-fits once its container is measured; let that land before zooming.
   await page.waitForTimeout(800);

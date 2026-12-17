@@ -8,6 +8,7 @@ function pointerMove(el: Element, clientX: number) {
   Object.defineProperty(event, 'clientX', { value: clientX });
   fireEvent(el, event);
 }
+import { SPLIT_MAX_PERCENT, SPLIT_MIN_PERCENT } from '@/lib/desktopPrefs';
 import { SplitDivider } from './SplitDivider';
 
 function setup() {
@@ -40,7 +41,7 @@ describe('SplitDivider', () => {
     pointerMove(divider, 600);
     expect(onChange).toHaveBeenLastCalledWith(60);
     pointerMove(divider, 10);
-    expect(onChange).toHaveBeenLastCalledWith(35);
+    expect(onChange).toHaveBeenLastCalledWith(SPLIT_MIN_PERCENT);
     fireEvent.pointerUp(divider);
     onChange.mockClear();
     pointerMove(divider, 600);
@@ -58,9 +59,9 @@ describe('SplitDivider', () => {
     fireEvent.keyDown(divider, { key: 'ArrowRight' });
     expect(onChange).toHaveBeenLastCalledWith(60);
     fireEvent.keyDown(divider, { key: 'Home' });
-    expect(onChange).toHaveBeenLastCalledWith(35);
+    expect(onChange).toHaveBeenLastCalledWith(SPLIT_MIN_PERCENT);
     fireEvent.keyDown(divider, { key: 'End' });
-    expect(onChange).toHaveBeenLastCalledWith(75);
+    expect(onChange).toHaveBeenLastCalledWith(SPLIT_MAX_PERCENT);
     onChange.mockClear();
     fireEvent.keyDown(divider, { key: 'a' });
     expect(onChange).not.toHaveBeenCalled();

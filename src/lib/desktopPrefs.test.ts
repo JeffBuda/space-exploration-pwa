@@ -7,7 +7,7 @@ import {
   DRAWER_MIN_PX,
   drawerHeightFromDrag,
   drawerMaxForPane,
-  COMMAND_PANE_MIN_PX,
+  SIDE_PANE_MIN_PX,
   DEFAULT_DESKTOP_PREFS,
   parseDesktopPrefs,
   SPLIT_MAX_PERCENT,
@@ -19,7 +19,7 @@ describe('desktopPrefs', () => {
   it('clamps and rounds the split percentage', () => {
     expect(clampSplitPercent(5)).toBe(SPLIT_MIN_PERCENT);
     expect(clampSplitPercent(99)).toBe(SPLIT_MAX_PERCENT);
-    expect(clampSplitPercent(50.4)).toBe(50);
+    expect(clampSplitPercent(60.4)).toBe(60);
     expect(clampSplitPercent(Number.NaN)).toBe(DEFAULT_DESKTOP_PREFS.splitPercent);
   });
 
@@ -29,12 +29,10 @@ describe('desktopPrefs', () => {
     expect(splitPercentFromPointer(5, 0, 0)).toBe(DEFAULT_DESKTOP_PREFS.splitPercent);
   });
 
-  it('keeps the command pane at its minimum width on narrow decks', () => {
+  it('keeps the side pane at its minimum width on narrow decks', () => {
     const width = 1280;
     const percent = splitPercentFromPointer(width, 0, width);
-    expect(width - (percent / 100) * width).toBeGreaterThanOrEqual(
-      COMMAND_PANE_MIN_PX - width / 100
-    );
+    expect(width - (percent / 100) * width).toBeGreaterThanOrEqual(SIDE_PANE_MIN_PX - width / 100);
   });
 
   it('clamps the drawer height to its bounds and to the room actually available', () => {
@@ -64,11 +62,14 @@ describe('desktopPrefs', () => {
     expect(parseDesktopPrefs(null)).toEqual(DEFAULT_DESKTOP_PREFS);
     expect(parseDesktopPrefs('not json')).toEqual(DEFAULT_DESKTOP_PREFS);
     expect(
-      parseDesktopPrefs('{"splitPercent":90,"density":"dense","drawerHeightPx":9999}')
+      parseDesktopPrefs(
+        '{"splitPercent":99,"density":"dense","drawerHeightPx":9999,"starbotHeightPx":50}'
+      )
     ).toEqual({
       splitPercent: SPLIT_MAX_PERCENT,
       density: 'dense',
       drawerHeightPx: DRAWER_MAX_PX,
+      starbotHeightPx: DRAWER_MIN_PX,
     });
     expect(parseDesktopPrefs('{"splitPercent":"x","density":"huge"}')).toEqual(
       DEFAULT_DESKTOP_PREFS

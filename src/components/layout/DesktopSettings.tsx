@@ -50,7 +50,7 @@ export function DesktopSettings(props: DesktopSettingsProps) {
       >
         <div className="flex flex-col gap-3" data-testid="desktop-settings-body">
           <Stepper
-            label="Map width (%)"
+            label="Stage width (%)"
             value={prefs.splitPercent}
             min={SPLIT_MIN_PERCENT}
             max={SPLIT_MAX_PERCENT}

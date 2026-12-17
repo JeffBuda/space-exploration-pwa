@@ -81,6 +81,7 @@ async function press(page: Page, name: 'Zoom in' | 'Zoom out', times: number) {
 async function openMap(page: Page, withDrawer: boolean) {
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
   if (withDrawer) await pressDrawerTab(page, 'Nav');
+  else await page.getByRole('tab', { name: 'Nav', exact: true }).click();
   await expect(page.getByTestId('star-map-canvas')).toBeVisible();
 }
 
