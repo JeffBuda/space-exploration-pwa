@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { selectAchievementsViewModel, type AchievementsViewModel } from '@/lib/achievements';
+import { noop } from '@/lib/noop';
 import { INITIAL_MILESTONE_COUNTERS, type MilestoneSnapshot } from '@/engine/milestoneTracker';
 import { deliveryItem } from '@/test/deliveryItem';
-import { MilestonesSection, NextSection } from './MissionsSections';
+import { MilestoneDetail, MilestonesSection, NextSection } from './MissionsSections';
 
 const FRESH: MilestoneSnapshot = {
   scannedBodyIds: [],
@@ -29,6 +30,31 @@ describe('MilestonesSection', () => {
     expect(screen.getByText('Milestone Progress')).toBeInTheDocument();
     expect(screen.getByText('0 / 13 Unlocked')).toBeInTheDocument();
     expect(screen.getAllByText('Locked').length).toBeGreaterThan(0);
+  });
+
+  it("opens the tapped milestone's detail modal, and closes it with Done", async () => {
+    render(<MilestonesSection viewModel={VIEW} />);
+    await userEvent.click(screen.getByRole('button', { name: /First Orbit/ }));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'First Orbit' })).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(VIEW.items[0].spec.mission)).toBeInTheDocument();
+    expect(within(dialog).getByText(VIEW.items[0].spec.howItHelps)).toBeInTheDocument();
+    expect(within(dialog).getByText('Locked')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('closes the detail modal via the header close button', async () => {
+    render(<MilestonesSection viewModel={VIEW} />);
+    await userEvent.click(screen.getByRole('button', { name: /First Orbit/ }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    const closeButtons = screen.getAllByRole('button', { name: /close/i });
+    await userEvent.click(closeButtons[0]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 
@@ -61,4 +87,17 @@ describe('NextSection', () => {
     expect(screen.queryByText(/Active Contracts/)).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Next goal' })).not.toBeInTheDocument();
   });
+});
+
+describe('MilestoneDetail', () => {
+  for (const item of VIEW.items) {
+    it(`renders the mission and why it matters for ${item.spec.title}`, () => {
+      render(<MilestoneDetail item={item} onClose={noop} />);
+      expect(screen.getByRole('heading', { name: item.spec.title })).toBeInTheDocument();
+      expect(screen.getByText(item.spec.mission)).toBeInTheDocument();
+      expect(screen.getByText(item.spec.howItHelps)).toBeInTheDocument();
+      expect(screen.getByText(item.unlocked ? 'Achieved' : 'Locked')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+    });
+  }
 });

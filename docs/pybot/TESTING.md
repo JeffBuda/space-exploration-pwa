@@ -200,18 +200,21 @@ Selectors use roles and text (as the existing e2e suite does). Failures upload t
 
 ## CI wiring
 
-| Step                                                         | Command                                                                      | Required check?                                            | Added by    |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------- |
-| Static                                                       | `npm run check:fast`                                                         | Yes (existing)                                             | existing    |
-| Unit, property, golden, adversarial, integration, acceptance | `npx vitest run` (the existing node and jsdom projects)                      | Yes (existing "Engine & Fuzz Tests", "UI Component Tests") | existing    |
-| Diff coverage                                                | `npm run diff-coverage`                                                      | Yes (existing)                                             | existing    |
-| Scope guard                                                  | part of `scripts/guards/run.mjs`                                             | Yes (existing guards step)                                 | S0c-1       |
-| Quality ratchet                                              | part of `scripts/guards/run.mjs` (`pybotRatchet.mjs`)                        | Yes                                                        | S0c-5       |
-| Bundle proof                                                 | `node scripts/guards/pybotBundleProof.mjs` after `npm run build`             | Yes                                                        | S0c-1       |
-| Parser freshness                                             | `npm run pybot:sync -- --check`                                              | Yes                                                        | S1-3        |
-| IDE browser UAT                                              | `npx playwright test -c playwright.pybot-ide.config.ts`                      | Yes, path gated                                            | S0c-4, S6-6 |
-| Mutation                                                     | existing `mutation.yml` and `mutation-weekly.yml` now include `src/pybot/**` | **No, advisory** (repository rule)                         | S0c-4       |
-| Deep fuzz (local)                                            | `npm run pybot:fuzz:diff`                                                    | No                                                         | S2-7        |
+| Step                                                         | Command                                                                      | Required check?                                                | Added by    |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------- | ----------- |
+| Static                                                       | `npm run check:fast`                                                         | Yes (existing)                                                 | existing    |
+| Unit, property, golden, adversarial, integration, acceptance | `npx vitest run` (the existing node and jsdom projects)                      | Yes (existing "Engine & Fuzz Tests", "UI Component Tests")     | existing    |
+| Diff coverage                                                | `npm run diff-coverage`                                                      | Yes (existing)                                                 | existing    |
+| Scope guard                                                  | part of `scripts/guards/run.mjs`                                             | Yes (existing guards step)                                     | S0c-1       |
+| Quality ratchet                                              | part of `scripts/guards/run.mjs` (`pybotRatchet.mjs`)                        | Yes                                                            | S0c-5       |
+| Bundle proof                                                 | `node scripts/guards/pybotBundleProof.mjs` after `npm run build`             | Yes                                                            | S0c-1       |
+| Parser freshness                                             | `npm run pybot:sync -- --check`                                              | Yes                                                            | S1-3        |
+| IDE browser UAT                                              | `npx playwright test -c playwright.pybot-ide.config.ts`                      | Yes, path gated                                                | S0c-4, S6-6 |
+| Mutation                                                     | existing `mutation.yml` and `mutation-weekly.yml` now include `src/pybot/**` | **No, advisory** (repository rule)                             | S0c-4       |
+| API contract (rules R1 to R5)                                | `python scripts/pybot/api_contract.py`                                       | Yes once S7-4 adds the job; required only if the owner says so | S3-5        |
+| API manifest freshness                                       | `node scripts/pybot/buildApiManifest.mjs --check`                            | Same job as the contract                                       | S3-5        |
+| API docs strict build                                        | `mkdocs build --strict -f mkdocs.pybot.yml`                                  | Same job as the contract                                       | S7-4        |
+| Deep fuzz (local)                                            | `npm run pybot:fuzz:diff`                                                    | No                                                             | S2-7        |
 
 The IDE UAT job runs when files under `src/pybot`, `src/pybot-ide`, `pybot-ide`, `src/engine`, `src/game` or
 `src/playkit` change, because a reducer change can break the IDE.

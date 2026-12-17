@@ -137,11 +137,11 @@ A story is done only when **all** of these are true (this is PB-083, the no-manu
 Gates are owner decisions recorded in [GATES.md](GATES.md). The scope guard reads the **base branch's** copy,
 so a PR cannot approve its own gate.
 
-| Gate | When                     | Evidence the owner reviews                                                                                                                       | Unlocks                                 |
-| ---- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| G1   | After Phase 5            | Acceptance test green on all fixed seeds; weekly mutation report for `src/pybot`; corpus sizes; open questions closed                            | Phase 6 publish and `pybot-deploy/` PRs |
-| G2   | After Phase 7            | IDE reachable at its Pages URL (automated smoke green); game bundle byte-identical per the bundle proof; the `pwaManifest.ts` one-liner reviewed | `pybot-integration/` branches (Phase 8) |
-| G3   | After Phase 8 (flag off) | Flag-off proof; iPhone-profile Playwright green; optional owner check on the real iPhone                                                         | Enabling the flag in a tiny PR          |
+| Gate | When                     | Evidence the owner reviews                                                                                                                                                                            | Unlocks                                 |
+| ---- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| G1   | After Phase 5            | Acceptance test green on all fixed seeds; weekly mutation report for `src/pybot`; corpus sizes; open questions closed                                                                                 | Phase 6 publish and `pybot-deploy/` PRs |
+| G2   | After Phase 7            | IDE reachable at its Pages URL (automated smoke green), and the API docs reachable at `/pybot-docs/` (S7-4); game bundle byte-identical per the bundle proof; the `pwaManifest.ts` one-liner reviewed | `pybot-integration/` branches (Phase 8) |
+| G3   | After Phase 8 (flag off) | Flag-off proof; iPhone-profile Playwright green; optional owner check on the real iPhone                                                                                                              | Enabling the flag in a tiny PR          |
 
 ## Phase 0a: reducer hardening
 
@@ -289,6 +289,7 @@ the committed generated parser.
 | S3-2 | As a player, returned commands are planned through the registry and rejected if they would change nothing (shadow reducer call)                                         | Sonnet 5.5, high    | Haiku 5.5, medium (one scenario per verb)                     | Sonnet 5.5, medium | L    |
 | S3-3 | As a player, native queries answer route and market questions cheaply                                                                                                   | Sonnet 5.5, medium  | Haiku 5.5, medium (slow reference implementation)             | Sonnet 5.5, low    | M    |
 | S3-4 | As a player, a prelude of step helpers (`survey_step`, `mine_step`, `trade_step`, `travel_step`, `minigame_step`, `sort_by`) is available through `from pybot import *` | Sonnet 5.5, medium  | Haiku 5.5, medium                                             | Sonnet 5.5, low    | M    |
+| S3-5 | As a developer, the PyBot API is typed in `pybot-stubs/` and a contract check fails when the stubs, their docstrings and the command registry disagree                  | Sonnet 5.5, high    | Haiku 5.5, medium                                             | Sonnet 5.5, medium | M    |
 
 - **S3-1 charter:** scrambling every hidden field of the state leaves the projection unchanged; hidden and
   nonexistent ids give byte-identical errors; records are frozen; the projection field list equals the tables in
@@ -296,6 +297,12 @@ the committed generated parser.
 - **S3-2 charter:** each verb in API.md: legal state gives the expected action list, illegal state gives a
   rejection with a clear message, wrong argument types fault; the host never accepts a payload argument.
   Add a test that an open minigame and a pending result never time out while PyBot is halted (verified in the engine, PB-149); OQ-10 is settled (PB-134).
+
+- **S3-5 charter:** a spike renders one stub module with mkdocstrings before the rest is written
+  ([API-DOCS.md](API-DOCS.md#2-single-source-of-truth-typed-stubs)). The contract script implements rules R1 to R5 with
+  `ast` only, and each rule has a failing fixture. `pybot-stubs/manifest.json` is generated by a Node script from
+  the registry, and its `--check` fails when it is stale. No stub imports the engine or runs code. `dist-pybot-docs/`
+  goes in `.gitignore`. The CI job is S7-4, because `.github/workflows/**` is a protected file.
 
 ## Phase 4: the runner
 
@@ -359,15 +366,22 @@ the committed generated parser.
 **Branch kinds:** `guards/` for the workflow, `pybot-deploy/` for the service-worker line (needs G1).
 **Depends on:** Phase 6, G1. [PB-098]
 
-| ID   | Story                                                                                                                                  | Branch          | Build model, effort | Tests model, effort | Review             | Size |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------- | ------------------- | ------------------ | ---- |
-| S7-1 | As a maintainer, the deploy workflows build the IDE and copy it to `dist/pybot-ide/` (nothing is published by the PR itself)           | `guards/`       | Sonnet 5.5, medium  | (CI run)            | Sonnet 5.5, low    | S    |
-| S7-2 | As a maintainer, the service worker cannot hijack `/pybot-ide/`, proved by a deployed-path Playwright test, and the bundle proof is on | `pybot-deploy/` | Sonnet 5.5, medium  | Haiku 5.5, medium   | Sonnet 5.5, medium | S    |
-| S7-3 | As a maintainer, a read-only smoke script checks the live IDE URL after a deploy                                                       | `pybot/`        | Haiku 5.5, low      | Haiku 5.5, low      | none               | S    |
+| ID   | Story                                                                                                                                                          | Branch                                                           | Build model, effort | Tests model, effort | Review             | Size |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------- | ------------------- | ------------------ | ---- |
+| S7-1 | As a maintainer, the deploy workflows build the IDE and copy it to `dist/pybot-ide/` (nothing is published by the PR itself)                                   | `guards/`                                                        | Sonnet 5.5, medium  | (CI run)            | Sonnet 5.5, low    | S    |
+| S7-2 | As a maintainer, the service worker cannot hijack `/pybot-ide/`, proved by a deployed-path Playwright test, and the bundle proof is on                         | `pybot-deploy/`                                                  | Sonnet 5.5, medium  | Haiku 5.5, medium   | Sonnet 5.5, medium | S    |
+| S7-3 | As a maintainer, a read-only smoke script checks the live IDE URL after a deploy                                                                               | `pybot/`                                                         | Haiku 5.5, low      | Haiku 5.5, low      | none               | S    |
+| S7-4 | As a maintainer, the API reference is built with `mkdocs build --strict` and served at `/pybot-docs/` from the same Pages artifact, outside the service worker | `guards/` (workflow and CI job), then `pybot-deploy/` (denylist) | Sonnet 5.5, medium  | Haiku 5.5, medium   | Sonnet 5.5, low    | S    |
 
 - Land S7-1 and S7-2 together or S7-2 first (the denylist is harmless alone), never S7-1 alone: with the copy
   but no denylist, the IDE URL would show the game.
 - Do not trigger a real deploy to test. The deployed-path test serves the combined `dist/` locally.
+
+- **S7-4 charter:** the deploy workflows gain the steps in [API-DOCS.md](API-DOCS.md#5-build-and-pages-deployment).
+  A `ci.yml` job, `PyBot API docs`, runs the contract check and the strict build on PyBot-touching paths and reports
+  success when it is skipped, as the docs-only classifier does. The route is added to `navigateFallbackDenylist` on a
+  `pybot-deploy/` branch, with S7-2 or after it. The deployed-path test serves the combined `dist/` locally. The owner
+  decides whether the job becomes a required check; branch protection is outside the repo.
 
 **Gate G2** follows. It records that the game bundle was byte-identical and the one mobile-side line was reviewed.
 
@@ -449,7 +463,7 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 | ------ | ----------- | ---- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | S0a-1  | in review   | #318 |      | `ENGAGE_WARP` first leg and port flags are derived by the engine; `TICK` is finite and capped at `MAX_TICK_SECONDS` (24 h, a clamp, not a reject) |
 | S0a-2  | in review   | #320 |      | The pirate toll is always `computePirateToll`; `ADVANCE_MINING` is no longer a `GameAction`, and only the mining timer credits cargo              |
-| S0a-3  | not started |      |      |                                                                                                                                                   |
+| S0a-3  | in review   | #322 |      | Credit, energy and bankruptcy-limit `DEBUG_*` handlers only in a developer build; minigame `DEBUG_*` not gated yet                                |
 | S0a-4  | not started |      |      |                                                                                                                                                   |
 | S0b-1  | not started |      |      |                                                                                                                                                   |
 | S0b-2  | not started |      |      |                                                                                                                                                   |
@@ -475,6 +489,7 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 | S3-2   | not started |      |      |                                                                                                                                                   |
 | S3-3   | not started |      |      |                                                                                                                                                   |
 | S3-4   | not started |      |      |                                                                                                                                                   |
+| S3-5   | not started |      |      | Stubs, manifest and contract check ([API-DOCS.md](API-DOCS.md#4-the-contract-check))                                                              |
 | S4-1   | not started |      |      |                                                                                                                                                   |
 | S4-2   | not started |      |      |                                                                                                                                                   |
 | S4-3   | not started |      |      |                                                                                                                                                   |
@@ -491,6 +506,7 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 | S7-1   | not started |      |      |                                                                                                                                                   |
 | S7-2   | not started |      |      |                                                                                                                                                   |
 | S7-3   | not started |      |      |                                                                                                                                                   |
+| S7-4   | not started |      |      | Strict docs build and `/pybot-docs/` route ([API-DOCS.md](API-DOCS.md#5-build-and-pages-deployment))                                              |
 | G2     | pending     |      |      |                                                                                                                                                   |
 | S8-1   | not started |      |      |                                                                                                                                                   |
 | S8-2   | not started |      |      |                                                                                                                                                   |
@@ -504,7 +520,7 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 | S9-3   | not started |      |      |                                                                                                                                                   |
 | S9-4   | not started |      |      |                                                                                                                                                   |
 
-**Totals:** 53 stories, plus three gates. Built by Opus 6, Sonnet 39, Haiku 8. Phase 2 and Phase 8 hold the largest costs; Phase 9 is future work and is designed in S9-1 before it is built.
+**Totals:** 55 stories, plus three gates. Built by Opus 6, Sonnet 41, Haiku 8 (S3-5 and S7-4 add two Sonnet builds). Phase 2 and Phase 8 hold the largest costs; Phase 9 is future work and is designed in S9-1 before it is built.
 
 ## Proposed CLAUDE.md and AGENTS.md paragraph (story S0c-3)
 
