@@ -3,7 +3,7 @@ import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
 import { computeRouteSummary, type GameState } from '../../src/lib/universe';
 import { acknowledgeHeldResult } from './helpers/acknowledgeResult';
-import { confirmTransit } from './helpers/drawer';
+import { confirmTransit, pressSubTab } from './helpers/drawer';
 import { hudNumber } from './helpers/hud';
 import { playScanToWin } from './helpers/scanMinigame';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -250,6 +250,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
 
     // Goals tab: element highlighted in the 118-element Periodic Table grid.
     await page.getByRole('tab', { name: 'Missions', exact: true }).click();
+    await page.getByRole('radio', { name: 'Elements', exact: true }).click();
     const codexCell = page.getByLabel(`${name} (${symbol}), discovered`, { exact: true });
     await expect(codexCell).toBeVisible();
 
@@ -438,6 +439,7 @@ const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
 
 async function openNavMap(page: Page): Promise<Locator> {
   await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
+  await pressSubTab(page, 'Map');
   const map = page.locator(MAP_SELECTOR);
   await expect(map).toBeVisible();
   // The SVG node layer lays out (and auto-fits) asynchronously; poll until
@@ -515,6 +517,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
 
     // Plot Sol → target by tapping the known neighbor, then close the map.
     await tap(page, page.locator(`svg g[aria-label="${targetName}"]`));
+    await page.getByRole('radio', { name: 'Route', exact: true }).click();
     await expect(page.getByText('Anchored Itinerary (1 Hops)')).toBeVisible();
 
     // Begin Transit, accelerate through transit with the time-skip clicker, arrive at the HUB.
@@ -537,7 +540,9 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     ).toBeVisible();
     const energyBeforeScan = await topHudEnergy(page);
     await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
+    await pressSubTab(page, 'Route');
     await expect(page.getByText(/Outgoing routes from .* are uncharted/)).toBeVisible();
+    await pressSubTab(page, 'Map');
     await expect
       .poll(async () => (await renderedStarNames(page)).sort())
       .toEqual([...startNames].sort());
@@ -599,6 +604,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     await tap(page, page.locator(`svg g[aria-label="${n2Name}"]`));
 
     // Verify contiguous route + cumulative Energy/Time summary.
+    await page.getByRole('radio', { name: 'Route', exact: true }).click();
     await expect(page.getByText('Anchored Itinerary (2 Hops)')).toBeVisible();
     await expect(page.getByText(`${summary.totalEnergyCost} / 100 EN`)).toBeVisible();
     await expect(page.getByText(formatDuration(summary.totalDurationSeconds))).toBeVisible();

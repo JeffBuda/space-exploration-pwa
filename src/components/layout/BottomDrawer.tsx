@@ -10,7 +10,7 @@ import { BottomDrawerHeader } from './drawer/BottomDrawerHeader';
 
 export type BottomDrawerTab = DrawerTabId;
 export type { DrawerTabId } from '@/lib/featureFlags';
-export type { BottomDrawerTabData } from './drawer/drawerPanels';
+export type { BottomDrawerTabData } from './drawer/drawerTabData';
 
 export type DrawerState = 'collapsed' | 'expanded' | 'fullscreen';
 
