@@ -4,11 +4,28 @@ import userEvent from '@testing-library/user-event';
 import { ObjectiveStrip } from './ObjectiveStrip';
 
 describe('ObjectiveStrip', () => {
-  it('is a button naming the step when it has somewhere to go', async () => {
+  it('opens the elaboration instead of navigating when the step has somewhere to go', async () => {
+    const onPress = vi.fn();
+    const onExplain = vi.fn();
+    render(
+      <ObjectiveStrip
+        title="Scan Cantor b"
+        detail="New: Fe"
+        onPress={onPress}
+        onExplain={onExplain}
+      />
+    );
+    const strip = screen.getByRole('button', { name: 'Next: Scan Cantor b. New: Fe' });
+    expect(strip).toHaveTextContent('NEXT');
+    await userEvent.click(strip);
+    expect(onExplain).toHaveBeenCalledTimes(1);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('still navigates on click when no explanation handler is given', async () => {
     const onPress = vi.fn();
     render(<ObjectiveStrip title="Scan Cantor b" detail="New: Fe" onPress={onPress} />);
     const strip = screen.getByRole('button', { name: 'Next: Scan Cantor b. New: Fe' });
-    expect(strip).toHaveTextContent('NEXT');
     await userEvent.click(strip);
     expect(onPress).toHaveBeenCalledTimes(1);
   });

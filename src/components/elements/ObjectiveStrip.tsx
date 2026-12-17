@@ -10,6 +10,14 @@ export interface ObjectiveStripProps {
   detail: string;
   /** Present when tapping the strip takes the player somewhere; absent renders a plain note. */
   onPress?: () => void;
+  /** Present when tapping the strip should open the elaboration modal instead of navigating directly. */
+  onExplain?: () => void;
+  /** Fuller explanation shown in the elaboration modal. */
+  explanation?: string;
+  /** Why this step matters for Mission completion or a successful end game. */
+  missionConnection?: string;
+  /** Label for the modal's primary (go) action. */
+  primaryLabel?: string;
   /** True while an overlay covers the screen, so the strip cannot be reached through it. */
   inert?: boolean;
   className?: string;
@@ -31,7 +39,14 @@ function StripText({ title, detail }: Pick<ObjectiveStripProps, 'title' | 'detai
  * ObjectiveStrip — one line, at least 44px tall, naming the single most useful next step:
  * `NEXT  Scan Cantor b · New: Fe, Ni ›`. It is a button when the step has somewhere to go.
  */
-export function ObjectiveStrip({ title, detail, onPress, inert, className }: ObjectiveStripProps) {
+export function ObjectiveStrip({
+  title,
+  detail,
+  onPress,
+  onExplain,
+  inert,
+  className,
+}: ObjectiveStripProps) {
   const label = (
     <>
       <StatusBadge tone="neutral" compact className="h-5 shrink-0 font-bold tracking-wide">
@@ -65,7 +80,7 @@ export function ObjectiveStrip({ title, detail, onPress, inert, className }: Obj
         'h-auto justify-start rounded-none font-normal lg:max-w-none',
         className
       )}
-      onClick={onPress}
+      onClick={onExplain ?? onPress}
     >
       {label}
       <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />

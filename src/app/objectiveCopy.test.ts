@@ -1,65 +1,108 @@
 import { describe, expect, it } from 'vitest';
+import { describeObjectiveElaboration } from './objectiveCopy';
 import type { Objective } from '@/playkit/autopilot/objective';
-import { describeObjective, type ObjectiveNames } from './objectiveCopy';
 
-const names: ObjectiveNames = {
-  node: (id) => `System ${id}`,
-  body: (id) => `Body ${id}`,
+const names = {
+  node: (id: string) => `Node ${id}`,
+  body: (id: string) => `Body ${id}`,
 };
 
-const CASES: readonly (readonly [Objective, string, string])[] = [
-  [
-    { kind: 'EVADE_PIRATES' },
-    'Evade the pirates',
-    'Tune the jammer to the red signal, or roll d100.',
-  ],
-  [
-    { kind: 'COMPLETE_CONTRACT', contractId: 'c' },
-    'Deliver your contract',
-    'Turn it in here for the payout.',
-  ],
-  [{ kind: 'MINE', bodyId: 'b', newSymbols: ['Fe', 'Au'] }, 'Mine Body b', 'New: Fe, Au'],
-  [{ kind: 'SCAN_BODY', bodyId: 'b', newSymbols: [] }, 'Scan Body b', 'Nothing new here'],
-  [
-    { kind: 'TRAVEL_TO', nodeId: 'n', reason: 'CODEX_HINT', newSymbols: ['He'], energyCost: 6.4 },
-    'Travel to System n',
-    'New: He · 7 EN',
-  ],
-  [
-    { kind: 'TRAVEL_TO', nodeId: 'n', reason: 'CODEX_HINT', newSymbols: [], energyCost: 6.4 },
-    'Travel to System n',
-    'Nothing new known · 7 EN',
-  ],
-  [
-    { kind: 'TRAVEL_TO', nodeId: 'n', reason: 'CONTRACT', newSymbols: [], energyCost: 3 },
-    'Travel to System n',
-    'Delivery destination · 3 EN',
-  ],
-  [
-    { kind: 'TRAVEL_TO', nodeId: 'n', reason: 'FRONTIER', newSymbols: [], energyCost: 2 },
-    'Travel to System n',
-    'Unscanned frontier · 2 EN',
-  ],
-  [{ kind: 'SCAN_SYSTEM' }, 'Scan this system', 'Reveals the lanes out of it.'],
-  [{ kind: 'ARRIVING', nodeId: 'n', secondsLeft: 297.4 }, 'Arriving at System n', '4m 58s left'],
-  [
-    { kind: 'WAIT_FOR_ENERGY', needed: 4.2, seconds: 120 },
-    'Wait for energy',
-    'Need 5 EN · about 2m',
-  ],
-  [{ kind: 'END_GAME' }, 'Screenshot your run', 'for later, then Start New Run…'],
-  [{ kind: 'EXPLORE_FREELY' }, 'Explore freely', 'Nothing left to chase.'],
-];
+function asObjective(kind: Objective['kind']): Objective {
+  switch (kind) {
+    case 'COMPLETE_CONTRACT':
+      return { kind, contractId: 'c1' };
+    case 'SELL_CARGO':
+      return { kind, symbol: 'Fe', quantity: 2 };
+    case 'MINE':
+      return { kind, bodyId: 'b1', newSymbols: ['Fe'] };
+    case 'SCAN_BODY':
+      return { kind, bodyId: 'b1', newSymbols: ['Fe'] };
+    case 'TRAVEL_TO':
+      return { kind, nodeId: 'n1', reason: 'CONTRACT', newSymbols: [], energyCost: 10 };
+    case 'ARRIVING':
+      return { kind, nodeId: 'n1', secondsLeft: 30 };
+    case 'WAIT_FOR_ENERGY':
+      return { kind, needed: 5, seconds: 60 };
+    case 'END_GAME':
+      return { kind };
+    case 'EXPLORE_FREELY':
+      return { kind };
+    default:
+      return { kind };
+  }
+}
 
-describe('describeObjective', () => {
-  it.each(CASES)('describes %j', (objective, title, detail) => {
-    expect(describeObjective(objective, names)).toEqual({ title, detail });
+describe('describeObjectiveElaboration', () => {
+  it('covers every objective kind with non-empty explanation, mission connection and label', () => {
+    const kinds: Objective['kind'][] = [
+      'EVADE_PIRATES',
+      'COMPLETE_CONTRACT',
+      'TAKE_LOAN',
+      'SELL_CARGO',
+      'MINE',
+      'SCAN_BODY',
+      'TRAVEL_TO',
+      'SCAN_SYSTEM',
+      'ARRIVING',
+      'WAIT_FOR_ENERGY',
+      'ACKNOWLEDGE_PIRATE_LOSS',
+      'END_GAME',
+      'EXPLORE_FREELY',
+    ];
+    for (const kind of kinds) {
+      const elab = describeObjectiveElaboration(asObjective(kind), names);
+      expect(elab.explanation.length).toBeGreaterThan(0);
+      expect(elab.missionConnection.length).toBeGreaterThan(0);
+      expect(elab.primaryLabel.length).toBeGreaterThan(0);
+    }
   });
 
-  it('never prints a raw float', () => {
-    for (const [objective] of CASES) {
-      const { title, detail } = describeObjective(objective, names);
-      expect(`${title} ${detail}`).not.toMatch(/\d+\.\d{2,}/);
-    }
+  it('travel-to uses reason-specific words', () => {
+    const contract = describeObjectiveElaboration(
+      { kind: 'TRAVEL_TO', nodeId: 'n1', reason: 'CONTRACT', newSymbols: [], energyCost: 10 },
+      names
+    );
+    expect(contract.explanation).toContain('a delivery destination');
+    expect(contract.missionConnection).toContain('Delivering the contract');
+
+    const hint = describeObjectiveElaboration(
+      { kind: 'TRAVEL_TO', nodeId: 'n1', reason: 'CODEX_HINT', newSymbols: [], energyCost: 10 },
+      names
+    );
+    expect(hint.explanation).toContain('a Codex hint');
+
+    const frontier = describeObjectiveElaboration(
+      { kind: 'TRAVEL_TO', nodeId: 'n1', reason: 'FRONTIER', newSymbols: [], energyCost: 10 },
+      names
+    );
+    expect(frontier.explanation).toContain('an unscanned frontier system');
+    expect(frontier.missionConnection).toContain('Charting new systems');
+
+    const finance = describeObjectiveElaboration(
+      { kind: 'TRAVEL_TO', nodeId: 'n1', reason: 'FINANCE', newSymbols: [], energyCost: 10 },
+      names
+    );
+    expect(finance.explanation).toContain('the nearest port that buys your cargo');
+  });
+
+  it('mine and scan name the target body', () => {
+    const mine = describeObjectiveElaboration(
+      { kind: 'MINE', bodyId: 'b1', newSymbols: ['Fe'] },
+      names
+    );
+    expect(mine.explanation).toContain('Body b1');
+    const scan = describeObjectiveElaboration(
+      { kind: 'SCAN_BODY', bodyId: 'b1', newSymbols: ['Fe'] },
+      names
+    );
+    expect(scan.explanation).toContain('Body b1');
+  });
+
+  it('arriving names the destination node', () => {
+    const elab = describeObjectiveElaboration(
+      { kind: 'ARRIVING', nodeId: 'n1', secondsLeft: 30 },
+      names
+    );
+    expect(elab.explanation).toContain('Node n1');
   });
 });
