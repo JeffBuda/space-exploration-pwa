@@ -27,6 +27,8 @@ import { winAmbush } from '@/test/pirateHelpers';
 import { gameReducer } from '@/game/gameReducer';
 import { isUndockGateTriggered } from './gameStateMachine.minigames';
 import { portQuote } from '@/test/portQuote';
+import { mineUnits } from '@/test/mineUnits';
+import { computePirateToll } from './pirates';
 import { tickFor, uiFirstLeg, uiWarpAction } from '@/test/warpAction';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -650,7 +652,7 @@ describe('MINIGAME (Signal Jammer)', () => {
 
     const resumed = gameReducer(lost, {
       type: 'ACKNOWLEDGE_PIRATE_LOSS',
-      payload: { stolenCargo: {} },
+      payload: {},
     });
     expect(resumed.gamePhase).toBe('IN_TRANSIT');
     expect(resumed.currentEnergy).toBeCloseTo(
@@ -663,16 +665,14 @@ describe('MINIGAME (Signal Jammer)', () => {
 // ── PIRATE_LOSS ──────────────────────────────────────────────────────────────
 
 describe('PIRATE_LOSS', () => {
-  it('ACKNOWLEDGE_PIRATE_LOSS removes stolen cargo units and resumes IN_TRANSIT', () => {
+  it('ACKNOWLEDGE_PIRATE_LOSS takes the engine toll and resumes IN_TRANSIT', () => {
     const state = freshState({
       gamePhase: 'PIRATE_LOSS',
       cargo: { Fe: 5, O: 2 },
       activeHop: hop('alpha', 'beta', 30, 5),
     });
-    const result = gameReducer(state, {
-      type: 'ACKNOWLEDGE_PIRATE_LOSS',
-      payload: { stolenCargo: { Fe: 2 } },
-    });
+    const result = gameReducer(state, { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: {} });
+    expect(computePirateToll(state.cargo)).toEqual({ Fe: 2 });
     expect(result.cargo).toEqual({ Fe: 3, O: 2 });
     expect(result.gamePhase).toBe('IN_TRANSIT');
   });
@@ -680,16 +680,29 @@ describe('PIRATE_LOSS', () => {
   it('ACKNOWLEDGE_PIRATE_LOSS wipes a stolen stack to zero and drops the key', () => {
     const state = freshState({
       gamePhase: 'PIRATE_LOSS',
-      cargo: { Fe: 2 },
+      cargo: { Fe: 1 },
       activeHop: hop('alpha', 'beta', 30, 5),
     });
-    const result = gameReducer(state, {
-      type: 'ACKNOWLEDGE_PIRATE_LOSS',
-      payload: { stolenCargo: { Fe: 5 } },
-    });
+    const result = gameReducer(state, { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: {} });
     expect(result.cargo).toEqual({});
     expect(result.gamePhase).toBe('IN_TRANSIT');
   });
+
+  it.each([{}, { Fe: -50 }, { Fe: 0 }, { Au: 99 }])(
+    'ACKNOWLEDGE_PIRATE_LOSS ignores a client stolenCargo %j and still charges the toll',
+    (stolenCargo) => {
+      const state = freshState({
+        gamePhase: 'PIRATE_LOSS',
+        cargo: { Fe: 6 },
+        activeHop: hop('alpha', 'beta', 30, 5),
+      });
+      const hostile = {
+        type: 'ACKNOWLEDGE_PIRATE_LOSS',
+        payload: { stolenCargo },
+      } as unknown as GameAction;
+      expect(gameReducer(state, hostile).cargo).toEqual({ Fe: 3 });
+    }
+  );
 
   it('ACKNOWLEDGE_PIRATE_LOSS with empty hold drains 5 EN clamped at 0', () => {
     const full = freshState({
@@ -698,7 +711,7 @@ describe('PIRATE_LOSS', () => {
       currentEnergy: 10,
       activeHop: hop('alpha', 'beta', 30, 5),
     });
-    const r1 = gameReducer(full, { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } });
+    const r1 = gameReducer(full, { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: {} });
     expect(r1.currentEnergy).toBe(5);
     expect(r1.gamePhase).toBe('IN_TRANSIT');
 
@@ -708,7 +721,7 @@ describe('PIRATE_LOSS', () => {
       currentEnergy: 3,
       activeHop: hop('alpha', 'beta', 30, 5),
     });
-    const r2 = gameReducer(low, { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } });
+    const r2 = gameReducer(low, { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: {} });
     expect(r2.currentEnergy).toBe(0); // clamped at 0, not negative
     expect(r2.gamePhase).toBe('IN_TRANSIT');
   });
@@ -726,7 +739,7 @@ describe('PIRATE_LOSS', () => {
     });
     const result = gameReducer(state, {
       type: 'ACKNOWLEDGE_PIRATE_LOSS',
-      payload: { stolenCargo: {} },
+      payload: {},
     });
     expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
     expect(result.currentLocationId).toBe(PORT_ID);
@@ -877,16 +890,13 @@ describe('LANDED_MINING', () => {
     expect(result.gamePhase).toBe('LANDED_MINING');
   });
 
-  it('ADVANCE_MINING adds integer units, logs discovery, stays in LANDED_MINING', () => {
+  it('mined units add to the hold, log discovery, stay in LANDED_MINING', () => {
     const state = freshState({
       gamePhase: 'LANDED_MINING',
       cargo: {},
       discoveredElementIds: [],
     });
-    const result = gameReducer(state, {
-      type: 'ADVANCE_MINING',
-      payload: { elementSymbol: 'Fe', units: 7, atomicNumber: 26 },
-    });
+    const result = mineUnits(state, 'Fe', 7, 26);
     expect(result.cargo).toEqual({ Fe: 7 });
     expect(result.discoveredElementIds).toEqual([26]);
     expect(result.gamePhase).toBe('LANDED_MINING');
@@ -929,17 +939,11 @@ describe('LANDED_MINING detailed', () => {
       cargo: {},
       discoveredElementIds: [],
     });
-    state = gameReducer(state, {
-      type: 'ADVANCE_MINING',
-      payload: { elementSymbol: 'Fe', units: 5, atomicNumber: 26 },
-    });
+    state = mineUnits(state, 'Fe', 5, 26);
     expect(state.cargo).toEqual({ Fe: 5 });
     expect(state.discoveredElementIds).toEqual([26]);
 
-    state = gameReducer(state, {
-      type: 'ADVANCE_MINING',
-      payload: { elementSymbol: 'Fe', units: 3, atomicNumber: 26 },
-    });
+    state = mineUnits(state, 'Fe', 3, 26);
     expect(state.cargo).toEqual({ Fe: 8 });
     expect(state.discoveredElementIds).toEqual([26]); // no duplicate
   });
@@ -950,27 +954,18 @@ describe('LANDED_MINING detailed', () => {
       cargo: {},
       discoveredElementIds: [],
     });
-    const r1 = gameReducer(state, {
-      type: 'ADVANCE_MINING',
-      payload: { elementSymbol: 'Fe', units: 1, atomicNumber: 26 },
-    });
-    const r2 = gameReducer(r1, {
-      type: 'ADVANCE_MINING',
-      payload: { elementSymbol: 'Au', units: 2, atomicNumber: 79 },
-    });
+    const r1 = mineUnits(state, 'Fe', 1, 26);
+    const r2 = mineUnits(r1, 'Au', 2, 79);
     expect(r2.cargo).toEqual({ Fe: 1, Au: 2 });
     expect(r2.discoveredElementIds).toEqual([26, 79]);
   });
 
-  it('ADVANCE_MINING with units: 0 is a no-op', () => {
+  it('mining 0 units is a no-op', () => {
     const state = freshState({
       gamePhase: 'LANDED_MINING',
       cargo: { Fe: 3 },
     });
-    const result = gameReducer(state, {
-      type: 'ADVANCE_MINING',
-      payload: { elementSymbol: 'Fe', units: 0, atomicNumber: 26 },
-    });
+    const result = mineUnits(state, 'Fe', 0, 26);
     expect(result).toBe(state);
     expect(result.cargo).toEqual({ Fe: 3 });
   });
@@ -1265,7 +1260,7 @@ describe('route / map actions', () => {
           activeHop: hop('sol', NA, 0, 5),
           routeSlots: { [SAVED_COURSE_SLOT_ID]: [NB] },
         }),
-        { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } }
+        { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: {} }
       );
       expect(result.currentLocationId).toBe(NA);
       expect(result.activeRoute).toEqual([NB]);
@@ -1345,12 +1340,11 @@ describe('purity (zero mutation)', () => {
       { type: 'TRIGGER_PIRATE_AMBUSH' },
       { type: 'MINIGAME_SUBMIT', payload: { log: { steps: 0, events: [] } } },
       { type: 'MINIGAME_ASSIST' },
-      { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } },
+      { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: {} },
       { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: 'earth' } },
       { type: 'APPROACH_LANDING' },
       { type: 'ABORT_LANDING' },
       { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
-      { type: 'ADVANCE_MINING', payload: { elementSymbol: 'Fe', units: 1, atomicNumber: 26 } },
       { type: 'TAKE_OFF' },
       { type: 'RESET_NEW_RUN' },
       { type: 'TOGGLE_SYSTEM_MENU' },
@@ -1402,10 +1396,7 @@ describe('Slice 3 end-to-end planetary flow', () => {
     state = gameReducer(state, { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } });
     expect(state.miningElement).toBe('Fe');
 
-    state = gameReducer(state, {
-      type: 'ADVANCE_MINING',
-      payload: { elementSymbol: 'Fe', units: 1, atomicNumber: 26 },
-    });
+    state = mineUnits(state, 'Fe', 1, 26);
     expect(state.cargo).toEqual({ Fe: 1 });
     expect(state.discoveredElementIds).toEqual([26]);
     expect(state.gamePhase).toBe('LANDED_MINING');
@@ -1880,7 +1871,7 @@ describe('discovery invariants: visited & scanned systems are never frontier', (
         activeHop: hop('sol', NA, 0, 5),
         activeRoute: [NA],
       }),
-      { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo: {} } }
+      { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: {} }
     );
     expectVisited(arrived, NA);
   });
@@ -2319,5 +2310,27 @@ describe('Job Board contracts', () => {
       });
       expect(resumed.activeContracts).toHaveLength(1);
     });
+  });
+});
+
+describe('ADVANCE_MINING is not a reducer action', () => {
+  it('ignores a forged ADVANCE_MINING and leaves the same state reference', () => {
+    const state = freshState({ gamePhase: 'LANDED_MINING', cargo: {}, discoveredElementIds: [] });
+    const forged = {
+      type: 'ADVANCE_MINING',
+      payload: { elementSymbol: 'Og', units: 999, atomicNumber: 118 },
+    } as unknown as GameAction;
+    expect(gameReducer(state, forged)).toBe(state);
+  });
+
+  it('the real mining timer still produces cargo through TICK', () => {
+    const state = freshState({
+      gamePhase: 'LANDED_MINING',
+      miningElement: 'Fe',
+      miningProgressSeconds: 0,
+      cargo: {},
+    });
+    const next = gameReducer(state, tickFor(30));
+    expect(next.cargo.Fe ?? 0).toBeGreaterThan(0);
   });
 });

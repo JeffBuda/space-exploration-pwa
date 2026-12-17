@@ -141,10 +141,7 @@ export function handlePirateBreach(env: EngineEnv, state: GameState): GameState 
 
 // ── Pirate loss ──────────────────────────────────────────────────────────────
 
-export function handleAcknowledgePirateLoss(state: GameState, action: GameAction): GameState {
-  const { stolenCargo } = (
-    action as { payload: { stolenCargo?: Readonly<Record<string, number>> } }
-  ).payload;
+export function handleAcknowledgePirateLoss(state: GameState): GameState {
   const next: GameState = { ...state };
   const destinationHasSpaceport = resolveHasSpaceport(
     state,
@@ -154,7 +151,7 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
   const totalUnits = Object.values(state.cargo).reduce((sum, qty) => sum + qty, 0);
   if (totalUnits > 0) {
     let nextCargo: GameState['cargo'] = state.cargo;
-    for (const [symbol, units] of Object.entries(stolenCargo ?? computePirateToll(state.cargo))) {
+    for (const [symbol, units] of Object.entries(computePirateToll(state.cargo))) {
       const current = nextCargo[symbol] ?? 0;
       const remaining = Math.max(0, current - units);
       nextCargo =

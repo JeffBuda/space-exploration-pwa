@@ -133,11 +133,6 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   TAKE_OFF: (e, _p, n) => made('exploration', `Took off from ${bodyName(e, n)}`),
   SELECT_MINING_ELEMENT: (_e, p) =>
     made('mining', `Switched mining to ${elementLabel(str(p.elementSymbol))}`),
-  ADVANCE_MINING: (_e, p) =>
-    made(
-      'mining',
-      `Mined ${formatWholeNumber(num(p.units))} ${elementLabel(str(p.elementSymbol))}`
-    ),
   SCAN_CURRENT_SYSTEM: (e, _p, n) => made('exploration', `Scanned System ${place(e, n)}`),
   CHART_FRONTIER_EDGE: (_e, p, n) =>
     made('exploration', `Charted the lane to ${n.system(str(p.frontierNodeId))}`),

@@ -329,7 +329,6 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   ACKNOWLEDGE_PIRATE_LOSS: (c) => ({
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
     payload: {
-      stolenCargo: c.i.junk ? { [symbolOf(c)]: c.i.b } : { [symbolOf(c)]: c.i.b % 5 },
       destinationHasSpaceport: c.i.flag,
     },
   }),
@@ -343,14 +342,6 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   SELECT_MINING_ELEMENT: (c) => ({
     type: 'SELECT_MINING_ELEMENT',
     payload: { elementSymbol: symbolOf(c) },
-  }),
-  ADVANCE_MINING: (c) => ({
-    type: 'ADVANCE_MINING',
-    payload: {
-      elementSymbol: symbolOf(c),
-      units: c.i.junk ? -(c.i.b % 5) : (c.i.b % 5) + 1,
-      atomicNumber: elementOf(c).atomicNumber,
-    },
   }),
   TAKE_OFF: bare('TAKE_OFF'),
   CONTINUE_ENDLESS_MODE: bare('CONTINUE_ENDLESS_MODE'),
@@ -455,7 +446,6 @@ const WEIGHTED_KINDS: readonly ActionType[] = [
   'START_OR_ADVANCE_SCAN',
   'APPROACH_LANDING',
   'SELECT_MINING_ELEMENT',
-  'ADVANCE_MINING',
 ];
 
 const MS_EDGE_CASES = [

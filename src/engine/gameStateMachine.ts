@@ -82,7 +82,6 @@ import {
 import {
   handleBackToSystem,
   handleSelectMiningElement,
-  handleAdvanceMining,
   handleTakeOff,
   handleContinueEndlessMode,
   handlePlotRouteNode,
@@ -239,10 +238,9 @@ const envFreeHandlers: HandlerTable = {
   DISMISS_EXPIRED_CONTRACT_NOTICE: (state, action) =>
     handleDismissExpiredContractNotice(state, action),
   EXECUTE_TRADE: (state, action) => handleExecuteTrade(state, action),
-  ACKNOWLEDGE_PIRATE_LOSS: (state, action) => handleAcknowledgePirateLoss(state, action),
+  ACKNOWLEDGE_PIRATE_LOSS: handleAcknowledgePirateLoss,
   BACK_TO_SYSTEM: handleBackToSystem,
   SELECT_MINING_ELEMENT: (state, action) => handleSelectMiningElement(state, action),
-  ADVANCE_MINING: (state, action) => handleAdvanceMining(state, action),
   TAKE_OFF: handleTakeOff,
   CONTINUE_ENDLESS_MODE: handleContinueEndlessMode,
   RESET_NEW_RUN: resetNewRun,

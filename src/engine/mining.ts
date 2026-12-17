@@ -49,7 +49,8 @@ export function advanceMiningTime(input: GameState, seconds: number): GameState 
   };
   if (cycles === 0) return withProgress;
   return handleAdvanceMining(withProgress, {
-    type: 'ADVANCE_MINING',
-    payload: { elementSymbol: symbol, units: cycles, atomicNumber: element.atomicNumber },
+    elementSymbol: symbol,
+    units: cycles,
+    atomicNumber: element.atomicNumber,
   });
 }

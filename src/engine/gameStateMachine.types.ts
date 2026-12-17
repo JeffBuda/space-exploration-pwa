@@ -382,8 +382,6 @@ export type GameAction =
   | {
       type: 'ACKNOWLEDGE_PIRATE_LOSS';
       payload: {
-        /** Omit to apply the engine's pirate toll (`computePirateToll`). */
-        stolenCargo?: Readonly<Record<string, number>>;
         destinationHasSpaceport?: boolean;
       };
     }
@@ -392,10 +390,6 @@ export type GameAction =
   | { type: 'BACK_TO_SYSTEM' }
   | { type: 'ABORT_LANDING' }
   | { type: 'SELECT_MINING_ELEMENT'; payload: { elementSymbol: string } }
-  | {
-      type: 'ADVANCE_MINING';
-      payload: { elementSymbol: string; units: number; atomicNumber: number };
-    }
   | { type: 'TAKE_OFF' }
   | { type: 'CONTINUE_ENDLESS_MODE' }
   | { type: 'RESET_NEW_RUN' }

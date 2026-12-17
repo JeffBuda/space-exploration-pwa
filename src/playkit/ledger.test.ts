@@ -14,7 +14,6 @@ import type { Intent, Observation, ObservedBody } from './types';
 
 const INTERNAL = [
   'ABORT_LANDING',
-  'ADVANCE_MINING',
   'DEBUG_RESET_MINIGAME_PARAMS',
   'DEBUG_SET_BANKRUPTCY_LIMIT',
   'DEBUG_SET_CREDITS',
@@ -83,19 +82,19 @@ describe('INTENT_LEDGER classification', () => {
 
   it('keeps timers, minigame submit, and debug out of the intent set (MGM-002, MGM-007)', () => {
     const guarded = Object.keys(INTENT_LEDGER).filter((key) =>
-      /^(DEBUG_|MINIGAME_SUBMIT|TICK|ADVANCE_MINING)/.test(key)
+      /^(DEBUG_|MINIGAME_SUBMIT|TICK)/.test(key)
     );
     const intentKeys = new Set(ledgerIntents().map(({ key }) => key));
     expect(guarded.filter((key) => intentKeys.has(key))).toEqual([]);
   });
 
   it('keeps mining engine-driven: no intent can grant cargo without the timer', () => {
-    expect(INTENT_LEDGER.ADVANCE_MINING).toBe('internal');
+    expect('ADVANCE_MINING' in INTENT_LEDGER).toBe(false);
   });
 
-  it('classifies all 60 actions', () => {
+  it('classifies all 59 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(60);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(59);
   });
 });
 

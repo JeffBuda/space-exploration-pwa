@@ -32,6 +32,8 @@ import { loseScan, winActiveScan } from '@/test/scanBody';
 import { winAmbush } from '@/test/pirateHelpers';
 import { assertValidDebugState } from '@/test/debugInvariants';
 import { portQuote } from '@/test/portQuote';
+import { mineUnits } from '@/test/mineUnits';
+import { computePirateToll } from './pirates';
 import { uiFirstLeg, uiWarpAction } from '@/test/warpAction';
 import { marketAt } from './portMarkets';
 import { lookup } from '@/lib/records';
@@ -380,17 +382,13 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   PIRATE_BREACH: { type: 'PIRATE_BREACH' },
   ACKNOWLEDGE_PIRATE_LOSS: {
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
-    payload: { stolenCargo: { Fe: 2 }, destinationHasSpaceport: false },
+    payload: { destinationHasSpaceport: false },
   },
   START_OR_ADVANCE_SCAN: { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: SAFE.body.id } },
   APPROACH_LANDING: { type: 'APPROACH_LANDING' },
   BACK_TO_SYSTEM: { type: 'BACK_TO_SYSTEM' },
   ABORT_LANDING: { type: 'ABORT_LANDING' },
   SELECT_MINING_ELEMENT: { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
-  ADVANCE_MINING: {
-    type: 'ADVANCE_MINING',
-    payload: { elementSymbol: 'Fe', units: 2, atomicNumber: 26 },
-  },
   TAKE_OFF: { type: 'TAKE_OFF' },
   CONTINUE_ENDLESS_MODE: { type: 'CONTINUE_ENDLESS_MODE' },
   RESET_NEW_RUN: { type: 'RESET_NEW_RUN' },
@@ -455,10 +453,14 @@ const skip = (comboTier: number): GameAction => ({
   payload: { comboTier },
 });
 
-const mine = (units: number, atomicNumber: number, elementSymbol = 'Fe'): GameAction => ({
-  type: 'ADVANCE_MINING',
-  payload: { elementSymbol, units, atomicNumber },
-});
+/** Mining credit has no action: apply it the way the engine's timer does, then check invariants. */
+const mine =
+  (units: number, atomicNumber: number, elementSymbol = 'Fe') =>
+  (state: GameState): GameState => {
+    const next = mineUnits(deepFreeze(state), elementSymbol, units, atomicNumber);
+    assertInvariants(next, 'mine');
+    return next;
+  };
 
 // ═════════════════════════════════════════════════════════════════════════════
 // 0. Harness self-checks
@@ -486,9 +488,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (60 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(60);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(60);
+  it('the action table covers the whole GameAction union (59 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(59);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(59);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -545,7 +547,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
     expect(s.gamePhase).toBe('MINIGAME');
     s = record(landProbe(s));
     expect(s.gamePhase).toBe('LANDED_MINING');
-    s = go(s, mine(3, 26));
+    s = mine(3, 26)(s);
     s = go(s, { type: 'TAKE_OFF' });
     expect(s.gamePhase).toBe('ORBITING_BODY');
 
@@ -575,14 +577,14 @@ describe('GamePhase reachability (all 13 phases)', () => {
     expect(s.gamePhase).toBe('PIRATE_LOSS');
     s = go(s, {
       type: 'ACKNOWLEDGE_PIRATE_LOSS',
-      payload: { stolenCargo: {}, destinationHasSpaceport: false },
+      payload: { destinationHasSpaceport: false },
     });
     expect(s.gamePhase).toBe('IN_TRANSIT');
 
     // Codex victory via the 118th element
     s = go(s, tick(60));
     s = { ...s, gamePhase: 'LANDED_MINING', discoveredElementIds: range(1, 117) };
-    s = go(s, mine(1, 118, 'Og'));
+    s = record(mine(1, 118, 'Og')(s));
     expect(s.gamePhase).toBe('END_GAME');
 
     expect([...visited].sort()).toEqual([...ALL_PHASES].sort());
@@ -1202,13 +1204,12 @@ describe('pirates', () => {
     activeHop: hop(NODE_A, NODE_B),
     activeRoute: [NODE_B],
   });
-  const ack = (
-    stolenCargo: Record<string, number>,
-    destinationHasSpaceport?: boolean
-  ): GameAction => ({
+  const ack = (destinationHasSpaceport?: boolean): GameAction => ({
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
-    payload: { stolenCargo, destinationHasSpaceport },
+    payload: { destinationHasSpaceport },
   });
+  const ackWithStolen = (stolenCargo: Record<string, number>): GameAction =>
+    ({ type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: { stolenCargo } }) as unknown as GameAction;
 
   describe('TRIGGER_PIRATE_AMBUSH', () => {
     it('fires on a non-Sol leg: MINIGAME, an attempt burned and keyed to the lane', () => {
@@ -1323,37 +1324,44 @@ describe('pirates', () => {
   describe('ACKNOWLEDGE_PIRATE_LOSS', () => {
     const loss = PHASE_STATES.PIRATE_LOSS;
 
-    it('non-empty hold: removes the stolen units, energy untouched', () => {
-      const r = run({ ...loss, cargo: { Fe: 4, Au: 2 } }, ack({ Fe: 1, Au: 2 }));
-      expect(r.cargo).toEqual({ Fe: 3 });
+    it('non-empty hold: removes the engine toll, energy untouched', () => {
+      const cargo = { Fe: 4, Au: 2 };
+      const r = run({ ...loss, cargo }, ack());
+      const toll = computePirateToll(cargo);
+      expect(Object.keys(toll)).toHaveLength(1);
+      const [symbol, units] = Object.entries(toll)[0];
+      expect(r.cargo[symbol] ?? 0).toBe(cargo[symbol as 'Fe' | 'Au'] - units);
       expect(r.currentEnergy).toBe(loss.currentEnergy);
     });
 
-    it('over-stealing clamps at zero and deletes the key; unknown symbols are harmless', () => {
-      const r = run({ ...loss, cargo: { Fe: 2 } }, ack({ Fe: 99, Xx: 5 }));
+    it('a one-unit stack is taken whole and its key is deleted', () => {
+      const r = run({ ...loss, cargo: { Fe: 1 } }, ack());
       expect(r.cargo).toEqual({});
       expect(r.currentEnergy).toBe(loss.currentEnergy);
     });
 
-    it('nothing stolen from a non-empty hold leaves cargo and energy alone', () => {
-      const r = run({ ...loss, cargo: { Fe: 2 } }, ack({}));
-      expect(r.cargo).toEqual({ Fe: 2 });
-      expect(r.currentEnergy).toBe(loss.currentEnergy);
-    });
+    it.each<Record<string, number>>([{}, { Fe: -50 }, { Fe: 0 }, { Xx: 5 }])(
+      'a client stolenCargo %j is ignored: the toll is still charged and no cargo is minted',
+      (stolenCargo) => {
+        const state = { ...loss, cargo: { Fe: 6 } };
+        const r = run(state, ackWithStolen(stolenCargo));
+        expect(r.cargo).toEqual({ Fe: 3 });
+      }
+    );
 
     it('empty hold: -5 EN, cargo stays empty', () => {
-      const r = run({ ...loss, cargo: {}, currentEnergy: 50 }, ack({}));
+      const r = run({ ...loss, cargo: {}, currentEnergy: 50 }, ack());
       expect(PIRATE_EMPTY_HOLD_ENERGY_PENALTY).toBe(5);
       expect(r.currentEnergy).toBe(45);
       expect(r.cargo).toEqual({});
     });
 
     it.each([3, 0])('empty hold: energy %s is clamped at 0 (never negative)', (energy) => {
-      expect(run({ ...loss, cargo: {}, currentEnergy: energy }, ack({})).currentEnergy).toBe(0);
+      expect(run({ ...loss, cargo: {}, currentEnergy: energy }, ack()).currentEnergy).toBe(0);
     });
 
     it('mid-leg (time remaining) → resumes IN_TRANSIT with the hop intact', () => {
-      const r = run(loss, ack({ Fe: 1 }));
+      const r = run(loss, ack());
       expect(r.gamePhase).toBe('IN_TRANSIT');
       expect(r.activeHop).toEqual(loss.activeHop);
       expect(r.currentLocationId).toBe(NODE_A);
@@ -1364,7 +1372,7 @@ describe('pirates', () => {
       [NO_PORT_NODE, 'STAR_SYSTEM_HUB'],
     ] as const)('hop already finished at %s → %s (read from the universe)', (to, phase) => {
       const done = { ...loss, activeHop: hop(NODE_A, to, 0), activeRoute: [NODE_A] };
-      const r = run(done, ack({ Fe: 1 }));
+      const r = run(done, ack());
       expect(r.gamePhase).toBe(phase);
       expect(r.currentLocationId).toBe(to);
       expect(r.activeRoute).toEqual([NODE_A]);
@@ -1500,43 +1508,44 @@ describe('SELECT_MINING_ELEMENT', () => {
   });
 });
 
-describe('ADVANCE_MINING', () => {
+describe('mined units', () => {
   it.each([0, -1, -100])('units %s is rejected (same reference)', (units) => {
     const state = mining();
-    expect(run(state, mine(units, 26))).toBe(state);
+    expect(mine(units, 26)(state)).toBe(state);
   });
 
   it('adds whole units to the hold and logs the discovery', () => {
-    const r = run(mining(), mine(3, 26));
+    const r = mine(3, 26)(mining());
     expect(r.cargo).toEqual({ Fe: 3 });
     expect(r.discoveredElementIds).toEqual([26]);
     expect(Number.isInteger(r.cargo.Fe)).toBe(true);
   });
 
   it('accumulates repeated mining without duplicate discoveries', () => {
-    const r = runAll(mining(), [mine(2, 26), mine(5, 26), mine(1, 79, 'Au')]);
+    const r = mine(1, 79, 'Au')(mine(5, 26)(mine(2, 26)(mining())));
     expect(r.cargo).toEqual({ Fe: 7, Au: 1 });
     expect(r.discoveredElementIds).toEqual([26, 79]);
     expect(r.gamePhase).toBe('LANDED_MINING');
   });
 
   it('the 118th discovery → END_GAME when !endlessMode', () => {
-    const r = run(mining({ discoveredElementIds: range(1, 117) }), mine(1, 118, 'Og'));
+    const r = mine(1, 118, 'Og')(mining({ discoveredElementIds: range(1, 117) }));
     expect(r.gamePhase).toBe('END_GAME');
     expect(r.cargo).toEqual({ Og: 1 });
   });
 
   it('mining an already-known 118th-set element does not re-trigger anything new', () => {
-    const r = run(mining({ discoveredElementIds: range(1, 116) }), mine(1, 5, 'B'));
+    const r = mine(1, 5, 'B')(mining({ discoveredElementIds: range(1, 116) }));
     expect(r.gamePhase).toBe('LANDED_MINING');
     expect(r.discoveredElementIds).toHaveLength(116);
   });
 
   it('the 118th discovery stays LANDED_MINING when endlessMode', () => {
-    const r = run(
-      mining({ endlessMode: true, discoveredElementIds: range(1, 117) }),
-      mine(1, 118, 'Og')
-    );
+    const r = mine(
+      1,
+      118,
+      'Og'
+    )(mining({ endlessMode: true, discoveredElementIds: range(1, 117) }));
     expect(r.gamePhase).toBe('LANDED_MINING');
     expect(r.discoveredElementIds).toHaveLength(TOTAL_CODEX_ELEMENTS);
   });
@@ -1572,11 +1581,15 @@ describe('CONTINUE_ENDLESS_MODE', () => {
   });
 
   it('after continuing, further discoveries never re-trigger victory', () => {
-    const r = runAll(won, [
-      { type: 'CONTINUE_ENDLESS_MODE' },
-      { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
-      mine(2, 26),
-    ]);
+    const r = mine(
+      2,
+      26
+    )(
+      runAll(won, [
+        { type: 'CONTINUE_ENDLESS_MODE' },
+        { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
+      ])
+    );
     expect(r.gamePhase).toBe('LANDED_MINING');
   });
 });
@@ -2192,7 +2205,7 @@ describe('regression: TICK arrival records lastSpaceportSystemId', () => {
 describe('regression: ACKNOWLEDGE_PIRATE_LOSS hop completion records lastSpaceportSystemId', () => {
   const ack = (destinationHasSpaceport?: boolean): GameAction => ({
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
-    payload: { stolenCargo: { Fe: 1 }, destinationHasSpaceport },
+    payload: { destinationHasSpaceport },
   });
   const finished = (remainingSeconds: number, o: Partial<GameState> = {}): GameState => ({
     ...PHASE_STATES.PIRATE_LOSS,
@@ -2316,12 +2329,9 @@ describe('regression: EXECUTE_TRADE price guard', () => {
 });
 
 describe('regression: ACKNOWLEDGE_PIRATE_LOSS with no activeHop', () => {
-  const ack = (
-    stolenCargo: Record<string, number>,
-    destinationHasSpaceport?: boolean
-  ): GameAction => ({
+  const ack = (destinationHasSpaceport?: boolean): GameAction => ({
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
-    payload: { stolenCargo, destinationHasSpaceport },
+    payload: { destinationHasSpaceport },
   });
   const noHop = (o: Partial<GameState> = {}): GameState => ({
     ...PHASE_STATES.PIRATE_LOSS,
@@ -2335,7 +2345,7 @@ describe('regression: ACKNOWLEDGE_PIRATE_LOSS with no activeHop', () => {
   it.each([true, false, undefined])(
     'at a spaceport system → SPACEPORT_WELCOME and records the current system (flag %s ignored)',
     (flag) => {
-      const r = run(noHop({ currentLocationId: PORT_NODE }), ack({ Fe: 1 }, flag));
+      const r = run(noHop({ currentLocationId: PORT_NODE }), ack(flag));
       expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
       expect(r.lastSpaceportSystemId).toBe(PORT_NODE);
       expect(r.activeHop).toBeNull();
@@ -2347,37 +2357,38 @@ describe('regression: ACKNOWLEDGE_PIRATE_LOSS with no activeHop', () => {
   it.each([true, false, undefined])(
     'at a system without a spaceport → STAR_SYSTEM_HUB (flag %s ignored)',
     (flag) => {
-      const r = run(noHop({ currentLocationId: NO_PORT_NODE }), ack({ Fe: 1 }, flag));
+      const r = run(noHop({ currentLocationId: NO_PORT_NODE }), ack(flag));
       expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
       expect(r.lastSpaceportSystemId).toBe('sol');
       expect(r.ambushTriggeredThisLeg).toBe(false);
     }
   );
 
-  it('still applies the cargo loss', () => {
-    const r = run(noHop({ cargo: { Fe: 4, Au: 2 } }), ack({ Fe: 1, Au: 2 }));
-    expect(r.cargo).toEqual({ Fe: 3 });
+  it('still applies the engine toll', () => {
+    const cargo = { Fe: 4, Au: 2 };
+    const r = run(noHop({ cargo }), ack());
+    expect(Object.values(r.cargo).reduce((a, b) => a + b, 0)).toBeLessThan(6);
     expect(r.currentEnergy).toBe(noHop().currentEnergy);
   });
 
   it('still applies the empty-hold -5 EN penalty, clamped at 0', () => {
-    expect(run(noHop({ cargo: {}, currentEnergy: 50 }), ack({})).currentEnergy).toBe(45);
-    expect(run(noHop({ cargo: {}, currentEnergy: 3 }), ack({})).currentEnergy).toBe(0);
-    expect(run(noHop({ cargo: {}, currentEnergy: 0 }), ack({})).currentEnergy).toBe(0);
+    expect(run(noHop({ cargo: {}, currentEnergy: 50 }), ack()).currentEnergy).toBe(45);
+    expect(run(noHop({ cargo: {}, currentEnergy: 3 }), ack()).currentEnergy).toBe(0);
+    expect(run(noHop({ cargo: {}, currentEnergy: 0 }), ack()).currentEnergy).toBe(0);
   });
 
   it.each([true, false, undefined])(
     'never yields IN_TRANSIT with a null hop (flag %s) in any starting phase',
     (flag) => {
       for (const phase of ALL_PHASES) {
-        const r = run({ ...PHASE_STATES[phase], activeHop: null }, ack({ Fe: 1 }, flag));
+        const r = run({ ...PHASE_STATES[phase], activeHop: null }, ack(flag));
         expect(r.gamePhase === 'IN_TRANSIT' && r.activeHop === null, phase).toBe(false);
       }
     }
   );
 
   it('with an unfinished hop it still resumes IN_TRANSIT (unchanged)', () => {
-    const r = run(PHASE_STATES.PIRATE_LOSS, ack({ Fe: 1 }, true));
+    const r = run(PHASE_STATES.PIRATE_LOSS, ack(true));
     expect(r.gamePhase).toBe('IN_TRANSIT');
     expect(r.activeHop).toEqual(PHASE_STATES.PIRATE_LOSS.activeHop);
   });
@@ -2505,10 +2516,7 @@ describe('unmanned probes', () => {
 
 describe('discovery reveal', () => {
   it('ACK_DISCOVERY clears a pending reveal and keeps every invariant', () => {
-    const mined = run(mining({ discoveredElementIds: [] }), {
-      type: 'ADVANCE_MINING',
-      payload: { elementSymbol: 'Fe', units: 1, atomicNumber: 26 },
-    });
+    const mined = mine(1, 26)(mining({ discoveredElementIds: [] }));
     expect(mined.lastDiscovery).toMatchObject({ symbol: 'Fe', source: 'MINING' });
     const cleared = run(mined, { type: 'ACK_DISCOVERY' });
     expect(cleared.lastDiscovery).toBeNull();
