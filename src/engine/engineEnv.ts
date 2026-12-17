@@ -21,6 +21,8 @@ export interface MinigameRegistry {
 
 export interface EngineEnv {
   readonly minigames: MinigameRegistry;
+  /** Enables the developer-only economy overrides (credits, energy, bankruptcy limit). Off by default. */
+  readonly developerMode?: boolean;
 }
 
 /** `candidates` are in list order, so a key picks the same game in every run of one build. */
