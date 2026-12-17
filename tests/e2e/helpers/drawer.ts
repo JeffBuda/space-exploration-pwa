@@ -37,6 +37,11 @@ export async function pressDrawerTab(page: Page, tab: DrawerTabName): Promise<vo
   await waitForDrawerSettled(page);
 }
 
+/** Switch a phone tab's sub-tab (Milestones | Next | Elements, Map | Route | Probe, …) by its pill. */
+export async function pressSubTab(page: Page, name: string): Promise<void> {
+  await page.getByRole('radio', { name, exact: true }).click();
+}
+
 /** Collapse the drawer with its close button. */
 export async function collapseDrawer(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Collapse drawer', exact: true }).click();

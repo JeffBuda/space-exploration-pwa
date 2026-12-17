@@ -1,29 +1,23 @@
-import { useCallback, useState } from 'react';
-import { RouteTab } from '@/components/drawer/RouteTab';
 import { RouteActionDock } from '@/components/drawer/RouteActionDock';
-import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import {
   buildSummary,
   resolveStarNode,
   resolveNavConfig,
-  type NavTabConfig,
+  type NavSection,
   type NavTabConfigProps,
 } from './navTabModel';
-import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
+import { NavScrollArea } from './NavScrollArea';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
 import type { StarMapDetail } from '@/lib/mapDetail';
 import type { RouteSheetView } from '@/lib/routeSheetView';
 import type { AutobotPillView } from '@/lib/autobotView';
 import { RoutePeek } from '@/components/map/RoutePeek';
 import type { ProbeLaunchView, ProbeMarkerView } from '@/lib/probeView';
-import type {
-  ActiveTransitVisual,
-  StarNode,
-  RouteSummary,
-  MapInteractionMode,
-} from '@/engine/mapTypes';
+import type { ActiveTransitVisual, RouteSummary } from '@/engine/mapTypes';
 
 interface NavTabProps extends NavTabConfigProps {
+  /** Which parts of the tab to show; the pinned route strips always show. @default 'all' */
+  section?: NavSection;
   /** Lanes the player knows are pirated; drawn red-dashed on the map. */
   piratedEdgeIds?: readonly string[];
   /** Per-star map tags (★ Codex target, PORT, unscanned). */
@@ -65,95 +59,6 @@ function RouteErrorBanner({ children }: { children: React.ReactNode }) {
   );
 }
 
-interface NavScrollAreaProps {
-  config: NavTabConfig;
-  summary: RouteSummary;
-  anchorNode: StarNode;
-  anchorIsDestination: boolean;
-  isCurrentSystemScanned?: boolean;
-  onEditModeNodeTap?: (nodeId: string) => void;
-  onRemoveStopAtIndex?: (idx: number) => void;
-  probeLaunch?: ProbeLaunchView;
-  probeMarkers?: readonly ProbeMarkerView[];
-  activeTransit?: ActiveTransitVisual | null;
-  piratedEdgeIds?: readonly string[];
-  nodeTags?: Readonly<Record<string, MapNodeTag>>;
-  mapDetail?: StarMapDetail;
-  autobot?: AutobotPillView | null;
-  onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
-}
-
-/** Scrollable region of the Nav tab: star map canvas, then the route planner. */
-function NavScrollArea({
-  config,
-  summary,
-  anchorNode,
-  anchorIsDestination,
-  isCurrentSystemScanned,
-  onEditModeNodeTap,
-  onRemoveStopAtIndex,
-  probeLaunch,
-  probeMarkers,
-  activeTransit,
-  piratedEdgeIds,
-  nodeTags,
-  autobot,
-  onAutobotAction,
-  mapDetail,
-}: NavScrollAreaProps) {
-  const [mode, setMode] = useState<MapInteractionMode>('edit_route');
-  const [inspectedId, setInspectedId] = useState<string | null>(null);
-  const handleEditTap = useCallback((id: string) => onEditModeNodeTap?.(id), [onEditModeNodeTap]);
-  return (
-    <div
-      data-testid="nav-scroll-area"
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
-    >
-      {/* The map takes 55dvh of the scroll area; the summary and dock below stay
-          pinned outside it, so short screens scroll the map area, never clip them. */}
-      <div className="h-[55dvh] min-h-[180px] shrink-0 border-b border-border xl:h-auto xl:flex-1">
-        <StarMapCanvas
-          nodes={config.nodes}
-          edges={config.edges}
-          piratedEdgeIds={piratedEdgeIds}
-          nodeTags={nodeTags}
-          detail={mapDetail}
-          currentLocationId={config.currentLocationId}
-          routeAnchorId={config.routeAnchorId}
-          activeRoute={config.activeRoute}
-          mode={mode}
-          inspectedNodeId={inspectedId}
-          probeMarkers={probeMarkers}
-          activeTransit={activeTransit}
-          autobot={autobot}
-          onAutobotAction={onAutobotAction}
-          onModeChange={setMode}
-          onEditModeNodeTap={handleEditTap}
-          onInfoModeNodeTap={setInspectedId}
-        />
-      </div>
-      <RouteTab
-        anchorNode={anchorNode}
-        anchorIsDestination={anchorIsDestination}
-        summary={summary}
-        currentEnergy={config.currentEnergy}
-        mode={mode}
-        inspectedNode={inspectedId ? (config.nodes[inspectedId] ?? null) : null}
-        routeError={null}
-        onRemoveStopAtIndex={(idx) => {
-          onRemoveStopAtIndex?.(idx);
-          setInspectedId(null);
-        }}
-        onCloseInspectedNode={() => setInspectedId(null)}
-        isCurrentSystemScanned={isCurrentSystemScanned}
-      />
-      <div className="px-4 pb-4 xl:shrink-0 xl:px-2 xl:pb-1.5">
-        {probeLaunch ? <ProbeLaunchPanel {...probeLaunch} /> : null}
-      </div>
-    </div>
-  );
-}
-
 /**
  * NavTab — a scrollable area (star map, then the anchored hop list) between two
  * pinned strips: the route summary (RoutePeek) and any route error above, and the
@@ -172,17 +77,18 @@ export function NavTab(props: NavTabProps) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <NavScrollArea
+        section={props.section ?? 'all'}
         config={config}
         summary={summary}
         anchorNode={anchorNode}
         anchorIsDestination={anchorIsDestination}
         isCurrentSystemScanned={props.isCurrentSystemScanned}
+        onRemoveStopAtIndex={props.onRemoveStopAtIndex}
+        probeLaunch={props.probeLaunch}
         piratedEdgeIds={props.piratedEdgeIds}
         nodeTags={props.nodeTags}
         mapDetail={props.mapDetail}
         onEditModeNodeTap={props.onEditModeNodeTap}
-        onRemoveStopAtIndex={props.onRemoveStopAtIndex}
-        probeLaunch={props.probeLaunch}
         probeMarkers={props.probeMarkers}
         activeTransit={props.activeTransit}
         autobot={props.autobot}

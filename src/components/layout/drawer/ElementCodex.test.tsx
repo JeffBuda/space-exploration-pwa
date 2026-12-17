@@ -1,33 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ElementCodex } from './ElementCodex';
 
-const PICK = {
-  nodeId: 'kep',
-  name: 'Kepler',
-  energyCost: 4,
-  newSymbols: ['He'],
-  safety: { tone: 'success', label: '✓ Safe lanes' } as const,
-};
-
 describe('ElementCodex', () => {
-  it('shows Where next? above the table only when the shell can plot a route', () => {
-    const { rerender } = render(<ElementCodex discoveredElementIds={[1]} whereNext={[PICK]} />);
-    expect(screen.queryByRole('region', { name: 'Where next?' })).not.toBeInTheDocument();
-    rerender(
-      <ElementCodex discoveredElementIds={[1]} whereNext={[PICK]} onGoToDestination={vi.fn()} />
-    );
-    expect(screen.getByRole('region', { name: 'Where next?' })).toBeInTheDocument();
-  });
-
-  it('Go hands the pick to the shell', async () => {
-    const onGo = vi.fn();
-    render(<ElementCodex discoveredElementIds={[1]} whereNext={[PICK]} onGoToDestination={onGo} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Go to Kepler' }));
-    expect(onGo).toHaveBeenCalledWith('kep');
-  });
-
   it('switches between the table and the list', async () => {
     render(<ElementCodex discoveredElementIds={[1]} />);
     expect(screen.getByTestId('codex-table')).toBeInTheDocument();
