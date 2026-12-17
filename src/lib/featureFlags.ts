@@ -18,7 +18,18 @@ export type FeatureReadiness = 'verified' | 'wip';
 
 /** Bottom drawer tab ids — single source of truth shared with BottomDrawer. */
 export type DrawerTabId =
-  'nav' | 'cargo' | 'chat' | 'log' | 'financials' | 'game' | 'debug' | 'achievements';
+  | 'nav'
+  | 'route'
+  | 'probe'
+  | 'cargo'
+  | 'chat'
+  | 'log'
+  | 'financials'
+  | 'game'
+  | 'debug'
+  | 'achievements'
+  | 'next'
+  | 'elements';
 
 /** Namespaced control id, e.g. `'victory.inspect-codex'` or `'debug.clear-logs'`. */
 export type ControlId = string;
@@ -52,12 +63,16 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
   } as const,
   drawerTabs: {
     nav: { readiness: 'verified', label: 'Nav' },
+    route: { readiness: 'verified', label: 'Route' },
+    probe: { readiness: 'verified', label: 'Probe' },
     cargo: { readiness: 'verified', label: 'Hold' },
     chat: { readiness: 'verified', label: 'StarBot' },
     log: { readiness: 'verified', label: 'Log' },
     financials: { readiness: 'verified', label: 'Financials' },
     game: { readiness: 'verified', label: 'Game' },
-    achievements: { readiness: 'verified', label: 'Missions' },
+    achievements: { readiness: 'verified', label: 'Milestones' },
+    next: { readiness: 'verified', label: 'Next' },
+    elements: { readiness: 'verified', label: 'Elements' },
     debug: { readiness: 'verified', label: 'Debug' },
   } as const,
   controls: {

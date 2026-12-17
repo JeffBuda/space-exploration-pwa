@@ -5,14 +5,24 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { pressDrawerTab } from './helpers/drawer';
+import { pressDrawerTab, pressSubTab } from './helpers/drawer';
 import { hubSeed } from './helpers/phaseScenarios';
 
 const MIN_TOUCH_PX = 44;
 
-async function openCodex(page: Page) {
+async function openMissionsSubTab(page: Page, subTab: 'Next' | 'Elements') {
   await seedGameRun(page, { state: { ...hubSeed, activeRoute: [] }, lastTimestampMs: Date.now() });
   await pressDrawerTab(page, 'Missions');
+  await pressSubTab(page, subTab);
+}
+
+async function openNextPicks(page: Page) {
+  await openMissionsSubTab(page, 'Next');
+  await expect(page.getByRole('region', { name: 'Where next?' })).toBeVisible();
+}
+
+async function openCodex(page: Page) {
+  await openMissionsSubTab(page, 'Elements');
   await expect(page.getByRole('region', { name: 'Discovery Codex' })).toBeVisible();
 }
 
@@ -20,7 +30,7 @@ test.describe('Codex advisor (iOS portrait 390x844)', () => {
   test('Where next? lists up to three picks, each with cost, risk and a Go button', async ({
     page,
   }) => {
-    await openCodex(page);
+    await openNextPicks(page);
     const card = page.getByRole('region', { name: 'Where next?' });
     const rows = card.getByRole('listitem');
     expect(await rows.count()).toBeGreaterThan(0);
@@ -30,7 +40,7 @@ test.describe('Codex advisor (iOS portrait 390x844)', () => {
   });
 
   test('Go plots the route and opens the map without warping', async ({ page }) => {
-    await openCodex(page);
+    await openNextPicks(page);
     await page
       .getByRole('region', { name: 'Where next?' })
       .getByRole('button', { name: /^Go to / })

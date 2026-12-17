@@ -89,3 +89,56 @@ describe('ScreenHelpButton', () => {
     expect(within(dialog).getByText(/warp transit between star systems/)).toBeInTheDocument();
   });
 });
+
+describe('ScreenHelpButton on the Comms tab', () => {
+  it('lists every StarBot command example, grouped by intent, below the summary', async () => {
+    render(
+      <ScreenHelpButton
+        content={SCREEN_HELP_CONTENT.fallback}
+        title="Comms"
+        tabHelp={TAB_HELP_CONTENT.comms}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    const dialog = screen.getByRole('dialog', { name: 'Comms' });
+    const examples = within(dialog).getByRole('region', { name: 'StarBot command examples' });
+    expect(within(examples).getByRole('region', { name: 'Ship and chat' })).toBeInTheDocument();
+    expect(within(examples).getByRole('region', { name: 'Conversation' })).toBeInTheDocument();
+    expect(within(examples).getAllByText('what time is it').length).toBeGreaterThan(0);
+    expect(within(examples).getAllByText('save transcript to file').length).toBeGreaterThan(0);
+    expect(within(examples).getByText('(send status first)', { exact: false })).toBeInTheDocument();
+  });
+
+  it('scrolls the guidance and keeps the Close button outside the scrolling area', async () => {
+    render(
+      <ScreenHelpButton
+        content={SCREEN_HELP_CONTENT.fallback}
+        title="Comms"
+        tabHelp={TAB_HELP_CONTENT.comms}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    const dialog = screen.getByRole('dialog', { name: 'Comms' });
+    const examples = within(dialog).getByRole('region', { name: 'StarBot command examples' });
+    const scroller = examples.parentElement;
+    expect(scroller?.className).toContain('overflow-y-auto');
+    expect(scroller?.contains(within(dialog).getByRole('button', { name: 'Close help' }))).toBe(
+      false
+    );
+  });
+
+  it('shows no command examples on the other tabs', async () => {
+    render(
+      <ScreenHelpButton
+        content={SCREEN_HELP_CONTENT.fallback}
+        title="Map"
+        tabHelp={TAB_HELP_CONTENT.nav}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    const dialog = screen.getByRole('dialog', { name: 'Map' });
+    expect(
+      within(dialog).queryByRole('region', { name: 'StarBot command examples' })
+    ).not.toBeInTheDocument();
+  });
+});

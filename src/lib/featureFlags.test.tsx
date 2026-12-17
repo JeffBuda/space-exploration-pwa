@@ -229,7 +229,11 @@ describe('App.tsx route coverage for verified screens', () => {
 
 describe('BottomDrawer tabs', () => {
   it('renders only verified tabs in default mode, each with a non-empty panel', async () => {
-    const verifiedTabMarkers: Record<DrawerTabId, string> = {
+    // The flat list: the phone sub-tabs (route, probe, next, elements) are covered in shellPanels.
+    const verifiedTabMarkers: Omit<
+      Record<DrawerTabId, string>,
+      'route' | 'probe' | 'next' | 'elements'
+    > = {
       nav: 'Anchored Itinerary',
       cargo: 'Cargo Hold',
       chat: 'StarBot online',
