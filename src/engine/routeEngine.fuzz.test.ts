@@ -22,6 +22,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
+import { travelLyFromMapLy } from './constants';
 import {
   sanitizeAnchoredRoute,
   buildAnchoredChain,
@@ -303,7 +304,7 @@ describe('route engine structural invariants', () => {
           const d2 = computeDistanceLY(b, a);
           expect(d1).toBe(d2);
           expect(Number.isFinite(d1) && d1 >= 0).toBe(true);
-          expect(d1).toBe(Math.round(Math.hypot(x1 - x2, y1 - y2) * 10) / 10);
+          expect(d1).toBe(Math.round(travelLyFromMapLy(Math.hypot(x1 - x2, y1 - y2)) * 10) / 10);
         }
       ),
       fcOptions

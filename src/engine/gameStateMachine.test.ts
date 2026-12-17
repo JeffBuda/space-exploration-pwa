@@ -106,7 +106,7 @@ describe('createInitialGameState', () => {
     expect(state.gamePhase).toBe('INSTALL_GATE');
     expect(state.currentLocationId).toBe('sol');
     expect(state.lastSpaceportSystemId).toBe('sol');
-    expect(state.credits).toBe(100);
+    expect(state.credits).toBe(GAME_CONSTANTS.INITIAL_CREDITS);
     expect(state.currentEnergy).toBe(100);
     expect(state.maxEnergy).toBe(100);
     expect(state.cargo).toEqual({});
@@ -160,7 +160,7 @@ describe('COMPLETE_INSTALL', () => {
     expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
     expect(result.currentLocationId).toBe('sol');
     expect(result.lastSpaceportSystemId).toBe('sol');
-    expect(result.credits).toBe(100);
+    expect(result.credits).toBe(GAME_CONSTANTS.INITIAL_CREDITS);
     expect(result.currentEnergy).toBe(100);
     expect(result.cargo).toEqual({});
     expect(result.discoveredElementIds).toEqual([]);
@@ -1071,7 +1071,7 @@ describe('END_GAME', () => {
     });
     const result = gameReducer(state, { type: 'RESET_NEW_RUN' });
     expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(result.credits).toBe(100);
+    expect(result.credits).toBe(GAME_CONSTANTS.INITIAL_CREDITS);
     expect(result.currentEnergy).toBe(100);
     expect(result.cargo).toEqual({});
     expect(result.discoveredElementIds).toEqual([]);
@@ -1116,7 +1116,7 @@ describe('orthogonal overlays', () => {
     const result = gameReducer(state, { type: 'RESET_NEW_RUN' });
     expect(result.gamePhase).toBe('SPACEPORT_WELCOME');
     expect(result.currentLocationId).toBe('sol');
-    expect(result.credits).toBe(100);
+    expect(result.credits).toBe(GAME_CONSTANTS.INITIAL_CREDITS);
     expect(result.currentEnergy).toBe(100);
     expect(result.cargo).toEqual({});
     expect(result.discoveredElementIds).toEqual([]);

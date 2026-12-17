@@ -32,14 +32,14 @@ export const PROBE_SPECS: Readonly<Record<ProbeTierId, ProbeSpec>> = {
   recon: {
     name: 'Recon Probe',
     costCredits: 45,
-    maxRangeLY: 10,
+    maxRangeLY: 40,
     secondsPerLY: 20,
     scansSystems: false,
   },
   survey: {
     name: 'Survey Probe',
     costCredits: 120,
-    maxRangeLY: 15,
+    maxRangeLY: 60,
     secondsPerLY: 30,
     scansSystems: true,
   },

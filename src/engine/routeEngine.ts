@@ -8,7 +8,7 @@
  * All functions are side-effect free and have no React dependencies.
  */
 import { lookup } from '@/lib/records';
-import { lyToCanvasPx } from './constants';
+import { lyToCanvasPx, travelLyFromMapLy } from './constants';
 import { getEdgeTravelMetrics } from './starMapDiscovery';
 import type { GameState } from './gameStateMachine.types';
 import { traitsOf } from './phaseTraits';
@@ -124,9 +124,9 @@ function findEdge(
   );
 }
 
-/** Compute Euclidean distance between two nodes in light-years. */
+/** Trip distance between two nodes in light-years (their map distance converted to travel LY). */
 export function computeDistanceLY(a: StarNode, b: StarNode): number {
-  return Math.round(Math.hypot(a.x - b.x, a.y - b.y) * 10) / 10;
+  return Math.round(travelLyFromMapLy(Math.hypot(a.x - b.x, a.y - b.y)) * 10) / 10;
 }
 
 /** Resolve distance for a route leg: use edge distance if charted, else geometric. */

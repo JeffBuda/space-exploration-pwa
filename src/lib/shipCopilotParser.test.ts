@@ -75,7 +75,7 @@ describe('noise stripping', () => {
       'Hey there! Could you please select the Kepler-186 system for me? Thanks!'
     );
     expect(proposal.command).toEqual({ kind: 'select', systemId: 'kepler-186' });
-    expect(proposal.summary).toBe('Plot route to Kepler-186 — 1 hop, 3 EN');
+    expect(proposal.summary).toBe('Plot route to Kepler-186 — 1 hop, 1 EN');
     expect(proposal.rejection).toBeNull();
   });
 
@@ -255,15 +255,15 @@ describe('fuzzy matching is scoped to what the player may know', () => {
 describe('route commands', () => {
   it('plots a multi-hop path over the known hyperlanes', () => {
     const { proposal, plan, next } = run('plot route to tesla');
-    expect(proposal.summary).toBe('Plot route to Tesla — 2 hops, 7 EN');
+    expect(proposal.summary).toBe('Plot route to Tesla — 2 hops, 2 EN');
     expect(plan.actions).toEqual([
       { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'kepler-186' } },
       { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'tesla' } },
     ]);
     expect(next.activeRoute).toEqual(['kepler-186', 'tesla']);
-    expect(plan.reply.text).toContain('1. Sol → Kepler-186 · 3 LY · 3 EN · 3m');
-    expect(plan.reply.text).toContain('2. Kepler-186 → Tesla · 4 LY · 4 EN · 4m');
-    expect(plan.reply.text).toContain('Total: 2 hops · 7.0 LY · 7 EN · 7m');
+    expect(plan.reply.text).toContain('1. Sol → Kepler-186 · 3 LY · 1 EN · 3m');
+    expect(plan.reply.text).toContain('2. Kepler-186 → Tesla · 4 LY · 1 EN · 4m');
+    expect(plan.reply.text).toContain('Total: 2 hops · 7.0 LY · 2 EN · 7m');
     expect(plan.reply.text).toContain('You have 100 EN — enough.');
   });
 
@@ -272,13 +272,13 @@ describe('route commands', () => {
       'select tesla',
       buildCopilotState({ activeRoute: ['kepler-186'] })
     );
-    expect(proposal.summary).toBe('Extend route to Tesla — 2 hops, 7 EN');
+    expect(proposal.summary).toBe('Extend route to Tesla — 2 hops, 2 EN');
     expect(next.activeRoute).toEqual(['kepler-186', 'tesla']);
   });
 
   it('warns when the route is more than the ship can afford', () => {
-    const { plan } = run('select tesla', buildCopilotState({ currentEnergy: 5 }));
-    expect(plan.reply.text).toContain('short by 2 EN');
+    const { plan } = run('select tesla', buildCopilotState({ currentEnergy: 1 }));
+    expect(plan.reply.text).toContain('short by 1 EN');
   });
 
   it('refuses the current system, a stop already on the route and unreachable systems', () => {
@@ -363,7 +363,7 @@ describe('route commands', () => {
     expect(plan.actions).toEqual([{ type: 'CLEAR_ROUTE' }]);
     expect(next.activeRoute).toEqual([]);
     expect(plan.reply.text).toBe(
-      'Route cleared.\nNo stops are plotted.\nNext from Sol:\n1. Kepler-186 · 3 LY · 3 EN · 3m · clear'
+      'Route cleared.\nNo stops are plotted.\nNext from Sol:\n1. Kepler-186 · 3 LY · 1 EN · 3m · clear'
     );
     expect(parse('clear route').rejection).toBe('Your route is already empty.');
   });
@@ -380,7 +380,7 @@ describe('route commands', () => {
       { label: 'Bodies', value: '0' },
       { label: 'Minerals (scanned)', value: 'None scanned yet' },
       { label: 'Spectral hints', value: 'Fe, C' },
-      { label: 'From here', value: '2 hops, 7 EN · 7.0 LY' },
+      { label: 'From here', value: '2 hops, 2 EN · 7.0 LY' },
     ]);
   });
 
@@ -428,12 +428,12 @@ describe('read-only commands', () => {
     );
     expect(run('energy').plan.reply.text).toBe('Energy: 100 / 100 EN. No route plotted.');
     expect(
-      run('energy', buildCopilotState({ activeRoute: ['kepler-186', 'tesla'], currentEnergy: 5 }))
+      run('energy', buildCopilotState({ activeRoute: ['kepler-186', 'tesla'], currentEnergy: 1 }))
         .plan.reply.text
-    ).toContain('Route needs 7 EN (short by 2 EN)');
+    ).toContain('Route needs 2 EN (short by 1 EN)');
     expect(
       run('energy', buildCopilotState({ activeRoute: ['kepler-186'] })).plan.reply.text
-    ).toContain('Route needs 3 EN (affordable)');
+    ).toContain('Route needs 1 EN (affordable)');
     expect(run('codex').plan.reply.text).toContain('0 / 118 elements discovered');
   });
 
@@ -500,12 +500,12 @@ describe('phase-guarded flight commands', () => {
   it('warp engages the first hop when a route is affordable', () => {
     const state = buildCopilotState({ activeRoute: ['kepler-186'] });
     const { proposal, plan, next } = run('warp', state);
-    expect(proposal.summary).toBe('Engage warp — 1 hop, 3 EN, 3m');
+    expect(proposal.summary).toBe('Engage warp — 1 hop, 1 EN, 3m');
     expect(plan.actions).toEqual([
-      { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 3, firstLegSeconds: 180 } },
+      { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 1, firstLegSeconds: 180 } },
     ]);
     expect(next.activeHop?.toNodeId).toBe('kepler-186');
-    expect(plan.reply.text).toBe('Warp engaged toward Kepler-186. First hop: 3 EN, 3m.');
+    expect(plan.reply.text).toBe('Warp engaged toward Kepler-186. First hop: 1 EN, 3m.');
   });
 
   it('warp explains what is missing: screen, route or Energy', () => {
@@ -513,9 +513,9 @@ describe('phase-guarded flight commands', () => {
       'Warp can only be engaged from a star system or a spaceport. You are on the Landed Mining screen.'
     );
     expect(parse('warp').rejection).toContain('No route is plotted');
-    const poor = buildCopilotState({ activeRoute: ['kepler-186'], currentEnergy: 2 });
+    const poor = buildCopilotState({ activeRoute: ['kepler-186'], currentEnergy: 0 });
     expect(parse('engage warp', poor).rejection).toContain(
-      'needs 3 EN but you have 2 EN (short by 1 EN)'
+      'needs 1 EN but you have 0 EN (short by 1 EN)'
     );
   });
 

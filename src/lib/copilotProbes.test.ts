@@ -139,28 +139,28 @@ describe('probe reports', () => {
       { label: 'Probe', value: 'Recon Probe, heading E' },
       { label: 'Last system', value: 'Sol' },
       { label: 'Current task', value: 'Flying to Kepler-186, arrives in 1m' },
-      { label: 'Range left', value: '10 of 10 LY' },
+      { label: 'Range left', value: '40 of 40 LY' },
       { label: 'Operation time', value: 'Not tracked by the game' },
     ]);
   });
 
   it('shows the range left mid-leg, counting the part of the leg already flown', () => {
     expect(valueOf('how much fuel does probe 1 have left?', oneRecon(30), 'Range left')).toBe(
-      '8.5 of 10 LY'
+      '38.5 of 40 LY'
     );
   });
 
   it('shows the range of a survey probe against its own maximum', () => {
     const survey = launched([['survey', 'E']]);
     expect(valueOf('how much fuel does probe 1 have left?', survey, 'Range left')).toBe(
-      '15 of 15 LY'
+      '60 of 60 LY'
     );
   });
 
   it('says a probe has no fuel gauge, and gives range in light-years only', () => {
     const text = planOf('how much fuel does probe 1 have left?', oneRecon()).reply.text;
     expect(text).toBe(
-      'Probe 1 has 10 of 10 LY of range left. Probes have no fuel gauge: range is the light-years of hyperlane they can still cover.'
+      'Probe 1 has 40 of 40 LY of range left. Probes have no fuel gauge: range is the light-years of hyperlane they can still cover.'
     );
   });
 

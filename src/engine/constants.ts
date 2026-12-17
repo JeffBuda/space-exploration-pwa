@@ -23,10 +23,10 @@ export const TIME_SKIP_CONFIG = {
 
 export const GAME_CONSTANTS = {
   // ── Economy / energy ──────────────────────────────────────────────────
-  ENERGY_PER_LY: 1,
+  ENERGY_PER_LY: 0.25,
   SECONDS_PER_LY: 60,
   PASSIVE_SOLAR_REGEN_PER_MIN: 1.0,
-  INITIAL_CREDITS: 100,
+  INITIAL_CREDITS: 5000,
   INITIAL_ENERGY: 100,
   MAX_ENERGY: 100,
 
@@ -39,7 +39,10 @@ export const GAME_CONSTANTS = {
   CLICKER_MAX_TIER: TIME_SKIP_CONFIG.maxTier,
 
   // ── Map viewport ─────────────────────────────────────────────────────
-  MIN_MAP_ZOOM: 0.1,
+  /** Manual zoom-out floor; low enough to see a sector that is `UNIVERSE_LAYOUT.SYSTEM_SPACING_SCALE` times wider. */
+  MIN_MAP_ZOOM: 0.01,
+  /** Auto-fit never opens shallower than this, so a vast known region overflows the screen instead of crowding it. */
+  MAP_FIT_MIN_ZOOM: 0.1,
   /** Deep enough to separate a planet's moons and read a starport's stock. */
   MAX_MAP_ZOOM: 10,
   /** Auto-fit never opens deeper than this, however small the known cluster is. */
@@ -55,6 +58,56 @@ export const GAME_CONSTANTS = {
   MAP_GLYPH_MAX_SCALE: 1.2,
   /** Padding (CSS px) kept inside the viewport edges when auto-fitting the cluster. */
   FIT_VIEWPORT_PADDING_PX: 32,
+} as const;
+
+/**
+ * Balance knobs for how far apart things sit on the star map. Distances here are map light-years
+ * (what the map draws); what a trip costs is `travelLyFromMapLy(mapLy)`. A trip takes
+ * `SECONDS_PER_LY` per travel LY, so with the current values a median hop is about 25 minutes
+ * before any speed-up taps. Hops are capped at `MAX_EDGE_DISTANCE_LY` (64 min), so the longest
+ * lanes all take the same time. A full tank must cover the longest contract tour, so raising
+ * `MAP_LY_PER_TRAVEL_LY` (shorter trips) or `ENERGY_PER_LY` needs the endgame bot re-run.
+ */
+export const UNIVERSE_LAYOUT = {
+  /** Closest two systems may sit in the original layout, in LY (the unscaled baseline). */
+  BASE_SYSTEM_SPACING_LY: 2.8,
+  /** How many times farther apart systems sit than the original layout. */
+  SYSTEM_SPACING_SCALE: 20,
+  /** How many times farther apart clusters sit than the original layout. */
+  CLUSTER_DISTANCE_SCALE: 30,
+  /** Original centroid distance from Sol, as a multiple of the baseline spacing: MIN plus up to SPAN. */
+  CLUSTER_RING_FACTOR_MIN: 12,
+  CLUSTER_RING_FACTOR_SPAN: 2.5,
+  /**
+   * Each cluster spaces its members by a seeded multiple of the base spacing, `MIN + SPAN * u^SKEW`
+   * for a uniform roll `u`: most clusters stay tight and a few spread very wide.
+   */
+  CLUSTER_SPACING_MULTIPLIER_MIN: 1,
+  CLUSTER_SPACING_MULTIPLIER_SPAN: 15,
+  CLUSTER_SPACING_MULTIPLIER_SKEW: 8,
+  /** Sol's own cluster is capped so its first neighbour stays inside Recon probe range. */
+  SOL_CLUSTER_MAX_SPACING_MULTIPLIER: 3,
+  /** Each system's distance from its cluster core is scaled by a seeded factor in [MIN, MAX]. */
+  MEMBER_RADIUS_JITTER_MIN: 0.3,
+  MEMBER_RADIUS_JITTER_MAX: 1.4,
+  /** Map LY per LY of travel: one trip's distance, energy and duration are the map distance divided by this. */
+  MAP_LY_PER_TRAVEL_LY: 5,
+} as const;
+
+/**
+ * Balance knobs for orbit spacing inside a star system, in orbit-layout units. The original layout
+ * used a fixed first ring and ring step; each gap is now scaled by `DISTANCE_SCALE` and a seeded
+ * log-uniform factor, so the farthest gap is up to `GAP_SPREAD` times the closest.
+ */
+export const ORBIT_LAYOUT = {
+  FIRST_PLANET_RADIUS: 60,
+  PLANET_RING_STEP: 46,
+  FIRST_MOON_RADIUS: 50,
+  MOON_RING_STEP: 24,
+  /** How many times farther apart orbits sit than the original layout. */
+  DISTANCE_SCALE: 10,
+  /** Ratio between the widest and the narrowest orbit gap a seed can roll. */
+  GAP_SPREAD: 20,
 } as const;
 
 /** Fixed-step rate and log limits shared by every arcade minigame sim and its replay. */
@@ -93,6 +146,11 @@ export const TOTAL_CODEX_ELEMENTS = 118;
 /** Convert light-years to canvas pixels at the canonical map scale. */
 export function lyToCanvasPx(lightYears: number): number {
   return lightYears * GAME_CONSTANTS.PIXELS_PER_LY;
+}
+
+/** Trip distance, in LY, for a distance measured on the map. */
+export function travelLyFromMapLy(mapLy: number): number {
+  return mapLy / UNIVERSE_LAYOUT.MAP_LY_PER_TRAVEL_LY;
 }
 
 /** Maximum number of contracts a captain can hold at once (Job Board slots). */

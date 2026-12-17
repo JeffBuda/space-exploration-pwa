@@ -14,7 +14,7 @@ import {
 } from './contractEngine';
 import { PASSENGER_FIRST_NAMES, PASSENGER_LAST_NAMES } from './contractNames';
 import { SCIENTIST_SURNAMES } from './codexNaming';
-import { getDirectNeighborIds } from './starMapDiscovery';
+import { getDirectNeighborIds, getEdgeTravelMetrics } from './starMapDiscovery';
 import { findShortestPath } from './routeEngine';
 import { getElementBySymbol } from '@/lib/game';
 import { deepFreeze } from '@/test/deepFreeze';
@@ -185,13 +185,20 @@ describe('generatePortContractCatalog', () => {
     expect([...buckets].sort()).toEqual(['multi_day', 'session', 'sprint', 'untimed']);
   });
 
-  it('offers every window from 5m to 7d plus No deadline somewhere across the starports', () => {
+  it('offers every window the shortest lane can beat, plus No deadline, somewhere across the starports', () => {
+    const shortestLaneSeconds = Math.min(
+      ...WORLD.universeEdges.map((e) => getEdgeTravelMetrics(e.distanceLY).durationSeconds)
+    );
     const offered = new Set(
       portIds(WORLD)
         .flatMap((id) => generatePortContractCatalog(WORLD, id))
         .map((c) => c.timeLimitSeconds)
     );
-    for (const profile of PROFILES)
+    const beatable = PROFILES.filter(
+      (p) => p.seconds === null || p.seconds >= shortestLaneSeconds * 1.1
+    );
+    expect(beatable.length).toBeGreaterThan(0);
+    for (const profile of beatable)
       expect(offered.has(profile.seconds), `${profile.seconds}`).toBe(true);
   });
 

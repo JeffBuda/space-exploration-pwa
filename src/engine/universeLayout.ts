@@ -13,6 +13,7 @@ import {
   type RawNodeDraft,
 } from './universeClusters';
 import { createScopedRng, randomIntInclusive, type SeededRng } from './codexNaming';
+import { UNIVERSE_LAYOUT } from './constants';
 import { DISCOVERY_CONSTANTS, getSystemNeighborQuota } from './starMapDiscovery';
 
 export { buildClusterSpecs, generateNodeCoordinates } from './universeClusters';
@@ -23,8 +24,9 @@ const LOCAL_LOOP_RADIUS_FACTOR = 3;
 const LOOP_EDGE_PROBABILITY = 0.52;
 const EXTRA_BRIDGE_PROBABILITY = 0.65;
 const MAX_BRIDGES_PER_CLUSTER_PAIR = 2;
-/** Centroids closer than this (20x baseline) may gain a second bridge lane. */
-const ADJACENT_CENTROID_GAP_LY = BASE_INTRA_SPACING_LY * 20;
+/** Centroids closer than this (20x the baseline cluster distance) may gain a second bridge lane. */
+const ADJACENT_CENTROID_GAP_LY =
+  UNIVERSE_LAYOUT.BASE_SYSTEM_SPACING_LY * UNIVERSE_LAYOUT.CLUSTER_DISTANCE_SCALE * 20;
 /** Intra-cluster degree soft cap for non-Sol systems, leaving headroom for a bridge. */
 const INTRA_DEGREE_SOFT_CAP = 4;
 const SOL_ID = 'sol';

@@ -46,6 +46,7 @@ import type { ActiveContract } from '@/engine/gameStateMachine.types';
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { createScopedRng } from '@/engine/codexNaming';
 import {
+  GAME_CONSTANTS,
   HOURLY_MAINTENANCE_COST_CR,
   MAINTENANCE_INTERVAL_SECONDS,
   MAX_ACTIVE_CONTRACTS,
@@ -802,7 +803,9 @@ describe('QA-003 contract mechanics through the harness', () => {
     const maintenanceBilled = -finalState.financialLedger
       .filter((e) => e.kind === 'MAINTENANCE_BILL')
       .reduce((sum, e) => sum + e.deltaCredits, 0);
-    expect(finalState.credits).toBe(100 - notice.depositCredits - maintenanceBilled);
+    expect(finalState.credits).toBe(
+      GAME_CONSTANTS.INITIAL_CREDITS - notice.depositCredits - maintenanceBilled
+    );
     expect(outcome.stats.contracts.netCredits).toBe(-notice.depositCredits);
   });
 
@@ -846,9 +849,11 @@ describe('QA-003 financial endgame', () => {
     const bills = finalState.financialLedger.filter((e) => e.kind === 'MAINTENANCE_BILL');
     expect(bills.length).toBeGreaterThan(0);
     expect(finalState.financialLedger).toHaveLength(bills.length);
-    const startingCredits = createInitialGameState('53').credits;
+    // The ledger keeps only its newest entries, so reconcile from the oldest kept entry's opening balance.
+    const [oldestKept] = finalState.financialLedger;
+    const openingBalance = (oldestKept?.balanceAfter ?? 0) - (oldestKept?.deltaCredits ?? 0);
     const ledgerSum = finalState.financialLedger.reduce((sum, e) => sum + e.deltaCredits, 0);
-    expect(startingCredits + ledgerSum).toBe(finalState.credits);
+    expect(openingBalance + ledgerSum).toBe(finalState.credits);
     expect(bills.every((e) => e.deltaCredits === -HOURLY_MAINTENANCE_COST_CR)).toBe(true);
     expect(bills.at(-1)?.balanceAfter).toBe(finalState.credits);
 

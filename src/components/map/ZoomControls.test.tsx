@@ -26,6 +26,13 @@ describe('ZoomControls', () => {
     expect(screen.getByText('−')).toBeInTheDocument();
   });
 
+  it('shows one decimal normally and two once zoomed out below 0.1x', () => {
+    const { rerender } = render(<ZoomControls scale={1.25} onZoom={mockOnZoom} />);
+    expect(screen.getByText('1.3x')).toBeInTheDocument();
+    rerender(<ZoomControls scale={0.01} onZoom={mockOnZoom} />);
+    expect(screen.getByText('0.01x')).toBeInTheDocument();
+  });
+
   it('renders zoom in button with plus icon', () => {
     render(<ZoomControls scale={1.0} onZoom={mockOnZoom} />);
     expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();

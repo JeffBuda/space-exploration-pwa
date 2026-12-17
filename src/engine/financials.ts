@@ -13,6 +13,7 @@ import {
   HOURLY_MAINTENANCE_COST_CR,
   MAINTENANCE_INTERVAL_SECONDS,
   MAX_FINANCIAL_LEDGER_ENTRIES,
+  travelLyFromMapLy,
 } from './constants';
 import {
   ageLoans,
@@ -87,7 +88,7 @@ export function dockingFeeForNode(
   node: Pick<StarNode, 'id' | 'x' | 'y' | 'hasSpaceport'>
 ): number {
   if (!node.hasSpaceport || node.id === 'sol') return 0;
-  const distanceLY = Math.hypot(node.x, node.y);
+  const distanceLY = travelLyFromMapLy(Math.hypot(node.x, node.y));
   const variance = createScopedRng(`${originalSeed}::docking-fee::${node.id}`)();
   return Math.max(1, Math.round(4 + distanceLY * 0.35 + variance * 5));
 }

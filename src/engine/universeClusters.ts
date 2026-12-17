@@ -1,10 +1,12 @@
 /**
  * Seeded cluster specs and node placement for the universe generator:
  * 5–7 clusters (cluster 0 anchored on Sol), centroids ringing Sol at
- * ~10–15x the baseline spacing, members expanded by a seeded 1.0–3.0x
- * spacing multiplier. Pure TypeScript — zero array mutations.
+ * ~12–14.5x the baseline spacing (times `CLUSTER_DISTANCE_SCALE`), members
+ * expanded by a seeded spacing multiplier and a per-system radius jitter.
+ * Coordinates are map LY (see `UNIVERSE_LAYOUT`). Pure TypeScript — zero array mutations.
  */
 import { createScopedRng, randomIntInclusive, type SeededRng } from './codexNaming';
+import { UNIVERSE_LAYOUT, travelLyFromMapLy } from './constants';
 import { DISCOVERY_CONSTANTS, enforceNonOverlappingCoordinates } from './starMapDiscovery';
 
 export interface Coord {
@@ -15,7 +17,7 @@ export interface Coord {
 export interface ClusterSpec {
   readonly id: number;
   readonly center: Coord;
-  readonly spacingMultiplier: number; // 1.0 .. 3.0
+  readonly spacingMultiplier: number;
   readonly memberCount: number;
 }
 
@@ -25,13 +27,13 @@ export interface RawNodeDraft extends Coord {
   readonly radialRing: number; // 0 = Sol, 1 = inner, 2 = mid, 3 = deep sector
 }
 
-/** Baseline intra-cluster spacing every pair of systems must respect (2.8 LY). */
+/** Baseline intra-cluster spacing every pair of systems must respect, in map LY. */
 export const BASE_INTRA_SPACING_LY = DISCOVERY_CONSTANTS.MIN_LAYOUT_SPACING_LY;
+/** Baseline spacing times `CLUSTER_DISTANCE_SCALE`: the unit cluster centroids are placed in. */
+const BASE_CLUSTER_SPACING_LY =
+  UNIVERSE_LAYOUT.BASE_SYSTEM_SPACING_LY * UNIVERSE_LAYOUT.CLUSTER_DISTANCE_SCALE;
 const MIN_CLUSTER_COUNT = 5;
 const MAX_CLUSTER_COUNT = 7;
-/** Nominal centroid distance from Sol as a multiple of the baseline spacing. */
-const INTER_CLUSTER_FACTOR_MIN = 12;
-const INTER_CLUSTER_FACTOR_SPAN = 2.5; // 12.0x–14.5x nominal, ±3% jitter stays inside 10x–15x
 const GOLDEN_ANGLE = 2.399963229728653;
 const MAX_PLACEMENT_ATTEMPTS = 120;
 const SOL_ID = 'sol';
@@ -45,12 +47,23 @@ export function distanceBetweenCoords(a: Coord, b: Coord): number {
   return roundOneDecimal(Math.hypot(a.x - b.x, a.y - b.y));
 }
 
-// ── 1. Cluster specs (5–7 clusters, 10–15x inter-cluster spacing) ────────────
+function rollSpacingMultiplier(rng: SeededRng, isSolCluster: boolean): number {
+  const rolled = roundOneDecimal(
+    UNIVERSE_LAYOUT.CLUSTER_SPACING_MULTIPLIER_MIN +
+      rng() ** UNIVERSE_LAYOUT.CLUSTER_SPACING_MULTIPLIER_SKEW *
+        UNIVERSE_LAYOUT.CLUSTER_SPACING_MULTIPLIER_SPAN
+  );
+  return isSolCluster
+    ? Math.min(rolled, UNIVERSE_LAYOUT.SOL_CLUSTER_MAX_SPACING_MULTIPLIER)
+    : rolled;
+}
+
+// ── 1. Cluster specs (5–7 clusters ringing Sol) ──────────────────────────────
 
 /**
  * Partitions `totalSystems` into 5–7 seeded clusters. Cluster 0 is centered on
- * Sol; the remaining centroids ring Sol at 10–15x the baseline spacing with a
- * seeded per-cluster spacing multiplier of 1.0–3.0x.
+ * Sol; the remaining centroids ring Sol at `CLUSTER_RING_FACTOR_*` times the scaled
+ * baseline spacing, each with a seeded spacing multiplier.
  */
 export function buildClusterSpecs(
   originalSeed: string,
@@ -58,7 +71,8 @@ export function buildClusterSpecs(
 ): readonly ClusterSpec[] {
   const rng = createScopedRng(`${originalSeed}::cluster-specs`);
   const clusterCount = randomIntInclusive(rng, MIN_CLUSTER_COUNT, MAX_CLUSTER_COUNT);
-  const interClusterFactor = INTER_CLUSTER_FACTOR_MIN + rng() * INTER_CLUSTER_FACTOR_SPAN;
+  const interClusterFactor =
+    UNIVERSE_LAYOUT.CLUSTER_RING_FACTOR_MIN + rng() * UNIVERSE_LAYOUT.CLUSTER_RING_FACTOR_SPAN;
   const baseAngle = rng() * Math.PI * 2;
 
   const centers: readonly { readonly id: number; readonly center: Coord }[] = Array.from(
@@ -67,7 +81,7 @@ export function buildClusterSpecs(
       if (idx === 0) return { id: 0, center: { x: 0, y: 0 } };
       const sectorAngle = baseAngle + (idx / clusterCount) * Math.PI * 2 + (rng() - 0.5) * 0.08;
       const radialJitter = 0.97 + rng() * 0.06;
-      const dist = BASE_INTRA_SPACING_LY * interClusterFactor * radialJitter;
+      const dist = BASE_CLUSTER_SPACING_LY * interClusterFactor * radialJitter;
       return {
         id: idx,
         center: {
@@ -85,15 +99,16 @@ export function buildClusterSpecs(
   return centers.map((entry, idx) => ({
     id: entry.id,
     center: entry.center,
-    spacingMultiplier: roundOneDecimal(1 + rng() * 2),
+    spacingMultiplier: rollSpacingMultiplier(rng, entry.id === 0),
     memberCount: baseCount + (idx < remainder ? 1 : 0) + (idx === 0 ? 1 : 0),
   }));
 }
 
-// ── 2. Node placement within clusters (1–3x expanded spacing) ────────────────
+// ── 2. Node placement within clusters ────────────────────────────────────────
 
+/** Sector depth ring (1 inner, 2 mid, 3 deep) from the trip distance to Sol. */
 export function radialRingForPosition(coord: Coord): number {
-  const distFromSol = Math.hypot(coord.x, coord.y);
+  const distFromSol = travelLyFromMapLy(Math.hypot(coord.x, coord.y));
   return distFromSol < 14 ? 1 : distFromSol < 30 ? 2 : 3;
 }
 
@@ -112,13 +127,16 @@ function placeClusterMember(
     Math.sqrt(Math.max(1, cluster.memberCount)) * minSpacing * 0.72
   );
   const radialFactor = Math.min(1, (memberSlot + 0.5) / Math.max(1, cluster.memberCount));
+  const jitter =
+    UNIVERSE_LAYOUT.MEMBER_RADIUS_JITTER_MIN +
+    rng() * (UNIVERSE_LAYOUT.MEMBER_RADIUS_JITTER_MAX - UNIVERSE_LAYOUT.MEMBER_RADIUS_JITTER_MIN);
 
   // Cluster 0's first member anchors Sol's starter horizon: keep it within
   // Recon probe range (10 LY) even when the cluster's spacing multiplier is 3x.
   const slotRadius =
     cluster.id === 0 && memberSlot === 1
       ? minSpacing * 1.15
-      : spreadRadius * (0.35 + 0.65 * Math.sqrt(radialFactor));
+      : spreadRadius * (0.35 + 0.65 * Math.sqrt(radialFactor)) * jitter;
 
   let bestCoord: Coord = { x: cluster.center.x, y: cluster.center.y };
   let bestClearance = -Number.POSITIVE_INFINITY;

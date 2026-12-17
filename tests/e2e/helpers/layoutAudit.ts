@@ -213,9 +213,9 @@ function collectViolations(selector: string): LayoutViolation[] {
   };
 
   const auditElement = (el: Element): LayoutViolation | null => {
-    // Star Map systems sit on a pannable, zoomable canvas: close systems can overlap at the fit
-    // zoom, and zooming in is what separates them.
-    if (el.closest('[data-testid="star-map-viewport"]')) return null;
+    // Star Map and orbit diagrams are pannable canvases that fit the whole system: close bodies
+    // overlap at the fit zoom, and zooming in (or the List view) is what separates them.
+    if (el.closest('[data-testid="star-map-viewport"], [data-testid="orbit-view"]')) return null;
     // SVG nodes expose their touch target as an inner transparent <rect>.
     const target = el instanceof SVGGElement ? (el.querySelector('rect') ?? el) : el;
     const rect: Box = target.getBoundingClientRect();
