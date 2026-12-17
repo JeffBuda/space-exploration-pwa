@@ -24,6 +24,8 @@ export interface StarTravelScreenProps {
   /** How far along the lane, 0–100. */
   progress: number;
   waitCards: readonly WaitCard[];
+  /** The live star map shown above the countdown (omit to show the countdown alone). */
+  map?: React.ReactNode;
 }
 
 function computeLegsLabel(legsRemaining: number): string {
@@ -53,7 +55,7 @@ function WhileYouWait({ cards }: { cards: readonly WaitCard[] }) {
       <h3 className="text-label font-semibold tracking-wide text-muted-foreground uppercase">
         While you wait
       </h3>
-      <ul className="space-y-2">
+      <ul className="flex flex-col gap-2 xl:grid xl:grid-cols-3">
         {cards.map((card) => (
           <li key={card.id} className="rounded-lg border border-border bg-card p-3">
             <p className="text-body font-semibold text-foreground">{card.title}</p>
@@ -80,24 +82,42 @@ export function StarTravelScreen({
   arrivalClock,
   progress,
   waitCards,
+  map,
 }: StarTravelScreenProps) {
   return (
-    <div className="flex flex-col items-center gap-4 p-4">
-      <div className="space-y-1 text-center">
-        <p className="text-label tracking-wide text-muted-foreground uppercase">Warp to {toName}</p>
-        <p className="font-mono text-display font-bold text-primary">Arrives in {arrivesIn}</p>
-        <p className="text-body text-secondary-foreground">Around {arrivalClock}</p>
+    <div className="flex min-h-full flex-col">
+      {map ? (
+        <div
+          data-testid="transit-map"
+          className="relative h-[40dvh] min-h-[300px] shrink-0 border-b border-border xl:h-auto xl:min-h-[200px] xl:flex-1"
+        >
+          {map}
+        </div>
+      ) : null}
+      <div className="flex shrink-0 flex-col items-center gap-4 p-4 xl:w-full xl:gap-2 xl:py-2">
+        <div className="space-y-1 text-center">
+          <p className="text-label tracking-wide text-muted-foreground uppercase">
+            Warp to {toName}
+          </p>
+          <p className="font-mono text-display font-bold text-primary">Arrives in {arrivesIn}</p>
+          <p className="text-body text-secondary-foreground">Around {arrivalClock}</p>
+        </div>
+        <LaneProgress
+          label="Warp progress"
+          fromName={fromName}
+          toName={toName}
+          progress={progress}
+        />
+        <div className="flex items-center gap-2">
+          <StatusBadge tone="neutral" compact>
+            {computeLegsLabel(legsRemaining)}
+          </StatusBadge>
+          <StatusBadge tone="neutral" compact>
+            {energyCost} EN
+          </StatusBadge>
+        </div>
+        <WhileYouWait cards={waitCards} />
       </div>
-      <LaneProgress label="Warp progress" fromName={fromName} toName={toName} progress={progress} />
-      <div className="flex items-center gap-2">
-        <StatusBadge tone="neutral" compact>
-          {computeLegsLabel(legsRemaining)}
-        </StatusBadge>
-        <StatusBadge tone="neutral" compact>
-          {energyCost} EN
-        </StatusBadge>
-      </div>
-      <WhileYouWait cards={waitCards} />
     </div>
   );
 }

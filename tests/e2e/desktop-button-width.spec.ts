@@ -2,7 +2,7 @@
  * Desktop button width contract (>=1024px). Action buttons are content-sized with a sane
  * maximum, never full-width slabs stretched across a 500px+ pane. Geometry only.
  *
- * Walks every game phase and every console tab at the desktop deck width (1440) and at the
+ * Walks every game phase and every rail tab at the desktop deck width (1440) and at the
  * tablet/desktop column width (1100), and fails on any plain button wider than the cap.
  * Roled controls (tabs, switches, radios) and `[data-row]` list rows are exempt.
  */
@@ -12,7 +12,7 @@ import { PHASE_SCENARIOS } from './helpers/phaseScenarios';
 
 /** Mirrors the ActionButton desktop cap (`lg:max-w-72` = 288px) plus slack for borders. */
 const MAX_BUTTON_WIDTH = 300;
-const CONSOLE_TABS = ['Cargo', 'StarBot', 'Log', 'Game', 'Goals', 'Debug'] as const;
+const RAIL_TABS = ['Nav', 'Cargo', 'Financials', 'Game', 'Goals', 'Debug'] as const;
 
 interface Offender {
   label: string;
@@ -53,9 +53,9 @@ for (const width of [1440, 1100]) {
           page.getByTestId('screen-stage').or(page.getByTestId('desktop-deck'))
         ).toBeVisible();
         expect(await wideButtons(page), `${name} default`).toEqual([]);
-        // No console/deck tabs to walk when the drawer is hidden by design.
+        // No rail tabs to walk when the drawer is hidden by design.
         if (width < 1280 || hideDrawer) return;
-        for (const tab of CONSOLE_TABS) {
+        for (const tab of RAIL_TABS) {
           const trigger = page.getByRole('tab', { name: tab, exact: true });
           if ((await trigger.count()) === 0) continue;
           await trigger.click();

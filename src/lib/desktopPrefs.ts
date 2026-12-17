@@ -2,33 +2,35 @@
 export type DesktopDensity = 'compact' | 'dense';
 
 export interface DesktopPrefs {
-  /** Share of the deck width given to the Star Map pane, in percent. */
+  /** Share of the deck width given to the stage (active screen + tab rail), in percent. */
   readonly splitPercent: number;
   readonly density: DesktopDensity;
-  /** Height of the docked console (gripper + tab strip + panel), in CSS px. */
+  /** Height of the tab-rail sheet that opens over the stage, in CSS px. */
   readonly drawerHeightPx: number;
+  /** Height of the StarBot pane under the Log in the side pane, in CSS px. */
+  readonly starbotHeightPx: number;
 }
 
-export const SPLIT_MIN_PERCENT = 35;
-export const SPLIT_MAX_PERCENT = 75;
-/** Matches the original 7/12 map column of the command deck. */
+export const SPLIT_MIN_PERCENT = 50;
+export const SPLIT_MAX_PERCENT = 85;
 export const DEFAULT_DESKTOP_PREFS: DesktopPrefs = {
-  splitPercent: 58,
+  splitPercent: 76,
   density: 'compact',
-  drawerHeightPx: 280,
+  drawerHeightPx: 520,
+  starbotHeightPx: 480,
 };
-export const DESKTOP_PREFS_STORAGE_KEY = 'space-exploration:desktop-prefs';
+export const DESKTOP_PREFS_STORAGE_KEY = 'space-exploration:desktop-prefs-v2';
 /** Keyboard step for the split divider and the settings stepper, in percent. */
 export const SPLIT_STEP_PERCENT = 2;
-/** The command column never gets narrower than this, whatever the percentage says. */
-export const COMMAND_PANE_MIN_PX = 360;
+/** The Log/StarBot side pane never gets narrower than this, whatever the percentage says. */
+export const SIDE_PANE_MIN_PX = 320;
 
-/** Docked console bounds: a short tab strip with a sliver of panel, up to a tall inspection view. */
+/** Resizable pane height bounds: a sliver of panel up to a tall inspection view. */
 export const DRAWER_MIN_PX = 120;
 export const DRAWER_MAX_PX = 640;
-/** Keyboard step for the drawer gripper, in px (Shift multiplies it). */
+/** Keyboard step for the height gripper, in px (Shift multiplies it). */
 export const DRAWER_STEP_PX = 24;
-/** Everything above the console (screen, help bar, action dock) keeps at least this much height. */
+/** The space above a resizable pane (screen, help bar, action dock, or the Log) keeps at least this much height. */
 export const COMMAND_MAIN_MIN_PX = 220;
 
 export function clampSplitPercent(value: number): number {
@@ -36,12 +38,12 @@ export function clampSplitPercent(value: number): number {
   return Math.min(SPLIT_MAX_PERCENT, Math.max(SPLIT_MIN_PERCENT, Math.round(value)));
 }
 
-/** Percent of `width` at pixel offset `x`, clamped; also keeps the command pane >= its min width. */
+/** Percent of `width` at pixel offset `x`, clamped; also keeps the side pane >= its min width. */
 export function splitPercentFromPointer(x: number, left: number, width: number): number {
   if (width <= 0) return DEFAULT_DESKTOP_PREFS.splitPercent;
-  const maxByCommandPane = ((width - COMMAND_PANE_MIN_PX) / width) * 100;
+  const maxBySidePane = ((width - SIDE_PANE_MIN_PX) / width) * 100;
   const raw = ((x - left) / width) * 100;
-  return clampSplitPercent(Math.min(raw, Math.max(SPLIT_MIN_PERCENT, maxByCommandPane)));
+  return clampSplitPercent(Math.min(raw, Math.max(SPLIT_MIN_PERCENT, maxBySidePane)));
 }
 
 /** Clamp a drawer height to its bounds; `maxPx` (the room actually available) tightens the ceiling. */
@@ -81,6 +83,10 @@ export function parseDesktopPrefs(raw: string | null): DesktopPrefs {
         typeof data.drawerHeightPx === 'number'
           ? clampDrawerHeight(data.drawerHeightPx)
           : DEFAULT_DESKTOP_PREFS.drawerHeightPx,
+      starbotHeightPx:
+        typeof data.starbotHeightPx === 'number'
+          ? clampDrawerHeight(data.starbotHeightPx)
+          : DEFAULT_DESKTOP_PREFS.starbotHeightPx,
     };
   } catch {
     return DEFAULT_DESKTOP_PREFS;

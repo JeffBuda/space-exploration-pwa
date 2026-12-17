@@ -25,7 +25,7 @@ function keyToPercent(key: string, percent: number): number | null {
 }
 
 /**
- * SplitDivider — vertical drag handle between the Star Map and the command column.
+ * SplitDivider — vertical drag handle between the stage and the Log/StarBot side pane.
  * Pointer capture keeps the drag alive over the canvas; double-click resets.
  */
 export function SplitDivider({ containerRef, percent, onChange, onReset }: SplitDividerProps) {
@@ -47,7 +47,7 @@ export function SplitDivider({ containerRef, percent, onChange, onReset }: Split
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize map and console panes"
+      aria-label="Resize stage and side panes"
       aria-valuemin={SPLIT_MIN_PERCENT}
       aria-valuemax={SPLIT_MAX_PERCENT}
       aria-valuenow={percent}

@@ -26,6 +26,7 @@ function setup(heightPx = 280, maxPx = 500) {
       getMaxPx={() => maxPx}
       onChange={onChange}
       onReset={onReset}
+      label="Resize panel"
     />
   );
   return { onChange, onReset, gripper: screen.getByRole('separator') };
@@ -80,7 +81,13 @@ describe('DrawerGripper', () => {
   it('removes its window listeners and body styles when unmounted mid-drag', () => {
     const onChange = vi.fn();
     const { unmount } = render(
-      <DrawerGripper heightPx={280} getMaxPx={() => 500} onChange={onChange} onReset={vi.fn()} />
+      <DrawerGripper
+        heightPx={280}
+        getMaxPx={() => 500}
+        onChange={onChange}
+        onReset={vi.fn()}
+        label="Resize panel"
+      />
     );
     pointer(screen.getByRole('separator'), 'pointerDown', 600, 0);
     unmount();

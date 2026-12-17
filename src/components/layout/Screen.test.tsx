@@ -386,7 +386,7 @@ describe('Screen desktop deck (>=1280px)', () => {
     expect(screen.queryByTestId('desktop-deck')).not.toBeInTheDocument();
   });
 
-  it('shows the map pane, screen and docked console without a drawer at >=1280px', () => {
+  it('shows the stage, tab rail and Log/StarBot side pane without a drawer at >=1280px', () => {
     stubWide(true);
     render(
       <Screen actionDock={<ActionButton>Go</ActionButton>}>
@@ -395,13 +395,18 @@ describe('Screen desktop deck (>=1280px)', () => {
     );
     expect(screen.getByTestId('desktop-deck')).toBeInTheDocument();
     expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
-    expect(screen.getByTestId('deck-map-pane')).toBeInTheDocument();
-    expect(screen.getByTestId('docked-console')).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Nav' })).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Cargo' })).toBeInTheDocument();
+    expect(screen.getByTestId('deck-stage')).toContainElement(screen.getByTestId('stage-rail'));
+    const side = screen.getByTestId('deck-side-pane');
+    expect(within(side).getByRole('region', { name: 'Log' })).toBeInTheDocument();
+    expect(within(side).getByRole('region', { name: 'StarBot' })).toBeInTheDocument();
+    for (const name of ['Nav', 'Cargo', 'Financials', 'Game', 'Goals']) {
+      expect(screen.getByRole('tab', { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole('tab', { name: 'StarBot' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Log' })).not.toBeInTheDocument();
   });
 
-  it('renders chromeless without the deck at >=1280px: no map pane, console or HUD', () => {
+  it('renders chromeless without the deck at >=1280px: no stage, side pane or HUD', () => {
     stubWide(true);
     render(
       <Screen
@@ -418,9 +423,9 @@ describe('Screen desktop deck (>=1280px)', () => {
     // The deck is not mounted, so its density scope must not be applied either.
     expect(shell).not.toHaveAttribute('data-desktop-density');
     expect(screen.queryByTestId('desktop-deck')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('deck-map-pane')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('deck-command-pane')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('docked-console')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('deck-stage')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('deck-side-pane')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('stage-rail')).not.toBeInTheDocument();
     expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
     expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
@@ -431,16 +436,69 @@ describe('Screen desktop deck (>=1280px)', () => {
     expect(main).not.toHaveAttribute('inert');
   });
 
-  it('switches console tabs and reports them to the shell', async () => {
+  it('opens a rail tab as a sheet over the screen, reports it, and closes on a second press', async () => {
     stubWide(true);
     const onActiveTabChange = vi.fn();
+    const onDrawerStateChange = vi.fn();
     render(
-      <Screen onActiveTabChange={onActiveTabChange}>
+      <Screen onActiveTabChange={onActiveTabChange} onDrawerStateChange={onDrawerStateChange}>
         <p>content</p>
       </Screen>
     );
-    await userEvent.click(screen.getByRole('tab', { name: 'StarBot' }));
-    expect(onActiveTabChange).toHaveBeenCalledWith('chat');
-    expect(screen.getByRole('tab', { name: 'StarBot' })).toHaveAttribute('data-state', 'active');
+    expect(screen.queryByTestId('stage-rail-sheet')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
+    expect(onActiveTabChange).toHaveBeenCalledWith('cargo');
+    expect(onDrawerStateChange).toHaveBeenLastCalledWith('expanded');
+    expect(screen.getByTestId('stage-rail-sheet')).toBeInTheDocument();
+    expect(screen.getByRole('separator', { name: 'Resize panel height' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Cargo' })).toHaveAttribute('data-state', 'active');
+    await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
+    expect(onDrawerStateChange).toHaveBeenLastCalledWith('collapsed');
+    expect(screen.queryByTestId('stage-rail-sheet')).not.toBeInTheDocument();
+  });
+
+  it('opens the Nav map filling the stage, without the resize gripper', async () => {
+    stubWide(true);
+    const onDrawerStateChange = vi.fn();
+    render(
+      <Screen onDrawerStateChange={onDrawerStateChange} drawerState="fullscreen" activeTab="nav">
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('stage-rail-sheet')).toHaveStyle({
+      height: 'calc(var(--shell-height) - 8rem)',
+    });
+    expect(
+      screen.queryByRole('separator', { name: 'Resize panel height' })
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
+    expect(onDrawerStateChange).toHaveBeenLastCalledWith('expanded');
+    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    expect(onDrawerStateChange).toHaveBeenLastCalledWith('collapsed');
+  });
+
+  it('closes the sheet from the Close button and the Escape key', async () => {
+    stubWide(true);
+    render(
+      <Screen>
+        <p>content</p>
+      </Screen>
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Financials' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close panel' }));
+    expect(screen.queryByTestId('stage-rail-sheet')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Game' }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByTestId('stage-rail-sheet')).not.toBeInTheDocument();
+  });
+
+  it('keeps the sheet closed when the shell holds a side-pane tab as active', () => {
+    stubWide(true);
+    render(
+      <Screen drawerState="fullscreen" activeTab="chat">
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.queryByTestId('stage-rail-sheet')).not.toBeInTheDocument();
   });
 });

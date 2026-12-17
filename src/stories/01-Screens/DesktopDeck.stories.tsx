@@ -73,7 +73,12 @@ const meta: Meta<typeof DeckDemo> = {
 export default meta;
 type Story = StoryObj<typeof DeckDemo>;
 
-const COMPACT: DesktopPrefs = { splitPercent: 58, density: 'compact', drawerHeightPx: 280 };
+const COMPACT: DesktopPrefs = {
+  splitPercent: 76,
+  density: 'compact',
+  drawerHeightPx: 520,
+  starbotHeightPx: 480,
+};
 
 export const Desktop1440x900: Story = {
   name: '1440×900 · compact',
@@ -88,7 +93,9 @@ export const Desktop1280x800: Story = {
 };
 
 export const Desktop1440x900Dense: Story = {
-  name: '1440×900 · dense, wide map',
-  args: { prefs: { splitPercent: 68, density: 'dense', drawerHeightPx: 200 } },
+  name: '1440×900 · dense, wide side pane',
+  args: {
+    prefs: { splitPercent: 68, density: 'dense', drawerHeightPx: 300, starbotHeightPx: 360 },
+  },
   parameters: { viewport: { defaultViewport: 'desktop1440' } },
 };

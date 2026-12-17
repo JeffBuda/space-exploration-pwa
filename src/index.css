@@ -369,11 +369,11 @@
     padding-inline: 0;
   }
 
-  /* Docked console tab strip: slimmer than a regular control. */
-  [data-desktop-density] [data-testid='docked-console'] [role='tab'] {
+  /* Stage tab rail: slimmer than a regular control. */
+  [data-desktop-density] [data-testid='stage-rail'] [role='tab'] {
     min-height: var(--density-tab-h);
   }
-  [data-desktop-density] [data-testid='docked-console'] [role='tablist'] {
+  [data-desktop-density] [data-testid='stage-rail'] [role='tablist'] {
     gap: 2px;
   }
 

@@ -29,8 +29,10 @@ export interface DesktopPrefsApi {
   setSplitPercent: (percent: number) => void;
   setDensity: (density: DesktopPrefs['density']) => void;
   setDrawerHeight: (heightPx: number) => void;
-  /** Restore only the console height (the gripper's double-click), leaving the other prefs. */
+  /** Restore only the rail sheet height (the gripper's double-click), leaving the other prefs. */
   resetDrawerHeight: () => void;
+  setStarbotHeight: (heightPx: number) => void;
+  resetStarbotHeight: () => void;
   reset: () => void;
 }
 
@@ -49,6 +51,10 @@ export function useDesktopPrefs(): DesktopPrefsApi {
       update({ ...prefs, drawerHeightPx: clampDrawerHeight(heightPx) }),
     resetDrawerHeight: () =>
       update({ ...prefs, drawerHeightPx: DEFAULT_DESKTOP_PREFS.drawerHeightPx }),
+    setStarbotHeight: (heightPx) =>
+      update({ ...prefs, starbotHeightPx: clampDrawerHeight(heightPx) }),
+    resetStarbotHeight: () =>
+      update({ ...prefs, starbotHeightPx: DEFAULT_DESKTOP_PREFS.starbotHeightPx }),
     reset: () => update(DEFAULT_DESKTOP_PREFS),
   };
 }

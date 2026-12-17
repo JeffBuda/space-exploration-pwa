@@ -1,4 +1,3 @@
-import { noop } from '@/lib/noop';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { type HelpSlotProps } from '@/components/layout/HelpSlot';
@@ -9,9 +8,8 @@ import { renderShellPanel } from './drawer/shellPanels';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
 import { useDesktopPrefs, type DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
-import { DesktopDeck } from './DesktopDeck';
 import { resolveDisplaySystemName } from '@/lib/displaySystemName';
-import { DockedConsoleTabs } from './DockedConsoleTabs';
+import { DeckBody } from './DeckBody';
 import { resolveDrawerChrome } from './drawerChrome';
 import { PhoneDrawer, ScreenColumn, StatusSlot } from './ScreenParts';
 import { type ScreenHelpContent } from '@/lib/screenHelpContent';
@@ -104,38 +102,18 @@ interface ScreenBodyProps extends HelpSlotProps {
   tabs?: BottomDrawerTab[];
   activeTab: DrawerTabId;
   onTabChange: (tab: DrawerTabId) => void;
+  /** Rail sheet open/closed on the deck; any state but `collapsed` is open. */
+  drawerState: DrawerState;
+  onDrawerStateChange: (state: DrawerState) => void;
   drawer: React.ReactNode;
 }
 
-/** Chooses the layout: the mobile column (drawer holds the map) or the desktop deck (map pane). */
+/** Chooses the layout: the mobile column (drawer holds the map) or the desktop deck. */
 function ScreenBody(props: ScreenBodyProps) {
-  const { isDeck, chromeless, desktop, children, nextStrip, helpAlert, actionDock } = props;
-  const { drawerData, renderPanel } = props;
+  const { isDeck, chromeless, children } = props;
   if (!isDeck || chromeless || props.hideDrawer)
     return <ScreenColumn {...props}>{children}</ScreenColumn>;
-  return (
-    <DesktopDeck
-      desktop={desktop}
-      mapPane={renderPanel('nav', noop)}
-      nextStrip={nextStrip}
-      helpAlert={helpAlert}
-      actionDock={actionDock}
-      console={
-        <DockedConsoleTabs
-          tabs={resolveTabs(props.tabs, true).filter((tab) => tab !== 'nav')}
-          activeTab={props.activeTab}
-          onTabChange={props.onTabChange}
-          renderPanel={renderPanel}
-          unreadLogAlerts={drawerData.unreadLogAlerts}
-          heightPx={desktop.prefs.drawerHeightPx}
-          onHeightChange={desktop.setDrawerHeight}
-          onHeightReset={desktop.resetDrawerHeight}
-        />
-      }
-    >
-      {children}
-    </DesktopDeck>
-  );
+  return <DeckBody {...props}>{children}</DeckBody>;
 }
 
 function isMenuPanel(tab: DrawerTabId): tab is 'game' | 'debug' {
@@ -167,8 +145,9 @@ function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefi
  *    button stack, which sits just above the collapsed tab bar
  * 4. Bottom drawer — Nav / Cargo / StarBot / Log / Game / Goals / Debug tabs, an overlay that
  *    slides over (never reflows) the screen; the stage reserves only its tab-bar height
- * 5. At ≥1280px the drawer is replaced by a persistent map pane + docked console. The
- *    same `renderPanel` feeds both, so the star map is only ever mounted once.
+ * 5. At ≥1280px the phone drawer is replaced by the desktop deck: the same stage (screen,
+ *    help bar, action dock) with a bottom tab rail whose panels open as a sheet over it, and
+ *    a far-right side pane that keeps the Log over StarBot always visible.
  * 6. `chrome='none'` (chromeless fullscreen play) drops 1, 3, 4 and 5 entirely — no HUD
  *    or help row, no help bar, no action dock, no drawer, no deck. The child fills the
  *    shell (`h-(--shell-height)`) at every width, and nothing mounts the chrome hidden behind it.
@@ -259,6 +238,8 @@ export function Screen(props: ScreenProps) {
         tabs={props.tabs}
         activeTab={activeTab}
         onTabChange={handleTabChange}
+        drawerState={drawerState}
+        onDrawerStateChange={handleDrawerStateChange}
         drawer={
           <PhoneDrawer
             chromeless={chromeless}

@@ -14,6 +14,8 @@ export interface DrawerGripperProps {
   getMaxPx: () => number;
   onChange: (heightPx: number) => void;
   onReset: () => void;
+  /** Accessible name; says which pane the gripper resizes. */
+  label: string;
 }
 
 /** Keyboard resize: Up grows, Down shrinks (Shift = 3 steps), Home/End jump to the clamps. */
@@ -27,11 +29,17 @@ function keyToHeight(e: KeyboardEvent, heightPx: number, maxPx: number): number 
 }
 
 /**
- * DrawerGripper — horizontal splitter on the top edge of the docked console. Drag it (or use
- * the arrow keys) to set the console height; double-click resets it. The pill lights up on
+ * DrawerGripper — horizontal splitter on the top edge of a docked pane. Drag it (or use
+ * the arrow keys) to set the pane height; double-click resets it. The pill lights up on
  * hover, focus and while dragging.
  */
-export function DrawerGripper({ heightPx, getMaxPx, onChange, onReset }: DrawerGripperProps) {
+export function DrawerGripper({
+  heightPx,
+  getMaxPx,
+  onChange,
+  onReset,
+  label,
+}: DrawerGripperProps) {
   const { dragging, onPointerDown } = useGripperDrag({ heightPx, getMaxPx, onChange });
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const next = keyToHeight(e, heightPx, getMaxPx());
@@ -45,7 +53,7 @@ export function DrawerGripper({ heightPx, getMaxPx, onChange, onReset }: DrawerG
     <div
       role="separator"
       aria-orientation="horizontal"
-      aria-label="Resize console height"
+      aria-label={label}
       aria-valuemin={DRAWER_MIN_PX}
       aria-valuemax={DRAWER_MAX_PX}
       aria-valuenow={heightPx}
