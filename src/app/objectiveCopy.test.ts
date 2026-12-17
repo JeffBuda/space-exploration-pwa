@@ -27,7 +27,10 @@ function asObjective(kind: Objective['kind']): Objective {
       return { kind };
     case 'EXPLORE_FREELY':
       return { kind };
-    default:
+    case 'EVADE_PIRATES':
+    case 'ACKNOWLEDGE_PIRATE_LOSS':
+    case 'SCAN_SYSTEM':
+    case 'TAKE_LOAN':
       return { kind };
   }
 }

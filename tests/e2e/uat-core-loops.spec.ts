@@ -287,8 +287,9 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     const elementName = element.name;
 
     // Select the Safe starter body (info card), then accept its Scan offer: the
-    // Orbital Planet Scanr starts at once.
-    await tap(page, page.getByRole('button', { name: bodyName, exact: false }).first());
+    // Orbital Planet Scanr starts at once. The comma keeps the match on the body
+    // card ("Sol b, planet, unscanned") and off the NEXT strip ("Next: Scan Sol b.").
+    await tap(page, page.getByRole('button', { name: `${bodyName}, ` }));
     await tap(page, page.getByRole('button', { name: `Scan ${bodyName}`, exact: true }));
 
     // Pre-scan: Land not available.

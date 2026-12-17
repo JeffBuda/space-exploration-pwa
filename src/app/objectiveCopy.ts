@@ -150,8 +150,7 @@ export function describeObjectiveElaboration(
         if (objective.reason === 'CONTRACT') return 'a delivery destination';
         if (objective.reason === 'CODEX_HINT') return 'a Codex hint';
         if (objective.reason === 'FRONTIER') return 'an unscanned frontier system';
-        if (objective.reason === 'FINANCE') return 'the nearest port that buys your cargo';
-        return 'a system worth reaching';
+        return 'the nearest port that buys your cargo';
       };
       return {
         explanation: `Plot a route to ${names.node(objective.nodeId)}, ${reason()}, ${cost}.`,
