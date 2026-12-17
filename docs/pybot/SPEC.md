@@ -266,3 +266,23 @@ stateDiagram-v2
 - At the default heartbeat the idle cost is about 360 runs per game-hour.
 - No wall-clock watchdog exists in `src/pybot` (no `Date`). The IDE adds one at the UI layer, and the
   game relies on instruction counting.
+
+## 10. Future: programmable entities (Phase 9)
+
+Direction only [Owner, PB-151]. Today PyBot drives the player's ship, and that is all this spec describes.
+Phase 9 reuses the same VM, language, Check and sandbox to run programs for other entities: enemy NPCs, space
+probes and automated mining operations. Story S9-1 turns the points below into an approved design; nothing here
+is built until then.
+
+- **One VM, many programs.** The language does not change per entity. Each entity class adds a registry entry
+  (its projection, its allowed commands, its trigger fingerprint and its budgets), as `COMMANDS` does for the ship.
+  Commands stay default deny (PB-100).
+- **Fog per entity.** An entity script sees only what that entity could see.
+- **Determinism.** Each entity has its own random stream derived from the run seed and the entity id, so adding
+  one entity never changes another's draws.
+- **Budgets.** Per-entity limits plus a global per-tick budget; an exhausted global budget defers work, it never skips it silently.
+- **Faults are per entity.** One entity's fault halts that entity, never the game or another entity.
+- **Trust.** Player-authored programs are untrusted and sandboxed. Game-authored NPC programs ship with the
+  game and pass the same Check and tests.
+- **Saves and arbitration.** Saved state per entity (source snapshot, memory, random state) under size caps,
+  and arbitration between a human order, AutoBot and a program on one entity (extends PB-025).
