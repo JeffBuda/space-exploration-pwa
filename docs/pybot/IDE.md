@@ -115,6 +115,9 @@ flowchart LR
 | Proof it did no harm | The bundle-proof check (SAFETY.md) passes, and the game's own `check-bundle-budget` output is byte-identical before and after                                                                                                                                                                                                                                                               |
 | Rollback             | Delete the copy step. The game is unaffected                                                                                                                                                                                                                                                                                                                                                |
 
+The API reference site is a sibling deployment at `/space-exploration-pwa/pybot-docs/`, built with MkDocs from the same
+typed stubs, with its own route and its own denylist entry. See [API-DOCS.md](API-DOCS.md#5-build-and-pages-deployment).
+
 The earlier idea of serving the IDE from the game's own SPA through a URL mode was dropped by the owner in
 favour of full separation.
 
