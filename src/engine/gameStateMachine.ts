@@ -203,6 +203,7 @@ type HandlerTable = Readonly<Record<string, StateHandler>>;
 function createHandlers(env: EngineEnv): HandlerTable {
   return {
     ...envFreeHandlers,
+    ...(env.developerMode ? developerHandlers : {}),
     TICK: (state, action) => handleTick(env, state, action),
     TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(env, state, action),
     TRIGGER_PIRATE_AMBUSH: (state) => handleTriggerPirateAmbush(env, state),
@@ -219,6 +220,13 @@ function createHandlers(env: EngineEnv): HandlerTable {
     ...createDebugHandlers(env),
   };
 }
+
+/** Economy overrides, registered only in a developer build so a production save cannot be edited. */
+const developerHandlers: HandlerTable = {
+  DEBUG_SET_CREDITS: (state, action) => handleDebugSetCredits(state, action),
+  DEBUG_SET_ENERGY: (state, action) => handleDebugSetEnergy(state, action),
+  DEBUG_SET_BANKRUPTCY_LIMIT: (state, action) => handleDebugSetBankruptcyLimit(state, action),
+};
 
 const envFreeHandlers: HandlerTable = {
   COMPLETE_INSTALL: (state, action) => handleCompleteInstall(state, action),
@@ -257,9 +265,6 @@ const envFreeHandlers: HandlerTable = {
   LAUNCH_PROBE: (state, action) => handleLaunchProbe(state, action),
   DISMISS_PROBE_NOTICE: handleDismissProbeNotice,
   ACK_DISCOVERY: handleAckDiscovery,
-  DEBUG_SET_CREDITS: (state, action) => handleDebugSetCredits(state, action),
-  DEBUG_SET_ENERGY: (state, action) => handleDebugSetEnergy(state, action),
-  DEBUG_SET_BANKRUPTCY_LIMIT: (state, action) => handleDebugSetBankruptcyLimit(state, action),
   DISMISS_FINANCIAL_ALERT: (state, action) =>
     dismissFinancialAlert(
       state,
