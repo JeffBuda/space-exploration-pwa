@@ -9,7 +9,7 @@ import { ELEMENTS } from '../../src/lib/elements';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { pressDrawerTab } from './helpers/drawer';
 import { hubSeed } from './helpers/phaseScenarios';
-import { UAT_UNIVERSE, buildSeedState } from './helpers/universe';
+import { UAT_UNIVERSE, buildSeedState, firstListedAtSol } from './helpers/universe';
 
 type Tier = 'sector' | 'nav' | 'system' | 'deep';
 
@@ -42,6 +42,9 @@ const PIRATE_LANE = EDGES.find(
     (e.targetId === ROUTE[0] && e.sourceId === ROUTE[1])
 );
 
+/** Held at Sol, which must list it for the port readout to show a ● row. */
+const HELD_SYMBOL = firstListedAtSol(buildSeedState()).symbol;
+
 const TIER_STATE = buildSeedState({
   ...hubSeed,
   revealedNodeIds: NODE_IDS,
@@ -49,7 +52,7 @@ const TIER_STATE = buildSeedState({
   probeChartedEdgeIds: EDGES.map((e) => e.id),
   scannedBodyIds: (UAT_UNIVERSE.universeBodies.sol ?? []).map((b) => b.id),
   discoveredElementIds: ELEMENTS.slice(0, 40).map((e) => e.atomicNumber),
-  cargo: { Fe: 3 },
+  cargo: { [HELD_SYMBOL]: 3 },
   knownPirateEdgeIds: PIRATE_LANE ? [PIRATE_LANE.id] : [],
   activeContracts: [
     {
@@ -173,7 +176,7 @@ async function expectDeepTier(page: Page) {
   await recenter(page);
   await expect(map(page).getByTestId('sector-backdrop')).toHaveCount(0);
   await expect(map(page).getByTestId('port-readout-sol')).toContainText('PORT STOCK');
-  await expect(map(page).getByTestId('port-readout-sol')).toContainText('●Fe');
+  await expect(map(page).getByTestId('port-readout-sol')).toContainText(`●${HELD_SYMBOL}`);
   const readouts = map(page).locator(
     '[data-testid$="-readout-sol"], [data-testid^="body-readout-"]'
   );

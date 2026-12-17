@@ -3,7 +3,6 @@ import { createScopedRng, randomIntInclusive, type SeededRng } from '@/engine/co
 import { MINIGAME } from '@/engine/constants';
 import type { Course, Params } from '@/engine/minigames/minigame.types';
 import { resolveParams } from '@/engine/minigames/params';
-import { getPortMarket } from '@/lib/market';
 import { CARGO_SNAG, CARGO_SNAG_ELEMENTS } from './constants';
 import { CARGO_SNAG_PARAMS } from './params';
 import type { CargoSnagConfig, CargoSnagElement, CargoSnagTile } from './types';
@@ -33,15 +32,16 @@ function tilesFor(elementCount: number): CargoSnagTile[] {
 }
 
 /**
- * The elements a run at `portId` may hide: this game's pool intersected with what the port's
- * market prices. A pool too small to fill the bays falls back to the full pool, so fixing the
- * market can never break the layout; with no course (practice, an old save) the pool is unfiltered.
+ * The elements a run may hide: this game's pool intersected with the elements its port listed
+ * when the run started. A pool too small to fill the bays falls back to the full pool, so the
+ * market can never break the layout. A course without a listing (practice, a save from before
+ * port listings) keeps the full pool.
  */
 function marketPool(course: Course | undefined): readonly CargoSnagElement[] {
-  const portId = course?.portId;
-  if (!portId) return CARGO_SNAG_ELEMENTS;
-  const priced = getPortMarket(portId).prices;
-  const pool = CARGO_SNAG_ELEMENTS.filter((element) => element.symbol in priced);
+  const listed = course?.listedSymbols;
+  if (listed === undefined) return CARGO_SNAG_ELEMENTS;
+  const symbols = new Set(listed.split(','));
+  const pool = CARGO_SNAG_ELEMENTS.filter((element) => symbols.has(element.symbol));
   return pool.length >= CARGO_SNAG.ELEMENT_COUNT ? pool : CARGO_SNAG_ELEMENTS;
 }
 

@@ -7,8 +7,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { buildSeedState } from './helpers/universe';
-import { marketAt, type PortPrice } from '../../src/lib/universe';
+import { buildSeedState, listedAtSol } from './helpers/universe';
 
 function marketSeed(overrides: Parameters<typeof buildSeedState>[0] = {}) {
   return buildSeedState({
@@ -24,11 +23,6 @@ function marketSeed(overrides: Parameters<typeof buildSeedState>[0] = {}) {
     activeHop: null,
     ...overrides,
   });
-}
-
-/** The elements Sol lists, in atomic-number order. */
-function listedAtSol(state: ReturnType<typeof marketSeed>): PortPrice[] {
-  return Object.values(marketAt(state.portMarkets, 'sol').prices);
 }
 
 function need<T>(value: T | undefined, what: string): T {

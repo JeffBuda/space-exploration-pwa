@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { settleLayout } from './helpers/settle';
-import { buildSeedState, getSafeSolBody } from './helpers/universe';
+import { buildSeedState, firstListedAtSol, getSafeSolBody } from './helpers/universe';
 import { getElementBySymbol } from '../../src/lib/game';
 
 async function waitForHud(page: Page, _expectedCredits: number): Promise<void> {
@@ -99,7 +99,7 @@ test.describe('Real-Screen Accessibility (axe-core) — SPACEPORT_MARKET', () =>
     });
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
-    await expect(page.getByTestId('trade-row-Fe')).toBeVisible();
+    await expect(page.getByTestId(`trade-row-${firstListedAtSol(seed).symbol}`)).toBeVisible();
     await expect(page.getByText(/^Bid \d+ CR$/).first()).toBeVisible();
     await expect(page.getByText(/^Ask \d+ CR$/).first()).toBeVisible();
     await settleLayout(page);
