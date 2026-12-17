@@ -6,12 +6,12 @@ import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { canEngageWarp } from './actionRules';
 import { resetAutoBotForNewRun } from './autobotCharter';
-import { GAME_CONSTANTS, TOTAL_CODEX_ELEMENTS } from './constants';
+import { GAME_CONSTANTS, MAX_TICK_SECONDS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
 import { generatePortMarkets, marketAt } from './portMarkets';
 import { getKnownUniverseSubgraph } from './starMapDiscovery';
-import { isValidAnchoredRoute } from './routeEngine';
+import { computeRouteSummary, isValidAnchoredRoute } from './routeEngine';
 import { bumpMilestone, INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { advanceMiningTime } from './mining';
 import { acknowledgeDiscovery, recordDiscovery } from './discovery';
@@ -165,8 +165,10 @@ export function handleSelectBody(state: GameState, action: GameAction): GameStat
 
 export function handleEnterSpaceport(state: GameState, action: GameAction): GameState {
   const { hasSpaceport } = (action as { payload: { hasSpaceport: boolean } }).payload;
-  if (!hasSpaceport) return state;
   if (state.gamePhase !== 'STAR_SYSTEM_HUB') return state;
+  // The universe decides whether this system has a port; a payload that disagrees is refused.
+  const portHere = resolveHasSpaceport(state, state.currentLocationId);
+  if (!portHere || hasSpaceport !== portHere) return state;
   return applyDockingFee({ ...state, gamePhase: 'SPACEPORT_WELCOME' }, state.currentLocationId);
 }
 
@@ -176,8 +178,6 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
   ).payload;
   if (!canEngageWarp(state.gamePhase)) return state;
   if (state.activeRoute.length === 0) return state;
-  if (!(firstLegEnergyCost > 0)) return state;
-  if (state.currentEnergy < firstLegEnergyCost) return state;
 
   // The WHOLE route must be a contiguous chain of hyperlanes inside the
   // known/revealed subgraph, anchored at the current system.
@@ -190,22 +190,35 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
     state.probeChartedEdgeIds
   );
   if (!isValidAnchoredRoute(state.currentLocationId, state.activeRoute, knownEdges)) return state;
+  // The engine prices the first leg from the lane itself; a payload that differs is refused,
+  // so a client can never launch a warp that is cheaper or shorter than its lane.
+  const leg = computeRouteSummary(
+    state.universeNodes,
+    knownEdges,
+    state.currentLocationId,
+    state.activeRoute,
+    state.currentEnergy
+  ).legs.at(0);
+  if (!leg) return state;
+  if (leg.energyCost !== firstLegEnergyCost || leg.durationSeconds !== firstLegSeconds)
+    return state;
+  if (!(leg.energyCost > 0) || state.currentEnergy < leg.energyCost) return state;
   // The upfront transit burn settles at departure (never refunded mid-hop); a hop
   // whose burn would breach the bankruptcy limit does not launch at all.
-  const expenseCredits = calculateTransitExpenseCredits(firstLegSeconds);
+  const expenseCredits = calculateTransitExpenseCredits(leg.durationSeconds);
   if (state.credits - expenseCredits < state.bankruptcyCreditLimit) return state;
   // Departure moves the first stop out of the saved course into the in-flight leg:
   // the destination is then fixed, and the saved course is the stops after it.
   const departed: GameState = {
     ...state,
-    currentEnergy: state.currentEnergy - firstLegEnergyCost,
+    currentEnergy: state.currentEnergy - leg.energyCost,
     activeRoute: state.activeRoute.slice(1),
     activeHop: {
       fromNodeId: state.currentLocationId,
       toNodeId,
-      remainingSeconds: firstLegSeconds,
-      totalSeconds: firstLegSeconds,
-      energyCost: firstLegEnergyCost,
+      remainingSeconds: leg.durationSeconds,
+      totalSeconds: leg.durationSeconds,
+      energyCost: leg.energyCost,
     },
     gamePhase: 'IN_TRANSIT',
   };
@@ -315,35 +328,29 @@ function applySolarRegen(state: GameState, deltaSeconds: number): GameState {
   };
 }
 
-function tickTransit(
-  env: EngineEnv,
-  state: GameState,
-  deltaSeconds: number,
-  explicit?: boolean
-): GameState {
+function tickTransit(env: EngineEnv, state: GameState, deltaSeconds: number): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
   // A pirated lane ambushes before any of this tick's travel time is applied.
   if (isAmbushPending(state)) return handleTriggerPirateAmbush(env, state);
   const remaining = countDown(hop.remainingSeconds, deltaSeconds);
   const elapsed = Math.min(deltaSeconds, hop.remainingSeconds);
-  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit), elapsed);
+  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId), elapsed);
 }
 
 export function handleTick(env: EngineEnv, state: GameState, action: GameAction): GameState {
-  const { deltaSeconds, destinationHasSpaceport } = (
-    action as {
-      payload: { deltaMs: number; deltaSeconds: number; destinationHasSpaceport?: boolean };
-    }
-  ).payload;
-  if (deltaSeconds <= 0) return state;
+  const { deltaSeconds: requestedSeconds } = (action as { payload: { deltaSeconds: number } })
+    .payload;
+  // NaN, infinity and non-numbers are refused; a long gap is capped, never trusted.
+  if (!Number.isFinite(requestedSeconds) || requestedSeconds <= 0) return state;
+  const deltaSeconds = Math.min(requestedSeconds, MAX_TICK_SECONDS);
 
   let next = applySolarRegen(state, deltaSeconds);
 
   // Phase-specific tick handling
   switch (next.gamePhase) {
     case 'IN_TRANSIT':
-      next = tickTransit(env, next, deltaSeconds, destinationHasSpaceport);
+      next = tickTransit(env, next, deltaSeconds);
       break;
     case 'LANDED_MINING':
       next = advanceMiningTime(next, deltaSeconds);

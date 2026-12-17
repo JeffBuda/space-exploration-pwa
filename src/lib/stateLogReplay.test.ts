@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameAction, type GameState } from '@/engine/gameStateMachine';
-import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
+import { getDirectNeighborIds, getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
 import {
   withStateTransitionLogging,
   type LoggedAction,
@@ -45,6 +45,11 @@ function buildSession(initial: GameState): readonly GameAction[] {
       )
   );
   if (!neighbor) throw new Error('test setup: sol has no pirate-free neighbour');
+  const lane = initial.universeEdges.find(
+    (e) => [e.sourceId, e.targetId].includes(neighbor) && [e.sourceId, e.targetId].includes('sol')
+  );
+  if (!lane) throw new Error('test setup: no lane from sol to the neighbour');
+  const leg = getEdgeTravelMetrics(lane.distanceLY);
   return [
     { type: 'COMPLETE_INSTALL', payload: { isStandalone: true, existingRun: false } },
     { type: 'TOGGLE_SYSTEM_MENU' },
@@ -63,8 +68,11 @@ function buildSession(initial: GameState): readonly GameAction[] {
     { type: 'BACK_TO_SYSTEM' },
     { type: 'PLOT_ROUTE_NODE', payload: { nodeId: neighbor } },
     { type: 'SAVE_ROUTE_SLOT' },
-    { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 5, firstLegSeconds: 30 } },
-    tick(30),
+    {
+      type: 'ENGAGE_WARP',
+      payload: { firstLegEnergyCost: leg.energyCost, firstLegSeconds: leg.durationSeconds },
+    },
+    tick(leg.durationSeconds),
   ];
 }
 

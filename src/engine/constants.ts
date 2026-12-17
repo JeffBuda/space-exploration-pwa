@@ -74,6 +74,13 @@ export const TICK_CADENCE_MS = {
   TIMED: 250,
 } as const;
 
+/**
+ * Longest span, in game seconds, one `TICK` may advance. It covers a throttled or frozen tab
+ * that wakes without a visibility change (the offline resolver does not use `TICK`) and the
+ * longest single wait a caller plans (energy from empty is 6,000 s); anything longer is capped.
+ */
+export const MAX_TICK_SECONDS = 24 * 60 * 60;
+
 /** Percent (1–100 roll) of undock attempts from a spaceport that are gated by the undock password run. */
 export const UNDOCK_GATE_TRIGGER_PERCENT = 50;
 

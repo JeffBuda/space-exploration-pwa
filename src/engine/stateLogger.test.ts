@@ -7,6 +7,7 @@ import {
 } from '@/engine/stateLogger';
 import { gameReducer } from '@/game/gameReducer';
 import { portQuote } from '@/test/portQuote';
+import { tickFor, uiWarpAction } from '@/test/warpAction';
 
 /** Deep-freeze a value so any reducer mutation throws in strict mode. */
 function deepFreeze<T>(value: T): T {
@@ -263,15 +264,9 @@ describe('gameplay generates state-transition logs', () => {
       },
     });
     state = reducer(state, { type: 'BACK_TO_SYSTEM' });
-    state = reducer(state, {
-      type: 'ENGAGE_WARP',
-      payload: { firstLegEnergyCost: 7, firstLegSeconds: 60 },
-    });
+    state = reducer(state, uiWarpAction(state));
     // Arrival tick changes phase → logged; steady-state ticks are suppressed.
-    state = reducer(state, {
-      type: 'TICK',
-      payload: { deltaMs: 60000, deltaSeconds: 60 },
-    });
+    state = reducer(state, tickFor(state.activeHop?.remainingSeconds ?? 0));
 
     // In the test seed, proxima doesn't have a spaceport, so arrival goes to STAR_SYSTEM_HUB
     expect(state.gamePhase).toBe('STAR_SYSTEM_HUB');

@@ -67,30 +67,21 @@ export function applyTick(
 }
 
 /**
- * Whether the hop's destination has a spaceport: an explicit boolean from the
- * action wins, otherwise it is derived from the universe data. Shared by TICK
- * and TIME_SKIP_CLICK so both arrival paths resolve identically.
+ * Whether a system has a spaceport, read from the universe and never from an action
+ * payload. Shared by TICK, TIME_SKIP_CLICK, ENTER_SPACEPORT and ACKNOWLEDGE_PIRATE_LOSS
+ * so every arrival and docking path resolves identically.
  */
-export function resolveHasSpaceport(
-  state: GameState,
-  toNodeId: string,
-  explicit?: boolean
-): boolean {
-  return explicit ?? Boolean(lookup(state.universeNodes, toNodeId)?.hasSpaceport);
+export function resolveHasSpaceport(state: GameState, nodeId: string): boolean {
+  return Boolean(lookup(state.universeNodes, nodeId)?.hasSpaceport);
 }
 
-function timeSkipTransit(
-  env: EngineEnv,
-  state: GameState,
-  skip: number,
-  explicit?: boolean
-): GameState {
+function timeSkipTransit(env: EngineEnv, state: GameState, skip: number): GameState {
   const hop = state.activeHop;
   if (!hop) return state;
   if (isAmbushPending(state)) return handleTriggerPirateAmbush(env, state);
   const remaining = Math.max(0, hop.remainingSeconds - skip);
   const elapsed = Math.min(skip, hop.remainingSeconds);
-  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId, explicit), elapsed);
+  return applyTick(state, remaining, resolveHasSpaceport(state, hop.toNodeId), elapsed);
 }
 
 export function handleTimeSkipClick(
@@ -98,16 +89,14 @@ export function handleTimeSkipClick(
   state: GameState,
   action: GameAction
 ): GameState {
-  const { comboTier, destinationHasSpaceport } = (
-    action as { payload: { comboTier: number; destinationHasSpaceport?: boolean } }
-  ).payload;
+  const { comboTier } = (action as { payload: { comboTier: number } }).payload;
   const skip = skipSecondsForTier(comboTier);
 
   let next: GameState = state;
 
   switch (next.gamePhase) {
     case 'IN_TRANSIT':
-      next = timeSkipTransit(env, next, skip, destinationHasSpaceport);
+      next = timeSkipTransit(env, next, skip);
       break;
     case 'LANDED_MINING':
       next = advanceMiningTime(next, skip);
@@ -153,15 +142,14 @@ export function handlePirateBreach(env: EngineEnv, state: GameState): GameState 
 // ── Pirate loss ──────────────────────────────────────────────────────────────
 
 export function handleAcknowledgePirateLoss(state: GameState, action: GameAction): GameState {
-  const { stolenCargo, destinationHasSpaceport } = (
-    action as {
-      payload: {
-        stolenCargo?: Readonly<Record<string, number>>;
-        destinationHasSpaceport?: boolean;
-      };
-    }
+  const { stolenCargo } = (
+    action as { payload: { stolenCargo?: Readonly<Record<string, number>> } }
   ).payload;
   const next: GameState = { ...state };
+  const destinationHasSpaceport = resolveHasSpaceport(
+    state,
+    state.activeHop?.toNodeId ?? state.currentLocationId
+  );
 
   const totalUnits = Object.values(state.cargo).reduce((sum, qty) => sum + qty, 0);
   if (totalUnits > 0) {

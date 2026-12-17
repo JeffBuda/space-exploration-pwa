@@ -23,6 +23,7 @@ import {
   syncEdgeDistancesToCoordinates,
 } from './starMapDiscovery';
 import { generateUniverseFromSeed } from './universeGenerator';
+import { uiWarpAction } from '@/test/warpAction';
 import { gameReducer } from '@/game/gameReducer';
 
 const SEEDS = Array.from({ length: 24 }, (_, i) => `discovery-seed-${i}`);
@@ -303,12 +304,11 @@ describe('arrival vs scan visibility', () => {
   it('time-skip arrival also exposes only the arrival', () => {
     const start = hubState();
     const target = pickFrontierNeighbor(start);
-    const engaged = run(
-      start,
-      { type: 'PLOT_ROUTE_NODE', payload: { nodeId: target } },
-      { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 } },
-      { type: 'TIME_SKIP_CLICK', payload: { comboTier: 40 } }
-    );
+    const plotted = run(start, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: target } });
+    const engaged = run(plotted, uiWarpAction(plotted), {
+      type: 'TIME_SKIP_CLICK',
+      payload: { comboTier: 40 },
+    });
     expect(engaged.currentLocationId).toBe(target);
     expect(engaged.revealedNodeIds).toEqual(start.revealedNodeIds);
   });

@@ -10,6 +10,7 @@ import {
 } from './transitConfirmation';
 import { findLaneEdge } from './pirates';
 import { deepFreeze } from '@/test/deepFreeze';
+import { uiWarpAction } from '@/test/warpAction';
 
 function stateWith(overrides: Partial<GameState> = {}): GameState {
   return {
@@ -207,17 +208,21 @@ describe('buildTransitConfirmationViewModel flavors', () => {
 });
 
 describe('ENGAGE_WARP upfront transit expense', () => {
-  function warp(state: GameState, seconds = 3600, energyCost = 10): GameState {
-    return handleEngageWarp(state, {
-      type: 'ENGAGE_WARP',
-      payload: { firstLegEnergyCost: energyCost, firstLegSeconds: seconds },
-    });
+  /** An hour-long hop is a 60 LY lane: the engine prices a leg at 1 EN and 60 s per light-year. */
+  const HOUR_LANE_LY = 60;
+
+  function warp(state: GameState): GameState {
+    return handleEngageWarp(state, uiWarpAction(state));
   }
 
-  function routedState(overrides: Partial<GameState> = {}): GameState {
+  function routedState(overrides: Partial<GameState> = {}, laneLY = HOUR_LANE_LY): GameState {
     const base = stateWith();
+    const toNodeId = solLeg(base).toNodeId;
     return stateWith({
-      activeRoute: [solLeg(base).toNodeId],
+      activeRoute: [toNodeId],
+      universeEdges: base.universeEdges.map((edge) =>
+        findLaneEdge([edge], 'sol', toNodeId) ? { ...edge, distanceLY: laneLY } : edge
+      ),
       ...overrides,
     });
   }
@@ -226,9 +231,9 @@ describe('ENGAGE_WARP upfront transit expense', () => {
     const state = routedState();
     const next = warp(deepFreeze(state));
     expect(next.gamePhase).toBe('IN_TRANSIT');
-    expect(next.currentEnergy).toBe(90);
+    expect(next.currentEnergy).toBe(100 - HOUR_LANE_LY);
     expect(next.credits).toBe(100 - TRANSIT_EXPENSE_CR_PER_HOUR);
-    expect(next.activeHop?.energyCost).toBe(10);
+    expect(next.activeHop?.energyCost).toBe(HOUR_LANE_LY);
     const entry = next.financialLedger.at(-1);
     expect(entry?.kind).toBe('TRANSIT_EXPENSE');
     expect(entry?.deltaCredits).toBe(-TRANSIT_EXPENSE_CR_PER_HOUR);
@@ -239,7 +244,7 @@ describe('ENGAGE_WARP upfront transit expense', () => {
   });
 
   it('charges the minimum 1 CR for a short hop', () => {
-    const next = warp(routedState(), 60);
+    const next = warp(routedState({}, 1));
     expect(next.credits).toBe(99);
     expect(next.financialLedger.at(-1)?.deltaCredits).toBe(-1);
   });

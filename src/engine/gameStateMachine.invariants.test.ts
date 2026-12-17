@@ -32,6 +32,7 @@ import { loseScan, winActiveScan } from '@/test/scanBody';
 import { winAmbush } from '@/test/pirateHelpers';
 import { assertValidDebugState } from '@/test/debugInvariants';
 import { portQuote } from '@/test/portQuote';
+import { uiFirstLeg, uiWarpAction } from '@/test/warpAction';
 import { marketAt } from './portMarkets';
 import { lookup } from '@/lib/records';
 import { FULL_PERIODIC_ELEMENTS } from './universeElements';
@@ -557,15 +558,15 @@ describe('GamePhase reachability (all 13 phases)', () => {
     // Warp sol → A (pirate-immune), then A → B with an ambush
     s = go(s, { type: 'UNDOCK_TO_ORBIT' });
     s = go(s, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NODE_A } });
-    s = go(s, { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 } });
+    s = go(s, uiWarpAction(s));
     expect(s.gamePhase).toBe('IN_TRANSIT');
-    s = go(s, tick(60));
+    s = go(s, tick(s.activeHop?.remainingSeconds ?? 0));
     expect(s.currentLocationId).toBe(NODE_A);
     // Arrival only reveals A itself; scanning A charts its neighbors (incl. B).
     s = go(s, { type: 'SCAN_CURRENT_SYSTEM' });
     expect(s.scannedSystemIds).toContain(NODE_A);
     s = go(s, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NODE_B } });
-    s = go(s, { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 } });
+    s = go(s, uiWarpAction(s));
     s = go(s, { type: 'TRIGGER_PIRATE_AMBUSH' });
     expect(s.gamePhase).toBe('MINIGAME');
     s = go(s, { type: 'PIRATE_BREACH' });
@@ -729,9 +730,20 @@ describe('ENTER_SPACEPORT', () => {
     expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
   });
 
-  it('is ignored without a spaceport', () => {
+  it('is ignored when the payload says there is no spaceport', () => {
     const state = PHASE_STATES.STAR_SYSTEM_HUB;
     expect(run(state, { type: 'ENTER_SPACEPORT', payload: { hasSpaceport: false } })).toBe(state);
+  });
+
+  it('is refused at a system the universe gives no spaceport, whatever the payload says', () => {
+    const state = { ...PHASE_STATES.STAR_SYSTEM_HUB, currentLocationId: NO_PORT_NODE };
+    expect(run(state, { type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } })).toBe(state);
+  });
+
+  it('docks at a system the universe gives a spaceport, and charges the docking fee', () => {
+    const state = { ...PHASE_STATES.STAR_SYSTEM_HUB, currentLocationId: PORT_NODE };
+    const r = run(state, { type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } });
+    expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
   });
 
   it.each(ALL_PHASES.filter((p) => p !== 'STAR_SYSTEM_HUB'))('is ignored from %s', (phase) => {
@@ -741,39 +753,62 @@ describe('ENTER_SPACEPORT', () => {
 });
 
 describe('ENGAGE_WARP', () => {
+  const ready = make({ gamePhase: 'STAR_SYSTEM_HUB', ...KNOWN_AB, activeRoute: [NODE_A, NODE_B] });
+  const legOf = (state: GameState) => must(uiFirstLeg(state), 'first leg');
   const engage = (cost: number, seconds = 60): GameAction => ({
     type: 'ENGAGE_WARP',
     payload: { firstLegEnergyCost: cost, firstLegSeconds: seconds },
   });
-  const ready = make({ gamePhase: 'STAR_SYSTEM_HUB', ...KNOWN_AB, activeRoute: [NODE_A, NODE_B] });
 
   it.each(['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME'] as const)(
-    'launches from %s: spends energy, moves route[0] into the leg in flight',
+    'launches from %s with the payload the UI sends: spends the lane energy, moves route[0] into the leg in flight',
     (phase) => {
-      const r = run({ ...ready, gamePhase: phase }, engage(7, 42));
+      const state = { ...ready, gamePhase: phase };
+      const leg = legOf(state);
+      const r = run(state, uiWarpAction(state));
       expect(r.gamePhase).toBe('IN_TRANSIT');
-      expect(r.currentEnergy).toBe(93);
+      expect(r.currentEnergy).toBe(state.currentEnergy - leg.energyCost);
       expect(r.activeHop).toEqual({
         fromNodeId: 'sol',
         toNodeId: NODE_A,
-        remainingSeconds: 42,
-        totalSeconds: 42,
-        energyCost: 7,
+        remainingSeconds: leg.durationSeconds,
+        totalSeconds: leg.durationSeconds,
+        energyCost: leg.energyCost,
       });
       expect(r.activeRoute).toEqual([NODE_B]);
     }
   );
 
   it('may spend exactly all remaining energy (boundary) but not one more', () => {
-    const r = run({ ...ready, currentEnergy: 5 }, engage(5));
+    const { energyCost } = legOf(ready);
+    const exact = { ...ready, currentEnergy: energyCost };
+    const r = run(exact, uiWarpAction(exact));
     expect(r.currentEnergy).toBe(0);
     expect(r.gamePhase).toBe('IN_TRANSIT');
-    const blocked = { ...ready, currentEnergy: 4.5 };
-    expect(run(blocked, engage(5))).toBe(blocked);
+    const blocked = { ...ready, currentEnergy: energyCost - 0.5 };
+    expect(run(blocked, uiWarpAction(blocked))).toBe(blocked);
   });
 
-  it.each([0, -3, Number.NaN])('rejects a non-positive / NaN energy cost (%s)', (cost) => {
-    expect(run(ready, engage(cost))).toBe(ready);
+  it.each([0, -3, Number.NaN, 0.0001, Number.POSITIVE_INFINITY])(
+    'rejects a payload energy cost the lane does not charge (%s)',
+    (cost) => {
+      expect(run(ready, engage(cost, legOf(ready).durationSeconds))).toBe(ready);
+    }
+  );
+
+  it.each([0, 0.0001, -60, Number.NaN, Number.POSITIVE_INFINITY, 1])(
+    'rejects a payload duration the lane does not take (%s)',
+    (seconds) => {
+      expect(run(ready, engage(legOf(ready).energyCost, seconds))).toBe(ready);
+    }
+  );
+
+  it('rejects a cost that is one unit off in either direction', () => {
+    const { energyCost, durationSeconds } = legOf(ready);
+    expect(run(ready, engage(energyCost - 1, durationSeconds))).toBe(ready);
+    expect(run(ready, engage(energyCost + 1, durationSeconds))).toBe(ready);
+    expect(run(ready, engage(energyCost, durationSeconds - 60))).toBe(ready);
+    expect(run(ready, engage(energyCost, durationSeconds + 60))).toBe(ready);
   });
 
   it('rejects a route that is not a contiguous chain from the current system (same reference)', () => {
@@ -782,10 +817,10 @@ describe('ENGAGE_WARP', () => {
     expect(run(skipped, engage(5))).toBe(skipped);
     // First hop is fine but the second hop B → A runs back over a non-chain (duplicate stop).
     const repeated = { ...ready, activeRoute: [NODE_A, NODE_B, NODE_A] };
-    expect(run(repeated, engage(5))).toBe(repeated);
+    expect(run(repeated, uiWarpAction(ready))).toBe(repeated);
     // The route may never contain the current system.
     const withOrigin = { ...ready, activeRoute: ['sol', NODE_A] };
-    expect(run(withOrigin, engage(5))).toBe(withOrigin);
+    expect(run(withOrigin, uiWarpAction(ready))).toBe(withOrigin);
   });
 
   it('rejects an empty route', () => {
@@ -796,8 +831,14 @@ describe('ENGAGE_WARP', () => {
   it.each(ALL_PHASES.filter((p) => p !== 'STAR_SYSTEM_HUB' && p !== 'SPACEPORT_WELCOME'))(
     'rejects launching from %s',
     (phase) => {
-      const state = { ...PHASE_STATES[phase], activeRoute: [NODE_A], activeHop: null };
-      expect(run(state, engage(5))).toBe(state);
+      const state = {
+        ...PHASE_STATES[phase],
+        ...KNOWN_AB,
+        currentLocationId: 'sol',
+        activeRoute: [NODE_A],
+        activeHop: null,
+      };
+      expect(run(state, uiWarpAction({ ...state, gamePhase: 'STAR_SYSTEM_HUB' }))).toBe(state);
     }
   );
 });
@@ -1319,18 +1360,17 @@ describe('pirates', () => {
     });
 
     it.each([
-      [true, 'SPACEPORT_WELCOME'],
-      [false, 'STAR_SYSTEM_HUB'],
-      [undefined, 'STAR_SYSTEM_HUB'],
-    ] as const)('hop already finished, destinationHasSpaceport=%s → %s', (port, phase) => {
-      const done = { ...loss, activeHop: hop(NODE_A, NODE_B, 0), activeRoute: [NODE_A] };
-      const r = run(done, ack({ Fe: 1 }, port));
+      [PORT_NODE, 'SPACEPORT_WELCOME'],
+      [NO_PORT_NODE, 'STAR_SYSTEM_HUB'],
+    ] as const)('hop already finished at %s → %s (read from the universe)', (to, phase) => {
+      const done = { ...loss, activeHop: hop(NODE_A, to, 0), activeRoute: [NODE_A] };
+      const r = run(done, ack({ Fe: 1 }));
       expect(r.gamePhase).toBe(phase);
-      expect(r.currentLocationId).toBe(NODE_B);
+      expect(r.currentLocationId).toBe(to);
       expect(r.activeRoute).toEqual([NODE_A]);
       expect(r.activeHop).toBeNull();
       expect(r.ambushTriggeredThisLeg).toBe(false);
-      expect(r.revealedNodeIds).toContain(NODE_B);
+      expect(r.revealedNodeIds).toContain(to);
     });
   });
 });
@@ -2072,10 +2112,13 @@ describe('regression: TIME_SKIP_CLICK arrival parity with TICK', () => {
     expect(r.lastSpaceportSystemId).toBe(PORT_NODE);
   });
 
-  it('an explicit false overrides the universe lookup', () => {
-    const r = run(finishing(PORT_NODE), skipTo(false));
-    expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(r.lastSpaceportSystemId).toBe('sol');
+  it('ignores a flag that disagrees with the universe, in both directions', () => {
+    const atPort = run(finishing(PORT_NODE), skipTo(false));
+    expect(atPort.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(atPort.lastSpaceportSystemId).toBe(PORT_NODE);
+    const atNoPort = run(finishing(NO_PORT_NODE), skipTo(true));
+    expect(atNoPort.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(atNoPort.lastSpaceportSystemId).toBe('sol');
   });
 
   it('a skip that does not finish the hop stays IN_TRANSIT even when the flag is true', () => {
@@ -2128,13 +2171,13 @@ describe('regression: TICK arrival records lastSpaceportSystemId', () => {
     expect(r.lastSpaceportSystemId).toBe('sol');
   });
 
-  it('an explicit boolean overrides the universe lookup in both directions', () => {
-    const forcedPort = run(finishing(NO_PORT_NODE), tickTo(true));
-    expect(forcedPort.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(forcedPort.lastSpaceportSystemId).toBe(NO_PORT_NODE);
-    const forcedHub = run(finishing(PORT_NODE), tickTo(false));
-    expect(forcedHub.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(forcedHub.lastSpaceportSystemId).toBe('sol');
+  it('ignores an explicit boolean that disagrees with the universe, in both directions', () => {
+    const noPort = run(finishing(NO_PORT_NODE), tickTo(true));
+    expect(noPort.gamePhase).toBe('STAR_SYSTEM_HUB');
+    expect(noPort.lastSpaceportSystemId).toBe('sol');
+    const port = run(finishing(PORT_NODE), tickTo(false));
+    expect(port.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(port.lastSpaceportSystemId).toBe(PORT_NODE);
   });
 
   it('an unknown destination id is treated as having no spaceport', () => {
@@ -2176,13 +2219,26 @@ describe('regression: ACKNOWLEDGE_PIRATE_LOSS hop completion records lastSpacepo
     }
   );
 
-  it.each([false, undefined])(
-    'destinationHasSpaceport: %s → STAR_SYSTEM_HUB, lastSpaceportSystemId preserved',
+  it.each([true, false, undefined])(
+    'a destination without a spaceport → STAR_SYSTEM_HUB, lastSpaceportSystemId preserved (flag %s ignored)',
     (flag) => {
-      const r = run(finished(0, { lastSpaceportSystemId: NODE_A }), ack(flag));
+      const state = finished(0, {
+        lastSpaceportSystemId: NODE_A,
+        activeHop: hop(NODE_A, NO_PORT_NODE, 0),
+      });
+      const r = run(state, ack(flag));
       expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
-      expect(r.currentLocationId).toBe(PORT_NODE);
+      expect(r.currentLocationId).toBe(NO_PORT_NODE);
       expect(r.lastSpaceportSystemId).toBe(NODE_A);
+    }
+  );
+
+  it.each([false, undefined])(
+    'a destination with a spaceport still docks when the payload flag is %s',
+    (flag) => {
+      const r = run(finished(0), ack(flag));
+      expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
+      expect(r.lastSpaceportSystemId).toBe(PORT_NODE);
     }
   );
 
@@ -2276,21 +2332,27 @@ describe('regression: ACKNOWLEDGE_PIRATE_LOSS with no activeHop', () => {
     ...o,
   });
 
-  it('destinationHasSpaceport: true → SPACEPORT_WELCOME and records the current system', () => {
-    const r = run(noHop(), ack({ Fe: 1 }, true));
-    expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
-    expect(r.lastSpaceportSystemId).toBe(NODE_A);
-    expect(r.activeHop).toBeNull();
-    expect(r.ambushTriggeredThisLeg).toBe(false);
-    expect(r.currentLocationId).toBe(NODE_A);
-  });
+  it.each([true, false, undefined])(
+    'at a spaceport system → SPACEPORT_WELCOME and records the current system (flag %s ignored)',
+    (flag) => {
+      const r = run(noHop({ currentLocationId: PORT_NODE }), ack({ Fe: 1 }, flag));
+      expect(r.gamePhase).toBe('SPACEPORT_WELCOME');
+      expect(r.lastSpaceportSystemId).toBe(PORT_NODE);
+      expect(r.activeHop).toBeNull();
+      expect(r.ambushTriggeredThisLeg).toBe(false);
+      expect(r.currentLocationId).toBe(PORT_NODE);
+    }
+  );
 
-  it.each([false, undefined])('destinationHasSpaceport: %s → STAR_SYSTEM_HUB', (flag) => {
-    const r = run(noHop(), ack({ Fe: 1 }, flag));
-    expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
-    expect(r.lastSpaceportSystemId).toBe('sol');
-    expect(r.ambushTriggeredThisLeg).toBe(false);
-  });
+  it.each([true, false, undefined])(
+    'at a system without a spaceport → STAR_SYSTEM_HUB (flag %s ignored)',
+    (flag) => {
+      const r = run(noHop({ currentLocationId: NO_PORT_NODE }), ack({ Fe: 1 }, flag));
+      expect(r.gamePhase).toBe('STAR_SYSTEM_HUB');
+      expect(r.lastSpaceportSystemId).toBe('sol');
+      expect(r.ambushTriggeredThisLeg).toBe(false);
+    }
+  );
 
   it('still applies the cargo loss', () => {
     const r = run(noHop({ cargo: { Fe: 4, Au: 2 } }), ack({ Fe: 1, Au: 2 }));
