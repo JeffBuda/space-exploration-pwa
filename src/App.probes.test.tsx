@@ -197,6 +197,7 @@ describe('Launch Probe', () => {
     });
     const drawer = within(screen.getByTestId('bottom-drawer'));
     await userEvent.click(drawer.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(drawer.getByRole('radio', { name: 'Probe' }));
     await launchFrom(drawer.getByRole('region', { name: 'Launch Probe' }));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'LAUNCH_PROBE',

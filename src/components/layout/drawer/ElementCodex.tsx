@@ -2,12 +2,11 @@ import { useMemo, useState } from 'react';
 import { CodexCellSheet } from '@/components/codex/CodexCellSheet';
 import { CodexList } from '@/components/codex/CodexList';
 import { CodexTable } from '@/components/codex/CodexTable';
-import { WhereNextCard } from '@/components/codex/WhereNextCard';
 import { PillGroup } from '@/components/elements/InputControls';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { useCodexViewport } from '@/hooks/useCodexViewport';
-import { codexEntries, type CodexEntry, type CodexHint, type WhereNextView } from '@/lib/codexView';
+import { codexEntries, type CodexEntry, type CodexHint } from '@/lib/codexView';
 
 interface ElementCodexProps {
   /** Atomic numbers discovered so far, live from the reducer. */
@@ -16,9 +15,6 @@ interface ElementCodexProps {
   hintedElementIds?: readonly number[];
   /** For each hinted element, the cheapest revealed system that hints at it. */
   hintSources?: Readonly<Record<number, CodexHint>>;
-  /** The advisor's best destinations, best first. */
-  whereNext?: readonly WhereNextView[];
-  onGoToDestination?: (nodeId: string) => void;
 }
 
 type CodexLayout = 'table' | 'list';
@@ -49,15 +45,13 @@ function CodexSummary({ count }: { count: number }) {
 }
 
 /**
- * ElementCodex — "Where next?" picks, then the 118-element Codex as a zoomable table or a
- * list, with a detail sheet per element. Rendered inside the Goals (Achievements) tab.
+ * ElementCodex — the 118-element Codex as a zoomable table or a list, with a detail sheet per
+ * element. The Elements sub-tab of Missions shows it; "Where next?" lives in the Next sub-tab.
  */
 export function ElementCodex({
   discoveredElementIds,
   hintedElementIds = [],
   hintSources,
-  whereNext = [],
-  onGoToDestination,
 }: ElementCodexProps) {
   const entries = useMemo(
     () => codexEntries(discoveredElementIds, hintedElementIds, hintSources),
@@ -69,7 +63,6 @@ export function ElementCodex({
   return (
     <section aria-label="Discovery Codex" className="space-y-2">
       <CodexSummary count={discoveredElementIds.length} />
-      {onGoToDestination ? <WhereNextCard picks={whereNext} onGo={onGoToDestination} /> : null}
       <PillGroup
         ariaLabel="Codex view"
         value={layout}

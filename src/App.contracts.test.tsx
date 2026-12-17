@@ -234,6 +234,7 @@ describe('Cargo tab', () => {
     expect(within(drawer).getByText('Hold Empty')).toBeInTheDocument();
     expect(within(drawer).queryByText(/Active Contracts/)).not.toBeInTheDocument();
     await userEvent.click(within(drawer).getByRole('tab', { name: 'Missions' }));
+    await userEvent.click(within(drawer).getByRole('radio', { name: 'Next' }));
     expect(within(drawer).getByText('Active Contracts (1 / 4)')).toBeInTheDocument();
   });
 
