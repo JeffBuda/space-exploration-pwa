@@ -192,7 +192,6 @@ describe('a whole survey against the real reducer', () => {
       'LAUNCH_PROBE',
       'APPROACH_LANDING',
       'SELECT_MINING_ELEMENT',
-      'ADVANCE_MINING',
       'ENTER_MARKET',
       'ENTER_JOB_BOARD',
     ]);

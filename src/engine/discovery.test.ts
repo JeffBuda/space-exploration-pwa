@@ -4,14 +4,15 @@ import { gameReducer } from '@/game/gameReducer';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from './constants';
 import { portQuote } from '@/test/portQuote';
+import { mineUnits } from '@/test/mineUnits';
 
 const base = (overrides: Partial<GameState> = {}): GameState =>
   Object.freeze({ ...createInitialGameState('discovery-seed'), ...overrides });
 
-const mine = (atomicNumber: number, elementSymbol: string): GameAction => ({
-  type: 'ADVANCE_MINING',
-  payload: { elementSymbol, units: 1, atomicNumber },
-});
+const mine =
+  (atomicNumber: number, elementSymbol: string) =>
+  (state: GameState): GameState =>
+    mineUnits(state, elementSymbol, 1, atomicNumber);
 
 const buy = (atomicNumber: number, symbol: string, price: number): GameAction => ({
   type: 'EXECUTE_TRADE',
@@ -24,7 +25,7 @@ describe('lastDiscovery', () => {
   });
 
   it('is set on the first mining discovery of an element', () => {
-    const next = gameReducer(base({ gamePhase: 'LANDED_MINING' }), mine(26, 'Fe'));
+    const next = mine(26, 'Fe')(base({ gamePhase: 'LANDED_MINING' }));
     expect(next.lastDiscovery).toEqual({
       symbol: 'Fe',
       atomicNumber: 26,
@@ -38,7 +39,7 @@ describe('lastDiscovery', () => {
       discoveredElementIds: [26],
       lastDiscovery: null,
     });
-    expect(gameReducer(state, mine(26, 'Fe')).lastDiscovery).toBeNull();
+    expect(mine(26, 'Fe')(state).lastDiscovery).toBeNull();
   });
 
   it('is set by a market buy of a new element, but not by a sell', () => {
@@ -63,19 +64,19 @@ describe('lastDiscovery', () => {
   });
 
   it('is overwritten by a later discovery when never acknowledged', () => {
-    const first = gameReducer(base({ gamePhase: 'LANDED_MINING' }), mine(26, 'Fe'));
-    const second = gameReducer(first, mine(29, 'Cu'));
+    const first = mine(26, 'Fe')(base({ gamePhase: 'LANDED_MINING' }));
+    const second = mine(29, 'Cu')(first);
     expect(second.lastDiscovery?.symbol).toBe('Cu');
     expect(second.discoveredElementIds).toEqual([26, 29]);
   });
 
   it('does not block other actions while pending', () => {
-    const pending = gameReducer(base({ gamePhase: 'LANDED_MINING' }), mine(26, 'Fe'));
+    const pending = mine(26, 'Fe')(base({ gamePhase: 'LANDED_MINING' }));
     expect(gameReducer(pending, { type: 'TAKE_OFF' }).gamePhase).toBe('ORBITING_BODY');
   });
 
   it('ACK_DISCOVERY clears it and leaves the Codex alone', () => {
-    const pending = gameReducer(base({ gamePhase: 'LANDED_MINING' }), mine(26, 'Fe'));
+    const pending = mine(26, 'Fe')(base({ gamePhase: 'LANDED_MINING' }));
     const acked = gameReducer(pending, { type: 'ACK_DISCOVERY' });
     expect(acked.lastDiscovery).toBeNull();
     expect(acked.discoveredElementIds).toEqual([26]);
@@ -87,13 +88,13 @@ describe('lastDiscovery', () => {
       gamePhase: 'LANDED_MINING',
       discoveredElementIds: Array.from({ length: TOTAL_CODEX_ELEMENTS - 1 }, (_, i) => i + 1),
     });
-    const won = gameReducer(almost, mine(118, 'Og'));
+    const won = mine(118, 'Og')(almost);
     expect(won.gamePhase).toBe('END_GAME');
     expect(won.lastDiscovery).toBeNull();
   });
 
   it('is cleared by RESET_NEW_RUN', () => {
-    const pending = gameReducer(base({ gamePhase: 'LANDED_MINING' }), mine(26, 'Fe'));
+    const pending = mine(26, 'Fe')(base({ gamePhase: 'LANDED_MINING' }));
     expect(gameReducer(pending, { type: 'RESET_NEW_RUN' }).lastDiscovery).toBeNull();
   });
 });

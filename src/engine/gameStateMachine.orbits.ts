@@ -38,12 +38,18 @@ export function handleSelectMiningElement(state: GameState, action: GameAction):
   };
 }
 
-export function handleAdvanceMining(state: GameState, action: GameAction): GameState {
-  const { elementSymbol, units, atomicNumber } = (
-    action as {
-      payload: { elementSymbol: string; units: number; atomicNumber: number };
-    }
-  ).payload;
+export interface MinedUnits {
+  readonly elementSymbol: string;
+  readonly units: number;
+  readonly atomicNumber: number;
+}
+
+/**
+ * Credit finished extraction cycles to the hold. Not an action: only the engine's own
+ * mining timer (`advanceMiningTime`) calls it, so no payload can mint cargo.
+ */
+export function handleAdvanceMining(state: GameState, mined: MinedUnits): GameState {
+  const { elementSymbol, units, atomicNumber } = mined;
   if (units <= 0) return state;
 
   const next: GameState = { ...state };

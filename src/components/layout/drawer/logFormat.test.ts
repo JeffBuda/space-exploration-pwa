@@ -241,10 +241,6 @@ describe('action messages', () => {
       message: 'Switched mining to Iron (Fe)',
       category: 'mining',
     });
-    expect(
-      msg({ action: { type: 'ADVANCE_MINING', payload: { units: 2, elementSymbol: 'Au' } } })
-        ?.message
-    ).toBe('Mined 2 Gold (Au)');
     expect(msg({ action: { type: 'SCAN_CURRENT_SYSTEM' } })?.message).toBe('Scanned System Kepler');
     expect(msg({ action: { type: 'RESET_NEW_RUN' } })).toMatchObject({
       message: 'New run started',

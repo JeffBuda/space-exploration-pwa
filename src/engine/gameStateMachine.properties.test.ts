@@ -8,8 +8,7 @@
  * Properties:
  *   1. Deterministic replay: the same seed and action sequence give an equal
  *      final state when reduced twice in one process (reducer purity).
- *   2. Pirate toll exactness: `ACKNOWLEDGE_PIRATE_LOSS` without `stolenCargo`
- *      removes exactly `computePirateToll(pre.cargo)`; an empty hold takes the
+ *   2. Pirate toll exactness: `ACKNOWLEDGE_PIRATE_LOSS` removes exactly `computePirateToll(pre.cargo)`; an empty hold takes the
  *      energy penalty and keeps its cargo.
  *   3. Trade bookkeeping: `EXECUTE_TRADE` at the port quote applies exact credit
  *      and cargo deltas; insufficient funds or cargo leave state unchanged; any
@@ -19,7 +18,7 @@
  *      the contract.
  *   5. Offline elapsed formula: `elapsedMs = max(0, nowMs - lastSavedMs)` when
  *      `lastSavedMs > 0`, else `0`.
- *   6. Mining exactness: `ADVANCE_MINING` adds exactly `units` to the hold;
+ *   6. Mining exactness: crediting mined units adds exactly `units` to the hold;
  *      non-positive units are rejected.
  *
  * Pure engine only: no React / DOM, no `Date.now()` / `Math.random()`.
@@ -35,6 +34,7 @@ import {
 } from './gameStateMachine';
 import { gameReducer } from '@/game/gameReducer';
 import { computePirateToll } from './pirates';
+import { mineUnits } from '@/test/mineUnits';
 import {
   HOURLY_MAINTENANCE_COST_CR,
   MAINTENANCE_INTERVAL_SECONDS,
@@ -475,7 +475,7 @@ describe('offline elapsed formula', { timeout: 120_000 }, () => {
 // ── Property 6: mining exactness ────────────────────────────────────────────
 
 describe('mining exactness', { timeout: 120_000 }, () => {
-  it('ADVANCE_MINING adds exactly `units` and discovers the element; non-positive units rejected', () => {
+  it('mined units add exactly `units` and discovers the element; non-positive units rejected', () => {
     fc.assert(
       fc.property(
         symbolArb,
@@ -484,16 +484,10 @@ describe('mining exactness', { timeout: 120_000 }, () => {
         (symbol, units, badUnits) => {
           const atomicNumber = getElementBySymbol(symbol)?.atomicNumber ?? 1;
           const pre = deepFreeze(miningState({ miningElement: symbol, cargo: {} }));
-          const next = gameReducer(pre, {
-            type: 'ADVANCE_MINING',
-            payload: { elementSymbol: symbol, units, atomicNumber },
-          });
+          const next = mineUnits(pre, symbol, units, atomicNumber);
           expect(next.cargo[symbol]).toBe(units);
           expect(next.discoveredElementIds).toContain(atomicNumber);
-          const rejected = gameReducer(pre, {
-            type: 'ADVANCE_MINING',
-            payload: { elementSymbol: symbol, units: badUnits, atomicNumber },
-          });
+          const rejected = mineUnits(pre, symbol, badUnits, atomicNumber);
           expect(rejected).toBe(pre);
         }
       ),

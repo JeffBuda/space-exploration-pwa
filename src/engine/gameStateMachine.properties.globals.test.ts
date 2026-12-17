@@ -15,14 +15,11 @@ import { createInitialGameState, type GameAction, type GameState } from './gameS
 import { gameReducer } from '@/game/gameReducer';
 import { MAX_ACTIVE_CONTRACTS } from './constants';
 import { deepFreeze } from '@/test/deepFreeze';
-import { ELEMENTS } from '@/lib/elements';
 import { CONTRACT_CATALOG, PORT_MARKET } from '@/test/gameFixtures';
 
 const NUM_RUNS = 200;
 const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261209);
 const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
-
-const symbolArb = fc.constantFrom(...ELEMENTS.map((element) => element.symbol));
 
 interface QuotedElement {
   readonly symbol: string;
@@ -99,15 +96,6 @@ const selectBodyArb = fc.record({
   payload: fc.record({ bodyId: fc.string({ minLength: 1, maxLength: 10 }) }),
 });
 
-const advanceMiningArb = fc.record({
-  type: fc.constant('ADVANCE_MINING'),
-  payload: fc.record({
-    elementSymbol: symbolArb,
-    units: fc.integer({ min: 1, max: 20 }),
-    atomicNumber: fc.integer({ min: 1, max: 118 }),
-  }),
-});
-
 const plotRouteArb = fc.record({
   type: fc.constant('PLOT_ROUTE_NODE'),
   payload: fc.record({ nodeId: fc.string({ minLength: 1, maxLength: 10 }) }),
@@ -133,7 +121,6 @@ const actionArb = fc.oneof(
   skipArb,
   executeTradeArb,
   selectBodyArb,
-  advanceMiningArb,
   plotRouteArb,
   acceptContractArb,
   completeContractArb

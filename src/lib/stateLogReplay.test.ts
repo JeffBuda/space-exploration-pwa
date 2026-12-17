@@ -60,10 +60,6 @@ function buildSession(initial: GameState): readonly GameAction[] {
     { type: 'APPROACH_LANDING' },
     { type: 'MINIGAME_ASSIST' },
     { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: body.minableElements[0] } },
-    {
-      type: 'ADVANCE_MINING',
-      payload: { elementSymbol: body.minableElements[0], units: 3, atomicNumber: 26 },
-    },
     { type: 'TAKE_OFF' },
     { type: 'BACK_TO_SYSTEM' },
     { type: 'PLOT_ROUTE_NODE', payload: { nodeId: neighbor } },
