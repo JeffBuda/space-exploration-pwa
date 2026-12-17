@@ -10,7 +10,13 @@ import { clampParam } from './minigames/params';
 import { beginLiveMinigame, beginMinigame } from './gameStateMachine.minigames';
 import { lookup } from '@/lib/records';
 
-export const INITIAL_DEBUG: DebugState = { minigameTuning: {}, tuned: false };
+export const INITIAL_DEBUG: DebugState = { minigameTuning: {}, tuned: false, commandUsed: false };
+
+/** Every `DEBUG_*` action marks the run, even one the reducer then rejects: the attempt is the disclosure. */
+export function markDebugCommandUsed(state: GameState, action: GameAction): GameState {
+  if (!action.type.startsWith('DEBUG_') || state.debug.commandUsed) return state;
+  return { ...state, debug: { ...state.debug, commandUsed: true } };
+}
 
 function withTuning(state: GameState, tuning: MinigameTuning): GameState {
   const tuned = Object.values(tuning).some((params) => Object.keys(params).length > 0);

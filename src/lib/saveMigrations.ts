@@ -84,8 +84,9 @@ const repairTuningParams = (params: unknown): UnknownRecord =>
     : {};
 
 /**
- * Save migration: `debug` is new, so an old save gets the untuned default. A saved one keeps only the
- * overrides of known games and recomputes `tuned` from them.
+ * Save migration: `debug` is new, so an old save gets the untuned default. A saved one keeps the
+ * overrides of known games and its `commandUsed` flag, and recomputes `tuned`. A tuned save used a
+ * debug command before the flag existed, so it counts as used.
  */
 function repairDebug(kinds: KnownKinds, debug: unknown): UnknownRecord {
   const saved = isRecord(debug) && isRecord(debug.minigameTuning) ? debug.minigameTuning : {};
@@ -95,7 +96,8 @@ function repairDebug(kinds: KnownKinds, debug: unknown): UnknownRecord {
       .map(([kind, params]) => [kind, repairTuningParams(params)])
   );
   const tuned = Object.values(minigameTuning).some((params) => Object.keys(params).length > 0);
-  return { ...INITIAL_DEBUG, minigameTuning, tuned };
+  const commandUsed = (isRecord(debug) && debug.commandUsed === true) || tuned;
+  return { ...INITIAL_DEBUG, minigameTuning, tuned, commandUsed };
 }
 
 interface RepairedMinigames {
@@ -446,6 +448,7 @@ export function isValidDebugState(value: unknown, kinds: KnownKinds): boolean {
   if (!isRecord(value) || typeof value.tuned !== 'boolean' || !isRecord(value.minigameTuning)) {
     return false;
   }
+  if (typeof value.commandUsed !== 'boolean') return false;
   return Object.entries(value.minigameTuning).every(
     ([kind, params]) => isKnownKind(kinds, kind) && isParams(params)
   );
