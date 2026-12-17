@@ -4,6 +4,7 @@ import { draftFor, hintAt, type AdviceScene } from './adviceCopy';
 
 const SCENE: AdviceScene = {
   gamePhase: 'STAR_SYSTEM_HUB',
+  resultHeld: false,
   route: [],
   bodyScanned: true,
   selectedBodyId: 'b',

@@ -18,6 +18,7 @@ function sceneOf(state: GameState): AdviceScene {
   const frontierId = nearestUnscanned(state, knownMapOf(state));
   return {
     gamePhase: state.gamePhase,
+    resultHeld: Boolean(state.minigames.pendingResult),
     route: state.activeRoute,
     bodyScanned: selected !== null && state.scannedBodyIds.includes(selected),
     selectedBodyId: selected,

@@ -15,6 +15,8 @@ export interface AdviceNames {
 export interface AdviceScene {
   readonly names: AdviceNames;
   readonly gamePhase: string;
+  /** A minigame has finished and its result waits to be claimed. */
+  readonly resultHeld: boolean;
   readonly route: readonly string[];
   readonly bodyScanned: boolean;
   readonly selectedBodyId: string | null;
