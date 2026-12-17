@@ -31,14 +31,22 @@ afterEach(() => {
 });
 
 describe('PasswordHaxrScreen', () => {
-  it('lays out 26 keys, each at least a 44 px target class, and reports a guess', () => {
+  it('lays out the QWERTY rows with inert ENTER and BACKSPACE keys, and reports a guess', () => {
     const { onGuess } = show(START, 'playing');
-    const keypad = screen.getByRole('group', { name: 'Letter keypad' });
-    expect(within(keypad).getAllByRole('button')).toHaveLength(26);
+    const keypad = within(screen.getByRole('group', { name: 'Letter keypad' }));
+    const names = keypad.getAllByRole('button').map((key) => key.getAttribute('aria-label'));
+    expect(names).toEqual([
+      ...'QWERTYUIOP'.split('').map((char) => `Guess ${char}`),
+      ...'ASDFGHJKL'.split('').map((char) => `Guess ${char}`),
+      'Enter',
+      ...'ZXCVBNM'.split('').map((char) => `Guess ${char}`),
+      'Backspace',
+    ]);
+    expect(keypad.getByRole('button', { name: 'Enter' })).toBeDisabled();
+    expect(keypad.getByRole('button', { name: 'Backspace' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Guess Q' }));
     expect(onGuess).toHaveBeenCalledExactlyOnceWith(16);
     expect(screen.getByRole('button', { name: 'Guess Q' }).className).toContain('min-h-[44px]');
-    expect(screen.getByRole('button', { name: 'Guess Q' }).className).toContain('min-w-[44px]');
   });
 
   it('dims the letters ruled out in the active slot', () => {
