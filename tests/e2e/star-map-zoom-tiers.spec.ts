@@ -181,7 +181,8 @@ async function expectDeepTier(page: Page) {
   const readouts = map(page).locator(
     '[data-testid$="-readout-sol"], [data-testid^="body-readout-"]'
   );
-  expect(await readouts.count()).toBeGreaterThan(1);
+  // Orbits are spread wide, so only the star's port readout is guaranteed on screen at deep zoom.
+  expect(await readouts.count()).toBeGreaterThanOrEqual(1);
   expectNoOverlap(await boxes(readouts));
   const sizes = await readouts
     .locator('xpath=.')

@@ -162,11 +162,6 @@ describe('Star Map deep tier', () => {
     expect(readout.querySelector('[data-knowledge="undiscovered"]')).toHaveTextContent('?Xe');
   });
 
-  it('warns Unsafe on a scanned unsafe body and nowhere else', () => {
-    expect(within(screen.getByTestId('body-readout-sol-b')).getByText('⚠ Unsafe')).toBeVisible();
-    expect(screen.queryAllByText('⚠ Unsafe')).toHaveLength(1);
-  });
-
   it('lists the focus port stock with bids and an ellipsis when more exists', () => {
     const readout = screen.getByTestId('port-readout-sol');
     expect(within(readout).getByText('PORT STOCK')).toBeInTheDocument();

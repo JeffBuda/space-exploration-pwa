@@ -39,7 +39,7 @@ async function metrics(page: Page): Promise<MapMetrics> {
         .map((animation) => animation.finished)
     )
   );
-  const zoomText = await map.getByText(/^\d+\.\dx$/).innerText();
+  const zoomText = await map.getByText(/^\d+\.\d+x$/).innerText();
   return map.evaluate(
     (root, zoom) => {
       const stars = Array.from(root.querySelectorAll<SVGGElement>('g[role="button"]'));
@@ -87,9 +87,9 @@ async function openMap(page: Page, withDrawer: boolean) {
 
 async function expectCrispZoomRange(page: Page) {
   const fit = await metrics(page);
-  await press(page, 'Zoom out', 14); // stops at the 0.1x floor
+  await press(page, 'Zoom out', 40); // stops at the zoom-out floor
   const far = await metrics(page);
-  await press(page, 'Zoom in', 14); // stops at the 10x ceiling
+  await press(page, 'Zoom in', 40); // stops at the 10x ceiling
   const close = await metrics(page);
 
   // A dense deck can auto-fit at the 3.0x ceiling, so fit may equal (never exceed) the max zoom.

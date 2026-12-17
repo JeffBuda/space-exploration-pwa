@@ -10,6 +10,7 @@
  */
 
 import { createScopedRng } from './codexNaming';
+import { ORBIT_LAYOUT } from './constants';
 
 export type SpectralClass = 'O' | 'B' | 'A' | 'F' | 'G' | 'K' | 'M';
 
@@ -111,13 +112,37 @@ export interface LabelBox {
   readonly y1: number;
 }
 
-export const FIRST_PLANET_RADIUS = 60;
-export const PLANET_RING_STEP = 46;
-export const FIRST_MOON_RADIUS = 50;
-export const MOON_RING_STEP = 24;
+export const FIRST_PLANET_RADIUS = ORBIT_LAYOUT.FIRST_PLANET_RADIUS * ORBIT_LAYOUT.DISTANCE_SCALE;
+export const PLANET_RING_STEP = ORBIT_LAYOUT.PLANET_RING_STEP * ORBIT_LAYOUT.DISTANCE_SCALE;
+export const FIRST_MOON_RADIUS = ORBIT_LAYOUT.FIRST_MOON_RADIUS * ORBIT_LAYOUT.DISTANCE_SCALE;
+export const MOON_RING_STEP = ORBIT_LAYOUT.MOON_RING_STEP * ORBIT_LAYOUT.DISTANCE_SCALE;
 const MAX_RING_SQUASH = 0.14;
-const MAX_PLANET_SCALE = 1.3;
-const MIN_PLANET_SCALE = 0.55;
+
+/** Log-uniform gap factors span `1 / sqrt(spread)` to `sqrt(spread)`; this is their mean, so dividing by it keeps the average gap at the base step. */
+function meanGapFactor(spread: number): number {
+  return (Math.sqrt(spread) - 1 / Math.sqrt(spread)) / Math.log(spread);
+}
+
+/** Seeded multiple of an orbit's base gap (average 1): the widest possible is `GAP_SPREAD` times the narrowest. */
+function gapFactor(originalSeed: string, bodyId: string): number {
+  const spread = ORBIT_LAYOUT.GAP_SPREAD;
+  const rolled =
+    Math.sqrt(spread) ** (2 * createScopedRng(`${originalSeed}::orbit-gap::${bodyId}`)() - 1);
+  return rolled / meanGapFactor(spread);
+}
+
+/** Ring radius of each body in list order: the first ring `first` out, then each ring a seeded gap beyond the last. */
+function ringRadii(
+  originalSeed: string,
+  bodies: readonly OrbitLayoutBody[],
+  first: number,
+  step: number
+): readonly number[] {
+  return bodies.reduce<readonly number[]>((radii, body, index) => {
+    const gap = (index === 0 ? first : step) * gapFactor(originalSeed, body.id);
+    return [...radii, (radii[index - 1] ?? 0) + gap];
+  }, []);
+}
 
 function ringRatioFor(originalSeed: string, bodyId: string): number {
   const rng = createScopedRng(`${originalSeed}::orbit-ratio::${bodyId}`);
@@ -147,33 +172,29 @@ function place(
 interface PlanetGroup {
   readonly planet: OrbitLayoutBody;
   readonly moons: readonly OrbitLayoutBody[];
-  /** Unscaled planet ring radius. */
   readonly ring: number;
-  /** Outer moon ring radius (0 without moons); moons keep a fixed on-screen size. */
-  readonly moonReach: number;
+  /** Ring radius of each moon around the planet, inner to outer. */
+  readonly moonRings: readonly number[];
 }
 
 /** Planets in list order (inner → outer) with their moons. Orphan moons become planets. */
-function groupPlanets(bodies: readonly OrbitLayoutBody[]): readonly PlanetGroup[] {
+function groupPlanets(
+  originalSeed: string,
+  bodies: readonly OrbitLayoutBody[]
+): readonly PlanetGroup[] {
   const ids = new Set(bodies.map((b) => b.id));
   const isMoon = (b: OrbitLayoutBody) => !!b.parentBodyId && ids.has(b.parentBodyId);
-  return bodies
-    .filter((b) => !isMoon(b))
-    .map((planet, index) => {
-      const moons = bodies.filter((b) => b.parentBodyId === planet.id);
-      return {
-        planet,
-        moons,
-        ring: FIRST_PLANET_RADIUS + index * PLANET_RING_STEP,
-        moonReach: moons.length > 0 ? FIRST_MOON_RADIUS + (moons.length - 1) * MOON_RING_STEP : 0,
-      };
-    });
-}
-
-/** Largest planet-ring scale at which every planet's ring plus its moon rings stays within `maxRadius`. */
-function fitPlanetScale(groups: readonly PlanetGroup[], maxRadius: number): number {
-  const fits = groups.map((g) => Math.max(0.1, maxRadius - g.moonReach) / g.ring);
-  return Math.max(MIN_PLANET_SCALE, Math.min(MAX_PLANET_SCALE, ...fits));
+  const planets = bodies.filter((b) => !isMoon(b));
+  const planetRings = ringRadii(originalSeed, planets, FIRST_PLANET_RADIUS, PLANET_RING_STEP);
+  return planets.map((planet, index) => {
+    const moons = bodies.filter((b) => b.parentBodyId === planet.id);
+    return {
+      planet,
+      moons,
+      ring: planetRings[index],
+      moonRings: ringRadii(originalSeed, moons, FIRST_MOON_RADIUS, MOON_RING_STEP),
+    };
+  });
 }
 
 /** Bounding box of a body's dot plus its two-line label, in layout space. */
@@ -232,20 +253,20 @@ interface LayoutAcc {
   readonly occupied: readonly LabelBox[];
 }
 
-function placeGroup(
-  originalSeed: string,
-  g: PlanetGroup,
-  scale: number,
-  acc: LayoutAcc
-): LayoutAcc {
-  const planetPlacement = placeClear(originalSeed, g.planet, null, g.ring * scale, acc.occupied);
+function placeGroup(originalSeed: string, g: PlanetGroup, acc: LayoutAcc): LayoutAcc {
+  const planetPlacement = placeClear(originalSeed, g.planet, null, g.ring, acc.occupied);
   const start: LayoutAcc = {
     placements: [...acc.placements, planetPlacement],
     occupied: [...acc.occupied, getLabelBox(g.planet, planetPlacement)],
   };
   return g.moons.reduce((a, moon, i) => {
-    const ring = FIRST_MOON_RADIUS + i * MOON_RING_STEP;
-    const moonPlacement = placeClear(originalSeed, moon, planetPlacement, ring, a.occupied);
+    const moonPlacement = placeClear(
+      originalSeed,
+      moon,
+      planetPlacement,
+      g.moonRings[i],
+      a.occupied
+    );
     return {
       placements: [...a.placements, moonPlacement],
       occupied: [...a.occupied, getLabelBox(moon, moonPlacement)],
@@ -260,33 +281,27 @@ function ringReach(p: OrbitPlacement, byId: ReadonlyMap<string, OrbitPlacement>)
 
 /**
  * Lays out planets on concentric rings around the host star (inner → outer in
- * list order) and moons on small rings around their parent planet. Planet rings
- * shrink (down to a floor) so the system fits `maxRadius`; moon rings keep a fixed
- * size. Each body starts at its seeded angle and is rotated by golden-angle steps
+ * list order) and moons on rings around their parent planet. Ring gaps are seeded
+ * (see `ORBIT_LAYOUT`) and never shrunk to fit: views read `extent` and zoom out. Each body starts at its seeded angle and is rotated by golden-angle steps
  * until its dot + label overlaps nothing placed before it, so the diagram stays
  * readable without any collision solver. Moons whose parent is missing from the
  * list are placed as planets so nothing disappears.
  */
 export function layoutSystemOrbits(
   originalSeed: string,
-  bodies: readonly OrbitLayoutBody[],
-  maxRadius: number
+  bodies: readonly OrbitLayoutBody[]
 ): SystemOrbitLayout {
-  const groups = groupPlanets(bodies);
-  const scale = fitPlanetScale(groups, maxRadius);
+  const groups = groupPlanets(originalSeed, bodies);
   const star: LabelBox = {
     x0: -STAR_CLEARANCE,
     y0: -STAR_CLEARANCE,
     x1: STAR_CLEARANCE,
     y1: STAR_CLEARANCE,
   };
-  const { placements } = groups.reduce<LayoutAcc>(
-    (acc, g) => placeGroup(originalSeed, g, scale, acc),
-    {
-      placements: [],
-      occupied: [star],
-    }
-  );
+  const { placements } = groups.reduce<LayoutAcc>((acc, g) => placeGroup(originalSeed, g, acc), {
+    placements: [],
+    occupied: [star],
+  });
   const byId = new Map(placements.map((p) => [p.bodyId, p]));
   return {
     placements,

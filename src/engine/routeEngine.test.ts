@@ -13,7 +13,7 @@ import {
   deriveActiveTransitVisual,
   computeTransitPose,
 } from './routeEngine';
-import { GAME_CONSTANTS, lyToCanvasPx } from './constants';
+import { GAME_CONSTANTS, UNIVERSE_LAYOUT, lyToCanvasPx } from './constants';
 import type { StarNode, RouteEdge } from './mapTypes';
 import type { GamePhase } from './gameStateMachine.types';
 import { INITIAL_MINIGAMES } from './gameStateMachine.minigames';
@@ -76,10 +76,11 @@ describe('constants', () => {
 // ── computeDistanceLY ──────────────────────────────────────────────────────
 
 describe('computeDistanceLY', () => {
-  it('computes Euclidean distance rounded to one decimal', () => {
+  it('converts Euclidean map distance to travel LY, rounded to one decimal', () => {
     const { nodes } = makeGraph();
-    expect(computeDistanceLY(nodes.A, nodes.B)).toBe(3);
-    expect(computeDistanceLY(nodes.A, nodes.D)).toBe(9);
+    const scale = UNIVERSE_LAYOUT.MAP_LY_PER_TRAVEL_LY;
+    expect(computeDistanceLY(nodes.A, nodes.B)).toBe(Math.round((3 / scale) * 10) / 10);
+    expect(computeDistanceLY(nodes.A, nodes.D)).toBe(Math.round((9 / scale) * 10) / 10);
   });
 
   it('is symmetric and pure on frozen nodes', () => {

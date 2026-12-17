@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { buildSectorBackdrop } from '@/engine/sectorBackdrop';
 import { layoutSystemOrbits } from '@/engine/systemOrbitLayout';
 import type { StarNode } from '@/engine/mapTypes';
-import { MAP_LAYOUT_RADIUS, type PlannedSystem } from '@/lib/mapExpansionPlan';
+import { type PlannedSystem } from '@/lib/mapExpansionPlan';
 import { createProjection } from '@/lib/mapProjection';
 import { bodyReadout, portReadout } from '@/lib/mapReadoutText';
 import type { MapZoomTier } from '@/lib/mapZoomTier';
@@ -100,7 +100,7 @@ function planned(unitPx: number): PlannedSystem {
     node: SOL,
     center: { x: 200, y: 300 },
     unitPx,
-    layout: layoutSystemOrbits('parts-seed', system.bodies, MAP_LAYOUT_RADIUS),
+    layout: layoutSystemOrbits('parts-seed', system.bodies),
     isFocus: false,
   };
 }

@@ -15,6 +15,7 @@ import {
   revealArrivedSystemOnly,
 } from './starMapDiscovery';
 import { createScopedRng } from './codexNaming';
+import { UNIVERSE_LAYOUT, travelLyFromMapLy } from './constants';
 import {
   buildClusterSpecs,
   generateConnectedEdges,
@@ -394,6 +395,11 @@ describe('seeded system clusters', () => {
     'probe-seed-13',
   ];
   const BASE_SPACING = DISCOVERY_CONSTANTS.MIN_LAYOUT_SPACING_LY;
+  const BASE_CLUSTER_SPACING =
+    UNIVERSE_LAYOUT.BASE_SYSTEM_SPACING_LY * UNIVERSE_LAYOUT.CLUSTER_DISTANCE_SCALE;
+  const MAX_MULTIPLIER =
+    UNIVERSE_LAYOUT.CLUSTER_SPACING_MULTIPLIER_MIN +
+    UNIVERSE_LAYOUT.CLUSTER_SPACING_MULTIPLIER_SPAN;
   const TOTAL = 54;
 
   const distLY = (a: { x: number; y: number }, b: { x: number; y: number }): number =>
@@ -437,8 +443,12 @@ describe('seeded system clusters', () => {
       expect(specs[0].center).toEqual({ x: 0, y: 0 });
       expect(specs.reduce((sum, s) => sum + s.memberCount, 0)).toBe(TOTAL);
       for (const spec of specs) {
-        expect(spec.spacingMultiplier).toBeGreaterThanOrEqual(1);
-        expect(spec.spacingMultiplier).toBeLessThanOrEqual(3);
+        expect(spec.spacingMultiplier).toBeGreaterThanOrEqual(
+          UNIVERSE_LAYOUT.CLUSTER_SPACING_MULTIPLIER_MIN
+        );
+        expect(spec.spacingMultiplier).toBeLessThanOrEqual(
+          spec.id === 0 ? UNIVERSE_LAYOUT.SOL_CLUSTER_MAX_SPACING_MULTIPLIER : MAX_MULTIPLIER
+        );
       }
 
       const drafts = generateNodeCoordinates(seed, TOTAL);
@@ -452,11 +462,11 @@ describe('seeded system clusters', () => {
   );
 
   it.each(SEEDS)(
-    'seed %s: centroids sit 10–15x baseline apart and members honor 1–3x spacing',
+    'seed %s: centroids sit 10–15x the cluster baseline apart and members honor their spacing',
     (seed) => {
       const specs = buildClusterSpecs(seed, TOTAL);
       for (const spec of specs.slice(1)) {
-        const factor = distLY(spec.center, { x: 0, y: 0 }) / BASE_SPACING;
+        const factor = distLY(spec.center, { x: 0, y: 0 }) / BASE_CLUSTER_SPACING;
         expect(factor).toBeGreaterThanOrEqual(10);
         expect(factor).toBeLessThanOrEqual(15);
       }
@@ -465,7 +475,7 @@ describe('seeded system clusters', () => {
           specs.slice(i + 1).reduce((acc, b) => Math.min(acc, distLY(a.center, b.center)), min),
         Number.POSITIVE_INFINITY
       );
-      expect(minCentroidGap).toBeGreaterThanOrEqual(BASE_SPACING * 9);
+      expect(minCentroidGap).toBeGreaterThanOrEqual(BASE_CLUSTER_SPACING * 9);
 
       const drafts = generateNodeCoordinates(seed, TOTAL);
       expect(minPairDist(drafts)).toBeGreaterThanOrEqual(BASE_SPACING);
@@ -530,11 +540,13 @@ describe('seeded system clusters', () => {
     for (const seed of SEEDS) {
       const universe = generateUniverseFromSeed(seed);
       for (const edge of universe.universeEdges) {
-        const raw = distLY(
-          universe.universeNodes[edge.sourceId],
-          universe.universeNodes[edge.targetId]
+        const a = universe.universeNodes[edge.sourceId];
+        const b = universe.universeNodes[edge.targetId];
+        const travel = Math.round(travelLyFromMapLy(Math.hypot(a.x - b.x, a.y - b.y)) * 10) / 10;
+        const { MIN_EDGE_DISTANCE_LY, MAX_EDGE_DISTANCE_LY } = DISCOVERY_CONSTANTS;
+        expect(edge.distanceLY).toBe(
+          Math.min(MAX_EDGE_DISTANCE_LY, Math.max(MIN_EDGE_DISTANCE_LY, travel))
         );
-        expect(edge.distanceLY).toBe(Math.max(DISCOVERY_CONSTANTS.MIN_EDGE_DISTANCE_LY, raw));
       }
     }
   });

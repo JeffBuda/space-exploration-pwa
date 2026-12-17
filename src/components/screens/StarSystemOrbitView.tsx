@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { Crosshair, Minus, Plus } from 'lucide-react';
 import { BodyMarker } from '@/components/screens/OrbitBodyMarker';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { useOrbitViewport, useRenderedScale } from '@/hooks/useOrbitViewport';
+import { MIN_ZOOM, useOrbitViewport, useRenderedScale } from '@/hooks/useOrbitViewport';
 import { layoutSystemOrbits, type OrbitPlacement } from '@/engine/systemOrbitLayout';
 import { getStarVisualSpec } from '@/engine/celestialAppearance';
 import { getOrbitBodyVisuals } from '@/engine/systemOrbitVisuals';
@@ -14,7 +14,8 @@ const VIEW_HEIGHT = 440;
 const CENTER_X = VIEW_WIDTH / 2;
 const CENTER_Y = VIEW_HEIGHT / 2;
 const MIN_TOUCH_PX = 44;
-const MAX_LAYOUT_RADIUS = 170;
+/** Reach of the diagram that fits the viewBox: a system wider than this opens zoomed out to fit. */
+const FIT_LAYOUT_RADIUS = 170;
 
 export interface StarSystemOrbitViewProps {
   originalSeed: string;
@@ -134,15 +135,13 @@ export function StarSystemOrbitView({
   const gradientId = useId();
   const [svgEl, setSvgEl] = useState<SVGSVGElement | null>(null);
   const pxPerUnit = useRenderedScale(svgEl, VIEW_WIDTH);
-  const layout = useMemo(
-    () => layoutSystemOrbits(originalSeed, bodies, MAX_LAYOUT_RADIUS),
-    [originalSeed, bodies]
-  );
-  // Crowded systems that exceed the viewport start zoomed out so every ring is visible.
-  const viewport = useOrbitViewport(
-    VIEW_WIDTH,
-    initialZoom ?? Math.min(1, MAX_LAYOUT_RADIUS / layout.extent)
-  );
+  const layout = useMemo(() => layoutSystemOrbits(originalSeed, bodies), [originalSeed, bodies]);
+  // Systems wider than the viewport start zoomed out so every ring is visible, and can zoom out that far.
+  const fitZoom = FIT_LAYOUT_RADIUS / layout.extent;
+  const viewport = useOrbitViewport(VIEW_WIDTH, initialZoom ?? Math.min(1, fitZoom), {
+    contentRadius: layout.extent,
+    minZoom: Math.min(MIN_ZOOM, fitZoom),
+  });
   const star = useMemo(() => getStarVisualSpec(originalSeed, systemId), [originalSeed, systemId]);
   const visualsById = useMemo(
     () =>
