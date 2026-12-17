@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { GAME_CONSTANTS } from '../../src/engine/constants';
 import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
 import { computeRouteSummary, type GameState } from '../../src/lib/universe';
@@ -149,7 +150,8 @@ async function affordableCommonRow(page: Page) {
         .first()
         .textContent()
     );
-    if (ask * 2 <= 100) return { symbol: element.symbol, name: element.name, ask, bid, row };
+    if (ask * 2 <= GAME_CONSTANTS.INITIAL_CREDITS)
+      return { symbol: element.symbol, name: element.name, ask, bid, row };
   }
   throw new Error('no affordable common element listed at this Spaceport');
 }
@@ -160,7 +162,7 @@ async function startFreshRun(page: Page): Promise<void> {
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Fill the periodic table.' })).toBeVisible();
   await tap(page, page.getByRole('button', { name: 'Begin mission', exact: true }));
-  await expect.poll(() => topHudCredits(page)).toBe(100);
+  await expect.poll(() => topHudCredits(page)).toBe(GAME_CONSTANTS.INITIAL_CREDITS);
   expect(await topHudEnergy(page)).toBe(100);
 }
 
@@ -224,7 +226,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
 
     // Tapping the row opens the trade sheet; Buy 1 unit twice (the sheet closes after each trade).
     const creditsBeforeBuy = await topHudCredits(page);
-    expect(creditsBeforeBuy).toBe(100);
+    expect(creditsBeforeBuy).toBe(GAME_CONSTANTS.INITIAL_CREDITS);
     const buy = page.getByRole('button', { name: `Buy 1 ${name} · ${ask} CR`, exact: true });
     await tap(page, row);
     await tap(page, buy);
