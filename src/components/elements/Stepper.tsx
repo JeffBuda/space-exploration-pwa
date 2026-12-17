@@ -39,6 +39,23 @@ function StepperButton({
   );
 }
 
+/** Text button: a standard (non-icon) ActionButton so the label keeps its normal size and never overflows a square. */
+function StepperMaxButton({
+  disabled,
+  label,
+  onClick,
+}: {
+  disabled: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <ActionButton variant="outline" size="sm" onClick={onClick} disabled={disabled}>
+      {label}
+    </ActionButton>
+  );
+}
+
 function StepperInput({
   value,
   onChange,
@@ -107,13 +124,11 @@ function StepperButtons({
         +
       </StepperButton>
       {maxButtonLabel ? (
-        <StepperButton
+        <StepperMaxButton
           disabled={disabled || value === max}
           label={maxButtonLabel}
           onClick={onSetMax}
-        >
-          {maxButtonLabel}
-        </StepperButton>
+        />
       ) : null}
     </div>
   );

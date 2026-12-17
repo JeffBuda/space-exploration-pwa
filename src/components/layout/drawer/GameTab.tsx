@@ -6,7 +6,7 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
 import type { ActiveLoanView } from '@/lib/loanView';
-import { DANGER_SECTION_CAPTION, SECTION_CAPTION } from './sectionCaption';
+import { SettingsGroup } from './SettingsGroup';
 import { LoansSection } from './LoansSection';
 
 export interface GameTabProps {
@@ -42,30 +42,55 @@ interface HelpBarToggleProps {
 function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps) {
   if (!isControlEnabled('game.show-help-bar', false)) return null;
   return (
-    <InputControls.ToggleSwitch
-      checked={showHelpBar}
-      onChange={onToggleShowHelpBar}
-      className="w-full"
-      label="Show Next Step"
-      switchClassName="min-h-[44px]"
-      ariaChecked={showHelpBar}
-    />
+    <SettingsGroup label="Display">
+      <InputControls.ToggleSwitch
+        checked={showHelpBar}
+        onChange={onToggleShowHelpBar}
+        label="Show Next Step"
+        switchClassName="min-h-[44px]"
+        ariaChecked={showHelpBar}
+      />
+      <p data-ux-critical className="text-label text-muted-foreground">
+        Shows the next suggested step above the action bar.
+      </p>
+    </SettingsGroup>
+  );
+}
+
+/** Buttons stack on a phone and sit side by side, content-sized, on desktop. */
+const BUTTON_ROW = 'flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center';
+const ROW_BUTTON = 'w-full lg:w-auto';
+
+function WipGuides(props: Pick<GameTabProps, 'onViewGuide' | 'onInstallGuide' | 'onForceUpdate'>) {
+  const entries = [
+    { label: 'View Game Guide', onClick: props.onViewGuide },
+    { label: 'iOS Install Guide', onClick: props.onInstallGuide },
+    { label: 'Force UI Update (Preserve Save)', onClick: props.onForceUpdate },
+  ];
+  return (
+    <SettingsGroup label="Guides & updates" cardClassName={BUTTON_ROW}>
+      {entries.map(({ label, onClick }) => (
+        <ActionButton key={label} variant="outline" className={ROW_BUTTON} onClick={onClick}>
+          <span>{label}</span>
+          <StatusBadge tone="caution" compact className="ml-2">
+            WIP
+          </StatusBadge>
+        </ActionButton>
+      ))}
+    </SettingsGroup>
   );
 }
 
 /**
  * Game tab — game utilities: guides, cache refresh, Export/Import Save, New Run.
  * Import Save reads a local JSON file client-side; nothing is sent over the
- * network. The shell validates and restores the run. On desktop the buttons are
- * right-aligned (content-sized, capped by ActionButton) instead of left-stacked.
+ * network. The shell validates and restores the run. Groups follow the Debug tab's
+ * conventions: a caption above a bordered card.
  */
 export function GameTab(props: GameTabProps) {
   const {
     loans,
     onPayoffLoan,
-    onViewGuide,
-    onInstallGuide,
-    onForceUpdate,
     onExportSave,
     onImportSave,
     onNewRun,
@@ -93,71 +118,38 @@ export function GameTab(props: GameTabProps) {
   );
 
   return (
-    <div className="space-y-4">
-      {showWipFeatures ? (
-        <div className="flex flex-col gap-2 lg:items-end">
-          <ActionButton variant="outline" className="w-full" onClick={onViewGuide}>
-            <span>View Game Guide</span>
-            <StatusBadge tone="caution" compact className="ml-2">
-              WIP
-            </StatusBadge>
-          </ActionButton>
-          <ActionButton variant="outline" className="w-full" onClick={onInstallGuide}>
-            <span>iOS Install Guide</span>
-            <StatusBadge tone="caution" compact className="ml-2">
-              WIP
-            </StatusBadge>
-          </ActionButton>
-          <ActionButton variant="outline" className="w-full" onClick={onForceUpdate}>
-            <span>Force UI Update (Preserve Save)</span>
-            <StatusBadge tone="caution" compact className="ml-2">
-              WIP
-            </StatusBadge>
-          </ActionButton>
-        </div>
-      ) : null}
+    <div className="space-y-4 p-2">
+      {showWipFeatures ? <WipGuides {...props} /> : null}
       <LoansSection loans={loans ?? []} onPayoffLoan={onPayoffLoan} />
-      <section aria-label="Save data" className="space-y-1.5">
-        <h3 data-ux-critical className={SECTION_CAPTION}>
-          Save data
-        </h3>
-        <div className="flex flex-col gap-2 lg:items-end">
-          <ActionButton variant="outline" className="w-full" onClick={onExportSave}>
-            <span>Export Save</span>
-          </ActionButton>
-          <InputControls.FileInput
-            onChange={handleImportFile}
-            accept=".json"
-            triggerLabel="Import Save"
-            triggerVariant="outline"
-            disabled={!onImportSave}
-            onTriggerClick={onTriggerClick}
-            triggerClassName="w-full"
-          />
-          {importError ? (
-            <p data-ux-critical className="text-label text-destructive">
-              Invalid save file
-            </p>
-          ) : null}
-        </div>
-      </section>
-      <div className="border-t border-border pt-2 lg:self-stretch" />
-      <section aria-label="Danger zone" className="space-y-1.5">
-        <h3 data-ux-critical className={DANGER_SECTION_CAPTION}>
-          Danger zone
-        </h3>
-        <div className="flex flex-col gap-2 lg:items-end">
-          <NewRunConfirm
-            label="New Run / Reset…"
-            variant="destructive"
-            className="w-full"
-            onConfirm={onNewRun}
-            seed={seed}
-          />
-        </div>
-      </section>
-      <div className="border-t border-border pt-2 lg:self-stretch" />
+      <SettingsGroup label="Save data" cardClassName={BUTTON_ROW}>
+        <ActionButton variant="outline" className={ROW_BUTTON} onClick={onExportSave}>
+          <span>Export Save</span>
+        </ActionButton>
+        <InputControls.FileInput
+          onChange={handleImportFile}
+          accept=".json"
+          triggerLabel="Import Save"
+          triggerVariant="outline"
+          disabled={!onImportSave}
+          onTriggerClick={onTriggerClick}
+          triggerClassName={ROW_BUTTON}
+        />
+        {importError ? (
+          <p data-ux-critical className="text-label text-destructive">
+            Invalid save file
+          </p>
+        ) : null}
+      </SettingsGroup>
       <HelpBarToggle showHelpBar={showHelpBar} onToggleShowHelpBar={onToggleShowHelpBar} />
+      <SettingsGroup label="Danger zone" danger>
+        <NewRunConfirm
+          label="New Run / Reset…"
+          variant="destructive"
+          className={ROW_BUTTON}
+          onConfirm={onNewRun}
+          seed={seed}
+        />
+      </SettingsGroup>
     </div>
   );
 }

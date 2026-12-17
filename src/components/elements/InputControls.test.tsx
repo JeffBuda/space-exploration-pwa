@@ -28,6 +28,14 @@ describe('Stepper', () => {
     expect(screen.getByRole('button', { name: 'Max' })).toBeInTheDocument();
   });
 
+  it('renders Max as a standard text button, not a square icon button', () => {
+    render(<Stepper value={5} min={0} max={10} onChange={vi.fn()} maxButtonLabel="Max" />);
+    const max = screen.getByRole('button', { name: 'Max' });
+    expect(max).not.toHaveAttribute('data-icon');
+    expect(max).toHaveTextContent('Max');
+    expect(screen.getByRole('button', { name: 'Increment' })).toHaveAttribute('data-icon', 'true');
+  });
+
   it('does not render Max button when maxButtonLabel is empty', () => {
     render(<Stepper value={5} min={0} max={10} onChange={vi.fn()} maxButtonLabel="" />);
     expect(screen.queryByRole('button', { name: 'Max' })).not.toBeInTheDocument();

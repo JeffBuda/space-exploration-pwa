@@ -38,7 +38,7 @@ function outlookFacts(view: FinancialsView): Fact[] {
 export function FinancialsTab({ view }: { view?: FinancialsView }) {
   if (!view) return <p className="p-3 text-sm text-muted-foreground">No financial data yet</p>;
   return (
-    <div className="space-y-4 p-2" data-testid="financials-tab">
+    <div className="space-y-4 p-2 lg:max-w-md" data-testid="financials-tab">
       <StatementSection
         title="Assets"
         facts={[

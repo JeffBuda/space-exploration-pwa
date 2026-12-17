@@ -46,6 +46,18 @@ describe('StarTravelScreen', () => {
     expect(list.getByText('Iron')).toBeInTheDocument();
   });
 
+  it('hides the While you wait list on the desktop deck', () => {
+    render(
+      <StarTravelScreen
+        {...base}
+        waitCards={[{ id: 'system', title: 'Kepler Details', detail: '???' }]}
+      />
+    );
+    expect(screen.getByRole('region', { name: 'While you wait', hidden: true })).toHaveClass(
+      'xl:hidden'
+    );
+  });
+
   it('shows ??? for an unscanned destination without any element chips', () => {
     render(
       <StarTravelScreen
