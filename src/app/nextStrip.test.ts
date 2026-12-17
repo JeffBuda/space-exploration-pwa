@@ -12,6 +12,8 @@ import {
   type StripHandlers,
 } from './nextStrip';
 import { gameReducer } from '@/game/gameReducer';
+import { buildCopilotState } from '@/test/copilotFixture';
+import { MINIGAME_DEFS } from '@/minigames';
 
 function spyHandlers(): StripHandlers & {
   dispatched: GameAction[];
@@ -200,5 +202,39 @@ describe('Next strip taps', () => {
     resolveNextStrip(state, handlers)?.onPress?.();
     expect(handlers.openPanel).toHaveBeenCalledTimes(1);
     expect(handlers.dispatched).toEqual([]);
+  });
+});
+
+describe('resolveNextStrip while a minigame result is held', () => {
+  it('asks the player to claim the result instead of naming the next objective', () => {
+    const state = buildCopilotState({
+      gamePhase: 'MINIGAME',
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        lastResult: null,
+        active: {
+          kind: 'ORBITAL_PLANET_SCANR',
+          key: 'k',
+          attempt: 1,
+          context: 'sol-earth',
+          subject: 'sol-earth',
+          traits: MINIGAME_DEFS.ORBITAL_PLANET_SCANR.traits,
+        },
+        pendingResult: {
+          result: {
+            kind: 'ORBITAL_PLANET_SCANR',
+            context: 'sol-earth',
+            subject: 'sol-earth',
+            won: true,
+            finalMode: 'WON',
+          },
+          outcome: { key: 'k', assisted: true },
+        },
+      },
+    });
+    const strip = resolveNextStrip(state, spyHandlers());
+    expect(strip?.title).toBe('Claim the result');
+    expect(strip?.onPress).toBeUndefined();
   });
 });

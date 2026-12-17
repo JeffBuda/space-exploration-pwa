@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
+import { MINIGAME_DEFS } from '@/minigames';
 import {
   EXACT_COMMANDS,
   EXACT_REWRITES,
@@ -372,6 +373,38 @@ describe('leave: one step back, whatever that is here', () => {
     expect(reply).toContain('"warp"');
     expect(reply).toContain('"chart"');
     expect(reply).toContain('"port"');
+  });
+
+  it('says a finished minigame result must be claimed before leaving', () => {
+    const held = buildCopilotState({
+      gamePhase: 'MINIGAME',
+      minigames: {
+        attempts: {},
+        lastAssist: null,
+        lastResult: null,
+        active: {
+          kind: 'ORBITAL_PLANET_SCANR',
+          key: 'k',
+          attempt: 1,
+          context: 'sol-earth',
+          subject: 'sol-earth',
+          traits: MINIGAME_DEFS.ORBITAL_PLANET_SCANR.traits,
+        },
+        pendingResult: {
+          result: {
+            kind: 'ORBITAL_PLANET_SCANR',
+            context: 'sol-earth',
+            subject: 'sol-earth',
+            won: true,
+            finalMode: 'WON',
+          },
+          outcome: { key: 'k', assisted: true },
+        },
+      },
+    });
+    const step = send(EMPTY_COPILOT_SESSION, 'leave', held);
+    expect(step.actions).toEqual([]);
+    expect(lastReply(step)).toContain('acknowledge result');
   });
 
   it('refuses mid-hop, and a negation or question never runs it', () => {
