@@ -5,7 +5,11 @@ import type { DrawerTabId } from '@/lib/featureFlags';
 import { knownMapOf } from '@/playkit/autopilot/advisor';
 import { pathTo } from '@/playkit/autopilot/graph';
 import { nextObjective, visibleObjective, type Objective } from '@/playkit/autopilot/objective';
-import { describeObjective, type ObjectiveNames } from '@/app/objectiveCopy';
+import {
+  describeObjective,
+  describeObjectiveElaboration,
+  type ObjectiveNames,
+} from '@/app/objectiveCopy';
 
 /** Where a tap on the Next strip leads. None of these engages warp. */
 export type StripTap =
@@ -111,12 +115,32 @@ export function resolveNextStrip(
 ): ObjectiveStripProps | undefined {
   if (state.gamePhase === 'INSTALL_GATE') return undefined;
   if (state.minigames.pendingResult) {
-    return { title: 'Claim the result', detail: 'The minigame finished. Claim it to continue.' };
+    return {
+      title: 'Claim the result',
+      detail: 'The minigame finished. Claim it to continue.',
+      explanation:
+        'The minigame finished and its result is waiting to be claimed. Claim it to apply what you found to your run.',
+      missionConnection:
+        'Claiming the result applies whatever you mined or found so it counts toward your mission totals and end-game funds.',
+      primaryLabel: 'Claim result',
+      onPress: undefined,
+    };
   }
   const objective = visibleObjective(state, nextObjective(state));
   const { title, detail } = describeObjective(objective, namesOf(state));
+  const { explanation, missionConnection, primaryLabel } = describeObjectiveElaboration(
+    objective,
+    namesOf(state)
+  );
   const tap = resolveStripTap(state, objective);
-  return { title, detail, onPress: tap ? pressFor(tap, handlers) : undefined };
+  return {
+    title,
+    detail,
+    explanation,
+    missionConnection,
+    primaryLabel,
+    onPress: tap ? pressFor(tap, handlers) : undefined,
+  };
 }
 
 /**

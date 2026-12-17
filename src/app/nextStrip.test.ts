@@ -60,6 +60,14 @@ describe('resolveNextStrip', () => {
     expect(phases.size).toBeGreaterThan(5);
   });
 
+  it('carries an elaboration for the next step', () => {
+    const state = findState('53', (o) => o.kind === 'TRAVEL_TO');
+    const strip = resolveNextStrip(state, spyHandlers());
+    expect(strip?.explanation?.length).toBeGreaterThan(0);
+    expect(strip?.missionConnection?.length).toBeGreaterThan(0);
+    expect(strip?.primaryLabel?.length).toBeGreaterThan(0);
+  });
+
   it('is hidden on the install gate', () => {
     const state = { ...findState('53', () => true), gamePhase: 'INSTALL_GATE' as const };
     expect(resolveNextStrip(state, spyHandlers())).toBeUndefined();
@@ -236,5 +244,8 @@ describe('resolveNextStrip while a minigame result is held', () => {
     const strip = resolveNextStrip(state, spyHandlers());
     expect(strip?.title).toBe('Claim the result');
     expect(strip?.onPress).toBeUndefined();
+    expect(strip?.explanation?.length).toBeGreaterThan(0);
+    expect(strip?.missionConnection?.length).toBeGreaterThan(0);
+    expect(strip?.primaryLabel).toBe('Claim result');
   });
 });
