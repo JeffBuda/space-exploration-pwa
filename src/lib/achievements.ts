@@ -22,6 +22,10 @@ export interface AchievementSpec extends AchievementRule {
   readonly order: number;
   readonly title: string;
   readonly goalDescription: string;
+  /** What the mission asks the player to do, in a full sentence. */
+  readonly mission: string;
+  /** How completing it brings the player closer to winning (discovering all 118 elements). */
+  readonly howItHelps: string;
   readonly tier: AchievementTier;
 }
 
@@ -54,6 +58,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'first-orbit',
     title: 'First Orbit',
     goalDescription: 'Scan your first planet or moon.',
+    mission: 'Chart your first celestial body by scanning a planet or moon.',
+    howItHelps: 'Scanning reveals what a world holds before you can mine its elements.',
     tier: 'early',
     isSatisfied: (s: MilestoneSnapshot) => s.scannedBodyIds.length >= 1,
   },
@@ -62,6 +68,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'first-touchdown',
     title: 'First Touchdown',
     goalDescription: 'Land safely on a moon or planet.',
+    mission: 'Touch down safely on a celestial body.',
+    howItHelps: 'Landing lets you mine the surface of a world for your first elements.',
     tier: 'early',
     isSatisfied: (s: MilestoneSnapshot) => s.milestones.safeLandingsCount >= 1,
   },
@@ -70,6 +78,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'first-element',
     title: 'First Element',
     goalDescription: 'Mine or discover your first Periodic Table element.',
+    mission: 'Extract or discover your first Periodic Table element.',
+    howItHelps: 'The first of 118 elements needed for victory — every discovery counts.',
     tier: 'early',
     isSatisfied: (s: MilestoneSnapshot) => s.discoveredElementIds.length >= 1,
   },
@@ -78,6 +88,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'starbound',
     title: 'Starbound',
     goalDescription: 'Travel to your first new star system outside Sol.',
+    mission: 'Warp to your first star system beyond Sol.',
+    howItHelps: 'New systems carry elements not found in Sol, opening the biggest Codex gaps.',
     tier: 'early',
     isSatisfied: (s: MilestoneSnapshot) =>
       s.milestones.visitedNonSolSystem || s.currentLocationId !== 'sol',
@@ -87,6 +99,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'spaceport-trader',
     title: 'Spaceport Trader',
     goalDescription: 'Buy or sell an element at a Spaceport Market.',
+    mission: 'Buy or sell an element at a Spaceport Market.',
+    howItHelps: 'Trading fills element gaps without mining them yourself.',
     tier: 'early',
     isSatisfied: (s: MilestoneSnapshot) => s.milestones.tradesCompletedCount >= 1,
   },
@@ -96,6 +110,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'multi-hop-navigator',
     title: 'Multi-Hop Navigator',
     goalDescription: 'Complete a multi-hop route of 2 or more jumps.',
+    mission: 'Fly a route of two or more jumps in one trip.',
+    howItHelps: 'Multi-hop routes reach distant systems with undiscovered elements.',
     tier: 'mid',
     isSatisfied: (s: MilestoneSnapshot) => s.milestones.multiHopCompleted,
   },
@@ -104,6 +120,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'pirate-survivor',
     title: 'Pirate Survivor',
     goalDescription: 'Evade a mid-transit pirate ambush without losing cargo.',
+    mission: 'Survive a pirate ambush with your cargo intact.',
+    howItHelps: 'Evading pirates keeps your mined elements; lost cargo is lost progress.',
     tier: 'mid',
     isSatisfied: (s: MilestoneSnapshot) => s.milestones.piratesEvadedCount >= 1,
   },
@@ -112,6 +130,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'quarter-periodic-table',
     title: 'Quarter Periodic Table',
     goalDescription: 'Discover 25 unique Periodic Table elements in your Codex.',
+    mission: 'Log 25 unique elements in your Codex.',
+    howItHelps: 'A quarter of the 118 elements needed for victory, discovered and logged.',
     tier: 'mid',
     isSatisfied: (s: MilestoneSnapshot) => s.discoveredElementIds.length >= 25,
   },
@@ -120,6 +140,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'frontier-cartographer',
     title: 'Frontier Cartographer',
     goalDescription: 'Chart 5 frontier star edges (5 EN each).',
+    mission: 'Chart 5 frontier star edges.',
+    howItHelps: 'Charted frontier edges lead to systems with rare elements to discover.',
     tier: 'mid',
     isSatisfied: (s: MilestoneSnapshot) => s.milestones.frontierEdgesChartedCount >= 5,
   },
@@ -128,6 +150,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'deep-space-voyager',
     title: 'Deep Space Voyager',
     goalDescription: 'Accumulate 1 hour (3,600 seconds) of total warp travel time.',
+    mission: 'Log one hour of total warp travel.',
+    howItHelps: 'Time in warp carries you between systems, where elements await.',
     tier: 'mid',
     isSatisfied: (s: MilestoneSnapshot) => s.milestones.totalWarpSeconds >= 3_600,
   },
@@ -137,6 +161,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'exotic-prospector',
     title: 'Exotic Prospector',
     goalDescription: 'Mine a Rare or Exotic Periodic Table element.',
+    mission: 'Mine a Rare or Exotic Periodic Table element.',
+    howItHelps: 'Rare and exotic elements are the hardest finds — big strides toward 118.',
     tier: 'late',
     isSatisfied: (s: MilestoneSnapshot) => s.milestones.minedExoticOrRare,
   },
@@ -145,6 +171,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'halfway-to-mastery',
     title: 'Halfway to Mastery',
     goalDescription: 'Discover 59 unique Periodic Table elements in your Codex.',
+    mission: 'Log 59 unique elements in your Codex.',
+    howItHelps: 'Half of the 118 elements discovered — halfway to winning the game.',
     tier: 'late',
     isSatisfied: (s: MilestoneSnapshot) => s.discoveredElementIds.length >= 59,
   },
@@ -153,6 +181,8 @@ export const ACHIEVEMENTS: readonly AchievementSpec[] = Object.freeze([
     id: 'periodic-table-master',
     title: 'Periodic Table Master',
     goalDescription: 'Discover all 118 Periodic Table elements in your Codex.',
+    mission: 'Discover all 118 Periodic Table elements.',
+    howItHelps: 'A complete Codex is the victory condition — this mission wins the game.',
     tier: 'late',
     isSatisfied: (s: MilestoneSnapshot) => s.discoveredElementIds.length >= 118,
   },
