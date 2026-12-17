@@ -16,6 +16,10 @@ const CENTER_Y = VIEW_HEIGHT / 2;
 const MIN_TOUCH_PX = 44;
 /** Reach of the diagram that fits the viewBox: a system wider than this opens zoomed out to fit. */
 const FIT_LAYOUT_RADIUS = 170;
+/** A body's touch target never extends more than halfway to its nearest neighbour, so at extreme
+ * zoom-out (where a 44px target balloons to hundreds of layout units) bodies still don't swallow
+ * each other and every body's centre remains tappable. Isolated bodies keep a full 44px target. */
+const MAX_HIT_FRACTION_OF_NEAREST_NEIGHBOUR = 0.5;
 
 export interface StarSystemOrbitViewProps {
   originalSeed: string;
@@ -154,6 +158,27 @@ export function StarSystemOrbitView({
     [originalSeed, layout]
   );
   const byId = new Map(bodies.map((b) => [b.id, b]));
+  const baseHitUnits = MIN_TOUCH_PX / (viewport.zoom * pxPerUnit);
+  /** Nearest-neighbour distance (layout units) for each body: used to cap touch targets so that,
+   * at extreme zoom-out where a 44px target balloons to hundreds of layout units, neighbouring
+   * bodies' targets no longer overlap and every body's centre stays tappable. */
+  const nearestNeighbour = new Map(
+    layout.placements.map((p, i) => {
+      let min = Infinity;
+      for (let j = 0; j < layout.placements.length; j++) {
+        if (j === i) continue;
+        const q = layout.placements[j];
+        const d = Math.hypot(p.x - q.x, p.y - q.y);
+        if (d < min) min = d;
+      }
+      return [p.bodyId, min === Infinity ? Infinity : min];
+    })
+  );
+  const hitSizeFor = (p: OrbitPlacement) =>
+    Math.min(
+      baseHitUnits,
+      (nearestNeighbour.get(p.bodyId) ?? Infinity) * MAX_HIT_FRACTION_OF_NEAREST_NEIGHBOUR
+    );
   // Planets first so moons (and their hit boxes) paint on top.
   const ordered = [...layout.placements].sort(
     (a, b) => Number(a.parentBodyId !== null) - Number(b.parentBodyId !== null)
@@ -193,7 +218,7 @@ export function StarSystemOrbitView({
                 key={p.bodyId}
                 body={body}
                 placement={p}
-                hitSize={MIN_TOUCH_PX / (viewport.zoom * pxPerUnit)}
+                hitSize={hitSizeFor(p)}
                 selected={p.bodyId === selectedBodyId}
                 visuals={visuals}
                 onSelect={onSelectBody}
