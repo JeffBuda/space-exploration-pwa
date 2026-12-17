@@ -259,8 +259,8 @@ export const InsertedCompletion: Story = {
   },
 };
 
-export const ViewOnMapReply: Story = {
-  name: 'Route reply with [View on Map]',
+export const RouteReply: Story = {
+  name: 'Route reply',
   render: () => (
     <Panel>
       <ChatTab
@@ -278,8 +278,7 @@ export const ViewOnMapReply: Story = {
           message(
             3,
             'copilot',
-            'Route plotted to Kepler-186.\n1. Sol → Hawking · 3.1 LY · 7 EN · 3m\n2. Hawking → Kepler-186 · 3.0 LY · 7 EN · 3m\nTotal: 2 hops · 6.1 LY · 14 EN · 6m\nYou have 80 EN — enough.',
-            { viewOnMap: true }
+            'Route plotted to Kepler-186.\n1. Sol → Hawking · 3.1 LY · 7 EN · 3m\n2. Hawking → Kepler-186 · 3.0 LY · 7 EN · 3m\nTotal: 2 hops · 6.1 LY · 14 EN · 6m\nYou have 80 EN — enough.'
           ),
         ]}
       />
@@ -295,7 +294,6 @@ export const TelemetryCard: Story = {
         messages={[
           message(0, 'user', 'tell me about kepler'),
           message(1, 'copilot', 'Telemetry for Kepler-186:', {
-            viewOnMap: true,
             card: {
               title: 'Kepler-186',
               rows: [
@@ -324,7 +322,7 @@ function LiveCoPilot() {
   const chat = useCopilotSession(state, dispatch);
   return (
     <Panel>
-      <ChatTab {...chat} onViewOnMap={() => {}} />
+      <ChatTab {...chat} />
     </Panel>
   );
 }

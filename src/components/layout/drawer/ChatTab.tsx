@@ -9,10 +9,7 @@ import { useSpeechRecognition, type SpeechRecognitionControl } from '@/hooks/use
 import { ChatBubble } from './ChatBubble';
 import { ChatInputBar, VOICE_UNAVAILABLE_NOTE } from './ChatInputBar';
 
-export interface ChatTabProps extends CopilotChatView {
-  /** `[View on Map]` chip: slide the Nav tab (star chart) open. */
-  readonly onViewOnMap: () => void;
-}
+export type ChatTabProps = CopilotChatView;
 
 const EMPTY_CHAT: ChatTabProps = {
   messages: [],
@@ -25,7 +22,6 @@ const EMPTY_CHAT: ChatTabProps = {
   onDismissCopyFallback: noop,
   draft: '',
   onDraftChange: noop,
-  onViewOnMap: noop,
 };
 
 /**
@@ -73,6 +69,14 @@ function KeyboardNote({ text }: { text: string | null }) {
   );
 }
 
+/**
+ * Quick prompts are valid only for the state their reply described, so only the newest message
+ * offers them, and none while a proposal waits for Confirm or Cancel.
+ */
+function isLatestOffer(chat: ChatTabProps, index: number): boolean {
+  return index === chat.messages.length - 1 && chat.pendingMessageId === null;
+}
+
 function ChatFeed({ chat, voiceSupported }: { chat: ChatTabProps; voiceSupported: boolean }) {
   const feedRef = useRef<HTMLDivElement>(null);
   useScrollToBottom(feedRef, chat.messages.length);
@@ -92,15 +96,14 @@ function ChatFeed({ chat, voiceSupported }: { chat: ChatTabProps; voiceSupported
           {CONFIRMATION_POLICY_TEXT}
         </p>
       ) : null}
-      {chat.messages.map((message) => (
+      {chat.messages.map((message, index) => (
         <ChatBubble
           key={message.id}
           message={message}
           pending={message.id === chat.pendingMessageId}
           onConfirm={chat.onConfirm}
           onCancel={chat.onCancel}
-          onViewOnMap={chat.onViewOnMap}
-          onQuickPrompt={chat.onSend}
+          onQuickPrompt={isLatestOffer(chat, index) ? chat.onSend : undefined}
         />
       ))}
     </div>

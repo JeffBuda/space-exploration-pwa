@@ -15,6 +15,7 @@ import {
 } from './copilotChatMessages';
 import { failureText } from './copilotFallbacks';
 import { planCopilotCommand } from './copilotPlanner';
+import { withWorkingPrompts } from './copilotPromptCheck';
 import { EMPTY_CONVERSATION_CONTEXT, forgetOptions } from './copilotConversation';
 import { howFollowUpText, isHowFollowUp } from './copilotHowFollowUp';
 import { destinationReplyText, isDestinationQuestion } from './copilotReferences';
@@ -77,8 +78,9 @@ export function answerNow(
   nowMs: number
 ): CopilotStep {
   const plan: CopilotPlan = planCopilotCommand(command, state, nowMs);
+  const reply = plan.actions.length === 0 ? withWorkingPrompts(plan.reply, state) : plan.reply;
   return {
-    session: replyWith(session, plan.reply, command, text, state, nowMs),
+    session: replyWith(session, reply, command, text, state, nowMs),
     actions: plan.actions,
     effect: plan.effect,
   };

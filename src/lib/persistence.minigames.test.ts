@@ -164,20 +164,41 @@ describe('unknown or malformed minigame state is repaired, never fatal', () => {
 });
 
 describe('the debug tuning is saved, defaulted and repaired', () => {
-  it('round-trips the overrides and the tuned flag', () => {
-    const debug = { minigameTuning: { SIGNAL_JAMMER: { tolerancePercent: 40 } }, tuned: true };
+  it('round-trips the overrides, the tuned flag and the debug-command flag', () => {
+    const debug = {
+      minigameTuning: { SIGNAL_JAMMER: { tolerancePercent: 40 } },
+      tuned: true,
+      commandUsed: true,
+    };
     expect(load({ debug })?.state.debug).toEqual(debug);
   });
 
   it('gives a save from before the debug state the untuned default', () => {
     const { debug: _debug, ...old } = base;
     const run = importSave(exportSave(old as typeof base, SAVED_AT));
-    expect(run?.state.debug).toEqual({ minigameTuning: {}, tuned: false });
+    expect(run?.state.debug).toEqual({ minigameTuning: {}, tuned: false, commandUsed: false });
+  });
+
+  it('counts a save tuned before the flag existed as a debug run', () => {
+    const debug = { minigameTuning: { SIGNAL_JAMMER: { tolerancePercent: 40 } }, tuned: true };
+    expect(load({ debug })?.state.debug.commandUsed).toBe(true);
+  });
+
+  it('keeps a saved debug-command flag, so a reload still discloses it', () => {
+    const debug = { minigameTuning: {}, tuned: false, commandUsed: true };
+    expect(load({ debug })?.state.debug.commandUsed).toBe(true);
   });
 
   it('replaces a debug block that is not an object', () => {
-    expect(load({ debug: 7 })?.state.debug).toEqual({ minigameTuning: {}, tuned: false });
+    expect(load({ debug: 7 })?.state.debug).toEqual({
+      minigameTuning: {},
+      tuned: false,
+      commandUsed: false,
+    });
     expect(load({ debug: { minigameTuning: [] } })?.state.debug.tuned).toBe(false);
+    expect(
+      load({ debug: { minigameTuning: [], commandUsed: 'yes' } })?.state.debug.commandUsed
+    ).toBe(false);
   });
 
   it('drops unknown games and non-whole overrides, and recomputes tuned', () => {
@@ -192,6 +213,7 @@ describe('the debug tuning is saved, defaulted and repaired', () => {
     expect(load({ debug })?.state.debug).toEqual({
       minigameTuning: { SIGNAL_JAMMER: {}, MINING_PROBE_LANDER: {} },
       tuned: false,
+      commandUsed: false,
     });
   });
 

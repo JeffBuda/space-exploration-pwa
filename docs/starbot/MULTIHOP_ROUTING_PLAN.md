@@ -35,18 +35,18 @@ via `useCopilotSession`), the engine (`routeEngine`, `starMapDiscovery`,
 
 ## Priority order
 
-| #     | Fix                                                        | Why this rank                                                             |
-| ----- | ---------------------------------------------------------- | ------------------------------------------------------------------------- |
-| P0-1  | Map taps bridge multi-hop like chat does                   | Same intent, opposite behaviour per input method — the core inconsistency |
-| P0-2  | Mid-transit chat reads anchor at the in-flight destination | `route`/`chart`/`info` currently describe the system you left             |
-| P0-3  | Map Begin Transit uses the first-leg affordability rule    | A route flyable in chat is greyed out on the map                          |
-| P1-4  | `frontier` list command                                    | Frontier scan exists but its candidates are undiscoverable on demand      |
-| P1-5  | `cancel route` / `cancel course` phrases                   | The first words every user tries do nothing                               |
-| P1-6  | Frontier-scan button on the map Info card                  | `CHART_FRONTIER_EDGE` is unreachable from the map UI entirely             |
-| P2-7  | Itinerary grammar: `route via X to Y`, `route X, Y`        | Custom multi-stop courses need one line per stop today                    |
-| P2-8  | Disambiguate `scan` and document phase gating in help      | `scan` means body-scan in orbit; warp/scan phase limits surprise          |
-| P2-9  | "View on Map" focuses the named system                     | The button opens the Nav panel without showing what was discussed         |
-| P3-10 | Playkit/copilot multi-hop drift guard                      | The advisor-side intent stack is silently single-hop                      |
+| #     | Fix                                                        | Why this rank                                                                    |
+| ----- | ---------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| P0-1  | Map taps bridge multi-hop like chat does                   | Same intent, opposite behaviour per input method — the core inconsistency        |
+| P0-2  | Mid-transit chat reads anchor at the in-flight destination | `route`/`chart`/`info` currently describe the system you left                    |
+| P0-3  | Map Begin Transit uses the first-leg affordability rule    | A route flyable in chat is greyed out on the map                                 |
+| P1-4  | `frontier` list command                                    | Frontier scan exists but its candidates are undiscoverable on demand             |
+| P1-5  | `cancel route` / `cancel course` phrases                   | The first words every user tries do nothing                                      |
+| P1-6  | Frontier-scan button on the map Info card                  | `CHART_FRONTIER_EDGE` is unreachable from the map UI entirely                    |
+| P2-7  | Itinerary grammar: `route via X to Y`, `route X, Y`        | Custom multi-stop courses need one line per stop today                           |
+| P2-8  | Disambiguate `scan` and document phase gating in help      | `scan` means body-scan in orbit; warp/scan phase limits surprise                 |
+| P2-9  | ~~"View on Map" focuses the named system~~ dropped         | The button was removed: the chat lists the map in words (`nav`, `next`, `lanes`) |
+| P3-10 | Playkit/copilot multi-hop drift guard                      | The advisor-side intent stack is silently single-hop                             |
 
 Each prompt below is self-contained: paste it into a fresh session on its own
 branch. Every prompt assumes the repo `CLAUDE.md` workflow (iterate with
@@ -333,7 +333,11 @@ Tests: orbit "scan" hint appears iff current system unscanned;
 contains the phase note; existing refusal tests updated deliberately.
 ```
 
-## P2-9 — "View on Map" focuses the named system
+## P2-9 — "View on Map" focuses the named system (dropped)
+
+> The chat is the interface, so the button was deleted instead. Charting happens in text: see
+> `nav`, `next`, `lanes`, `lanes of <system>`, `planets in <system>` and `new course` in
+> `docs/starbot/COMMANDS.md`.
 
 ```
 Make the chat "View on Map" button navigate to the system the reply was

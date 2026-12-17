@@ -30,9 +30,7 @@ import type {
 export type { CopilotStep };
 
 type MessageDraft = Pick<CopilotMessage, 'role' | 'text'> &
-  Partial<
-    Pick<CopilotMessage, 'interpretation' | 'confirmation' | 'card' | 'viewOnMap' | 'quickPrompts'>
-  >;
+  Partial<Pick<CopilotMessage, 'interpretation' | 'confirmation' | 'card' | 'quickPrompts'>>;
 
 /** A change the player may confirm: what it does, the note on it, and any spending limit. */
 export interface Offer {
@@ -134,7 +132,6 @@ export function replyWith(
       role: 'copilot',
       text: reply.text,
       card: reply.card,
-      viewOnMap: reply.viewOnMap,
       ...(reply.quickPrompts === undefined ? {} : { quickPrompts: reply.quickPrompts }),
     },
     state,

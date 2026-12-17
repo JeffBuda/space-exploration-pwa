@@ -261,7 +261,6 @@ describe('route commands', () => {
       { type: 'PLOT_ROUTE_NODE', payload: { nodeId: 'tesla' } },
     ]);
     expect(next.activeRoute).toEqual(['kepler-186', 'tesla']);
-    expect(plan.reply.viewOnMap).toBe(true);
     expect(plan.reply.text).toContain('1. Sol → Kepler-186 · 3 LY · 1 EN · 3m');
     expect(plan.reply.text).toContain('2. Kepler-186 → Tesla · 4 LY · 1 EN · 4m');
     expect(plan.reply.text).toContain('Total: 2 hops · 7.0 LY · 2 EN · 7m');
@@ -335,7 +334,6 @@ describe('route commands', () => {
     const tail = run('remove tesla', state);
     expect(tail.proposal.summary).toBe('Remove Tesla from the route');
     expect(tail.next.activeRoute).toEqual(['kepler-186']);
-    expect(tail.plan.reply.viewOnMap).toBe(true);
   });
 
   it('undo (and a bare deselect) pops the tail stop', () => {
@@ -356,7 +354,6 @@ describe('route commands', () => {
     const { plan, next } = run('save my route', state);
     expect(plan.actions).toEqual([{ type: 'SAVE_ROUTE_SLOT' }]);
     expect(next.routeSlots[SAVED_COURSE_SLOT_ID]).toEqual(['kepler-186']);
-    expect(plan.reply.viewOnMap).toBe(true);
     expect(parse('save route').rejection).toContain('Nothing to save');
   });
 
@@ -365,15 +362,16 @@ describe('route commands', () => {
     const { plan, next } = run('clear route', state);
     expect(plan.actions).toEqual([{ type: 'CLEAR_ROUTE' }]);
     expect(next.activeRoute).toEqual([]);
-    expect(plan.reply).toEqual({ text: 'Route cleared.\nNo stops are plotted.', viewOnMap: true });
+    expect(plan.reply.text).toBe(
+      'Route cleared.\nNo stops are plotted.\nNext from Sol:\n1. Kepler-186 · 3 LY · 1 EN · 3m · clear'
+    );
     expect(parse('clear route').rejection).toBe('Your route is already empty.');
   });
 
-  it('shows a telemetry card with a View on Map chip', () => {
+  it('shows a telemetry card', () => {
     const { proposal, plan } = run('tell me about Tesla');
     expect(proposal.summary).toBe('Show telemetry for Tesla');
     expect(plan.actions).toEqual([]);
-    expect(plan.reply.viewOnMap).toBe(true);
     expect(plan.reply.card?.rows).toEqual([
       { label: 'Safety', value: 'Unsafe' },
       { label: 'Spaceport', value: 'No' },
@@ -690,7 +688,6 @@ describe('trading and probes', () => {
       { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: 'E' } },
     ]);
     expect(next.activeProbes).toHaveLength(1);
-    expect(plan.reply.viewOnMap).toBe(true);
     expect(parse('probe survey east', armed).rejection).toBe(
       'No probe of this type. Buy one at a Spaceport.'
     );

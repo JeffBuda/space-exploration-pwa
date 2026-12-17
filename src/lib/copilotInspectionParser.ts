@@ -53,6 +53,14 @@ const QUESTION_PATTERNS: readonly { readonly aspect: QuestionAspect; readonly pa
       pattern: /^what (?:planets|moons|bodies) (?:are|is) (?:here|there|(?:in|at|on) (.+))$/,
     },
     {
+      aspect: 'planets',
+      pattern: /^(?:(?:list|ls|show) )?(?:planets|moons|bodies) (?:in|of|at|on) (.+)$/,
+    },
+    {
+      aspect: 'lanes',
+      pattern: /^(?:(?:list|ls|show) )?(?:lanes|hyperlanes) (?:of|from|at|in|for) (.+)$/,
+    },
+    {
       aspect: 'contracts',
       pattern:
         /^what (?:contracts|jobs|job offers) (?:are|is)(?: (?:available|posted|open|on offer))?(?: (?:here|there|(?:in|at|on) (\S+)))?$/,

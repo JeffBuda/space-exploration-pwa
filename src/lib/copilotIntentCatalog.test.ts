@@ -68,6 +68,7 @@ const READ_ONLY_IDS = [
   'check_help',
   'inspect_location',
   'inspect_planets',
+  'inspect_lanes',
   'inspect_base',
   'inspect_contracts',
   'inspect_market',
@@ -91,6 +92,9 @@ const READ_ONLY_IDS = [
   'chart_nearby',
   'list_systems',
   'list_route',
+  'list_next_hops',
+  'list_lanes',
+  'open_nav',
   'list_moons',
   'list_menu',
   'element_price',
@@ -99,6 +103,7 @@ const READ_ONLY_IDS = [
 ] as const;
 
 const MUTATING_IDS = [
+  'new_course',
   'navigate_to',
   'deselect_route',
   'route_undo',
