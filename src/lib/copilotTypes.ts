@@ -7,16 +7,9 @@ import type { AutobotCommand } from './copilotAutobotTypes';
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import type { LoanCommand } from './copilotLoanTypes';
+import type { RouteCommand } from './copilotRouteTypes';
 
-export type { LoanCommand };
-
-/** Nav-map route and telemetry commands. `route_list`, `chart` and `systems` only read the map. */
-export type RouteCommand =
-  | {
-      readonly kind:
-        'save_route' | 'load_route' | 'clear_route' | 'undo' | 'route_list' | 'chart' | 'systems';
-    }
-  | { readonly kind: 'select' | 'deselect' | 'info'; readonly systemId: string };
+export type { LoanCommand, RouteCommand };
 
 /** A `help` drill-down topic. `overview` (the default) shows only what fits the current screen. */
 export type HelpTopic =
@@ -59,7 +52,7 @@ export type FinanceCommand =
   | { readonly kind: 'credits_log' };
 
 /** The part of a system the player asks about: its planets, its space base, its jobs or its market. */
-export type InspectAspect = 'planets' | 'base' | 'contracts' | 'market';
+export type InspectAspect = 'planets' | 'lanes' | 'base' | 'contracts' | 'market';
 
 /** Read-only inspection of one aspect of a charted system. */
 export interface InspectCommand {
@@ -269,8 +262,6 @@ export interface CopilotCard {
 export interface CopilotReply {
   readonly text: string;
   readonly card?: CopilotCard;
-  /** Attach a `[View on Map]` chip that opens the Nav tab. */
-  readonly viewOnMap?: boolean;
   /** Complete phrases offered as tappable chips under the reply. */
   readonly quickPrompts?: readonly string[];
 }
@@ -428,8 +419,6 @@ export interface CopilotMessage {
   /** Lifecycle of the proposal a Co-Pilot message carries; `none` for everything else. */
   readonly confirmation: ConfirmationStatus;
   readonly card?: CopilotCard;
-  /** Show a `[View on Map]` chip on this reply. */
-  readonly viewOnMap?: boolean;
   /** Tappable phrases under this reply (the help drill-downs). */
   readonly quickPrompts?: readonly string[];
 }

@@ -44,7 +44,7 @@ export function planChart(state: GameState): CopilotPlan {
     nearby.length === 0
       ? `No hyperlanes are charted from ${here} yet. Scan the system to chart its lanes.`
       : [`Nearby systems from ${here}:`, ...nearby.map((system) => `• ${system.line}`)].join('\n');
-  return readOnlyPlan('List nearby systems', { text, viewOnMap: true });
+  return readOnlyPlan('List nearby systems', { text });
 }
 
 function systemLine(state: GameState, id: string): string {
@@ -63,6 +63,5 @@ export function planSystems(state: GameState): CopilotPlan {
   const lines = ids.map((id) => `• ${systemLine(state, id)}`);
   return readOnlyPlan('List charted systems', {
     text: [`Charted systems (${plural(ids.length, 'system')}):`, ...lines].join('\n'),
-    viewOnMap: true,
   });
 }

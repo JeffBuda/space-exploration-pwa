@@ -1,6 +1,6 @@
 /**
  * ChatTab (StarBot drawer tab): scroll-isolated feed, alternating bubbles, inline
- * Confirm / Cancel on the pending proposal, [View on Map] chip, and the bottom input bar.
+ * Confirm / Cancel on the pending proposal, quick-prompt chips, and the bottom input bar.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
@@ -37,7 +37,6 @@ function setup(props: Partial<ChatTabProps> = {}) {
     onCancel: vi.fn(),
     onCopyChatLog: vi.fn(),
     onDismissCopyFallback: vi.fn(),
-    onViewOnMap: vi.fn(),
   };
   render(<ChatTab {...handlers} {...props} />);
   return handlers;
@@ -89,6 +88,27 @@ describe('ChatTab layout', () => {
     expect(chip).toHaveClass('min-h-[44px]');
     await userEvent.click(chip);
     expect(onSend).toHaveBeenCalledWith('help navigation');
+  });
+
+  it('offers quick prompts only on the newest message, since older ones describe a past state', () => {
+    setup({
+      messages: [
+        msg(0, 'copilot', 'Next from Sol', { quickPrompts: ['add Tesla'] }),
+        msg(1, 'user', 'add Tesla'),
+        msg(2, 'copilot', 'Next from Tesla', { quickPrompts: ['add Ghost'] }),
+      ],
+    });
+    expect(screen.queryByRole('button', { name: 'add Tesla' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'add Ghost' })).toBeInTheDocument();
+  });
+
+  it('hides quick prompts while a proposal waits for Confirm or Cancel', () => {
+    setup({
+      messages: [msg(0, 'copilot', 'Next from Sol', { quickPrompts: ['add Tesla'] })],
+      pendingMessageId: 0,
+    });
+    expect(screen.queryByRole('button', { name: 'add Tesla' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
   });
 });
 
@@ -155,19 +175,9 @@ describe('pending proposal', () => {
 });
 
 describe('replies', () => {
-  it('attaches a 44px [View on Map] chip that calls back', async () => {
-    const { onViewOnMap } = setup({
-      messages: [msg(0, 'copilot', 'Route plotted.', { viewOnMap: true })],
-    });
-    const chip = screen.getByRole('button', { name: 'View on Map' });
-    expect(chip).toHaveClass('min-h-[44px]');
-    await userEvent.click(chip);
-    expect(onViewOnMap).toHaveBeenCalledTimes(1);
-  });
-
-  it('has no map chip on a plain reply', () => {
-    setup({ messages: [msg(0, 'copilot', 'Cancelled.')] });
-    expect(screen.queryByRole('button', { name: 'View on Map' })).not.toBeInTheDocument();
+  it('has no map button on a route reply: the chat is the interface', () => {
+    setup({ messages: [msg(0, 'copilot', 'Route plotted.')] });
+    expect(screen.queryByRole('button', { name: /map/i })).not.toBeInTheDocument();
   });
 
   it('renders a telemetry card', () => {

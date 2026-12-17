@@ -29,7 +29,6 @@ function ChatDraftScreen({ chrome }: { chrome?: ScreenChrome }) {
           onDismissCopyFallback: noop,
           draft,
           onDraftChange: setDraft,
-          onViewOnMap: noop,
         },
       }}
     >

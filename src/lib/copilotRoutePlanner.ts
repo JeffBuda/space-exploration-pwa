@@ -7,7 +7,6 @@
  * contiguous chain anchored at the ship's current system.
  */
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
-import { traitsOf } from '@/engine/phaseTraits';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { computeRouteSummary, findShortestPath, routeAnchorId } from '@/engine/routeEngine';
 import { SAVED_COURSE_SLOT_ID } from '@/engine/constants';
@@ -16,15 +15,17 @@ import { formatDuration } from '@/lib/game';
 import { lookup } from '@/lib/records';
 import { buildKnownMapView } from '@/lib/knownMap';
 import { planChart, planSystems } from './copilotChartPlanner';
-import { systemOverviewRows } from './copilotInspectPlanner';
+import { lockReason } from './copilotNavHops';
 import {
-  actionPlan,
-  blockedPlan,
-  phaseLabel,
-  plural,
-  readOnlyPlan,
-  systemNameOf,
-} from './copilotPlanSupport';
+  navQuickPrompts,
+  nextBlock,
+  planLanes,
+  planNav,
+  planNewCourse,
+  planNext,
+} from './copilotNavPlanner';
+import { systemOverviewRows } from './copilotInspectPlanner';
+import { actionPlan, blockedPlan, plural, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
 import type { CopilotPlan, CopilotReply, RouteCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
 import { formatHudEnergy } from './hudTitle';
@@ -41,11 +42,6 @@ export function routeSummaryOf(state: GameState): RouteSummary {
   );
 }
 
-function lockReason(state: GameState): string | null {
-  if (!traitsOf(state).routeLocked) return null;
-  return `Route planning is locked on the ${phaseLabel(state)} screen. Finish this first, then ask again.`;
-}
-
 function routeTotals(summary: RouteSummary): string {
   return `${plural(summary.legs.length, 'hop')}, ${formatWholeNumber(summary.totalEnergyCost)} EN`;
 }
@@ -53,8 +49,9 @@ function routeTotals(summary: RouteSummary): string {
 /** Leg-by-leg reply for the route as it stands in `state`. */
 function describeRoute(state: GameState, headline: string): CopilotReply {
   const summary = routeSummaryOf(state);
+  const quickPrompts = navQuickPrompts(state);
   if (summary.legs.length === 0) {
-    return { text: `${headline}\nNo stops are plotted.`, viewOnMap: true };
+    return { text: [headline, 'No stops are plotted.', nextBlock(state)].join('\n'), quickPrompts };
   }
   const legs = summary.legs.map(
     (leg, i) =>
@@ -64,7 +61,7 @@ function describeRoute(state: GameState, headline: string): CopilotReply {
     ? `You have ${formatWholeNumber(formatHudEnergy(state.currentEnergy))} EN — enough.`
     : `You have ${formatWholeNumber(formatHudEnergy(state.currentEnergy))} EN — short by ${formatEnergyNeeded(summary.energyShortfall)} EN.`;
   const total = `Total: ${plural(summary.legs.length, 'hop')} · ${formatDisplayNumber(summary.totalDistanceLY, { maximumFractionDigits: 1 })} LY · ${formatWholeNumber(summary.totalEnergyCost)} EN · ${formatDuration(summary.totalDurationSeconds)}`;
-  return { text: [headline, ...legs, total, afford].join('\n'), viewOnMap: true };
+  return { text: [headline, ...legs, total, afford, nextBlock(state)].join('\n'), quickPrompts };
 }
 
 /** Rebuild the route as exactly `stops` (clear, then plot each contiguous hop). */
@@ -171,7 +168,6 @@ function planInfo(state: GameState, systemId: string): CopilotPlan {
   return readOnlyPlan(`Show telemetry for ${name}`, {
     text: `Telemetry for ${name}:`,
     card: { title: name, rows },
-    viewOnMap: true,
   });
 }
 
@@ -214,5 +210,13 @@ export function planRouteCommand(command: RouteCommand, state: GameState): Copil
       return planChart(state);
     case 'systems':
       return planSystems(state);
+    case 'nav':
+      return planNav(state);
+    case 'next_hops':
+      return planNext(state);
+    case 'lanes':
+      return planLanes(state, null);
+    case 'new_course':
+      return planNewCourse(state);
   }
 }
