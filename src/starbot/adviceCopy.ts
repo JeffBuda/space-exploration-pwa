@@ -18,13 +18,27 @@ function timeLeft(seconds: number): string {
   return formatDuration(Math.max(1, Math.ceil(seconds)));
 }
 
-/** A minigame is already on screen: the only move left there is resolving it. Saying "land" or "scan" would be refused. */
+/**
+ * A minigame is already on screen: the only move left there is resolving it, by a roll or by
+ * claiming a result that has finished. Saying "land" or "scan" would be refused.
+ */
 function minigameDraft(
+  scene: AdviceScene,
   topic: string,
   specific: string,
   explicit: string,
   rationale: string
 ): Draft {
+  if (scene.resultHeld) {
+    return {
+      topic: 'minigame-result',
+      gentle: 'A minigame has finished.',
+      specific: 'Its result is waiting for you to claim it.',
+      explicit: 'Claim the result: say "acknowledge result".',
+      rationale: 'Nothing moves on until the finished result is claimed.',
+      utterance: 'acknowledge result',
+    };
+  }
   return { topic, gentle: specific, specific, explicit, rationale, utterance: 'roll' };
 }
 
@@ -34,6 +48,7 @@ function scanBodyDraft(
 ): Draft {
   if (scene.gamePhase === 'MINIGAME') {
     return minigameDraft(
+      scene,
       `scan-body:${objective.bodyId}`,
       'A minigame is under way.',
       'Roll the d100 to resolve the minigame.',
@@ -84,6 +99,7 @@ function scanBodyDraft(
 function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: AdviceScene): Draft {
   if (scene.gamePhase === 'MINIGAME') {
     return minigameDraft(
+      scene,
       `mine:${objective.bodyId}`,
       'The probe landing is under way.',
       'Roll the d100 to resolve the probe landing.',
@@ -232,6 +248,7 @@ function preemptiveDraft(objective: Objective, scene: AdviceScene): Draft | null
   // roll is the one move the chat can still make there.
   if (scene.gamePhase === 'MINIGAME' && !MINIGAME_UNPAUSED_KINDS.includes(objective.kind)) {
     return minigameDraft(
+      scene,
       'minigame-roll',
       'A minigame is under way.',
       'Roll the d100 to resolve the minigame.',

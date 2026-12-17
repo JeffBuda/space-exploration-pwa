@@ -214,6 +214,11 @@ export function planLeave(state: GameState): CopilotPlan {
   if (state.gamePhase === 'IN_TRANSIT') {
     return leaveBlocked('You are mid-hop and cannot leave transit.', ['"status"', '"wait"']);
   }
+  if (state.gamePhase === 'MINIGAME' && state.minigames.pendingResult) {
+    return leaveBlocked('A finished result is waiting to be claimed first.', [
+      '"acknowledge result"',
+    ]);
+  }
   if (state.gamePhase === 'MINIGAME') {
     return leaveBlocked('A run is in progress, so there is nowhere to step back to yet.', [
       '"roll" for the d100 assist',

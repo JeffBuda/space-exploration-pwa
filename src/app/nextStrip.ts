@@ -110,6 +110,9 @@ export function resolveNextStrip(
   handlers: StripHandlers
 ): ObjectiveStripProps | undefined {
   if (state.gamePhase === 'INSTALL_GATE') return undefined;
+  if (state.minigames.pendingResult) {
+    return { title: 'Claim the result', detail: 'The minigame finished. Claim it to continue.' };
+  }
   const objective = visibleObjective(state, nextObjective(state));
   const { title, detail } = describeObjective(objective, namesOf(state));
   const tap = resolveStripTap(state, objective);
