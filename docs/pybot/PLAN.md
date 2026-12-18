@@ -465,7 +465,7 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 | S0a-2  | in review   | #320 |      | The pirate toll is always `computePirateToll`; `ADVANCE_MINING` is no longer a `GameAction`, and only the mining timer credits cargo              |
 | S0a-3  | in review   | #322 |      | Credit, energy and bankruptcy-limit `DEBUG_*` handlers only in a developer build; minigame `DEBUG_*` not gated yet                                |
 | S0a-4  | not started |      |      |                                                                                                                                                   |
-| S0b-1  | not started |      |      |                                                                                                                                                   |
+| S0b-1  | in review   |      |      | `src/engine/commands.ts`: callers, risk and payload keys per action; only `MINIGAME_ACKNOWLEDGE_RESULT` has a `pybot` name (OQ-10)                |
 | S0b-2  | not started |      |      |                                                                                                                                                   |
 | S0c-1  | not started |      |      |                                                                                                                                                   |
 | S0c-2  | not started |      |      |                                                                                                                                                   |
