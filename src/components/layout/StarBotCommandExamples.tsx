@@ -40,7 +40,7 @@ function CommandExampleGroupList({ group }: { group: CommandExampleGroup }) {
   );
 }
 
-/** Every phrase StarBot understands, grouped by intent, for the Comms help. */
+/** Every phrase StarBot understands, grouped by intent, for the StarBot sub-tab help. */
 export function StarBotCommandExamples() {
   return (
     <section aria-label="StarBot command examples" className="space-y-3">

@@ -11,7 +11,7 @@ export interface ScreenHelpButtonProps {
   /** Modal header: the screen title the player already sees in the HUD. */
   title?: string;
   /**
-   * Guidance for the bottom-drawer tab expanded when the pill is tapped.
+   * Guidance for the bottom-drawer sub-tab expanded when the pill is tapped.
    * When given it overrides `content` (and its title) for that showing;
    * omitted when the drawer is collapsed, so the screen guidance shows.
    */
@@ -31,8 +31,8 @@ function NextStepLine({ step }: { step: string }) {
 }
 
 /**
- * The scrolling part of the dialog: the summary, the next steps and, for the Comms tab, every
- * StarBot command example. The Close button sits outside it so it stays in view.
+ * The scrolling part of the dialog: the summary, the next steps and, for the StarBot sub-tab,
+ * every StarBot command example. The Close button sits outside it so it stays in view.
  */
 function HelpBody({ content }: { content: ScreenHelpContent }) {
   return (
@@ -60,12 +60,12 @@ interface ShownHelp {
  * ScreenHelpButton — the HUD `Help` pill. The pill itself matches the sibling
  * HUD chips (compact muted pill with an icon); the button around it keeps a
  * full 44px touch target. Tapping it opens a centered dialog with the guidance
- * registered for the current screen. Long guidance, such as the Comms tab's
- * command examples, scrolls inside the dialog. It dismisses via its close
- * button, its Close action, the backdrop, or Escape.
+ * registered for the current screen. Long guidance, such as the StarBot
+ * sub-tab's command examples, scrolls inside the dialog. It dismisses via its
+ * close button, its Close action, the backdrop, or Escape.
  *
- * When a drawer tab is expanded (`tabHelp` given), the tab's guidance overrides
- * the screen's. The entry is snapshotted on tap, so the open dialog never
+ * When a drawer sub-tab is expanded (`tabHelp` given), the sub-tab's guidance
+ * overrides the screen's. The entry is snapshotted on tap, so the open dialog never
  * swaps copy underneath the player, and closing only closes the dialog —
  * the drawer behind it keeps its tab, scroll, and inputs untouched.
  */
