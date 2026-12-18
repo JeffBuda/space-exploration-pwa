@@ -35,7 +35,6 @@ function ambushedTuned(seed: string, assistThresholdPercent: number): GameState 
     debug: {
       minigameTuning: { SIGNAL_JAMMER: { assistThresholdPercent } },
       tuned: true,
-      commandUsed: true,
     },
   };
   return gameReducer(deepFreeze(tuned), { type: 'TRIGGER_PIRATE_AMBUSH' });

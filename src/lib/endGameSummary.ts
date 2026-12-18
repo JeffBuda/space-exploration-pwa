@@ -32,6 +32,6 @@ export function buildEndGameSummary(state: GameState): EndGameSummary {
     totalCreditsEarned: Math.floor(state.totalCreditsEarned),
     totalLoanBorrowedCredits: Math.floor(state.totalLoanBorrowedCredits),
     durationLabel: formatElapsedDurationDHMS(state.totalElapsedSeconds || state.elapsedSeconds),
-    debugCommandUsed: state.debug.commandUsed,
+    debugCommandUsed: state.debug.commandUsed === true,
   };
 }
