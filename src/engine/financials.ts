@@ -340,7 +340,7 @@ export function advanceFinancialClock(
     current: GameState,
     hour: number,
     loanPaidCredits: number,
-    agedSeconds: number,
+    agedSeconds: number
   ): { state: GameState; loanPaidCredits: number; agedSeconds: number } => {
     if (hour >= hoursBilled) {
       return { state: current, loanPaidCredits, agedSeconds };
@@ -376,10 +376,16 @@ export function advanceFinancialClock(
 
   const run =
     hoursBilled === 0
-      ? { state: evaluateFinancialAlerts(ageLoans(initial, deltaSeconds)), loanPaidCredits: 0, agedSeconds: 0 }
+      ? {
+          state: evaluateFinancialAlerts(ageLoans(initial, deltaSeconds)),
+          loanPaidCredits: 0,
+          agedSeconds: 0,
+        }
       : billHour(initial, 0, 0, 0);
   const next =
-    run.state.gamePhase === 'END_GAME' ? run.state : ageLoans(run.state, Math.max(0, deltaSeconds - run.agedSeconds));
+    run.state.gamePhase === 'END_GAME'
+      ? run.state
+      : ageLoans(run.state, Math.max(0, deltaSeconds - run.agedSeconds));
   return {
     state: next,
     hoursBilled,

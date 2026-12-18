@@ -295,7 +295,7 @@ export function billDueLoans(
   const billLoanUntilCurrent = (
     next: GameState,
     loan: ActiveLoan,
-    loanPaidCredits: number,
+    loanPaidCredits: number
   ): { state: GameState; loanPaidCredits: number } => {
     const active = next.activeLoans.find((active) => active.id === loan.id);
     if (!active || active.secondsSinceLastBill < MAINTENANCE_INTERVAL_SECONDS) {
@@ -308,10 +308,9 @@ export function billDueLoans(
   const { state: next, loanPaidCredits } = state.activeLoans.reduce<{
     state: GameState;
     loanPaidCredits: number;
-  }>(
-    (acc, original) =>
-      billLoanUntilCurrent(acc.state, original, acc.loanPaidCredits),
-    { state, loanPaidCredits: 0 },
-  );
+  }>((acc, original) => billLoanUntilCurrent(acc.state, original, acc.loanPaidCredits), {
+    state,
+    loanPaidCredits: 0,
+  });
   return { state: next, loanPaidCredits };
 }
