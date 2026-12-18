@@ -22,6 +22,10 @@
 //                      config, and the audit workflow itself
 //   - tooling_config   build/lint/TS/Vite/PWA/Storybook/CI/guard configuration,
 //                      scripts, package* files
+//   - pybot_ide        PyBot territory that the PyBot IDE browser UAT covers
+//                      (src/pybot/**, src/pybot-ide/**, pybot-ide/**, tests/pybot/**,
+//                      the PyBot Playwright and Vite configs). It is a flag on top of
+//                      the categories above: it never changes what else a file is.
 //
 // `any_code` is true unless every changed file is documentation-only. A docs-only
 // PR still takes the lightweight fast path; test files, configuration files,
@@ -97,6 +101,15 @@ const TOOLING_CONFIG_GLOBS = [
   'scripts/**',
 ];
 
+const PYBOT_IDE_GLOBS = [
+  'src/pybot/**',
+  'src/pybot-ide/**',
+  'pybot-ide/**',
+  'tests/pybot/**',
+  'playwright.pybot-ide.config.ts',
+  'vite.pybot-ide.config.ts',
+];
+
 const SRC_PREFIX = 'src/';
 const ENGINE_PREFIX = 'src/engine/';
 
@@ -108,6 +121,7 @@ export const CATEGORY_NAMES = [
   'storybook',
   'storybook_audit',
   'tooling_config',
+  'pybot_ide',
   'documentation',
   'any_code',
 ];
@@ -155,6 +169,8 @@ const compiled = new Map([
   ['tooling_config', TOOLING_CONFIG_GLOBS.map(globToRegex)],
 ]);
 
+const PYBOT_IDE_PATTERNS = PYBOT_IDE_GLOBS.map(globToRegex);
+
 function matchesAny(file, patterns) {
   return patterns.some((pattern) => pattern.test(file));
 }
@@ -172,6 +188,7 @@ export function classify(files) {
     storybook: false,
     storybook_audit: false,
     tooling_config: false,
+    pybot_ide: false,
     documentation: false,
   };
 
@@ -193,6 +210,8 @@ export function classify(files) {
     // A unit test under a UI folder cannot change what the audit renders.
     if (matched.has('unit_tests')) matched.delete('storybook_audit');
     for (const category of matched) flags[category] = true;
+    // Kept out of `matched`: a PyBot file must still fall through to application_source below.
+    if (matchesAny(file, PYBOT_IDE_PATTERNS)) flags.pybot_ide = true;
 
     // src/ that is neither a test nor a story is application source. An
     // unrecognized file is treated conservatively the same way: run every check

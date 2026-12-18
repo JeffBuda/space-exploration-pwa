@@ -25,6 +25,8 @@ name: CI
 #     downloads `app-dist` instead of rebuilding; sharded 4 ways across
 #     runners (`--shard=n/4`), so its check names carry a shard suffix:
 #     `Browser UAT & Geometry (shard 1/4)` … `(shard 4/4)`.
+#   * PyBot IDE Browser UAT: PyBot territory changes (`pybot_ide`). A no-op
+#     until `playwright.pybot-ide.config.ts` exists; not a required check.
 #
 # Docs-only PRs (`docs/**`, `screenshots/**`, `*.md`) skip every heavy step but
 # still complete all jobs with `success` in ~10–15 s, satisfying branch-protection
@@ -59,8 +61,8 @@ jobs:
   # -----------------------------------------------------------------------
   # Shared changes detection — runs first, outputs one boolean per change
   # category: application_source, unit_tests, e2e_tests, storybook,
-  # storybook_audit, tooling_config, documentation, plus any_code (true
-  # unless docs-only). storybook_audit also gates the separate Storybook &
+  # storybook_audit, tooling_config, pybot_ide, documentation, plus any_code
+  # (true unless docs-only). storybook_audit also gates the separate Storybook &
   # Accessibility Audit workflow, which re-runs this classifier itself.
   # Docs-only = only docs/**, screenshots/**, *.md files changed.
   # .github/** workflow/guard/action edits always run code checks (tooling_config).
@@ -77,6 +79,7 @@ jobs:
       storybook_audit: ${{ steps.classify.outputs.storybook_audit }}
       engine_core: ${{ steps.classify.outputs.engine_core }}
       tooling_config: ${{ steps.classify.outputs.tooling_config }}
+      pybot_ide: ${{ steps.classify.outputs.pybot_ide }}
       documentation: ${{ steps.classify.outputs.documentation }}
       any_code: ${{ steps.classify.outputs.any_code }}
     steps:
@@ -108,6 +111,7 @@ jobs:
             echo "storybook=false" >> "$GITHUB_OUTPUT"
             echo "storybook_audit=true" >> "$GITHUB_OUTPUT"
             echo "tooling_config=false" >> "$GITHUB_OUTPUT"
+            echo "pybot_ide=false" >> "$GITHUB_OUTPUT"
             echo "documentation=false" >> "$GITHUB_OUTPUT"
             echo "any_code=true" >> "$GITHUB_OUTPUT"
           fi
@@ -643,3 +647,36 @@ jobs:
         run: |
           echo "Browser UAT shards: $SHARDS_RESULT"
           [ "$SHARDS_RESULT" = "success" ] || [ "$SHARDS_RESULT" = "skipped" ]
+
+  # -----------------------------------------------------------------------
+  # PyBot IDE Browser UAT (path-gated)
+  # Runs for PyBot territory changes only. Every step is skipped until
+  # playwright.pybot-ide.config.ts exists (docs/pybot/PLAN.md, S0c-4a), so the job
+  # reports success on every other PR. The browser steps mirror Browser UAT;
+  # tune them when the config lands.
+  # -----------------------------------------------------------------------
+  pybot-ide-uat:
+    name: PyBot IDE Browser UAT
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node (PyBot IDE UAT)
+        if: >
+          needs.changes.outputs.pybot_ide == 'true' &&
+          hashFiles('playwright.pybot-ide.config.ts') != ''
+        uses: ./.github/actions/setup-node-deps
+
+      - name: Install Chromium (PyBot IDE UAT)
+        if: >
+          needs.changes.outputs.pybot_ide == 'true' &&
+          hashFiles('playwright.pybot-ide.config.ts') != ''
+        run: npx playwright install --with-deps chromium
+
+      - name: PyBot IDE Browser UAT
+        if: >
+          needs.changes.outputs.pybot_ide == 'true' &&
+          hashFiles('playwright.pybot-ide.config.ts') != ''
+        run: npx playwright test --config playwright.pybot-ide.config.ts

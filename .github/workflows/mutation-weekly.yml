@@ -1,6 +1,7 @@
 name: Mutation (weekly full run)
 
-# Full-engine mutation run, sharded ONE JOB PER ENGINE FILE (files over 600 lines are split
+# Full mutation run over every stryker.config.mjs target (engine, minigame and PyBot core),
+# sharded ONE JOB PER TARGET FILE (files over 600 lines are split
 # into line-range shards, see MAX_SHARD_LINES) so no job approaches the 6 h
 # hosted-runner cap and one slow file cannot starve the rest. Advisory only: nothing here is a
 # required check, `thresholds.break` stays null, and shard failures never fail the workflow
@@ -170,7 +171,7 @@ jobs:
             --dir reports/shards \
             --expected reports/full/matrix.json \
             --out reports/full/mutation-merged.json \
-            --title "Weekly full mutation run (engine)" > reports/full/summary.md
+            --title "Weekly full mutation run" > reports/full/summary.md
           cat reports/full/summary.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
