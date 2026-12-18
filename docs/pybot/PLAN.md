@@ -466,7 +466,7 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 | S0a-3  | in review   | #322 |      | Credit, energy and bankruptcy-limit `DEBUG_*` handlers only in a developer build; minigame `DEBUG_*` not gated yet                                |
 | S0a-4  | not started |      |      |                                                                                                                                                   |
 | S0b-1  | in review   |      |      | `src/engine/commands.ts`: callers, risk and payload keys per action; only `MINIGAME_ACKNOWLEDGE_RESULT` has a `pybot` name (OQ-10)                |
-| S0b-2  | not started |      |      |                                                                                                                                                   |
+| S0b-2  | done        |      |      | No separate change: INTENT_LEDGER parity test shipped with S0b-1 (#337).                                                                          |
 | S0c-1  | not started |      |      |                                                                                                                                                   |
 | S0c-2  | not started |      |      |                                                                                                                                                   |
 | S0c-3  | not started |      |      |                                                                                                                                                   |
