@@ -10,7 +10,7 @@
 import { jammerConfigFor } from '@/minigames/signal-jammer/config';
 import { MINIGAME_DEFS } from '@/minigames';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {
   CelestialBody,
@@ -49,15 +49,15 @@ beforeAll(async () => {
   await preloadMinigameUis();
 });
 
-/**
- * The first minigame stage a jsdom process renders waits on one slow Suspense retry (seconds, not
- * milliseconds), so a cold render gets this budget; warm renders settle in well under 100 ms.
- */
+/** Upper bound for a game's first render; warm renders settle in well under 100 ms. */
 const COLD_MINIGAME_MS = 15_000;
 
-/** A game's code loads on first use, so wait until the stage shell has settled before asserting. */
+/**
+ * A game's code loads on first use, so wait until the stage shell has settled before asserting.
+ * The render must be awaited inside `act`: a sync render that suspends on the chunk never resumes.
+ */
 async function renderMinigame(overrides: Partial<GameState> = {}): Promise<GameState> {
-  const state = renderPhase('MINIGAME', overrides);
+  const state = await act(() => Promise.resolve(renderPhase('MINIGAME', overrides)));
   await waitFor(
     () => {
       expect(screen.queryByText('Loading game')).not.toBeInTheDocument();
