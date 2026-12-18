@@ -474,7 +474,7 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 | S0c-4b | not started |      |      |                                                                                                                                                   |
 | S0c-5  | not started |      |      |                                                                                                                                                   |
 | S1-4   | not started |      |      |                                                                                                                                                   |
-| S1-1   | in review   |      |      | Pre-pass, Peggy grammar, typed AST, golden vs CPython 3.12. Chain 64 and right-nested 32 are proposed, not in DECISIONS.                          |
+| S1-1   | in review   | #345 |      | Pre-pass, Peggy grammar, typed AST, golden vs CPython 3.12. Chain 64 and right-nested 32 are proposed, not in DECISIONS.                          |
 | S1-2   | not started |      |      |                                                                                                                                                   |
 | S1-3   | not started |      |      |                                                                                                                                                   |
 | S2-1   | not started |      |      |                                                                                                                                                   |
