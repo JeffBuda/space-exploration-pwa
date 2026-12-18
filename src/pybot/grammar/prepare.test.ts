@@ -98,6 +98,14 @@ describe('pre-pass nesting limits fail fast (PB-142, SAFETY parser bombs)', () =
     expect(errorOf(powers(PYBOT_LIMITS.maxRightNestedTokens + 1)).code).toBe('too_deep');
   });
 
+  it('counts lambda, yield, await and else toward the same right-nested limit as **', () => {
+    const cycle: readonly string[] = ['lambda', 'yield', 'await', 'else'];
+    const words = (n: number) =>
+      `x = x${Array.from({ length: n }, (_, i) => ` ${cycle[i % cycle.length]}`).join('')}\n`;
+    expect(prepareSource(words(PYBOT_LIMITS.maxRightNestedTokens)).ok).toBe(true);
+    expect(errorOf(words(PYBOT_LIMITS.maxRightNestedTokens + 1)).code).toBe('too_deep');
+  });
+
   it('counts right-nested tokens per logical line, not per source', () => {
     const line = `x = x${' ** x'.repeat(20)}\n`;
     expect(prepareSource(line + line).ok).toBe(true);
