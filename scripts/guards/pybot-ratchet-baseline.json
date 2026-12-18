@@ -1,0 +1,28 @@
+{
+  "useEffect": {},
+  "useLayoutEffect": {},
+  "useInsertionEffect": {},
+  "refCallback": {},
+  "hookNotOnAllowlist": {},
+  "contextOrMemo": {},
+  "throwSite": {
+    "src/pybot/vm/fault.ts": {
+      "count": 1,
+      "reason": "the one raise() boundary of the VM (PB-115)"
+    }
+  },
+  "catchSite": {
+    "src/pybot/vm/run.ts": {
+      "count": 1,
+      "reason": "the one try/catch boundary of the VM (PB-115)"
+    }
+  },
+  "mutableBinding": {},
+  "mutation": {
+    "src/pybot/vm/meter.ts": {
+      "count": 2,
+      "reason": "the instruction and allocation counters of one run (PB-113); the owner confirms this cap when vm/meter.ts lands"
+    }
+  },
+  "moduleLevelState": {}
+}

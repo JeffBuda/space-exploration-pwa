@@ -1,0 +1,24 @@
+// Deliberately bad PyBot code. It is kept as text so no compiler or linter reads it, and the
+// ratchet tests parse it as a .tsx file and expect every counter to fire.
+import React, { memo, useEffect as ue, useRef } from 'react';
+import * as R from 'react';
+
+export const TABLE = { start: 0 };
+
+export function Panel(items: string[]) {
+  let total = 0;
+  ue(() => {});
+  R.useLayoutEffect(() => {});
+  R['useInsertionEffect'](() => {});
+  useRef(null);
+  const View = memo(() => <div ref={(node) => node} />);
+  try {
+    throw new Error(String(items.length));
+  } catch {
+    total += 1;
+  }
+  items.push(String(total));
+  return View;
+}
+
+export const unused = React;

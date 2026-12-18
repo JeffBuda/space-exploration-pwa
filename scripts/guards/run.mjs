@@ -7,6 +7,7 @@ import { registryProblems } from '../minigameRegistry.mjs';
 import { resolveBaseRef } from '../baseRef.mjs';
 import { runRatchet } from './ratchet.mjs';
 import { runEffectBudget } from './effectBudget.mjs';
+import { runPybotRatchet } from './pybotRatchet.mjs';
 import { git, report } from './shared.mjs';
 
 function option(name, fallback) {
@@ -36,6 +37,7 @@ const base = option('base', resolveBaseRef());
 const results = [
   report('ratchet (suppressions and assertions never rise)', runRatchet()),
   report('effect budget (useEffect calls never rise per file)', runEffectBudget().problems),
+  report(`pybot quality ratchet (baseline from ${base})`, runPybotRatchet({ base })),
   report('comment policy (playkit and starbot)', runCommentDensity()),
   report('docs name paths that exist', runDocPaths()),
   report(`game scope (${branch} vs ${base})`, runMinigameScopeGuard({ branch, base })),
