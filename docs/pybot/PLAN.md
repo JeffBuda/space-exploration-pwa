@@ -461,19 +461,19 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 
 | Story  | Status      | PR   | Cost | Notes                                                                                                                                             |
 | ------ | ----------- | ---- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S0a-1  | in review   | #318 |      | `ENGAGE_WARP` first leg and port flags are derived by the engine; `TICK` is finite and capped at `MAX_TICK_SECONDS` (24 h, a clamp, not a reject) |
-| S0a-2  | in review   | #320 |      | The pirate toll is always `computePirateToll`; `ADVANCE_MINING` is no longer a `GameAction`, and only the mining timer credits cargo              |
-| S0a-3  | in review   | #322 |      | Credit, energy and bankruptcy-limit `DEBUG_*` handlers only in a developer build; minigame `DEBUG_*` not gated yet                                |
-| S0a-4  | in review   |      |      | Hostile-payload suite over every action and phase, plus a UI-payload table from real call sites                                                   |
-| S0b-1  | in review   |      |      | `src/engine/commands.ts`: callers, risk and payload keys per action; only `MINIGAME_ACKNOWLEDGE_RESULT` has a `pybot` name (OQ-10)                |
+| S0a-1  | done        | #318 |      | `ENGAGE_WARP` first leg and port flags are derived by the engine; `TICK` is finite and capped at `MAX_TICK_SECONDS` (24 h, a clamp, not a reject) |
+| S0a-2  | done        | #320 |      | The pirate toll is always `computePirateToll`; `ADVANCE_MINING` is no longer a `GameAction`, and only the mining timer credits cargo              |
+| S0a-3  | done        | #322 |      | Credit, energy and bankruptcy-limit `DEBUG_*` handlers only in a developer build; minigame `DEBUG_*` not gated yet                                |
+| S0a-4  | done        | #340 |      | Hostile-payload suite over every action and phase, plus a UI-payload table from real call sites                                                   |
+| S0b-1  | done        | #337 |      | `src/engine/commands.ts`: callers, risk and payload keys per action; only `MINIGAME_ACKNOWLEDGE_RESULT` has a `pybot` name (OQ-10)                |
 | S0b-2  | done        |      |      | No separate change: INTENT_LEDGER parity test shipped with S0b-1 (#337).                                                                          |
 | S0c-1  | not started |      |      |                                                                                                                                                   |
-| S0c-2  | not started |      |      |                                                                                                                                                   |
-| S0c-3  | not started |      |      |                                                                                                                                                   |
-| S0c-4a | not started |      |      |                                                                                                                                                   |
-| S0c-4b | not started |      |      |                                                                                                                                                   |
-| S0c-5  | not started |      |      |                                                                                                                                                   |
-| S1-4   | not started |      |      |                                                                                                                                                   |
+| S0c-2  | done        | #341 |      |                                                                                                                                                   |
+| S0c-3  | done        | #341 |      |                                                                                                                                                   |
+| S0c-4a | done        | #341 |      |                                                                                                                                                   |
+| S0c-4b | done        | #341 |      |                                                                                                                                                   |
+| S0c-5  | done        | #342 |      |                                                                                                                                                   |
+| S1-4   | not started |      |      | Not started. S1-1 wrote its golden with scripts/pybot/ast_oracle.py; this row’s golden.py and append-only manifest are still open.                |     |
 | S1-1   | in review   | #345 |      | Pre-pass, Peggy grammar, typed AST, golden vs CPython 3.12. Chain 64 and right-nested 32 are proposed, not in DECISIONS.                          |
 | S1-2   | not started |      |      |                                                                                                                                                   |
 | S1-3   | not started |      |      |                                                                                                                                                   |
