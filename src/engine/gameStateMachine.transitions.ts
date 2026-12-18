@@ -117,7 +117,7 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
   ).payload;
   if (!isStandalone || state.gamePhase !== 'INSTALL_GATE') return state;
 
-  let next: GameState = {
+  const base: GameState = {
     ...state,
     gamePhase: existingRun ? 'STAR_SYSTEM_HUB' : 'SPACEPORT_WELCOME',
     currentLocationId: 'sol',
@@ -130,29 +130,29 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
     debugConsoleOpen: false,
   };
 
-  if (!existingRun) {
-    next = {
-      ...next,
-      credits: GAME_CONSTANTS.INITIAL_CREDITS,
-      currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
-      cargo: {},
-      discoveredElementIds: [],
-      lastDiscovery: null,
-      endlessMode: false,
-      scannedBodyIds: [],
-      routeSlots: {},
-      probes: DEFAULT_PROBE_INVENTORY,
-      activeProbes: [],
-      latestRetiredProbeNotice: null,
-      activeContracts: [],
-      recentExpiredContracts: [],
-      elapsedSeconds: 0,
-      ...INITIAL_FINANCIALS,
-      milestones: INITIAL_MILESTONE_COUNTERS,
-      unlockedAchievementIds: [],
-      autobot: resetAutoBotForNewRun(state.autobot),
-    };
-  }
+  const next: GameState = !existingRun
+    ? {
+        ...base,
+        credits: GAME_CONSTANTS.INITIAL_CREDITS,
+        currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
+        cargo: {},
+        discoveredElementIds: [],
+        lastDiscovery: null,
+        endlessMode: false,
+        scannedBodyIds: [],
+        routeSlots: {},
+        probes: DEFAULT_PROBE_INVENTORY,
+        activeProbes: [],
+        latestRetiredProbeNotice: null,
+        activeContracts: [],
+        recentExpiredContracts: [],
+        elapsedSeconds: 0,
+        ...INITIAL_FINANCIALS,
+        milestones: INITIAL_MILESTONE_COUNTERS,
+        unlockedAchievementIds: [],
+        autobot: resetAutoBotForNewRun(state.autobot),
+      }
+    : base;
 
   return next;
 }
@@ -283,40 +283,49 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
   if (price !== quotedTradePrice(state, direction, symbol, atomicNumber)) return state;
 
   const total = Math.floor(price * quantity);
-  let next: GameState = { ...state };
 
   if (direction === 'BUY') {
     if (state.credits < total) return state;
-    next = applyCreditDelta(state, {
-      kind: 'MARKET_BUY',
-      deltaCredits: -total,
-      description: `Bought ${quantity} × ${symbol} (-${total} CR)`,
-    });
-    const current = next.cargo[symbol] ?? 0;
-    next.cargo = { ...next.cargo, [symbol]: current + quantity };
   } else {
     const current = state.cargo[symbol] ?? 0;
     if (current < quantity) return state;
-    next = applyCreditDelta(state, {
-      kind: 'MARKET_SELL',
-      deltaCredits: total,
-      description: `Sold ${quantity} × ${symbol} (+${total} CR)`,
-    });
-    const remaining = current - quantity;
-    next.cargo =
-      remaining === 0 ? omitKey(next.cargo, symbol) : { ...next.cargo, [symbol]: remaining };
   }
 
-  // Log discovery on buy; promote to victory when the codex completes.
-  if (direction === 'BUY') next = recordDiscovery(next, symbol, atomicNumber, 'MARKET');
-  next = evaluateFinancialAlerts({
-    ...next,
-    milestones: bumpMilestone(next.milestones, 'tradesCompletedCount'),
+  const base: GameState =
+    direction === 'BUY'
+      ? applyCreditDelta(state, {
+          kind: 'MARKET_BUY',
+          deltaCredits: -total,
+          description: `Bought ${quantity} × ${symbol} (-${total} CR)`,
+        })
+      : applyCreditDelta(state, {
+          kind: 'MARKET_SELL',
+          deltaCredits: total,
+          description: `Sold ${quantity} × ${symbol} (+${total} CR)`,
+        });
+
+  const withCargo: GameState =
+    direction === 'BUY'
+      ? { ...base, cargo: { ...base.cargo, [symbol]: (base.cargo[symbol] ?? 0) + quantity } }
+      : (() => {
+          const current = state.cargo[symbol] ?? 0;
+          const remaining = current - quantity;
+          const newCargo =
+            remaining === 0 ? omitKey(base.cargo, symbol) : { ...base.cargo, [symbol]: remaining };
+          return { ...base, cargo: newCargo };
+        })();
+
+  const withDiscovery: GameState =
+    direction === 'BUY' ? recordDiscovery(withCargo, symbol, atomicNumber, 'MARKET') : withCargo;
+
+  const result = evaluateFinancialAlerts({
+    ...withDiscovery,
+    milestones: bumpMilestone(withDiscovery.milestones, 'tradesCompletedCount'),
   });
-  if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
-    return enterEndGame(next, codexVictoryOutcome());
+  if (!result.endlessMode && result.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
+    return enterEndGame(result, codexVictoryOutcome());
   }
-  return next;
+  return result;
 }
 
 // ── Centralized tick handler ──────────────────────────────────────────────────
@@ -351,29 +360,15 @@ export function handleTick(env: EngineEnv, state: GameState, action: GameAction)
   if (!Number.isFinite(requestedSeconds) || requestedSeconds <= 0) return state;
   const deltaSeconds = Math.min(requestedSeconds, MAX_TICK_SECONDS);
 
-  let next = applySolarRegen(state, deltaSeconds);
+  const afterRegen = applySolarRegen(state, deltaSeconds);
 
   // Phase-specific tick handling
-  switch (next.gamePhase) {
-    case 'IN_TRANSIT':
-      next = tickTransit(env, next, deltaSeconds);
-      break;
-    case 'LANDED_MINING':
-      next = advanceMiningTime(next, deltaSeconds);
-      break;
-    case 'ORBITING_BODY':
-    case 'STAR_SYSTEM_HUB':
-    case 'SPACEPORT_WELCOME':
-    case 'SPACEPORT_MARKET':
-    case 'SPACEPORT_JOB_BOARD':
-    case 'SPACEPORT_BANK':
-    case 'MINIGAME':
-    case 'PIRATE_LOSS':
-    case 'END_GAME':
-    case 'INSTALL_GATE':
-      // No phase-specific tick logic needed
-      break;
-  }
+  const next =
+    afterRegen.gamePhase === 'IN_TRANSIT'
+      ? tickTransit(env, afterRegen, deltaSeconds)
+      : afterRegen.gamePhase === 'LANDED_MINING'
+        ? advanceMiningTime(afterRegen, deltaSeconds)
+        : afterRegen;
 
   // Maintenance bills on the shared clock before the contract clock advances elapsedSeconds,
   // so ledger timestamps mark the moment inside this tick each hour completed.

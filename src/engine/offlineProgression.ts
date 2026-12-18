@@ -185,6 +185,9 @@ export function resolveOfflineProgression(
   const elapsedSeconds = elapsedMs / 1000;
   const showWelcomeBack = elapsedMs > OFFLINE_WELCOME_BACK_THRESHOLD_MS;
 
+  // next is reassigned through phase-specific branches; the OfflineSummary below is a mutable
+  // accumulator built up over the offline pass (both are intentional, encapsulated side effects).
+  // eslint-disable-next-line functional/no-let
   let next: GameState = state;
   const summary: OfflineSummary = { energyRecharged: 0 };
 
@@ -220,12 +223,14 @@ export function resolveOfflineProgression(
         next = autoLoadSavedCourse(learnHopCompleted(next, hop));
         if (destinationHasSpaceport)
           next = applyDockingFee(next, hop.toNodeId, state.elapsedSeconds + hop.remainingSeconds);
+        // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
         summary.arrivedAt = hop.toNodeId;
         // Passive solar regen for any idle time left after arrival.
         const idleAfterArrival = elapsedSeconds - hop.remainingSeconds;
         if (idleAfterArrival > 0) {
           const before = next.currentEnergy;
           next = applySolarRegen(next, idleAfterArrival);
+          // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
           summary.energyRecharged = next.currentEnergy - before;
         }
       } else {
@@ -234,13 +239,16 @@ export function resolveOfflineProgression(
           activeHop: { ...hop, remainingSeconds: remaining },
           milestones: warpedMilestones,
         };
+        // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
         summary.transitRemainingSeconds = remaining;
       }
     }
   } else if (state.gamePhase === 'LANDED_MINING') {
     const mining = applyOfflineMining(state, elapsedSeconds);
     next = mining.state;
+    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
     if (mining.mined) summary.mined = mining.mined;
+    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
     if (mining.codexVictory) summary.codexVictory = true;
     // Exotic Prospector is recorded by handleAdvanceMining, which offline mining also runs through.
 
@@ -248,11 +256,13 @@ export function resolveOfflineProgression(
     // with no offline cap.
     const miningRegenBefore = next.currentEnergy;
     next = applySolarRegen(next, elapsedSeconds);
+    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
     summary.energyRecharged = next.currentEnergy - miningRegenBefore;
   } else {
     // All other idle / orbital / port states: passive solar regen only.
     const idleRegenBefore = state.currentEnergy;
     next = applySolarRegen(state, elapsedSeconds);
+    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
     summary.energyRecharged = next.currentEnergy - idleRegenBefore;
   }
 
@@ -263,19 +273,23 @@ export function resolveOfflineProgression(
   const billed = advanceFinancialClock(next, elapsedSeconds);
   next = billed.state;
   if (billed.hoursBilled > 0) {
+    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
     summary.hoursBilled = billed.hoursBilled;
+    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
     summary.maintenanceBilledCredits = billed.maintenanceBilledCredits;
   }
   if (billed.loanPaidCredits > 0) {
     summary.loanPaidCredits = billed.loanPaidCredits;
   }
   if (next.gamePhase === 'END_GAME' && next.endGameOutcome?.outcome === 'BANKRUPTCY') {
+    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
     summary.bankruptcy = true;
   }
 
   // Contract timers run through the whole offline stretch, whatever the phase.
   const aged = advanceContractsBySeconds(next, elapsedSeconds);
   const expired = newlyExpiredNotices(next, aged);
+  // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
   if (expired.length > 0) summary.expiredContracts = expired;
 
   return { state: aged, showWelcomeBack, elapsedMs, elapsedSeconds, summary };

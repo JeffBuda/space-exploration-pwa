@@ -104,15 +104,17 @@ function computeStateDiff(
   prev: GameState,
   next: GameState
 ): Record<string, { prev: unknown; next: unknown }> {
-  const diff: Record<string, { prev: unknown; next: unknown }> = {};
   const keys = new Set([...Object.keys(prev), ...Object.keys(next)]);
-  for (const key of keys) {
-    const p = (prev as unknown as Record<string, unknown>)[key];
-    const n = (next as unknown as Record<string, unknown>)[key];
-    if (isEqual(p, n)) continue;
-    diff[key] = { prev: summarizeValue(key, p), next: summarizeValue(key, n) };
-  }
-  return diff;
+  return Object.fromEntries(
+    [...keys]
+      .map((key) => {
+        const p = (prev as unknown as Record<string, unknown>)[key];
+        const n = (next as unknown as Record<string, unknown>)[key];
+        if (isEqual(p, n)) return null;
+        return [key, { prev: summarizeValue(key, p), next: summarizeValue(key, n) }];
+      })
+      .filter((entry): entry is [string, { prev: unknown; next: unknown }] => entry !== null)
+  );
 }
 
 function summarizeAction(state: GameState, action: GameAction): LoggedAction {
@@ -156,6 +158,8 @@ export function withStateTransitionLogging(
   options: StateLoggerOptions
 ): (state: GameState, action: GameAction) => GameState {
   const { clock, onEntry, executionTimer } = options;
+  // seq is a sequence counter in the logger closure; it must advance on every logged entry.
+  // eslint-disable-next-line functional/no-let
   let seq = 0;
 
   return (state: GameState, action: GameAction): GameState => {
@@ -165,10 +169,7 @@ export function withStateTransitionLogging(
     const toPhase = next.gamePhase;
     const isTick = action.type.startsWith(TICK_PREFIX);
 
-    let shouldLog = true;
-    if (isTick) {
-      shouldLog = shouldLogTick(state, next);
-    }
+    const shouldLog = !isTick || shouldLogTick(state, next);
 
     if (shouldLog) {
       seq += 1;

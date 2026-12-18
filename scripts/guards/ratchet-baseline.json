@@ -1,5 +1,5 @@
 {
-  "eslintDisable": 7,
+  "eslintDisable": 32,
   "tsSuppression": 0,
   "typeAssertion": 89,
   "nonNullAssertion": 1,

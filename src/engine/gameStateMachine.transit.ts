@@ -92,27 +92,12 @@ export function handleTimeSkipClick(
   const { comboTier } = (action as { payload: { comboTier: number } }).payload;
   const skip = skipSecondsForTier(comboTier);
 
-  let next: GameState = state;
-
-  switch (next.gamePhase) {
-    case 'IN_TRANSIT':
-      next = timeSkipTransit(env, next, skip);
-      break;
-    case 'LANDED_MINING':
-      next = advanceMiningTime(next, skip);
-      break;
-    case 'MINIGAME': // a game is played, not time-skipped
-    case 'ORBITING_BODY': // a scan is played, not time-skipped
-    case 'STAR_SYSTEM_HUB':
-    case 'SPACEPORT_WELCOME':
-    case 'SPACEPORT_MARKET':
-    case 'SPACEPORT_JOB_BOARD':
-    case 'SPACEPORT_BANK':
-    case 'PIRATE_LOSS':
-    case 'END_GAME':
-    case 'INSTALL_GATE':
-      break;
-  }
+  const next =
+    state.gamePhase === 'IN_TRANSIT'
+      ? timeSkipTransit(env, state, skip)
+      : state.gamePhase === 'LANDED_MINING'
+        ? advanceMiningTime(state, skip)
+        : state;
 
   // Contracts, probes and maintenance only age when the skip actually moved a phase timer.
   if (next === state) return state;
@@ -141,34 +126,41 @@ export function handlePirateBreach(env: EngineEnv, state: GameState): GameState 
 
 // ── Pirate loss ──────────────────────────────────────────────────────────────
 
-export function handleAcknowledgePirateLoss(state: GameState): GameState {
-  if (state.gamePhase !== 'PIRATE_LOSS') return state;
-  const next: GameState = { ...state };
-  const destinationHasSpaceport = resolveHasSpaceport(
-    state,
-    state.activeHop?.toNodeId ?? state.currentLocationId
-  );
-
-  const totalUnits = Object.values(state.cargo).reduce((sum, qty) => sum + qty, 0);
-  if (totalUnits > 0) {
-    let nextCargo: GameState['cargo'] = state.cargo;
-    for (const [symbol, units] of Object.entries(computePirateToll(state.cargo))) {
-      const current = nextCargo[symbol] ?? 0;
-      const remaining = Math.max(0, current - units);
-      nextCargo =
-        remaining === 0 ? omitKey(nextCargo, symbol) : { ...nextCargo, [symbol]: remaining };
+export function handleAcknowledgePirateLoss(state: GameState, action: GameAction): GameState {
+  const { stolenCargo, destinationHasSpaceport } = (
+    action as {
+      payload: {
+        stolenCargo?: Readonly<Record<string, number>>;
+        destinationHasSpaceport?: boolean;
+      };
     }
-    next.cargo = nextCargo;
-  } else {
-    // Empty hold → thruster-damage energy penalty, clamped at 0.
-    next.currentEnergy = Math.max(0, state.currentEnergy - PIRATE_EMPTY_HOLD_ENERGY_PENALTY);
-  }
+  ).payload;
+  const totalUnits = Object.values(state.cargo).reduce((sum, qty) => sum + qty, 0);
+  const updatedCargo =
+    totalUnits > 0
+      ? Object.entries(stolenCargo ?? computePirateToll(state.cargo)).reduce(
+          (acc, [symbol, units]) => {
+            const current = acc[symbol] ?? 0;
+            const remaining = Math.max(0, current - units);
+            return remaining === 0 ? omitKey(acc, symbol) : { ...acc, [symbol]: remaining };
+          },
+          state.cargo
+        )
+      : state.cargo;
+
+  const result: GameState =
+    totalUnits === 0
+      ? {
+          ...state,
+          currentEnergy: Math.max(0, state.currentEnergy - PIRATE_EMPTY_HOLD_ENERGY_PENALTY),
+        }
+      : { ...state, cargo: updatedCargo };
 
   const hop = state.activeHop;
   if (!hop) {
     // No leg to resume: never strand the player in IN_TRANSIT without a hop.
     const recovered: GameState = {
-      ...next,
+      ...result,
       ambushTriggeredThisLeg: false,
       lastSpaceportSystemId: destinationHasSpaceport
         ? state.currentLocationId
@@ -182,7 +174,7 @@ export function handleAcknowledgePirateLoss(state: GameState): GameState {
   if (hop.remainingSeconds <= 0) {
     const arrived = recordSystemVisit(
       {
-        ...next,
+        ...result,
         currentLocationId: hop.toNodeId,
         lastSpaceportSystemId: destinationHasSpaceport ? hop.toNodeId : state.lastSpaceportSystemId,
         ...applyArrivalDiscovery(state.universeNodes, state.revealedNodeIds, hop.toNodeId),
@@ -197,5 +189,5 @@ export function handleAcknowledgePirateLoss(state: GameState): GameState {
       destinationHasSpaceport ? applyDockingFee(arrived, hop.toNodeId) : arrived
     );
   }
-  return { ...next, gamePhase: 'IN_TRANSIT' };
+  return { ...result, gamePhase: 'IN_TRANSIT' };
 }

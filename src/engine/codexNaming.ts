@@ -128,24 +128,24 @@ export type SeededRng = () => number;
  * FNV-1a 32-bit string hash for deterministic seed derivation.
  */
 export function hashSeed(input: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h;
+  return Array.from(input).reduce(
+    (h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0,
+    2166136261 >>> 0
+  );
 }
 
 /**
  * Pure Mulberry32 PRNG factory parameterized by seed string and numeric salt.
  */
 export function createScopedRng(seedString: string, salt = 0): SeededRng {
-  let state = (hashSeed(seedString) + Math.imul(salt + 1, 0x9e3779b9)) >>> 0;
+  const state = { v: (hashSeed(seedString) + Math.imul(salt + 1, 0x9e3779b9)) >>> 0 };
   return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    // PRNG state is intentionally mutable and encapsulated in the closure; no other engine layer observes it.
+    // eslint-disable-next-line functional/immutable-data
+    state.v = (state.v + 0x6d2b79f5) >>> 0;
+    const t = Math.imul(state.v ^ (state.v >>> 15), 1 | state.v);
+    const t2 = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t2 ^ (t2 >>> 14)) >>> 0) / 4294967296;
   };
 }
 
@@ -162,14 +162,12 @@ export function randomIntInclusive(rng: SeededRng, min: number, max: number): nu
  * 1 => 'a', 2 => 'b', 3 => 'c', ..., 26 => 'z', 27 => 'aa'.
  */
 export function toBase26Lower(oneBasedIndex: number): string {
-  let n = Math.max(1, Math.floor(oneBasedIndex));
-  let result = '';
-  while (n > 0) {
-    n -= 1;
-    result = String.fromCharCode(97 + (n % 26)) + result;
-    n = Math.floor(n / 26);
-  }
-  return result;
+  const toChars = (n: number, acc: string): string => {
+    if (n <= 0) return acc;
+    const m = n - 1;
+    return toChars(Math.floor(m / 26), String.fromCharCode(97 + (m % 26)) + acc);
+  };
+  return toChars(Math.max(1, Math.floor(oneBasedIndex)), '');
 }
 
 export interface NamedAllocationResult {

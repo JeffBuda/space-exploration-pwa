@@ -47,12 +47,21 @@ const SOL_ID = 'sol';
 export function getStarSpectrum(originalSeed: string, systemId: string): StarSpectrum {
   if (systemId === SOL_ID) return { spectralClass: 'G', color: SPECTRA.G };
   const total = SPECTRAL_WEIGHTS.reduce((sum, [, w]) => sum + w, 0);
-  let roll = createScopedRng(`${originalSeed}::star-spectrum::${systemId}`)() * total;
-  for (const [spectralClass, weight] of SPECTRAL_WEIGHTS) {
-    roll -= weight;
-    if (roll < 0) return { spectralClass, color: SPECTRA[spectralClass] };
-  }
-  return { spectralClass: 'M', color: SPECTRA.M };
+  const roll = createScopedRng(`${originalSeed}::star-spectrum::${systemId}`)() * total;
+  const picked = SPECTRAL_WEIGHTS.reduce(
+    (
+      { remaining, found }: { remaining: number; found: StarSpectrum | null },
+      [spectralClass, weight]
+    ) => {
+      if (found !== null) return { remaining, found };
+      const nextRemaining = remaining - weight;
+      return nextRemaining < 0
+        ? { remaining: nextRemaining, found: { spectralClass, color: SPECTRA[spectralClass] } }
+        : { remaining: nextRemaining, found: null };
+    },
+    { remaining: roll, found: null }
+  );
+  return picked.found ?? { spectralClass: 'M', color: SPECTRA.M };
 }
 
 /** Arbitrary but stable phase angle (radians, `[0, 2π)`) for a body's dot on its ring. */
@@ -232,20 +241,19 @@ function placeClear(
   occupied: readonly LabelBox[]
 ): OrbitPlacement {
   const bumps = parent ? MAX_MOON_RING_BUMPS : 0;
-  let best = place(originalSeed, body, parent, ringRadius, 0);
-  let bestHits = Infinity;
-  for (let attempt = 0; attempt < ANGLES_PER_RING * (bumps + 1); attempt++) {
-    const bump = Math.floor(attempt / ANGLES_PER_RING) * MOON_RING_STEP;
-    const candidate = place(originalSeed, body, parent, ringRadius + bump, attempt);
-    const box = getLabelBox(body, candidate);
-    const hits = occupied.filter((o) => boxesOverlap(box, o)).length;
-    if (hits === 0) return candidate;
-    if (hits < bestHits) {
-      best = candidate;
-      bestHits = hits;
-    }
-  }
-  return best;
+  const initial = place(originalSeed, body, parent, ringRadius, 0);
+  const countHits = (p: OrbitPlacement) =>
+    occupied.filter((o) => boxesOverlap(getLabelBox(body, p), o)).length;
+  const result = Array.from({ length: ANGLES_PER_RING * (bumps + 1) }).reduce(
+    ({ best, bestHits }: { best: OrbitPlacement; bestHits: number }, _, attempt) => {
+      const bump = Math.floor(attempt / ANGLES_PER_RING) * MOON_RING_STEP;
+      const candidate = place(originalSeed, body, parent, ringRadius + bump, attempt);
+      const hits = countHits(candidate);
+      return hits < bestHits ? { best: candidate, bestHits: hits } : { best, bestHits };
+    },
+    { best: initial, bestHits: Infinity }
+  );
+  return result.best;
 }
 
 interface LayoutAcc {
