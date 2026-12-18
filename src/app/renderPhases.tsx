@@ -8,7 +8,7 @@ import { resolvePortHubBadges } from '@/app/portHub';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
 import { MINIGAME_UIS, describeLostLanding } from '@/minigames/ui.index';
-import { MinigameStageShell, type StageChromeRenderer } from '@/minigames/host/MinigameStageShell';
+import { MinigameStageShell, type StageRenderer } from '@/minigames/host/MinigameStageShell';
 import { ambushStakes, lossTeaching } from '@/app/pirateView';
 import { MINIGAME_LOG_SINKS } from '@/game/minigameLogs';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
@@ -33,14 +33,14 @@ import { cargoSlots, totalCargoUnits } from '@/app/viewModels';
 
 /**
  * The MINIGAME phase as its three-stage shell: Instructions / Playing / Results around the
- * shared Screen, picked by the active run's kind. `renderChrome` is the shell's own chrome
- * wiring (full chrome through renderShell, chromeless as a bare Screen).
+ * shared Screen, picked by the active run's kind. `renderStage` is the shell's own wiring: every
+ * stage is a chromeless fullscreen Screen.
  */
 export function renderMinigameStageShell(
   state: GameState,
   dispatch: GameDispatch,
   bodyById: Record<string, CelestialBody>,
-  renderChrome: StageChromeRenderer
+  renderStage: StageRenderer
 ) {
   const { active } = state.minigames;
   const ui = active ? lookup(MINIGAME_UIS, active.kind) : undefined;
@@ -62,7 +62,7 @@ export function renderMinigameStageShell(
       }}
       pendingResult={state.minigames.pendingResult ?? null}
       lastAssist={state.minigames.lastAssist}
-      renderChrome={renderChrome}
+      renderStage={renderStage}
     />
   );
 }

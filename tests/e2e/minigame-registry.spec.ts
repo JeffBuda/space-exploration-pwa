@@ -2,17 +2,18 @@ import { test, expect, type Page } from '@playwright/test';
 import { MINIGAME_DEFS } from '../../src/game/minigameFixtures';
 import type { GameState } from '../../src/lib/universe';
 import { acknowledgeHeldResult, resultsShowing } from './helpers/acknowledgeResult';
+import { expectNoChrome } from './helpers/fullscreenStage';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { hubSeed, hopN1toN2 } from './helpers/phaseScenarios';
 import { UAT_SEED } from './helpers/universe';
 
 /**
- * The three-stage standard over the registry (T8), geometry/ARIA only:
- * - every game: a practice run opens on Instructions with chrome, Flip a Quark parks the roll
- *   on Results (roll vs threshold, chrome back), and Continue returns the ship with nothing spent;
- * - one representative per archetype: the game's start verb drops the chrome (phone and desktop
- *   deck), shows the countdown, and the idle run ends losing into Results, whose Continue
- *   resumes the engine flow.
+ * The three-stage standard over the registry (T8), geometry/ARIA only. Every stage is chromeless
+ * (no HUD, drawer or deck; minigame-fullscreen.spec.ts holds the full-screen geometry):
+ * - every game: a practice run opens on Instructions, Flip a Quark parks the roll on Results
+ *   (roll vs threshold), and Continue returns the ship with nothing spent;
+ * - one representative per archetype: the game's start verb starts the run, shows the countdown,
+ *   and the idle run ends losing into Results, whose Continue resumes the engine flow.
  */
 const kinds = Object.keys(MINIGAME_DEFS);
 
@@ -63,23 +64,13 @@ function shortestDurationSeconds(kind: string): number {
   return spec.min;
 }
 
-async function expectChromePresent(page: Page): Promise<void> {
-  await expect(page.getByTestId('top-hud-bar')).toBeVisible();
-  // The phone layout carries the bottom drawer; the desktop deck stands in for it.
-  if ((page.viewportSize()?.width ?? 0) < 1280) {
-    await expect(page.getByTestId('bottom-drawer')).toHaveCount(1);
-  }
-}
-
-async function expectChromeless(page: Page, startLabel: string): Promise<void> {
-  await expect(page.getByTestId('top-hud-bar')).toHaveCount(0);
-  await expect(page.getByTestId('bottom-drawer')).toHaveCount(0);
-  await expect(page.getByTestId('desktop-deck')).toHaveCount(0);
+async function expectPlaying(page: Page, startLabel: string): Promise<void> {
+  await expectNoChrome(page, 'playing');
   await expect(page.getByRole('button', { name: startLabel, exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Flip a Quark/ })).toHaveCount(0);
 }
 
-/** Instructions (chrome) → start verb (chromeless, countdown) → idle loss → Results → Continue home. */
+/** Instructions → start verb (countdown) → idle loss → Results → Continue home, chromeless throughout. */
 async function playJourney(page: Page, kind: string): Promise<void> {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
@@ -88,22 +79,19 @@ async function playJourney(page: Page, kind: string): Promise<void> {
     lastTimestampMs: Date.now(),
   });
 
-  const wide = (page.viewportSize()?.width ?? 0) >= 1280;
   await expect(page.getByTestId('minigame-instructions')).toBeVisible();
-  await expectChromePresent(page);
-  if (wide) await expect(page.getByTestId('desktop-deck')).toBeVisible();
+  await expectNoChrome(page, 'instructions');
   const startLabel = startLabelFor(kind);
   await page.getByRole('button', { name: startLabel, exact: true }).click();
 
-  await expectChromeless(page, startLabel);
+  await expectPlaying(page, startLabel);
   await expect(page.getByText(/^\d+(?:\.\d+)?\s*s(?:\s+left)?$/).first()).toBeVisible();
 
   await expect.poll(() => resultsShowing(page), { timeout: 30_000 }).toBe(true);
   const results = page.getByTestId('minigame-results');
-  await expect(results).not.toContainText('You lost');
-  await expect(results).toContainText('Outcome:');
-  await expectChromePresent(page);
-  if (wide) await expect(page.getByTestId('desktop-deck')).toBeVisible();
+  await expect(results).toHaveAttribute('data-result', 'lost');
+  await expect(page.getByRole('status').filter({ hasText: 'FAILED' })).toBeVisible();
+  await expectNoChrome(page, 'results');
 
   await acknowledgeHeldResult(page);
   await expect(page.getByRole('button', { name: /Flip a Quark/ })).toHaveCount(0);
@@ -120,19 +108,19 @@ test.describe('Every registered minigame plays through the shared MINIGAME scree
 
       const flip = page.getByRole('button', { name: /Flip a Quark/ });
       await expect(page.getByTestId('minigame-instructions')).toBeVisible();
-      await expectChromePresent(page);
+      await expectNoChrome(page, 'instructions');
       await expect(flip).toBeVisible();
       await expect(
         page.getByRole('button', { name: startLabelFor(kind), exact: true })
       ).toBeVisible();
       await flip.click();
-      // The roll parks its verdict as a held result; Results shows roll vs threshold under
-      // normal chrome, and Continue returns the ship.
+      // The roll parks its verdict as a held result; Results shows roll vs threshold, and
+      // Continue returns the ship.
       await expect.poll(() => resultsShowing(page)).toBe(true);
       await expect(page.getByTestId('minigame-results')).toContainText(
-        /Quark flip: rolled \d+, needed \d+\+/
+        /Quark flipRolled \d+, needed \d+\+/
       );
-      await expectChromePresent(page);
+      await expectNoChrome(page, 'results');
       await acknowledgeHeldResult(page);
       await expect(flip).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Open Star Chart' })).toBeVisible();
@@ -149,7 +137,7 @@ const PLAY_REPRESENTATIVES = [
   { archetype: 'ACTIVITY', kind: 'SOLDIERING_CIRCUIT' },
 ] as const;
 
-test.describe('One Play journey per archetype: chromeless play, countdown, held Results', () => {
+test.describe('One Play journey per archetype: countdown, held Results, all chromeless', () => {
   for (const { archetype, kind } of PLAY_REPRESENTATIVES) {
     test(`${archetype} (${kind}): Play drops the chrome and the countdown ends the run`, async ({
       page,
@@ -159,7 +147,7 @@ test.describe('One Play journey per archetype: chromeless play, countdown, held 
   }
 });
 
-test.describe('the desktop deck follows the same stages', () => {
+test.describe('the desktop follows the same chromeless stages', () => {
   test.use({
     viewport: { width: 1280, height: 800 },
     isMobile: false,
@@ -167,9 +155,7 @@ test.describe('the desktop deck follows the same stages', () => {
     deviceScaleFactor: 1,
   });
 
-  test('SIGNAL_JAMMER: the deck is present on Instructions/Results and absent while Playing', async ({
-    page,
-  }) => {
+  test('SIGNAL_JAMMER: no deck, HUD or drawer in any stage', async ({ page }) => {
     await playJourney(page, 'SIGNAL_JAMMER');
   });
 });

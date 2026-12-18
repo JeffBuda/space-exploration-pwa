@@ -18,6 +18,7 @@ export function CargoSnagHostView({
       <CargoSnagBayGrid config={config} state={state} onFlip={controls.onFlip} />
       <ActionButton
         variant="secondary"
+        className="mx-auto w-full"
         disabled={!playing || state.chain.length === 0}
         onClick={controls.onReset}
       >

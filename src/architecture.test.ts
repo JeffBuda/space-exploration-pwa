@@ -105,6 +105,12 @@ describe('GamePhase wiring', () => {
     const state = stateFor(phase);
     const markup = renderApp(state);
     expect(markup.length).toBeGreaterThan(0);
+    if (phase === 'MINIGAME') {
+      // Every minigame stage is fullscreen and chromeless: no Top HUD to carry a title.
+      expect(markup).toContain('data-screen-chrome="none"');
+      expect(markup).not.toContain('top-hud-bar');
+      return;
+    }
     const title = resolveHudTitle({
       gamePhase: phase,
       locationName: state.universeNodes[state.currentLocationId]?.name ?? '',

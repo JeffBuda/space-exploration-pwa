@@ -24,21 +24,21 @@ interface GaugeRowProps {
 function GaugeRow({ index, spec, percent }: GaugeRowProps) {
   const tone = gaugeTone(spec.rule, percent);
   return (
-    <div className="rounded-lg border border-border/80 bg-background/60 px-2.5 py-2">
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-border/80 bg-background/60 px-2 py-1.5">
+      <div className="flex items-center justify-between gap-1">
+        <div className="flex min-w-0 items-center gap-1">
           <span className="font-mono text-xs text-muted-foreground">{index}.</span>
           <span className="truncate text-xs font-bold tracking-wide text-foreground uppercase">
             {spec.name}
           </span>
-          <StatusBadge tone={tone} compact>
-            {spec.limit}
-          </StatusBadge>
         </div>
         <span className="shrink-0 font-mono text-xs font-bold text-foreground tabular-nums">
           {percent}%
         </span>
       </div>
+      <StatusBadge tone={tone} compact className="self-start">
+        {spec.limit}
+      </StatusBadge>
       <ProgressMeter
         value={percent}
         ariaLabel={spec.name}
@@ -61,7 +61,7 @@ export function ReactorGauges({
   return (
     <section
       aria-label="Reactor gauges"
-      className="flex flex-col gap-2 rounded-xl border border-border bg-card p-2.5"
+      className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-card p-1.5"
     >
       {specs.map((spec, position) => (
         <GaugeRow

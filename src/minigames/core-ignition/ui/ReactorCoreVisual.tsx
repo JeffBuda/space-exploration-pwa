@@ -19,7 +19,7 @@ function YieldReadout({ qHundredths, status }: YieldReadoutProps) {
         <p className="text-label font-semibold tracking-wider text-muted-foreground uppercase">
           Net yield (Q-factor)
         </p>
-        <p className="font-mono text-3xl font-bold text-foreground tabular-nums">
+        <p className="font-mono text-2xl font-bold text-foreground tabular-nums">
           {formatQ(qHundredths)}
         </p>
       </div>
@@ -44,7 +44,7 @@ function SustainLock({ config, burnSteps }: SustainLockProps) {
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-semibold tracking-wide text-muted-foreground uppercase">
-          Ignition sustain lock (Q ≥ 1.0)
+          Sustain lock (Q ≥ 1.0)
         </span>
         <span className="font-mono font-bold text-success tabular-nums">
           {formatSeconds(burnSteps)} / {formatSeconds(config.targetBurnSteps)}
@@ -66,9 +66,8 @@ export function ReactorCoreVisual({ config, state }: ReactorCoreVisualProps) {
   const status = reactorStatus(state.mode, state.gauges, config);
   const ignited = qHundredths >= REACTOR.IGNITION_Q;
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
-      <YieldReadout qHundredths={qHundredths} status={status} />
-      <div className="flex justify-center">
+    <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-2.5">
+      <div className="shrink-0">
         <ReactorTorus
           gauges={state.gauges}
           step={state.step}
@@ -77,7 +76,10 @@ export function ReactorCoreVisual({ config, state }: ReactorCoreVisualProps) {
           ignited={ignited}
         />
       </div>
-      <SustainLock config={config} burnSteps={state.burnSteps} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <YieldReadout qHundredths={qHundredths} status={status} />
+        <SustainLock config={config} burnSteps={state.burnSteps} />
+      </div>
     </div>
   );
 }

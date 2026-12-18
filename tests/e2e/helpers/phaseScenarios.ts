@@ -178,7 +178,7 @@ export interface PhaseScenario {
   readonly state: GameState;
   /** Whether the phase renders an action dock. */
   readonly dock: boolean;
-  /** Chromeless fullscreen play (minigame Playing): no HUD, drawer, dock or deck. */
+  /** Chromeless fullscreen (every minigame stage): no HUD, drawer, shell dock or deck. */
   readonly chrome?: 'none';
   /** No bottom drawer/deck by design (end game): HUD and dock stay, tab controls do not. */
   readonly hideDrawer?: boolean;
@@ -210,8 +210,9 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
       minigames: JAMMER_RUN,
       activeHop: hopN1toN2,
     },
-    // The Jammer opens on Instructions (full chrome, CTA dock); Play goes chromeless.
-    dock: true,
+    // Every minigame stage is fullscreen and chromeless; Instructions carry the stage's own CTA dock.
+    dock: false,
+    chrome: 'none',
   },
   {
     name: 'PIRATE_LOSS',
@@ -233,7 +234,8 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
       scannedBodyIds: [UNSAFE.body.id],
       minigames: LANDER_RUN,
     },
-    dock: true,
+    dock: false,
+    chrome: 'none',
   },
   {
     name: 'LANDED_MINING',

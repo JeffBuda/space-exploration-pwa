@@ -1,8 +1,9 @@
 /**
  * The Mining Probe Lander is flown with the thruster pad, so the pad must be on screen at any
- * shell height a phone gives it: a pad scrolled out of the middle region cannot be held.
- * Frame time is frozen so the geometry is measured at the first Playing frame, not mid-flight.
- * The stage shell mounts the flight only after Play (Instructions first), chromeless.
+ * shell height a phone gives it, and a touch target the player can hold. (The whole-screen fit of
+ * every game is in minigame-fullscreen.spec.ts.) Frame time is frozen so the geometry is
+ * measured at the first Playing frame, not mid-flight. The stage shell mounts the flight only
+ * after Play (Instructions first), chromeless.
  */
 import { test, expect } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -43,7 +44,6 @@ for (const shell of SHELLS) {
       return {
         pad: rect(document.querySelector('[role="group"][aria-label="Thrusters"]')),
         main: rect(document.querySelector('[data-testid="screen-main"]')),
-        dock: rect(document.querySelector('[data-testid="screen-action-dock"]')),
         stage: rect(document.querySelector('[data-testid="lander-stage"]')),
       };
     });
@@ -55,7 +55,6 @@ for (const shell of SHELLS) {
     expect(boxes.pad.bottom, 'pad ends inside the scroll region').toBeLessThanOrEqual(
       boxes.main.bottom + 1
     );
-    if (boxes.dock) expect(boxes.pad.bottom).toBeLessThanOrEqual(boxes.dock.top + 1);
     expect(boxes.stage.height, 'canvas keeps room to fly').toBeGreaterThanOrEqual(190);
     for (const control of await pad.getByRole('button').all()) {
       const box = await control.boundingBox();

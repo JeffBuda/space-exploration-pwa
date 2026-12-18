@@ -1,10 +1,14 @@
+import { CircleCheckBig, CircleX } from 'lucide-react';
+import { FactList, type Fact } from '@/components/elements/FactList';
+import { StatusBadge } from '@/components/elements/StatusBadge';
 import { MINIGAME } from '@/engine/constants';
 import type { AssistRoll, MinigameResult } from '@/engine/minigames/minigame.types';
+import { cn } from '@/lib/utils';
 
 export interface MinigameResultsProps {
   readonly result: MinigameResult;
   readonly lastAssist: AssistRoll | null;
-  /** The game's own summary lines (at most three); the first one is the headline. */
+  /** The game's own summary lines (at most three); the first one is the narrative. */
   readonly lines: readonly string[];
   /** Steps the played run took, when the held final state carries them. */
   readonly steps?: number;
@@ -16,46 +20,81 @@ function humanizeMode(mode: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/**
- * The shared Results middle section: the game's own first summary line as the headline
- * (the humanized outcome when the game summarized nothing), then the held engine verdict
- * lines, then the game's remaining lines. The headline keeps win/lose styling.
- */
-export function MinigameResults({ result, lastAssist, lines, steps }: MinigameResultsProps) {
+function ResultEmblem({ won }: { readonly won: boolean }) {
+  const Icon = won ? CircleCheckBig : CircleX;
+  return (
+    <div
+      data-testid="minigame-result-emblem"
+      className={cn(
+        'flex h-24 w-24 items-center justify-center rounded-full p-2',
+        won ? 'bg-success-bg' : 'bg-destructive/10'
+      )}
+    >
+      <Icon aria-hidden="true" className={cn('h-14 w-14', won ? 'text-success' : 'text-danger')} />
+    </div>
+  );
+}
+
+/** The run's measured facts: its time and, for a Quark flip, the d100 against its threshold. */
+function runFacts(
+  result: MinigameResult,
+  lastAssist: AssistRoll | null,
+  steps: number | undefined
+): readonly Fact[] {
+  const facts: Fact[] = [];
+  if (steps !== undefined) {
+    facts.push({
+      label: 'Time',
+      value: `${(steps / MINIGAME.STEPS_PER_SECOND).toFixed(1)} s (${String(steps)} steps)`,
+    });
+  }
   const flipped =
     lastAssist !== null && (result.finalMode === 'ASSIST' || result.finalMode === 'FAULT');
-  const hasLines = lines.length > 0;
-  const outcome = `Outcome: ${humanizeMode(result.finalMode)}`;
+  if (flipped) {
+    facts.push({
+      label: 'Quark flip',
+      value: `Rolled ${String(lastAssist.roll)}, needed ${String(lastAssist.threshold)}+`,
+      tone: lastAssist.succeeded ? 'success' : 'danger',
+    });
+  }
+  return facts;
+}
+
+/**
+ * The shared Results middle section, laid out like the end-game card: a green check (won) or a
+ * red cross (lost) emblem, a SUCCESS/FAILED headline, the humanized final mode as a badge, the
+ * game's first summary line as the narrative, then a card of the run's facts and the game's
+ * remaining lines.
+ */
+export function MinigameResults({ result, lastAssist, lines, steps }: MinigameResultsProps) {
+  const won = result.won;
+  const facts = runFacts(result, lastAssist, steps);
+  const [narrative, ...rest] = lines;
   return (
     <section
       aria-label="Run result"
       data-testid="minigame-results"
-      className="flex flex-col gap-3 p-4"
+      data-result={won ? 'won' : 'lost'}
+      className="flex flex-col items-center gap-4 p-4 text-center"
     >
-      <h2
-        role="status"
-        className={
-          result.won ? 'text-title font-bold text-success' : 'text-title font-bold text-danger'
-        }
-      >
-        {hasLines ? lines[0] : outcome}
+      <ResultEmblem won={won} />
+      <h2 role="status" className={cn('text-2xl font-bold', won ? 'text-success' : 'text-danger')}>
+        {won ? 'SUCCESS' : 'FAILED'}
       </h2>
-      {hasLines ? <p className="text-sm text-foreground">{outcome}</p> : null}
-      {steps !== undefined ? (
-        <p className="text-sm text-foreground">
-          Finished in {(steps / MINIGAME.STEPS_PER_SECOND).toFixed(1)} seconds ({steps} steps).
-        </p>
+      <StatusBadge tone={won ? 'success' : 'danger'} compact>
+        {humanizeMode(result.finalMode).toUpperCase()}
+      </StatusBadge>
+      {narrative ? <p className="max-w-sm text-sm text-muted-foreground">{narrative}</p> : null}
+      {facts.length > 0 || rest.length > 0 ? (
+        <div className="grid w-full max-w-md gap-2.5 rounded-lg border border-border bg-muted/30 p-4 text-left">
+          <FactList facts={facts} ariaLabel="Run facts" />
+          {rest.map((line) => (
+            <p key={line} className="text-sm text-muted-foreground">
+              {line}
+            </p>
+          ))}
+        </div>
       ) : null}
-      {flipped ? (
-        <p className="text-sm text-foreground">
-          Quark flip: rolled {lastAssist.roll}, needed {lastAssist.threshold}+.
-        </p>
-      ) : null}
-      {lines.slice(1).map((line) => (
-        <p key={line} className="text-sm text-muted-foreground">
-          {line}
-        </p>
-      ))}
     </section>
   );
 }

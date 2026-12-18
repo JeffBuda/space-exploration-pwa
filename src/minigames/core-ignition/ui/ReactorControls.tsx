@@ -25,7 +25,7 @@ function ControlButton({ control, disabled, onControl }: ControlButtonProps) {
       onClick={() => {
         onControl(control);
       }}
-      className="h-auto flex-col items-start justify-center gap-1.5 px-3 py-2 text-left"
+      className="h-auto min-h-0 flex-col items-start justify-center gap-0.5 px-2.5 py-1.5 text-left"
     >
       <span className="flex w-full items-center justify-between gap-1">
         <span className="text-xs font-bold text-foreground">{copy.name}</span>
@@ -33,7 +33,7 @@ function ControlButton({ control, disabled, onControl }: ControlButtonProps) {
           {copy.chip}
         </StatusBadge>
       </span>
-      <span className="font-mono text-[11px] font-normal text-muted-foreground">{copy.effect}</span>
+      <span className="font-mono text-[10px] font-normal text-muted-foreground">{copy.effect}</span>
     </ActionButton>
   );
 }
@@ -42,7 +42,7 @@ function ControlButton({ control, disabled, onControl }: ControlButtonProps) {
 export function ReactorControls({ disabled, onControl }: ReactorControlsProps) {
   return (
     <section aria-label="Actuators" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between text-label font-semibold tracking-wider text-muted-foreground uppercase">
+      <div className="sr-only">
         <span>Actuators (tap)</span>
         <span>4-axis coupled</span>
       </div>
