@@ -5,7 +5,7 @@
  * TIME_SKIP_CLICK handlers and `resolveOfflineProgression` all call it, so a
  * contract expires identically online and offline. Pure and copy-on-write.
  */
-import { omitKey } from '@/lib/records';
+import { isRecord, omitKey } from '@/lib/records';
 import type {
   ActiveContract,
   ExpiredContractNotice,
@@ -38,7 +38,7 @@ export function handleLeaveJobBoard(state: GameState): GameState {
 
 export function handleAcceptContract(state: GameState, action: GameAction): GameState {
   const { contract } = (action as Extract<GameAction, { type: 'ACCEPT_CONTRACT' }>).payload;
-  if (state.gamePhase !== 'SPACEPORT_JOB_BOARD') return state;
+  if (state.gamePhase !== 'SPACEPORT_JOB_BOARD' || !isRecord(contract)) return state;
   if (state.activeContracts.length >= MAX_ACTIVE_CONTRACTS) return state;
   if (contract.originSystemId !== state.currentLocationId) return state;
   // Re-derive the listing from the fog-of-war filter: it rejects any contract that
@@ -206,7 +206,8 @@ export function newlyExpiredNotices(
 
 /** Debug payloads come from free-text inputs, so coerce rather than trust the declared number type. */
 function toWholeNumber(value: unknown): number {
-  return Math.floor(Number(value) || 0);
+  const whole = Number(value);
+  return Number.isFinite(whole) ? Math.floor(whole) : 0;
 }
 
 export function handleDebugSetCredits(state: GameState, action: GameAction): GameState {

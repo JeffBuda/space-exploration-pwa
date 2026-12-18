@@ -122,7 +122,7 @@ export function handleTimeSkipClick(
 
 export function handleTriggerPirateAmbush(env: EngineEnv, state: GameState): GameState {
   const hop = state.activeHop;
-  if (!hop) return state;
+  if (state.gamePhase !== 'IN_TRANSIT' || !hop) return state;
   // Sol is pirate-immune; an ambush can only fire once per leg.
   if (hop.fromNodeId === 'sol') return state;
   if (state.ambushTriggeredThisLeg) return state;
@@ -142,6 +142,7 @@ export function handlePirateBreach(env: EngineEnv, state: GameState): GameState 
 // ── Pirate loss ──────────────────────────────────────────────────────────────
 
 export function handleAcknowledgePirateLoss(state: GameState): GameState {
+  if (state.gamePhase !== 'PIRATE_LOSS') return state;
   const next: GameState = { ...state };
   const destinationHasSpaceport = resolveHasSpaceport(
     state,

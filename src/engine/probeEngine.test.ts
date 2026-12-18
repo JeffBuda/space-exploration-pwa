@@ -534,15 +534,21 @@ describe('reducer integration', () => {
     expect(reset.activeProbes).toEqual([]);
     expect(reset.latestRetiredProbeNotice).toBeNull();
     expect(reset.probeChartedEdgeIds).toEqual([]);
-    const installed = gameReducer(dirty, {
-      type: 'COMPLETE_INSTALL',
-      payload: { isStandalone: true, existingRun: false },
-    });
+    const installed = gameReducer(
+      { ...dirty, gamePhase: 'INSTALL_GATE' },
+      {
+        type: 'COMPLETE_INSTALL',
+        payload: { isStandalone: true, existingRun: false },
+      }
+    );
     expect(installed.probes).toEqual({ recon: 0, survey: 0 });
-    const resumed = gameReducer(dirty, {
-      type: 'COMPLETE_INSTALL',
-      payload: { isStandalone: true, existingRun: true },
-    });
+    const resumed = gameReducer(
+      { ...dirty, gamePhase: 'INSTALL_GATE' },
+      {
+        type: 'COMPLETE_INSTALL',
+        payload: { isStandalone: true, existingRun: true },
+      }
+    );
     expect(resumed.probes).toEqual({ recon: 3, survey: 2 });
   });
 });

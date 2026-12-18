@@ -30,7 +30,6 @@ import { MINIGAME_DEFS } from '@/minigames';
 import { crashProbe, landProbe } from '@/test/lander';
 import { loseScan, winActiveScan } from '@/test/scanBody';
 import { winAmbush } from '@/test/pirateHelpers';
-import { assertValidDebugState } from '@/test/debugInvariants';
 import { portQuote } from '@/test/portQuote';
 import { mineUnits } from '@/test/mineUnits';
 import { computePirateToll } from './pirates';
@@ -38,7 +37,7 @@ import { uiFirstLeg, uiWarpAction } from '@/test/warpAction';
 import { marketAt } from './portMarkets';
 import { lookup } from '@/lib/records';
 import { FULL_PERIODIC_ELEMENTS } from './universeElements';
-import { generateUniverseFromSeed, type CelestialBody } from './universeGenerator';
+import { generateUniverseFromSeed } from './universeGenerator';
 import {
   getDirectNeighborIds,
   getKnownUniverseSubgraph,
@@ -47,112 +46,47 @@ import {
 } from './starMapDiscovery';
 import { getAvailableContractsForPort } from './contractEngine';
 import { gameReducer } from '@/game/gameReducer';
+import { deepFreeze } from '@/test/deepFreeze';
+import { ALL_PHASES, assertGameInvariants, hasDuplicates } from '@/test/stateInvariants';
+import {
+  BASE,
+  INVARIANTS_SEED,
+  KNOWN_AB,
+  LANDER_STATE,
+  NODE_A,
+  NODE_B,
+  NO_PORT_NODE,
+  PHASE_STATES,
+  PORT_NODE,
+  SAFE,
+  UNREVEALED_NODE,
+  UNSAFE,
+  hop,
+  landing,
+  make,
+  mining,
+  must,
+  orbiting,
+  range,
+  transit,
+  NODE_IDS,
+} from '@/test/phaseStates';
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Harness
 // ═════════════════════════════════════════════════════════════════════════════
 
-const SEED = 'engine-invariants-seed-2026';
+const SEED = INVARIANTS_SEED;
 
 type ActionType = GameAction['type'];
 type ActionOf<K extends ActionType> = Extract<GameAction, { type: K }>;
-
-/** Compile-time exhaustive list: adding/removing a GamePhase breaks the build here. */
-const PHASE_TABLE: Record<GamePhase, true> = {
-  INSTALL_GATE: true,
-  STAR_SYSTEM_HUB: true,
-  SPACEPORT_WELCOME: true,
-  SPACEPORT_MARKET: true,
-  SPACEPORT_JOB_BOARD: true,
-  SPACEPORT_BANK: true,
-  IN_TRANSIT: true,
-  PIRATE_LOSS: true,
-  ORBITING_BODY: true,
-  MINIGAME: true,
-  LANDED_MINING: true,
-  END_GAME: true,
-};
-const ALL_PHASES = Object.keys(PHASE_TABLE) as GamePhase[];
-
-/** Recursively freeze so any accidental reducer mutation throws (ESM is strict). */
-function deepFreeze<T>(value: T): T {
-  if (value === null || typeof value !== 'object') return value;
-  Object.freeze(value);
-  for (const child of Object.values(value as Record<string, unknown>)) {
-    if (child !== null && typeof child === 'object' && !Object.isFrozen(child)) {
-      deepFreeze(child);
-    }
-  }
-  return value;
-}
-
-function must<T>(value: T | undefined | null, what: string): T {
-  if (value === undefined || value === null) throw new Error(`test setup: missing ${what}`);
-  return value;
-}
-
-const range = (from: number, to: number): number[] =>
-  Array.from({ length: to - from + 1 }, (_, i) => from + i);
-
-const hasDuplicates = (items: readonly unknown[]): boolean => new Set(items).size !== items.length;
-
-// ── Global invariants (asserted after every reduce) ─────────────────────────
-
-function assertInvariants(state: GameState, label: string): void {
-  const ctx = `[${label}]`;
-  assertValidDebugState(state.debug);
-  expect(ALL_PHASES, `${ctx} valid gamePhase`).toContain(state.gamePhase);
-  expect(Number.isInteger(state.credits), `${ctx} credits integer`).toBe(true);
-  expect(state.credits, `${ctx} credits >= 0`).toBeGreaterThanOrEqual(0);
-  expect(Number.isFinite(state.currentEnergy), `${ctx} energy finite`).toBe(true);
-  expect(state.currentEnergy, `${ctx} energy >= 0`).toBeGreaterThanOrEqual(0);
-  expect(state.currentEnergy, `${ctx} energy <= max`).toBeLessThanOrEqual(state.maxEnergy);
-  for (const [symbol, qty] of Object.entries(state.cargo)) {
-    expect(Number.isFinite(qty), `${ctx} cargo ${symbol} finite`).toBe(true);
-    expect(qty, `${ctx} cargo ${symbol} >= 0`).toBeGreaterThanOrEqual(0);
-  }
-  expect(hasDuplicates(state.discoveredElementIds), `${ctx} discovered has no dupes`).toBe(false);
-  for (const atomicNumber of state.discoveredElementIds) {
-    expect(Number.isInteger(atomicNumber), `${ctx} atomic number integer`).toBe(true);
-    expect(atomicNumber).toBeGreaterThanOrEqual(1);
-    expect(atomicNumber).toBeLessThanOrEqual(TOTAL_CODEX_ELEMENTS);
-  }
-  expect(hasDuplicates(state.revealedNodeIds), `${ctx} revealed has no dupes`).toBe(false);
-  for (const id of state.revealedNodeIds) {
-    expect(state.universeNodes[id], `${ctx} revealed ${id} exists`).toBeDefined();
-  }
-  expect(hasDuplicates(state.scannedSystemIds), `${ctx} scanned has no dupes`).toBe(false);
-  for (const id of state.scannedSystemIds) {
-    expect(state.revealedNodeIds, `${ctx} scanned ${id} is revealed`).toContain(id);
-  }
-  const laneIds = new Set(state.universeEdges.map((e) => e.id));
-  for (const id of state.probeChartedEdgeIds) {
-    expect(laneIds.has(id), `${ctx} probe-charted lane ${id} exists`).toBe(true);
-  }
-  for (const id of [...state.knownPirateEdgeIds, ...state.knownClearEdgeIds]) {
-    expect(laneIds.has(id), `${ctx} known lane ${id} exists`).toBe(true);
-  }
-  const knownPirated = new Set(state.knownPirateEdgeIds);
-  expect(
-    state.knownClearEdgeIds.some((id) => knownPirated.has(id)),
-    `${ctx} no lane is known both pirated and clear`
-  ).toBe(false);
-  for (const tier of ['recon', 'survey'] as const) {
-    expect(Number.isInteger(state.probes[tier]), `${ctx} ${tier} count integer`).toBe(true);
-    expect(state.probes[tier], `${ctx} ${tier} count >= 0`).toBeGreaterThanOrEqual(0);
-  }
-  for (const probe of state.activeProbes) {
-    expect(hasDuplicates(probe.visitedNodeIds), `${ctx} probe never revisits`).toBe(false);
-    expect(probe.remainingRangeLY, `${ctx} probe range >= 0`).toBeGreaterThanOrEqual(0);
-  }
-}
 
 // ── Reducer wrappers ────────────────────────────────────────────────────────
 
 /** Freeze input → reduce → assert invariants. Does not record coverage. */
 function reduce(state: GameState, action: GameAction): GameState {
   const next = gameReducer(deepFreeze(state), action);
-  assertInvariants(next, action.type);
+  assertGameInvariants(next, action.type);
   return next;
 }
 
@@ -168,167 +102,6 @@ function run(state: GameState, action: GameAction): GameState {
 function runAll(state: GameState, actions: readonly GameAction[]): GameState {
   return actions.reduce<GameState>((acc, action) => run(acc, action), state);
 }
-
-// ── Universe fixtures (real ids from the seeded universe) ───────────────────
-
-const BASE: GameState = deepFreeze(createInitialGameState(SEED));
-const NODE_IDS = Object.keys(BASE.universeNodes);
-const SOL_NEIGHBORS = getDirectNeighborIds('sol', BASE.universeEdges);
-/** Neighbours of `id` other than Sol (Sol is pirate-immune and auto-reverses routes). */
-const nonSolNeighbors = (id: string): readonly string[] =>
-  getDirectNeighborIds(id, BASE.universeEdges).filter((n) => n !== 'sol' && n !== id);
-const NODE_A = must(
-  SOL_NEIGHBORS.find((id) => nonSolNeighbors(id).length > 0),
-  'sol neighbour with a non-sol neighbour'
-);
-const NODE_B = must(nonSolNeighbors(NODE_A)[0], 'non-sol neighbour of A');
-const PORT_NODE = must(
-  NODE_IDS.find((id) => id !== 'sol' && BASE.universeNodes[id]?.hasSpaceport),
-  'non-sol spaceport node'
-);
-const NO_PORT_NODE = must(
-  NODE_IDS.find((id) => id !== 'sol' && !BASE.universeNodes[id]?.hasSpaceport),
-  'non-sol no-port node'
-);
-const UNREVEALED_NODE = must(
-  NODE_IDS.find((id) => !BASE.revealedNodeIds.includes(id)),
-  'unrevealed node'
-);
-
-function findBody(
-  safety: 'Safe' | 'Unsafe',
-  systemId?: string
-): { systemId: string; body: CelestialBody } {
-  const entries = Object.entries(BASE.universeBodies).filter(
-    ([id]) => !systemId || id === systemId
-  );
-  for (const [id, bodies] of entries) {
-    const body = bodies.find((b) => b.safety === safety);
-    if (body) return { systemId: id, body };
-  }
-  throw new Error(`test setup: no ${safety} body`);
-}
-const SAFE = findBody('Safe', 'sol');
-const UNSAFE = findBody('Unsafe');
-
-const hop = (from: string, to: string, remainingSeconds = 60, energyCost = 5) => ({
-  fromNodeId: from,
-  toNodeId: to,
-  remainingSeconds,
-  energyCost,
-});
-
-function make(overrides: Partial<GameState> = {}): GameState {
-  return { ...BASE, ...overrides };
-}
-
-/** A and B are both known and A is scanned (its lanes are charted), so A→B is plottable. */
-const KNOWN_AB: Partial<GameState> = {
-  revealedNodeIds: [...new Set([...BASE.revealedNodeIds, NODE_A, NODE_B])],
-  scannedSystemIds: [...new Set([...BASE.scannedSystemIds, NODE_A])],
-};
-
-const transit = (o: Partial<GameState> = {}): GameState =>
-  make({
-    gamePhase: 'IN_TRANSIT',
-    currentLocationId: 'sol',
-    currentEnergy: 95,
-    activeRoute: [NODE_A],
-    activeHop: hop('sol', NODE_A),
-    ...o,
-  });
-
-const orbiting = (o: Partial<GameState> = {}): GameState =>
-  make({
-    gamePhase: 'ORBITING_BODY',
-    selectedBodyId: SAFE.body.id,
-    ...o,
-  });
-
-/** Orbiting a scanned body: ready to start the landing run. */
-const landing = (o: Partial<GameState> = {}): GameState =>
-  make({
-    gamePhase: 'ORBITING_BODY',
-    selectedBodyId: SAFE.body.id,
-    scannedBodyIds: [SAFE.body.id],
-    ...o,
-  });
-
-const mining = (o: Partial<GameState> = {}): GameState =>
-  make({
-    gamePhase: 'LANDED_MINING',
-    selectedBodyId: SAFE.body.id,
-    scannedBodyIds: [SAFE.body.id],
-    miningElement: 'Fe',
-    ...o,
-  });
-
-/** A representative, self-consistent state for each phase. */
-const PHASE_STATES: Record<GamePhase, GameState> = {
-  INSTALL_GATE: make(),
-  STAR_SYSTEM_HUB: make({ gamePhase: 'STAR_SYSTEM_HUB', cargo: { Fe: 4 }, credits: 50 }),
-  SPACEPORT_WELCOME: make({ gamePhase: 'SPACEPORT_WELCOME', cargo: { Fe: 4 }, credits: 50 }),
-  SPACEPORT_MARKET: make({ gamePhase: 'SPACEPORT_MARKET', cargo: { Fe: 4 }, credits: 50 }),
-  SPACEPORT_JOB_BOARD: make({ gamePhase: 'SPACEPORT_JOB_BOARD', cargo: { Fe: 4 }, credits: 50 }),
-  SPACEPORT_BANK: make({ gamePhase: 'SPACEPORT_BANK', cargo: { Fe: 4 }, credits: 50 }),
-  IN_TRANSIT: transit({ cargo: { Fe: 4 }, credits: 50 }),
-  MINIGAME: transit({
-    gamePhase: 'MINIGAME',
-    currentLocationId: NODE_A,
-    activeHop: hop(NODE_A, NODE_B),
-    activeRoute: [NODE_B],
-    ambushTriggeredThisLeg: true,
-    cargo: { Fe: 4 },
-    credits: 50,
-    minigames: {
-      ...INITIAL_MINIGAMES,
-      active: {
-        kind: 'SIGNAL_JAMMER',
-        key: 'invariants::jammer::1',
-        attempt: 1,
-        traits: MINIGAME_DEFS.SIGNAL_JAMMER.traits,
-      },
-    },
-  }),
-  PIRATE_LOSS: transit({
-    gamePhase: 'PIRATE_LOSS',
-    currentLocationId: NODE_A,
-    activeHop: hop(NODE_A, NODE_B, 10),
-    activeRoute: [NODE_B],
-    ambushTriggeredThisLeg: true,
-    cargo: { Fe: 4 },
-    credits: 50,
-  }),
-  ORBITING_BODY: orbiting({ cargo: { Fe: 4 }, credits: 50 }),
-  LANDED_MINING: mining({ cargo: { Fe: 4 }, credits: 50 }),
-  END_GAME: make({
-    gamePhase: 'END_GAME',
-    discoveredElementIds: range(1, TOTAL_CODEX_ELEMENTS),
-    cargo: { Fe: 4 },
-    credits: 50,
-  }),
-};
-
-/** A landing in flight: the Lander on the MINIGAME phase, next to the Jammer in PHASE_STATES. */
-const LANDER_STATE = make({
-  gamePhase: 'MINIGAME',
-  currentLocationId: UNSAFE.systemId,
-  selectedBodyId: UNSAFE.body.id,
-  scannedBodyIds: [UNSAFE.body.id],
-  cargo: { Fe: 4 },
-  credits: 50,
-  minigames: {
-    ...INITIAL_MINIGAMES,
-    active: {
-      kind: 'MINING_PROBE_LANDER',
-      key: 'invariants::lander::1',
-      attempt: 1,
-      context: landerContext(UNSAFE.body.id, UNSAFE.body),
-      subject: UNSAFE.body.id,
-      traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
-    },
-  },
-});
 
 /** One representative, valid payload per action (typed exhaustively). */
 const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
@@ -458,7 +231,7 @@ const mine =
   (units: number, atomicNumber: number, elementSymbol = 'Fe') =>
   (state: GameState): GameState => {
     const next = mineUnits(deepFreeze(state), elementSymbol, units, atomicNumber);
-    assertInvariants(next, 'mine');
+    assertGameInvariants(next, 'mine');
     return next;
   };
 
@@ -558,7 +331,7 @@ describe('GamePhase reachability (all 13 phases)', () => {
     expect(s.gamePhase).toBe('ORBITING_BODY');
 
     // Warp sol → A (pirate-immune), then A → B with an ambush
-    s = go(s, { type: 'UNDOCK_TO_ORBIT' });
+    s = go(s, { type: 'BACK_TO_SYSTEM' });
     s = go(s, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: NODE_A } });
     s = go(s, uiWarpAction(s));
     expect(s.gamePhase).toBe('IN_TRANSIT');
@@ -593,11 +366,11 @@ describe('GamePhase reachability (all 13 phases)', () => {
   it.each(ALL_PHASES)('constructed %s state satisfies every invariant', (phase) => {
     const state = PHASE_STATES[phase];
     expect(state.gamePhase).toBe(phase);
-    assertInvariants(state, `constructed ${phase}`);
+    assertGameInvariants(state, `constructed ${phase}`);
   });
 
   it('a constructed landing run satisfies every invariant', () => {
-    assertInvariants(LANDER_STATE, 'constructed landing');
+    assertGameInvariants(LANDER_STATE, 'constructed landing');
   });
 });
 
@@ -1584,12 +1357,11 @@ describe('CONTINUE_ENDLESS_MODE', () => {
     const r = mine(
       2,
       26
-    )(
-      runAll(won, [
-        { type: 'CONTINUE_ENDLESS_MODE' },
-        { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: 'Fe' } },
-      ])
-    );
+    )({
+      ...runAll(won, [{ type: 'CONTINUE_ENDLESS_MODE' }]),
+      gamePhase: 'LANDED_MINING',
+      miningElement: 'Fe',
+    });
     expect(r.gamePhase).toBe('LANDED_MINING');
   });
 });
@@ -2378,11 +2150,16 @@ describe('regression: ACKNOWLEDGE_PIRATE_LOSS with no activeHop', () => {
   });
 
   it.each([true, false, undefined])(
-    'never yields IN_TRANSIT with a null hop (flag %s) in any starting phase',
+    'never yields IN_TRANSIT with a null hop (flag %s); every phase but PIRATE_LOSS refuses it',
     (flag) => {
       for (const phase of ALL_PHASES) {
-        const r = run({ ...PHASE_STATES[phase], activeHop: null }, ack(flag));
-        expect(r.gamePhase === 'IN_TRANSIT' && r.activeHop === null, phase).toBe(false);
+        const start = { ...PHASE_STATES[phase], activeHop: null };
+        const r = run(start, ack(flag));
+        if (phase === 'PIRATE_LOSS') {
+          expect(r.gamePhase === 'IN_TRANSIT' && r.activeHop === null, phase).toBe(false);
+        } else {
+          expect(r, phase).toBe(start);
+        }
       }
     }
   );

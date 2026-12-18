@@ -8,7 +8,7 @@ import type { EngineEnv } from './engineEnv';
 import type { MinigameTuning, Params } from './minigames/minigame.types';
 import { clampParam } from './minigames/params';
 import { beginLiveMinigame, beginMinigame } from './gameStateMachine.minigames';
-import { lookup } from '@/lib/records';
+import { isRecord, lookup } from '@/lib/records';
 
 export const INITIAL_DEBUG: DebugState = { minigameTuning: {}, tuned: false, commandUsed: false };
 
@@ -28,7 +28,7 @@ function withoutParam(params: Params | undefined, paramId: string): Params {
 }
 
 function setParam(env: EngineEnv, state: GameState, action: GameAction): GameState {
-  if (action.type !== 'DEBUG_SET_MINIGAME_PARAM') return state;
+  if (action.type !== 'DEBUG_SET_MINIGAME_PARAM' || !isRecord(action.payload)) return state;
   const { kind, paramId, value } = action.payload;
   const spec = env.minigames.get(kind)?.params.find((candidate) => candidate.id === paramId);
   if (!spec || typeof value !== 'number' || !Number.isFinite(value)) return state;
@@ -39,7 +39,7 @@ function setParam(env: EngineEnv, state: GameState, action: GameAction): GameSta
 }
 
 function resetParams(state: GameState, action: GameAction): GameState {
-  if (action.type !== 'DEBUG_RESET_MINIGAME_PARAMS') return state;
+  if (action.type !== 'DEBUG_RESET_MINIGAME_PARAMS' || !isRecord(action.payload)) return state;
   const { kind, paramId } = action.payload;
   const tuning = Object.entries(state.debug.minigameTuning).flatMap<
     readonly [string, Params | undefined]
@@ -55,7 +55,8 @@ function resetParams(state: GameState, action: GameAction): GameState {
  * no outcome; a live run needs the game's own start rule, burns an attempt and applies the outcome.
  */
 function startMinigame(env: EngineEnv, state: GameState, action: GameAction): GameState {
-  if (action.type !== 'DEBUG_START_MINIGAME' || state.minigames.active) return state;
+  if (action.type !== 'DEBUG_START_MINIGAME' || !isRecord(action.payload) || state.minigames.active)
+    return state;
   const { kind, practice = true } = action.payload;
   if (!env.minigames.get(kind) || state.gamePhase === 'MINIGAME') return state;
   if (practice) return beginMinigame(env, state, kind, undefined, true);

@@ -113,7 +113,7 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
   const { isStandalone, existingRun } = (
     action as { payload: { isStandalone: boolean; existingRun: boolean } }
   ).payload;
-  if (!isStandalone) return state;
+  if (!isStandalone || state.gamePhase !== 'INSTALL_GATE') return state;
 
   let next: GameState = {
     ...state,
@@ -158,6 +158,7 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
 // ── Star system hub ──────────────────────────────────────────────────────────
 
 export function handleSelectBody(state: GameState, action: GameAction): GameState {
+  if (state.gamePhase !== 'STAR_SYSTEM_HUB') return state;
   const { bodyId } = (action as { payload: { bodyId: string } }).payload;
   // Orbiting only brings the scan offer into view; START_OR_ADVANCE_SCAN accepts it.
   return { ...state, selectedBodyId: bodyId, gamePhase: 'ORBITING_BODY' };
@@ -235,10 +236,12 @@ export function handleEngageWarp(state: GameState, action: GameAction): GameStat
 // ── Spaceport welcome ────────────────────────────────────────────────────────
 
 export function handleEnterMarket(state: GameState): GameState {
+  if (state.gamePhase !== 'SPACEPORT_WELCOME') return state;
   return { ...state, gamePhase: 'SPACEPORT_MARKET' };
 }
 
 export function handleLeaveMarket(state: GameState): GameState {
+  if (state.gamePhase !== 'SPACEPORT_MARKET') return state;
   return { ...state, gamePhase: 'SPACEPORT_WELCOME' };
 }
 
@@ -271,7 +274,8 @@ export function handleExecuteTrade(state: GameState, action: GameAction): GameSt
       };
     }
   ).payload;
-  if (!Number.isFinite(quantity) || quantity <= 0) return state;
+  if (state.gamePhase !== 'SPACEPORT_MARKET') return state;
+  if (!Number.isInteger(quantity) || quantity <= 0) return state;
   // The engine prices the trade itself: the caller's price must equal the port quote,
   // so a tampered price (including 0, negative or NaN) can never mint or drain credits.
   if (price !== quotedTradePrice(state, direction, symbol, atomicNumber)) return state;

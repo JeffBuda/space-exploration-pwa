@@ -110,7 +110,12 @@ export function beginForTrigger(env: EngineEnv, state: GameState, trigger: Minig
 
 /** Landing on the selected body starts its landing run straight away: there is no descent timer to wait out. */
 export function handleApproachLanding(env: EngineEnv, state: GameState): GameState {
-  if (!state.selectedBodyId || !state.scannedBodyIds.includes(state.selectedBodyId)) return state;
+  if (
+    state.gamePhase !== 'ORBITING_BODY' ||
+    !state.selectedBodyId ||
+    !state.scannedBodyIds.includes(state.selectedBodyId)
+  )
+    return state;
   return beginForTrigger(env, state, 'BODY_LANDING');
 }
 
@@ -125,12 +130,20 @@ export function handleStartOrAdvanceScan(
   action: GameAction
 ): GameState {
   const { bodyId } = (action as Extract<GameAction, { type: 'START_OR_ADVANCE_SCAN' }>).payload;
+  if (state.gamePhase !== 'STAR_SYSTEM_HUB' && state.gamePhase !== 'ORBITING_BODY') return state;
   const orbiting: GameState = { ...state, selectedBodyId: bodyId, gamePhase: 'ORBITING_BODY' };
   if (state.scannedBodyIds.includes(bodyId)) return orbiting;
   return beginForTrigger(env, orbiting, 'BODY_SCAN');
 }
 
 const UNDOCK_GATE_SALT = 1777;
+
+const PORT_PHASES: ReadonlySet<GameState['gamePhase']> = new Set([
+  'SPACEPORT_WELCOME',
+  'SPACEPORT_MARKET',
+  'SPACEPORT_JOB_BOARD',
+  'SPACEPORT_BANK',
+]);
 
 /**
  * Whether undock attempt `nextAttempt` at the current port is gated by the undock run.
@@ -156,6 +169,7 @@ export function isUndockGateTriggered(state: GameState, nextAttempt: number): bo
  * win (or the d100 assist it offers). A registry with no such game undocks straight away.
  */
 export function handleUndockToOrbit(env: EngineEnv, state: GameState): GameState {
+  if (!PORT_PHASES.has(state.gamePhase)) return state;
   const hub: GameState = { ...state, gamePhase: 'STAR_SYSTEM_HUB' };
   if (state.gamePhase !== 'SPACEPORT_WELCOME') return hub;
   const binding = env.minigames.forTrigger(
