@@ -146,9 +146,11 @@ interface LedgerInput {
 /** The ledger is capped, so its length repeats; a taken id gets a numeric suffix. */
 function uniqueLedgerEntryId(state: GameState, base: string): string {
   const taken = new Set(state.financialLedger.map((entry) => entry.id));
-  let id = base;
-  for (let suffix = 2; taken.has(id); suffix += 1) id = `${base}-${String(suffix)}`;
-  return id;
+  const nextId = (suffix: number): string => {
+    const id = `${base}-${String(suffix)}`;
+    return taken.has(id) ? nextId(suffix + 1) : id;
+  };
+  return taken.has(base) ? nextId(2) : base;
 }
 
 /**

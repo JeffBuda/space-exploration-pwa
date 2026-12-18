@@ -52,12 +52,12 @@ function indexForTarget(
   weights: RarityWeights,
   target: number
 ): number {
-  let running = 0;
-  for (let index = 0; index < pool.length - 1; index++) {
-    running += weights[pool[index].rarity];
-    if (target < running) return index;
-  }
-  return pool.length - 1;
+  const walk = (index: number, running: number): number => {
+    if (index >= pool.length - 1) return pool.length - 1;
+    const nextRunning = running + weights[pool[index].rarity];
+    return target < nextRunning ? index : walk(index + 1, nextRunning);
+  };
+  return walk(0, 0);
 }
 
 function drawOne(rng: SeededRng, weights: RarityWeights, draw: WeightedDraw): WeightedDraw {

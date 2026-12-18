@@ -279,6 +279,7 @@ export function resolveOfflineProgression(
     summary.maintenanceBilledCredits = billed.maintenanceBilledCredits;
   }
   if (billed.loanPaidCredits > 0) {
+    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
     summary.loanPaidCredits = billed.loanPaidCredits;
   }
   if (next.gamePhase === 'END_GAME' && next.endGameOutcome?.outcome === 'BANKRUPTCY') {
