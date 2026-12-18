@@ -10,8 +10,10 @@ import {
   buildCharter,
   clearRunMemory,
   cleanReason,
+  AUTOBOT_MODES,
 } from './autobotCharter';
 import { hasUncountedSurvey } from './autobotDuties';
+import { isRecord } from '@/lib/records';
 import type {
   AutoBotCharter,
   AutoBotLaunch,
@@ -35,7 +37,7 @@ function canStart(state: GameState, launch: AutoBotLaunch): boolean {
 }
 
 export function handleStartAutoBotCharter(state: GameState, launch: AutoBotLaunch): GameState {
-  if (!canStart(state, launch)) return state;
+  if (!isRecord(launch) || !canStart(state, launch)) return state;
   const reason = `Charter started: ${AUTOBOT_OBJECTIVE_LABELS[launch.objective]}`;
   return withCharter(state, buildCharter(state.autobot, launch, state.maxEnergy, reason));
 }
@@ -44,6 +46,7 @@ export function handleUpdateAutoBotOrders(
   state: GameState,
   change: Partial<AutoBotStandingOrders>
 ): GameState {
+  if (!isRecord(change)) return state;
   const orders = applyOrders(state.autobot.orders, change, state.maxEnergy);
   return orders === state.autobot.orders ? state : withCharter(state, { ...state.autobot, orders });
 }
@@ -106,6 +109,12 @@ export function handleSetAutoBotMode(
   state: GameState,
   change: { readonly mode: AutoBotMode; readonly reason: string }
 ): GameState {
+  if (
+    !isRecord(change) ||
+    typeof change.reason !== 'string' ||
+    !AUTOBOT_MODES.includes(change.mode)
+  )
+    return state;
   const reason = cleanReason(change.reason);
   switch (change.mode) {
     case 'IDLE':
@@ -128,7 +137,7 @@ export function handleSetAutoBotMode(
  */
 export function handleRecordAutoBotStep(state: GameState, step: AutoBotStepRecord): GameState {
   const { autobot } = state;
-  if (autobot.mode !== 'ACTIVE') return state;
+  if (!isRecord(step) || autobot.mode !== 'ACTIVE') return state;
   const warped = step.actionType === 'ENGAGE_WARP' && state.gamePhase === 'IN_TRANSIT';
   const scannedBody =
     step.actionType === 'BACK_TO_SYSTEM' &&

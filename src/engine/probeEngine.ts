@@ -25,6 +25,7 @@ import type {
 import { createScopedRng } from './codexNaming';
 import { applyArrival, type DiscoverySlice } from './probeDiscovery';
 import { applyCreditDelta, evaluateFinancialAlerts } from './financials';
+import { lookup } from '@/lib/records';
 
 // ── Tuning ───────────────────────────────────────────────────────────────────
 
@@ -236,8 +237,9 @@ function buildRetiredNotice(
 
 /** Buy one probe at a Spaceport; no-op when not docked or Credits fall short. */
 export function buyProbe(state: GameState, tierId: ProbeTierId): GameState {
-  if (!SPACEPORT_PHASES.has(state.gamePhase)) return state;
-  const cost = PROBE_SPECS[tierId].costCredits;
+  const spec = lookup(PROBE_SPECS, tierId);
+  if (!spec || !SPACEPORT_PHASES.has(state.gamePhase)) return state;
+  const cost = spec.costCredits;
   if (state.credits < cost) return state;
   const paid = applyCreditDelta(state, {
     kind: 'PROBE_BUY',
@@ -272,7 +274,7 @@ export function getProbeLaunchBlocker(
   tierId: ProbeTierId,
   direction: ProbeDirection
 ): ProbeLaunchBlocker | null {
-  if (state.probes[tierId] <= 0) return 'no_probe';
+  if (!lookup(PROBE_SPECS, tierId) || state.probes[tierId] <= 0) return 'no_probe';
   if (state.activeHop !== null || state.gamePhase === 'INSTALL_GATE') return 'wrong_phase';
   const leg = startLeg(state, seedProbe(state, tierId, direction));
   if (leg.kind === 'leg') return null;

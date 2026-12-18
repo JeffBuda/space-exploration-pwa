@@ -2299,15 +2299,21 @@ describe('Job Board contracts', () => {
         recentExpiredContracts: [],
         elapsedSeconds: 0,
       });
-      const installed = gameReducer(dirty, {
-        type: 'COMPLETE_INSTALL',
-        payload: { isStandalone: true, existingRun: false },
-      });
+      const installed = gameReducer(
+        { ...dirty, gamePhase: 'INSTALL_GATE' },
+        {
+          type: 'COMPLETE_INSTALL',
+          payload: { isStandalone: true, existingRun: false },
+        }
+      );
       expect(installed).toMatchObject({ activeContracts: [], elapsedSeconds: 0 });
-      const resumed = gameReducer(dirty, {
-        type: 'COMPLETE_INSTALL',
-        payload: { isStandalone: true, existingRun: true },
-      });
+      const resumed = gameReducer(
+        { ...dirty, gamePhase: 'INSTALL_GATE' },
+        {
+          type: 'COMPLETE_INSTALL',
+          payload: { isStandalone: true, existingRun: true },
+        }
+      );
       expect(resumed.activeContracts).toHaveLength(1);
     });
   });

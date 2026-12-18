@@ -93,7 +93,10 @@ describe('observe: fog of war (GRD-034)', () => {
   );
 
   it('hides safety and minable elements of a body until it is scanned', () => {
-    const state = createInitialGameState(SEED);
+    const state = gameReducer(createInitialGameState(SEED), {
+      type: 'COMPLETE_INSTALL',
+      payload: { isStandalone: true, existingRun: true },
+    });
     const bodies = observe(state).bodies;
     expect(bodies.length).toBeGreaterThan(0);
     for (const body of bodies) {

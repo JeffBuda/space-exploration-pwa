@@ -22,19 +22,21 @@ import { createLogStorage } from '@/lib/logStorage';
 import { deepFreeze } from '@/test/deepFreeze';
 import { gameReducer } from '@/game/gameReducer';
 
-const SEED = 'state-log-replay-seed';
+// This seed's first undock skips the SPACEPORT_UNDOCK gate, so the scripted session reaches orbit directly.
+const SEED = 'state-log-replay-seed-3';
 
 const tick = (seconds: number): GameAction => ({
   type: 'TICK',
   payload: { deltaMs: seconds * 1000, deltaSeconds: seconds },
 });
 
-/** Scripted session: install, scan, land, mine, take off, chart a route and warp. */
+/**
+ * Scripted session: install, undock, orbit a body, return, chart a route and warp.
+ * It opens no minigame (scans and landings do), so every action it logs is replayable.
+ */
 function buildSession(initial: GameState): readonly GameAction[] {
-  const body = (initial.universeBodies.sol ?? []).find(
-    (b) => b.safety === 'Safe' && b.minableElements.length > 0
-  );
-  if (!body) throw new Error('test setup: sol has no minable safe body');
+  const body = (initial.universeBodies.sol ?? []).find((b) => b.safety === 'Safe');
+  if (!body) throw new Error('test setup: sol has no safe body');
   const neighbor = getDirectNeighborIds('sol', initial.universeEdges).find(
     (id) =>
       !initial.universeEdges.some(
@@ -55,12 +57,8 @@ function buildSession(initial: GameState): readonly GameAction[] {
     { type: 'TOGGLE_SYSTEM_MENU' },
     { type: 'TOGGLE_SYSTEM_MENU' },
     { type: 'SCAN_CURRENT_SYSTEM' },
+    { type: 'UNDOCK_TO_ORBIT' },
     { type: 'SELECT_BODY', payload: { bodyId: body.id } },
-    { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: body.id } },
-    { type: 'APPROACH_LANDING' },
-    { type: 'MINIGAME_ASSIST' },
-    { type: 'SELECT_MINING_ELEMENT', payload: { elementSymbol: body.minableElements[0] } },
-    { type: 'TAKE_OFF' },
     { type: 'BACK_TO_SYSTEM' },
     { type: 'PLOT_ROUTE_NODE', payload: { nodeId: neighbor } },
     { type: 'SAVE_ROUTE_SLOT' },

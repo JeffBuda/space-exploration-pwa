@@ -19,12 +19,15 @@ import { codexVictoryOutcome, enterEndGame, recordLanding } from './financials';
 // ── Orbiting body ────────────────────────────────────────────────────────────
 
 export function handleBackToSystem(state: GameState): GameState {
+  if (state.gamePhase !== 'ORBITING_BODY') return state;
   return { ...state, selectedBodyId: null, gamePhase: 'STAR_SYSTEM_HUB' };
 }
 
 // ── Landed mining ────────────────────────────────────────────────────────────
 
 export function handleSelectMiningElement(state: GameState, action: GameAction): GameState {
+  const { elementSymbol } = (action as { payload: { elementSymbol: string } }).payload;
+  if (state.gamePhase !== 'LANDED_MINING' || !getElementBySymbol(elementSymbol)) return state;
   return {
     ...state,
     miningElement: (action as { payload: { elementSymbol: string } }).payload.elementSymbol,
@@ -80,13 +83,15 @@ export function handleAdvanceMining(state: GameState, mined: MinedUnits): GameSt
 }
 
 export function handleTakeOff(state: GameState): GameState {
+  if (state.gamePhase !== 'LANDED_MINING') return state;
   return { ...state, miningElement: null, miningProgressSeconds: 0, gamePhase: 'ORBITING_BODY' };
 }
 
 // ── Codex victory ────────────────────────────────────────────────────────────
 
 export function handleContinueEndlessMode(state: GameState): GameState {
-  if (state.endGameOutcome?.outcome === 'BANKRUPTCY') return state;
+  if (state.gamePhase !== 'END_GAME' || state.endGameOutcome?.outcome === 'BANKRUPTCY')
+    return state;
   return {
     ...state,
     endlessMode: true,
