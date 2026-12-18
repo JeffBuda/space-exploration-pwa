@@ -27,6 +27,7 @@ import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
 import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
 import { type HelpBarControl, type HubView, type TransitView } from '@/app/shellTypes';
 import { buildGameTabCallbacks } from '@/app/viewModels';
+import { screenTutorial } from '@/app/tutorialView';
 import { resolveScreenHelp } from '@/lib/screenHelpContent';
 import {
   renderMinigameStageShell,
@@ -48,7 +49,8 @@ export function renderInstallGate(
   state: GameState,
   dispatch: GameDispatch,
   helpBar: HelpBarControl,
-  chat: ChatTabProps
+  chat: ChatTabProps,
+  tutorialReady: boolean
 ) {
   const gameTabCallbacks = buildGameTabCallbacks(
     dispatch,
@@ -60,6 +62,7 @@ export function renderInstallGate(
     seed: state.originalSeed,
     showHelpBar: helpBar.visible,
     onToggleShowHelpBar: helpBar.onToggle,
+    tutorialEnabled: state.tutorial.enabled,
   };
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
@@ -67,6 +70,7 @@ export function renderInstallGate(
         chrome="hud-hidden"
         hudTitle="Home Screen Setup"
         screenHelp={resolveScreenHelp({ phase: state.gamePhase })}
+        tutorial={screenTutorial(state, dispatch, tutorialReady)}
         tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
         actionDock={
           <MissionBriefActionDock
@@ -145,6 +149,7 @@ export function renderStarTravel(
     routeError: view.routeError,
     isCurrentSystemScanned: true,
     onScanSystem: noop,
+    tutorialReady: view.tutorialReady,
   };
   return renderShell(
     state,

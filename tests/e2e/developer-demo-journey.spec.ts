@@ -2,7 +2,8 @@
  * The fresh-device minigame demo journey, exactly as a player demos the games
  * on a phone that has never downloaded the PWA: no seeded save, no shortcuts.
  *
- *   GitHub Pages URL → accept the intro → Game tab → Developer → the Minigames section
+ *   GitHub Pages URL → dismiss the intro's help and switch tutorial mode off → Game tab →
+ *   Developer → the Minigames section
  *   is there promptly → Practice a game → Flip a Quark from its Instructions
  *   stage → Results → Continue returns to the main game → Game tab → Developer again →
  *   Practice a different game → finish → Continue returns again.
@@ -13,9 +14,21 @@
  * see MinigameStageShell's temporary T5 adapter.)
  */
 import { test, expect, type Page } from '@playwright/test';
+import { collapseDrawer, pressDrawerTab } from './helpers/drawer';
 
 /** Each launch renders the whole App; a loaded runner needs more than the default 25 s. */
 test.setTimeout(90_000);
+
+/**
+ * A first-run player dismisses the intro's help, then switches tutorial mode off in the Game
+ * tab, so no first-visit dialog covers the journey.
+ */
+async function switchTutorialOffFromIntro(page: Page): Promise<void> {
+  await page.getByRole('dialog').getByRole('button', { name: 'OK', exact: true }).click();
+  await pressDrawerTab(page, 'Game');
+  await page.getByRole('switch', { name: 'Enable tutorial' }).click();
+  await collapseDrawer(page);
+}
 
 async function openDeveloperMinigames(page: Page) {
   await page.getByRole('tab', { name: 'Game', exact: true }).click();
@@ -51,6 +64,7 @@ test('fresh device: intro → Developer minigames → practice → Continue → 
   page,
 }) => {
   await page.goto('/space-exploration-pwa/');
+  await switchTutorialOffFromIntro(page);
   await page.getByRole('button', { name: 'Begin mission', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Spaceport$/ })).toBeVisible();
 
@@ -63,6 +77,7 @@ test('fresh device: a practice run from the intro screen returns to the intro', 
   page,
 }) => {
   await page.goto('/space-exploration-pwa/');
+  await switchTutorialOffFromIntro(page);
   await expect(page.getByRole('button', { name: 'Begin mission', exact: true })).toBeVisible();
 
   const panel = await openDeveloperMinigames(page);

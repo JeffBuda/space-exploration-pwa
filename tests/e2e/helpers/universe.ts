@@ -28,6 +28,14 @@ export function buildSeedState(overrides: Partial<GameState> = {}): GameState {
   return { ...createInitialGameState(UAT_SEED), ...overrides };
 }
 
+/** The starting seed of a first launch (`usePersistentGame`): the universe a new device plays. */
+const FRESH_DEVICE_SEED = 'sol-prime-001';
+
+/** A first-launch run at the install gate, as a new device starts it. */
+export function buildFreshDeviceState(): GameState {
+  return createInitialGameState(FRESH_DEVICE_SEED);
+}
+
 /** The elements Sol lists in `state`, in atomic-number order. A Spaceport lists only a seeded subset. */
 export function listedAtSol(state: Pick<GameState, 'portMarkets'>): PortPrice[] {
   return Object.values(marketAt(state.portMarkets, 'sol').prices);

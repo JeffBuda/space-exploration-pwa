@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { LogEntry } from '@/lib/logStorage';
 import { deepFreeze } from '@/test/deepFreeze';
+import { withTutorialOff } from '@/test/tutorialFixtures';
 import { openGameTabPanel, switchGameTabPanel } from '@/test/gameTab';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
@@ -29,7 +30,10 @@ const LOG_ENTRY: LogEntry = {
 
 function renderHub(entries: readonly LogEntry[] = []) {
   vi.mocked(usePersistentGame).mockReturnValue({
-    state: deepFreeze({ ...createInitialGameState('test-seed'), gamePhase: 'STAR_SYSTEM_HUB' }),
+    state: deepFreeze({
+      ...withTutorialOff(createInitialGameState('test-seed')),
+      gamePhase: 'STAR_SYSTEM_HUB',
+    }),
     dispatch: vi.fn(),
     hydrated: true,
     welcomeBack: null,

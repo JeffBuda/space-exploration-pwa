@@ -71,6 +71,8 @@ export interface HubView {
   routeError: string | null;
   isCurrentSystemScanned: boolean;
   onScanSystem: () => void;
+  /** The saved run has loaded and no welcome-back notice is up, so tutorial help may open. */
+  tutorialReady: boolean;
 }
 
 export interface TransitView {
@@ -81,6 +83,8 @@ export interface TransitView {
   destinationHasSpaceport: boolean;
   /** Wall-clock time of this render, for display-only arrival clocks. */
   nowMs: number;
+  /** The saved run has loaded and no welcome-back notice is up, so tutorial help may open. */
+  tutorialReady: boolean;
   /** The saved course, anchored at the destination while underway. */
   summary: RouteSummary;
   routeError: string | null;

@@ -84,6 +84,12 @@ import {
   handleTriggerPirateAmbush,
 } from './gameStateMachine.transit';
 import {
+  handleResetTutorial,
+  handleSetTutorialEnabled,
+  handleSetTutorialScreenUnderstood,
+  INITIAL_TUTORIAL,
+} from './tutorialState';
+import {
   handleBackToSystem,
   handleSelectMiningElement,
   handleTakeOff,
@@ -192,6 +198,7 @@ export function createInitialGameState(seed: string): GameState {
     debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
     autobot: INITIAL_AUTOBOT_CHARTER,
+    tutorial: INITIAL_TUTORIAL,
   };
 }
 
@@ -251,6 +258,15 @@ const envFreeHandlers: HandlerTable = {
   TAKE_OFF: handleTakeOff,
   CONTINUE_ENDLESS_MODE: handleContinueEndlessMode,
   RESET_NEW_RUN: resetNewRun,
+  SET_TUTORIAL_ENABLED: (state, action) =>
+    action.type === 'SET_TUTORIAL_ENABLED'
+      ? handleSetTutorialEnabled(state, action.payload)
+      : state,
+  RESET_TUTORIAL: handleResetTutorial,
+  SET_TUTORIAL_SCREEN_UNDERSTOOD: (state, action) =>
+    action.type === 'SET_TUTORIAL_SCREEN_UNDERSTOOD'
+      ? handleSetTutorialScreenUnderstood(state, action.payload)
+      : state,
   TOGGLE_SYSTEM_MENU: toggleSystemMenu,
   TOGGLE_DEBUG_CONSOLE: toggleDebugConsole,
   PLOT_ROUTE_NODE: (state, action) => handlePlotRouteNode(state, action),
@@ -305,6 +321,9 @@ const BANKRUPT_ALLOWED_ACTIONS: ReadonlySet<GameAction['type']> = new Set([
   'ACK_DISCOVERY',
   'SET_AUTOBOT_MODE',
   'UPDATE_AUTOBOT_ORDERS',
+  'SET_TUTORIAL_ENABLED',
+  'RESET_TUTORIAL',
+  'SET_TUTORIAL_SCREEN_UNDERSTOOD',
 ]);
 
 export function createGameReducer(env: EngineEnv) {

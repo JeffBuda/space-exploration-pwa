@@ -1,48 +1,60 @@
-import { describe, expect, it } from 'vitest';
+import { useState, type ComponentProps } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SCREEN_HELP_CONTENT, TAB_HELP_CONTENT } from '@/lib/screenHelpContent';
 import { ScreenHelpButton } from './ScreenHelp';
 
+type HarnessProps = Omit<ComponentProps<typeof ScreenHelpButton>, 'open' | 'onOpenChange'>;
+
+/** Owns the open state the way a screen does, so each test can open and close the dialog. */
+function Harness(props: HarnessProps) {
+  const [open, setOpen] = useState(false);
+  return <ScreenHelpButton {...props} open={open} onOpenChange={setOpen} />;
+}
+
 describe('ScreenHelpButton', () => {
   it('shows a Help pill with at least a 44px touch target', () => {
-    render(<ScreenHelpButton content={SCREEN_HELP_CONTENT['spaceport-welcome']} />);
+    render(<Harness content={SCREEN_HELP_CONTENT['spaceport-welcome']} />);
     const pill = screen.getByRole('button', { name: 'Help' });
     expect(pill).toHaveTextContent('Help');
     expect(pill.className).toContain('min-h-[44px]');
     expect(pill.className).toContain('min-w-[44px]');
   });
 
-  it('opens contextual guidance titled by the current screen and closes on Close', async () => {
+  it('opens contextual guidance titled by the current screen and closes on OK', async () => {
     render(
-      <ScreenHelpButton
-        content={SCREEN_HELP_CONTENT['spaceport-welcome']}
-        title="Spaceport Arrival"
-      />
+      <Harness content={SCREEN_HELP_CONTENT['spaceport-welcome']} title="Spaceport Arrival" />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
     const dialog = screen.getByRole('dialog', { name: 'Spaceport Arrival' });
     expect(within(dialog).getByText(/Recharge here while you plan trade/)).toBeInTheDocument();
     expect(within(dialog).getByText('Where you can go next')).toBeInTheDocument();
     expect(within(dialog).getByText('Visit the Market:')).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Close help' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('shows no tutorial check when tutorial mode is off', async () => {
+    render(<Harness content={SCREEN_HELP_CONTENT.fallback} title="Somewhere" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
   it('closes on Escape and on the dialog close button', async () => {
-    render(<ScreenHelpButton content={SCREEN_HELP_CONTENT.fallback} title="Somewhere" />);
+    render(<Harness content={SCREEN_HELP_CONTENT.fallback} title="Somewhere" />);
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('shows the expanded drawer tab guidance instead of the screen guidance', async () => {
     render(
-      <ScreenHelpButton
+      <Harness
         content={SCREEN_HELP_CONTENT['spaceport-welcome']}
         title="Spaceport Arrival"
         tabHelp={TAB_HELP_CONTENT.nav}
@@ -59,7 +71,7 @@ describe('ScreenHelpButton', () => {
 
   it('keeps the guidance resolved at tap time while the dialog is open', async () => {
     const { rerender } = render(
-      <ScreenHelpButton
+      <Harness
         content={SCREEN_HELP_CONTENT.fallback}
         title="Somewhere"
         tabHelp={TAB_HELP_CONTENT.nav}
@@ -67,33 +79,79 @@ describe('ScreenHelpButton', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
     rerender(
-      <ScreenHelpButton
+      <Harness
         content={SCREEN_HELP_CONTENT.fallback}
         title="Somewhere"
         tabHelp={TAB_HELP_CONTENT.cargo}
       />
     );
     expect(screen.getByRole('dialog', { name: 'Map' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Close help' }));
+    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
     // The next tap resolves fresh against the now-expanded Hold tab.
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
     expect(screen.getByRole('dialog', { name: 'Hold' })).toBeInTheDocument();
   });
 
   it('falls back to the entry title and generic copy when no screen title is given', async () => {
-    render(<ScreenHelpButton content={SCREEN_HELP_CONTENT['in-transit']} />);
+    render(<Harness content={SCREEN_HELP_CONTENT['in-transit']} />);
     // The pill does not open anything until tapped.
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
     const dialog = screen.getByRole('dialog', { name: 'Star Travel' });
     expect(within(dialog).getByText(/warp transit between star systems/)).toBeInTheDocument();
   });
+
+  it('renders a controlled dialog: open follows the owner, and a close asks the owner', async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <ScreenHelpButton
+        content={SCREEN_HELP_CONTENT.fallback}
+        title="Somewhere"
+        open
+        onOpenChange={onOpenChange}
+      />
+    );
+    expect(screen.getByRole('dialog', { name: 'Somewhere' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('ScreenHelpButton tutorial check', () => {
+  it('shows the check on the screen guidance and saves it through OK', async () => {
+    const onUnderstoodChange = vi.fn();
+    render(
+      <Harness
+        content={SCREEN_HELP_CONTENT['spaceport-welcome']}
+        title="Spaceport Arrival"
+        tutorial={{ understood: false, onUnderstoodChange }}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'I understand this screen' }));
+    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onUnderstoodChange).toHaveBeenCalledWith(true);
+  });
+
+  it('hides the check on a drawer tab guidance, which is not a screen', async () => {
+    render(
+      <Harness
+        content={SCREEN_HELP_CONTENT['spaceport-welcome']}
+        title="Spaceport Arrival"
+        tabHelp={TAB_HELP_CONTENT.nav}
+        tutorial={{ understood: false, onUnderstoodChange: vi.fn() }}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    expect(screen.getByRole('dialog', { name: 'Map' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
 });
 
 describe('ScreenHelpButton on the StarBot sub-tab', () => {
   it('lists every StarBot command example, grouped by intent, below the summary', async () => {
     render(
-      <ScreenHelpButton
+      <Harness
         content={SCREEN_HELP_CONTENT.fallback}
         title="StarBot"
         tabHelp={TAB_HELP_CONTENT.chat}
@@ -109,9 +167,9 @@ describe('ScreenHelpButton on the StarBot sub-tab', () => {
     expect(within(examples).getByText('(send status first)', { exact: false })).toBeInTheDocument();
   });
 
-  it('scrolls the guidance and keeps the Close button outside the scrolling area', async () => {
+  it('scrolls the guidance and keeps the OK button outside the scrolling area', async () => {
     render(
-      <ScreenHelpButton
+      <Harness
         content={SCREEN_HELP_CONTENT.fallback}
         title="StarBot"
         tabHelp={TAB_HELP_CONTENT.chat}
@@ -122,18 +180,12 @@ describe('ScreenHelpButton on the StarBot sub-tab', () => {
     const examples = within(dialog).getByRole('region', { name: 'StarBot command examples' });
     const scroller = examples.parentElement;
     expect(scroller?.className).toContain('overflow-y-auto');
-    expect(scroller?.contains(within(dialog).getByRole('button', { name: 'Close help' }))).toBe(
-      false
-    );
+    expect(scroller?.contains(within(dialog).getByRole('button', { name: 'OK' }))).toBe(false);
   });
 
   it('shows no command examples on the other sub-tabs', async () => {
     render(
-      <ScreenHelpButton
-        content={SCREEN_HELP_CONTENT.fallback}
-        title="Map"
-        tabHelp={TAB_HELP_CONTENT.nav}
-      />
+      <Harness content={SCREEN_HELP_CONTENT.fallback} title="Map" tabHelp={TAB_HELP_CONTENT.nav} />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
     const dialog = screen.getByRole('dialog', { name: 'Map' });

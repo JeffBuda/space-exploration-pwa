@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { createInitialGameState, type GameAction, type GameState } from '@/engine/gameStateMachine';
 import type { RetiredProbeNotice } from '@/engine/probe.types';
 import { deepFreeze } from '@/test/deepFreeze';
+import { withTutorialOff } from '@/test/tutorialFixtures';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
@@ -20,7 +21,7 @@ import { gameReducer } from '@/game/gameReducer';
 // These suites render the whole App and click through it; a full parallel run is slower than the default 5 s.
 vi.setConfig({ testTimeout: 15_000 });
 
-const WORLD = createInitialGameState('test-seed');
+const WORLD = withTutorialOff(createInitialGameState('test-seed'));
 
 const NOTICE: RetiredProbeNotice = {
   id: 'retired-p1',

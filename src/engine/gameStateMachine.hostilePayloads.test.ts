@@ -146,6 +146,9 @@ const PAYLOAD_ARBS: Readonly<Record<ActionType, fc.Arbitrary<unknown>>> = {
   START_AUTOBOT_CHARTER: hostileAny,
   UPDATE_AUTOBOT_ORDERS: hostileAny,
   SET_AUTOBOT_MODE: fc.record({ mode: hostileAny, reason: hostileText }),
+  SET_TUTORIAL_ENABLED: fc.record({ enabled: hostileAny }),
+  RESET_TUTORIAL: noPayload,
+  SET_TUTORIAL_SCREEN_UNDERSTOOD: fc.record({ screenId: hostileText, understood: hostileAny }),
   RECORD_AUTOBOT_STEP: hostileAny,
 };
 

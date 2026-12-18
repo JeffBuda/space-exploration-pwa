@@ -1,9 +1,20 @@
 import { useState } from 'react';
 import { CircleHelp } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { ModalSheet } from '@/components/elements/ModalSheet';
 import type { ScreenHelpContent } from '@/lib/screenHelpContent';
+import { HelpDialog, type HelpTutorialAck } from './HelpDialog';
 import { StarBotCommandExamples } from './StarBotCommandExamples';
+
+/** Tutorial mode for the screen help: which screens the player has marked understood. */
+export interface ScreenTutorial {
+  /** Tutorial mode on: a screen's help opens on arrival until the player marks it understood. */
+  readonly enabled: boolean;
+  /** False until the saved run has loaded and no welcome-back notice is up, so nothing opens early. */
+  readonly ready: boolean;
+  /** Screen help ids the player has marked "I understand this screen". */
+  readonly understoodIds: readonly string[];
+  readonly onUnderstoodChange: (screenId: string, understood: boolean) => void;
+}
 
 export interface ScreenHelpButtonProps {
   /** The resolved guidance for the current screen, from the screen-help registry. */
@@ -16,6 +27,11 @@ export interface ScreenHelpButtonProps {
    * omitted when the drawer is collapsed, so the screen guidance shows.
    */
   tabHelp?: ScreenHelpContent;
+  /** Whether the dialog is open. The owner holds it, so a HUD remount does not reset it. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Tutorial check for the screen's own guidance; absent when tutorial mode is off. */
+  tutorial?: HelpTutorialAck;
 }
 
 /** One "Where you can go next" line, with its leading label emphasised. */
@@ -32,7 +48,7 @@ function NextStepLine({ step }: { step: string }) {
 
 /**
  * The scrolling part of the dialog: the summary, the next steps and, for the StarBot sub-tab,
- * every StarBot command example. The Close button sits outside it so it stays in view.
+ * every StarBot command example. The footer sits outside it so it stays in view.
  */
 function HelpBody({ content }: { content: ScreenHelpContent }) {
   return (
@@ -61,32 +77,34 @@ interface ShownHelp {
  * HUD chips (compact muted pill with an icon); the button around it keeps a
  * full 44px touch target. Tapping it opens a centered dialog with the guidance
  * registered for the current screen. Long guidance, such as the StarBot
- * sub-tab's command examples, scrolls inside the dialog. It dismisses via its
- * close button, its Close action, the backdrop, or Escape.
+ * sub-tab's command examples, scrolls inside the dialog. It closes with OK,
+ * the close button, the backdrop, or Escape.
  *
  * When a drawer sub-tab is expanded (`tabHelp` given), the sub-tab's guidance
  * overrides the screen's. The entry is snapshotted on tap, so the open dialog never
  * swaps copy underneath the player, and closing only closes the dialog —
  * the drawer behind it keeps its tab, scroll, and inputs untouched.
  */
-export function ScreenHelpButton({ content, title, tabHelp }: ScreenHelpButtonProps) {
-  const [open, setOpen] = useState(false);
+export function ScreenHelpButton({
+  content,
+  title,
+  tabHelp,
+  open,
+  onOpenChange,
+  tutorial,
+}: ScreenHelpButtonProps) {
   const [shown, setShown] = useState<ShownHelp | null>(null);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) setShown(null);
+  }
 
   const openHelp = () => {
-    setShown(
-      tabHelp
-        ? { content: tabHelp, title: tabHelp.title }
-        : { content, title: title ?? content.title }
-    );
-    setOpen(true);
+    setShown(tabHelp ? { content: tabHelp, title: tabHelp.title } : null);
+    onOpenChange(true);
   };
-  const handleOpenChange = (next: boolean) => {
-    setOpen(next);
-    if (!next) setShown(null);
-  };
-
-  const shownContent = shown?.content ?? content;
+  const isScreenGuidance = shown === null;
   return (
     <>
       <ActionButton
@@ -103,25 +121,14 @@ export function ScreenHelpButton({ content, title, tabHelp }: ScreenHelpButtonPr
           Help
         </span>
       </ActionButton>
-      <ModalSheet
+      <HelpDialog
         open={open}
-        onOpenChange={handleOpenChange}
-        variant="centered"
-        footerActions={false}
+        onOpenChange={onOpenChange}
         title={shown?.title ?? title ?? content.title}
+        tutorial={isScreenGuidance ? tutorial : undefined}
       >
-        <div className="flex flex-col space-y-3">
-          <HelpBody content={shownContent} />
-          <ActionButton
-            variant="outline"
-            className="min-w-[120px] self-center px-6"
-            onClick={() => handleOpenChange(false)}
-            aria-label="Close help"
-          >
-            Close
-          </ActionButton>
-        </div>
-      </ModalSheet>
+        <HelpBody content={shown?.content ?? content} />
+      </HelpDialog>
     </>
   );
 }

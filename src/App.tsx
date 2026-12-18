@@ -83,6 +83,7 @@ export const App = () => {
   const {
     state,
     dispatch,
+    hydrated,
     welcomeBack,
     acknowledgeWelcomeBack,
     exportSave: exportSaveGame,
@@ -92,6 +93,8 @@ export const App = () => {
     copyError,
   } = usePersistentGame();
   const nowMs = useWallClockMs();
+  // Tutorial help waits for the saved run and for any welcome-back notice to be dismissed.
+  const tutorialReady = hydrated && welcomeBack === null;
   const [showWipFeatures, setShowWipFeatures] = useState(false);
   // Help bar above the action dock (Debug tab toggle); in-memory like showWipFeatures.
   const [showHelpBar, setShowHelpBar] = useState(true);
@@ -227,6 +230,7 @@ export const App = () => {
     routeError,
     isCurrentSystemScanned: state.scannedSystemIds.includes(state.currentLocationId),
     onScanSystem: handleScanSystem,
+    tutorialReady,
   };
 
   const transitView: TransitView = { ...view, destinationHasSpaceport, nowMs };
@@ -237,7 +241,7 @@ export const App = () => {
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- exhaustive over GamePhase union
   switch (state.gamePhase) {
     case 'INSTALL_GATE':
-      content = renderInstallGate(state, dispatch, helpBar, drawer.chat);
+      content = renderInstallGate(state, dispatch, helpBar, drawer.chat, tutorialReady);
       break;
     case 'IN_TRANSIT':
       content = renderStarTravel(

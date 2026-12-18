@@ -64,6 +64,7 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   debug: INITIAL_DEBUG,
   miningProgressSeconds: 0,
   autobot: INITIAL_AUTOBOT_CHARTER,
+  tutorial: { enabled: true, dismissedScreenIds: [] },
   milestones: INITIAL_MILESTONE_COUNTERS,
   unlockedAchievementIds: [],
 });

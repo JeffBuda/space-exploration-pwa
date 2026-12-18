@@ -198,6 +198,12 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   },
   UPDATE_AUTOBOT_ORDERS: { type: 'UPDATE_AUTOBOT_ORDERS', payload: { minEnergyReserve: 10 } },
   SET_AUTOBOT_MODE: { type: 'SET_AUTOBOT_MODE', payload: { mode: 'IDLE', reason: 'test' } },
+  SET_TUTORIAL_ENABLED: { type: 'SET_TUTORIAL_ENABLED', payload: { enabled: false } },
+  RESET_TUTORIAL: { type: 'RESET_TUTORIAL' },
+  SET_TUTORIAL_SCREEN_UNDERSTOOD: {
+    type: 'SET_TUTORIAL_SCREEN_UNDERSTOOD',
+    payload: { screenId: 'star-system-hub', understood: true },
+  },
   RECORD_AUTOBOT_STEP: {
     type: 'RECORD_AUTOBOT_STEP',
     payload: { actionType: null, reason: 'test' },
@@ -261,9 +267,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (59 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(59);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(59);
+  it('the action table covers the whole GameAction union (62 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(62);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(62);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2409,6 +2415,23 @@ describe('financial actions', () => {
     expect(limited.bankruptcyCreditLimit).toBe(-250);
     const cleared = run(limited, { type: 'DISMISS_FINANCIAL_ALERT' });
     expect(cleared.financialAlerts).toEqual([]);
+  });
+});
+
+describe('tutorial actions', () => {
+  it('SET_TUTORIAL_ENABLED, SET_TUTORIAL_SCREEN_UNDERSTOOD and RESET_TUTORIAL manage the tutorial block', () => {
+    const off = run(make({ gamePhase: 'STAR_SYSTEM_HUB' }), {
+      type: 'SET_TUTORIAL_ENABLED',
+      payload: { enabled: false },
+    });
+    expect(off.tutorial.enabled).toBe(false);
+    const marked = run(off, {
+      type: 'SET_TUTORIAL_SCREEN_UNDERSTOOD',
+      payload: { screenId: 'star-system-hub', understood: true },
+    });
+    expect(marked.tutorial.dismissedScreenIds).toEqual(['star-system-hub']);
+    const reset = run(marked, { type: 'RESET_TUTORIAL' });
+    expect(reset.tutorial).toEqual({ enabled: true, dismissedScreenIds: [] });
   });
 });
 
