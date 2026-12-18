@@ -233,6 +233,42 @@ describe('classify-changes', () => {
     });
   });
 
+  describe('PyBot IDE territory', () => {
+    it('flags the PyBot core, IDE and Playwright config as pybot_ide and keeps them source', () => {
+      for (const file of [
+        'src/pybot/vm/meter.ts',
+        'src/pybot-ide/Probe.tsx',
+        'pybot-ide/main.tsx',
+        'playwright.pybot-ide.config.ts',
+      ]) {
+        const result = classify([file]);
+        expect(result.pybot_ide, file).toBe(true);
+        expect(result.any_code, file).toBe(true);
+      }
+      expect(classify(['src/pybot/vm/meter.ts']).application_source).toBe(true);
+      expect(classify(['pybot-ide/main.tsx']).application_source).toBe(true);
+    });
+
+    it('does not flag engine, docs or unrelated files as pybot_ide', () => {
+      expect(classify(['src/engine/mining.ts']).pybot_ide).toBe(false);
+      expect(classify(['src/pybot-tools/x.ts']).pybot_ide).toBe(false);
+      expect(classify(['docs/pybot/PLAN.md'])).toMatchObject({
+        pybot_ide: false,
+        documentation: true,
+        any_code: false,
+      });
+    });
+
+    it('flags a PyBot unit test as pybot_ide and as unit tests, not application source', () => {
+      const result = classify(['src/pybot/check/check.test.ts']);
+      expect(result).toMatchObject({
+        pybot_ide: true,
+        unit_tests: true,
+        application_source: false,
+      });
+    });
+  });
+
   describe('documentation', () => {
     it('classifies root Markdown as documentation-only', () => {
       expectDocsOnly(classify(['README.md']));
@@ -327,7 +363,7 @@ describe('classify-changes CLI', () => {
     expect(lines).toHaveLength(CATEGORY_NAMES.length);
     for (const line of lines) {
       expect(line).toMatch(
-        /^(application_source|engine_core|unit_tests|e2e_tests|storybook|storybook_audit|tooling_config|documentation|any_code)=(true|false)$/
+        /^(application_source|engine_core|unit_tests|e2e_tests|storybook|storybook_audit|tooling_config|pybot_ide|documentation|any_code)=(true|false)$/
       );
     }
     const parsed = Object.fromEntries(lines.map((line) => line.split('=')));

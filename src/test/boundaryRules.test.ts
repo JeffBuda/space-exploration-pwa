@@ -2,44 +2,17 @@ import { createRequire } from 'node:module';
 import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { describe, expect, it } from 'vitest';
+import { violates } from './depcruiseProbe';
 
-interface PathCondition {
-  readonly path?: string | readonly string[];
-  readonly pathNot?: string | readonly string[];
-}
-interface DepcruiseRule {
-  readonly name: string;
-  readonly from: PathCondition;
-  readonly to: PathCondition;
-}
 interface Module {
   readonly blocks: readonly Linter.Config[];
 }
 
 const load = createRequire(import.meta.url);
-const { forbidden } = load('../../.dependency-cruiser.cjs') as {
-  readonly forbidden: readonly DepcruiseRule[];
-};
 const uiBans = (load('../../eslint-rules/minigameUiBans.cjs') as Module).blocks;
 const rawControls = load('../../eslint-rules/no-raw-html-controls-in-screens.cjs') as {
   create: unknown;
 };
-
-/** `group` stands in for dependency-cruiser's `$1`: the first capture group of the `from` path. */
-function matches(condition: PathCondition, file: string, group = ''): boolean {
-  const notList = [condition.pathNot ?? []].flat().map((pattern) => pattern.replace('$1', group));
-  const paths = [condition.path ?? []].flat();
-  const included = paths.length === 0 || paths.some((pattern) => new RegExp(pattern).test(file));
-  return included && !notList.some((pattern) => new RegExp(pattern).test(file));
-}
-
-function violates(rule: string, from: string, to: string): boolean {
-  const found = forbidden.find((candidate) => candidate.name === rule);
-  if (!found) throw new Error(`no depcruise rule ${rule}`);
-  const fromPath = [found.from.path ?? []].flat()[0];
-  const group = fromPath === undefined ? '' : (new RegExp(fromPath).exec(from)?.[1] ?? '');
-  return matches(found.from, from) && matches(found.to, to, group);
-}
 
 describe.each(['src/engine/minigames', 'src/minigames'])('depcruise rules in %s', (tree) => {
   it('closes a sim in a nested game folder', () => {

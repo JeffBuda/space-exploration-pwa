@@ -1,6 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["src/stories/**/*.stories.tsx", "src/playkit/index.ts", "src/starbot/index.ts"],
+  "entry": [
+    "src/stories/**/*.stories.tsx",
+    "src/playkit/index.ts",
+    "src/starbot/index.ts",
+    "eslint-rules/pybot.cjs"
+  ],
   "project": ["src/**/*.{ts,tsx}"],
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": [

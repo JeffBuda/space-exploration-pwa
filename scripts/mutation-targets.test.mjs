@@ -12,6 +12,7 @@ import {
   hashTarget,
   isMutationTarget,
   listFiles,
+  matrixTargets,
   selectTargets,
   shardName,
   splitRanges,
@@ -56,6 +57,14 @@ describe('isMutationTarget / selectTargets (stryker.config.mjs patterns)', () =>
     expect(isMutationTarget('src/engine/README.md', PATTERNS)).toBe(false);
   });
 
+  it('keeps PyBot core sources and drops its tests and generated parser', () => {
+    expect(isMutationTarget('src/pybot/vm/meter.ts', PATTERNS)).toBe(true);
+    expect(isMutationTarget('src/pybot/check/check.ts', PATTERNS)).toBe(true);
+    expect(isMutationTarget('src/pybot/check/check.test.ts', PATTERNS)).toBe(false);
+    expect(isMutationTarget('src/pybot/grammar/parser.generated.ts', PATTERNS)).toBe(false);
+    expect(isMutationTarget('src/pybot-ide/Probe.tsx', PATTERNS)).toBe(false);
+  });
+
   it('sorts and de-duplicates', () => {
     const files = ['src/engine/pirates.ts', './src/engine/mining.ts', 'src/engine/pirates.ts'];
     expect(selectTargets(files, PATTERNS)).toEqual([
@@ -73,12 +82,35 @@ describe('isMutationTarget / selectTargets (stryker.config.mjs patterns)', () =>
   });
 });
 
+describe('matrixTargets', () => {
+  it('lists engine and PyBot core targets, skipping a root that does not exist', () => {
+    const root = fixture({
+      'src/engine/mining.ts': 'export const a = 1;\n',
+      'src/engine/mining.test.ts': 'export const t = 1;\n',
+      'src/pybot/vm/meter.ts': 'export const b = 2;\n',
+      'src/pybot/vm/meter.test.ts': 'export const u = 2;\n',
+    });
+    expect(matrixTargets(root, PATTERNS)).toEqual([
+      { file: 'src/engine/mining.ts', lines: 1 },
+      { file: 'src/pybot/vm/meter.ts', lines: 1 },
+    ]);
+  });
+
+  it('returns no PyBot targets while src/pybot does not exist', () => {
+    const root = fixture({ 'src/engine/mining.ts': 'export const a = 1;\n' });
+    expect(matrixTargets(root, PATTERNS).map((target) => target.file)).toEqual([
+      'src/engine/mining.ts',
+    ]);
+  });
+});
+
 describe('shardName / splitRanges / buildMatrix', () => {
   const small = (file) => ({ file, lines: 100 });
 
   it('derives unique artifact-safe names, flattening sub-directories', () => {
     expect(shardName('src/engine/mining.ts')).toBe('mining');
     expect(shardName('src/engine/sub/mining.ts')).toBe('sub__mining');
+    expect(shardName('src/pybot/vm/meter.ts')).toBe('pybot__vm__meter');
   });
 
   it('splits only files over the line budget, into equal contiguous ranges', () => {

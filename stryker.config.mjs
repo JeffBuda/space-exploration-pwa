@@ -1,7 +1,8 @@
 /**
  * Stryker mutation testing configuration for the Space Exploration PWA engine.
  *
- * Scope: `src/engine/` only — pure game logic with zero React/DOM dependencies.
+ * Scope: pure game logic with zero React/DOM dependencies: `src/engine/`, `src/minigames/`
+ * and the PyBot functional core `src/pybot/`.
  * This configuration uses Vitest as the test runner with incremental mode for fast feedback.
  */
 export default {
@@ -11,7 +12,7 @@ export default {
     configFile: 'vite.config.ts',
   },
 
-  // Mutate only engine source files (exclude tests and type-only files)
+  // Mutate only pure game-logic source files (exclude tests, type-only and generated files)
   mutate: [
     'src/engine/**/*.ts',
     '!src/engine/**/*.test.ts',
@@ -20,6 +21,9 @@ export default {
     'src/minigames/**/*.ts',
     '!src/minigames/**/*.test.ts',
     '!src/minigames/**/types.ts',
+    'src/pybot/**/*.ts',
+    '!src/pybot/**/*.test.ts',
+    '!src/pybot/**/*.generated.ts',
   ],
 
   // Incremental mode: only re-mutate changed files since last run

@@ -1,28 +1,31 @@
 name: Mutation (PR, advisory)
 
-# Mutation-tests ONLY the engine source files a PR changed and reports the score in the job
-# summary. Strictly advisory:
+# Mutation-tests ONLY the mutation-target source files a PR changed (engine, minigame and PyBot
+# core sources, as stryker.config.mjs defines them) and reports the score in the job summary.
+# Strictly advisory:
 #   - the job is `continue-on-error` and so is the Stryker step, so a low score, a Stryker crash
 #     or a step timeout can never turn the PR red;
 #   - Stryker's `thresholds.break` stays null in stryker.config.mjs;
 #   - do NOT add "Mutation score (advisory)" to the branch-protection required checks.
-# The full engine-wide run lives in mutation-weekly.yml.
+# The full run lives in mutation-weekly.yml.
 
 on:
   pull_request:
     branches: [main]
-    # Workflow-level filter: only runs when engine sources (or this workflow) change.
+    # Workflow-level filter: only runs when mutation-target sources (or this workflow) change.
     # The changed-file list is still recomputed below, because this filter also matches
     # test-only edits and says nothing about which files to mutate.
     paths:
       - 'src/engine/**'
       - '!src/engine/**/*.test.ts'
+      - 'src/pybot/**'
+      - '!src/pybot/**/*.test.ts'
       - '.github/workflows/mutation.yml'
   # On-demand scoped run (needs this file on the default branch): `files` = comma-separated list.
   workflow_dispatch:
     inputs:
       files:
-        description: 'Engine files to mutate, comma-separated (empty = files changed vs origin/main)'
+        description: 'Files to mutate, comma-separated (empty = files changed vs origin/main)'
         required: false
         default: ''
 
@@ -55,7 +58,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Select changed engine sources
+      - name: Select changed mutation targets
         id: targets
         run: |
           if [ -n "$FILES_INPUT" ]; then
@@ -65,7 +68,7 @@ jobs:
           fi
           {
             echo "### Mutation targets"
-            if [ -s targets.txt ]; then sed 's/^/- `/; s/$/`/' targets.txt; else echo "_No mutable engine source changed; skipped._"; fi
+            if [ -s targets.txt ]; then sed 's/^/- `/; s/$/`/' targets.txt; else echo "_No mutable source changed; skipped._"; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: ./.github/actions/setup-node-deps
@@ -92,12 +95,12 @@ jobs:
           if [ -f reports/mutation/mutation.json ]; then
             node scripts/mutation-report.mjs \
               --report reports/mutation/mutation.json \
-              --title "Mutation score (changed engine files)" \
+              --title "Mutation score (changed mutation targets)" \
               --survivors 40 >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::Stryker produced no report (crash or step timeout). Advisory only; PR is not affected."
             {
-              echo "## Mutation score (changed engine files)"
+              echo "## Mutation score (changed mutation targets)"
               echo
               echo "⚠️ Stryker did not produce a report (outcome: \`${{ steps.stryker.outcome }}\`)."
               echo "Large files such as \`gameStateMachine*.ts\` can exceed the 25-minute PR budget;"

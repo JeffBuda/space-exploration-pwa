@@ -21,8 +21,17 @@ Playwright already follows the same idea: `playwright.config.ts` honours `E2E_PO
 
 - **Diff coverage >= 85%:** at least 85% of the executable lines a change adds or modifies under `src/` must be covered by unit tests. Run `npm run test:coverage && npm run diff-coverage`; CI enforces it as the `Diff Coverage (>=85%)` check.
 - **Dependency graph:** `npm run depcruise` (`.dependency-cruiser.cjs`) must report zero circular dependencies and one-way layering `types -> constants -> engine -> hooks -> components -> App.tsx`.
-- **CI layout:** `.github/workflows/ci.yml` runs 8 parallel jobs, one GitHub check per concern (typecheck, lint & format, dead code & dep graph, engine & fuzz tests, UI component tests, diff coverage, production build, browser UAT & geometry).
-- **Mutation testing (advisory):** `.github/workflows/mutation.yml` (PR, changed engine files) and `mutation-weekly.yml` (full sharded run) report Stryker scores in the job summary and never block; see `docs/mutation-testing.md`.
+- **CI layout:** `.github/workflows/ci.yml` runs 8 parallel jobs, one GitHub check per concern (typecheck, lint & format, dead code & dep graph, engine & fuzz tests, UI component tests, diff coverage, production build, browser UAT & geometry), plus the path-gated PyBot IDE Browser UAT.
+- **Mutation testing (advisory):** `.github/workflows/mutation.yml` (PR, changed mutation targets: engine, minigame and PyBot core files) and `mutation-weekly.yml` (full sharded run) report Stryker scores in the job summary and never block; see `docs/mutation-testing.md`.
+
+## PyBot Program
+
+- **Read first:** PyBot (in-game Python automation) and PyBot IDE follow `docs/pybot/`. Read `docs/pybot/README.md` and `docs/pybot/PLAN.md` before you change them.
+- **Territory:** `src/pybot/`, `src/pybot-ide/`, `pybot-ide/`, `docs/pybot/`, `scripts/pybot/`, `tests/pybot/`, `vite.pybot-ide.config.ts` and `playwright.pybot-ide.config.ts`. Territory changes go on a `pybot/` branch and touch none of the engine, components, hooks, lib or minigames.
+- **Functional core:** `src/pybot/` is pure. It has no `useEffect` or other unapproved hook, and no `as`, `!`, suppression or mutation outside the confined files in `docs/pybot/QUALITY.md`. Exceptions need the owner's approval through a `guards/` PR.
+- **Gates:** no PyBot reference reaches the mobile game before gate G2 in `docs/pybot/GATES.md`. Every story ships automated tests (`docs/pybot/TESTING.md`); there is no manual QA.
+
+## PR / Handoff Rule
 
 ## Protected Guardrail Files
 

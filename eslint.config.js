@@ -17,6 +17,7 @@ import minigameDeterminism from './eslint-rules/minigameDeterminism.cjs';
 import minigameUiBans from './eslint-rules/minigameUiBans.cjs';
 import portability from './eslint-rules/portableLayers.cjs';
 import noSyntheticClicks from './eslint-rules/no-synthetic-clicks.cjs';
+import pybotLint from './eslint-rules/pybot.cjs';
 
 /** The shell around the engine: persistence, hooks, components and their stories. */
 const SHELL_LAYERS = ['db', 'hooks', 'components', 'stories'];
@@ -129,6 +130,10 @@ export default tseslint.config(
         // Shared Vitest helpers (jsdom setup, deepFreeze) — imported only by *.test files.
         { type: 'test-support', pattern: 'src/test/**' },
         { type: 'e2e', pattern: 'tests/e2e/**' },
+        // PyBot territory (docs/pybot/SAFETY.md): pure core, the IDE built on it, and their tests.
+        { type: 'pybot', pattern: 'src/pybot/**' },
+        { type: 'pybot-ide', pattern: ['src/pybot-ide/**', 'pybot-ide/**'] },
+        { type: 'pybot-tests', pattern: 'tests/pybot/**' },
       ],
       'boundaries/files': [
         { category: 'test', pattern: 'src/**/*.test.{ts,tsx}' },
@@ -155,6 +160,15 @@ export default tseslint.config(
             'src/engine/celestialAppearance.ts',
             'src/engine/phaseTraits.ts',
           ],
+        },
+        { category: 'engine-commands', pattern: 'src/engine/commands.ts' },
+        // The only lib modules PyBot core may import (SAFETY.md); the IDE may read persistence.
+        { category: 'lib-pure', pattern: ['src/lib/records.ts', 'src/lib/noop.ts'] },
+        { category: 'lib-persistence', pattern: 'src/lib/persistence.ts' },
+        { category: 'game-reducer', pattern: 'src/game/gameReducer.ts' },
+        {
+          category: 'shared-ui-primitives',
+          pattern: ['src/components/elements/**', 'src/components/ui/**'],
         },
       ],
     },
@@ -484,6 +498,85 @@ export default tseslint.config(
                 },
               },
             },
+            // PyBot is territory: nothing outside it imports src/pybot or src/pybot-ide (the Phase 8
+            // glue allowlist starts empty). Stories and tests may; they are demos and checks.
+            { disallow: { to: { element: { types: ['pybot', 'pybot-ide'] } } } },
+            {
+              from: { element: { type: 'stories' } },
+              allow: { to: { element: { types: ['pybot', 'pybot-ide'] } } },
+            },
+            {
+              from: { element: { types: ['pybot', 'pybot-ide', 'pybot-tests'] } },
+              allow: { to: { element: { types: ['pybot', 'pybot-ide'] } } },
+            },
+            // The pure core: engine types and constants, the command registry, playkit and two lib helpers.
+            mayNotImport('pybot', [
+              'db',
+              'hooks',
+              'components',
+              'stories',
+              'app',
+              'game',
+              'minigames',
+              'minigame-ui',
+              'minigame-host',
+              'minigame-kit',
+              'starbot',
+              'engine',
+              'lib',
+              'pybot-ide',
+            ]),
+            {
+              from: { element: { type: 'pybot' } },
+              allow: {
+                to: {
+                  file: {
+                    categories: ['engine-types', 'engine-constants', 'engine-commands', 'lib-pure'],
+                  },
+                },
+              },
+            },
+            // The IDE: the core, its own files, the shared UI primitives, the reducer, and persistence to read.
+            mayNotImport('pybot-ide', [
+              'db',
+              'hooks',
+              'app',
+              'game',
+              'minigames',
+              'minigame-ui',
+              'minigame-host',
+              'minigame-kit',
+              'starbot',
+              'playkit',
+              'engine',
+              'lib',
+              'components',
+            ]),
+            {
+              from: { element: { type: 'pybot-ide' } },
+              allow: {
+                to: {
+                  file: {
+                    categories: [
+                      'engine-types',
+                      'engine-constants',
+                      'game-reducer',
+                      'lib-persistence',
+                      'shared-ui-primitives',
+                    ],
+                  },
+                },
+              },
+            },
+            testsMayImport('pybot', ['engine', 'game', 'lib', 'playkit', 'minigames']),
+            testsMayImport('pybot-ide', [
+              'engine',
+              'game',
+              'lib',
+              'playkit',
+              'components',
+              'hooks',
+            ]),
           ],
         },
       ],
@@ -775,6 +868,8 @@ export default tseslint.config(
     files: ['src/playkit/preview.ts'],
     rules: { 'no-restricted-imports': 'off' },
   },
+  // ---- PyBot code: functional core, budgets, hard zeros, hook allowlist (docs/pybot/QUALITY.md) ----
+  ...pybotLint.blocks,
   // ---- Vitest hygiene: no vacuous, focused, disabled or conditional tests ----
   // (no-conditional-expect has 44 findings in older tests, so it guards the new layers only)
   {

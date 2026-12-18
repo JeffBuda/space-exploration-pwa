@@ -3,9 +3,9 @@
  * Mutation-testing target selection for CI.
  *
  * `stryker.config.mjs` is the single source of truth for *what* may be mutated
- * (`src/engine/**` minus tests/types/contracts). A `--mutate` CLI flag replaces that
- * list wholesale, so every CI entry point first filters candidate files through the
- * same patterns here, instead of re-stating the excludes in YAML.
+ * (its `mutate` globs). A `--mutate` CLI flag replaces that list wholesale, so every CI
+ * entry point first filters candidate files through the same patterns here, instead of
+ * re-stating the excludes in YAML.
  *
  *   node scripts/mutation-targets.mjs matrix [--only a,b]   # every target (big files: line ranges), as a job matrix
  *   node scripts/mutation-targets.mjs changed [--base REF] [--files a,b]
@@ -18,12 +18,13 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { GIT_EXECUTABLE } from './guards/shared.mjs';
 
-const ENGINE_DIR = 'src/engine';
+/** Directories the matrix scans; one that does not exist yet is skipped. */
+const MATRIX_ROOTS = ['src/engine', 'src/pybot'];
 const TEST_FILE = /\.test\.tsx?$/;
 
 /** Forward-slash, repo-relative form of a path (Windows `git`/`fs` output tolerated). */
@@ -65,10 +66,21 @@ function countLines(file) {
   return readFileSync(file, 'utf8').trimEnd().split(/\r?\n/).length;
 }
 
-/** `src/engine/foo/bar.ts` -> `foo__bar`: a unique, filename- and artifact-safe shard name. */
+/** Every mutation target under `root`'s matrix roots, with its line count. */
+export function matrixTargets(root, patterns) {
+  const candidates = MATRIX_ROOTS.filter((dir) => existsSync(path.join(root, dir))).flatMap((dir) =>
+    listFiles(root, dir, (file) => file.endsWith('.ts'))
+  );
+  return selectTargets(candidates, patterns).map((file) => ({
+    file,
+    lines: countLines(path.join(root, file)),
+  }));
+}
+
+/** `src/engine/foo/bar.ts` -> `foo__bar`, `src/pybot/vm/meter.ts` -> `pybot__vm__meter`. */
 export function shardName(file) {
   return toPosix(file)
-    .replace(/^src\/engine\//, '')
+    .replace(/^src\/(?:engine\/)?/, '')
     .replace(/\.tsx?$/, '')
     .split('/')
     .join('__');
@@ -212,12 +224,7 @@ async function runCommand(command, argv, root) {
   const { flags, positional } = parseFlags(argv);
   const patterns = await loadPatterns(root);
   if (command === 'matrix') {
-    const engineFiles = listFiles(root, ENGINE_DIR, (file) => file.endsWith('.ts'));
-    const targets = selectTargets(engineFiles, patterns).map((file) => ({
-      file,
-      lines: countLines(path.join(root, file)),
-    }));
-    const matrix = buildMatrix(targets, csv(flags.only));
+    const matrix = buildMatrix(matrixTargets(root, patterns), csv(flags.only));
     writeOutputs({ matrix: JSON.stringify(matrix), count: matrix.include.length });
     return JSON.stringify(matrix);
   }

@@ -34,6 +34,32 @@ const NOT_LOCAL_CODE = [
   'core',
 ];
 
+/**
+ * PyBot (docs/pybot/SAFETY.md, import rules). src/pybot is the pure core; src/pybot-ide is the IDE built on it.
+ * The Phase 8 glue allowlist of files that may import PyBot starts empty.
+ */
+const PYBOT_TERRITORY = '^src/pybot(-ide)?/';
+const PYBOT_GLUE_IMPORTERS = [];
+const PYBOT_CORE_ALLOWED = [
+  '^src/pybot/',
+  '^src/engine/((.+\\.types)|mapTypes|constants|commands)\\.ts$',
+  '^src/playkit/',
+  '^src/lib/(records|noop)\\.ts$',
+];
+const PYBOT_IDE_ALLOWED = [
+  '^src/pybot(-ide)?/',
+  '^src/components/(elements|ui)/',
+  '^src/game/gameReducer\\.ts$',
+  '^src/lib/persistence\\.ts$',
+  '^src/engine/((.+\\.types)|mapTypes|constants)\\.ts$',
+];
+const PYBOT_IDE_PACKAGES = [
+  '^node_modules/react/',
+  '^node_modules/react-dom/',
+  '^node_modules/@codemirror/',
+  '^node_modules/@lezer/',
+];
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -242,6 +268,55 @@ module.exports = {
       comment: 'starbot/ imports no npm package: it must stay pure and portable.',
       from: { path: '^src/starbot/', pathNot: '\.test\.tsx?$' },
       to: { dependencyTypes: NOT_LOCAL_CODE },
+    },
+    {
+      name: 'pybot-core-pure',
+      severity: 'error',
+      comment:
+        'src/pybot is the pure core: it imports only its own files, engine types and constants, the command registry, src/playkit and two lib helpers. Never the reducer, the UI, persistence or the IDE.',
+      from: { path: '^src/pybot/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/', pathNot: PYBOT_CORE_ALLOWED },
+    },
+    {
+      name: 'pybot-core-no-packages',
+      severity: 'error',
+      comment: 'src/pybot imports no npm package and no node: builtin.',
+      from: { path: '^src/pybot/', pathNot: '\\.test\\.tsx?$' },
+      to: { dependencyTypes: NOT_LOCAL_CODE },
+    },
+    {
+      name: 'pybot-ide-allowlist',
+      severity: 'error',
+      comment:
+        'src/pybot-ide may import src/pybot, the shared UI primitives, the reducer and persistence (read only), and engine types and constants. It imports no other app layer.',
+      from: { path: '^src/pybot-ide/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^src/', pathNot: PYBOT_IDE_ALLOWED },
+    },
+    {
+      name: 'pybot-ide-packages',
+      severity: 'error',
+      comment:
+        'src/pybot-ide may import React, react-dom and CodeMirror (@codemirror, @lezer) only.',
+      from: { path: '^src/pybot-ide/', pathNot: '\\.test\\.tsx?$' },
+      to: { dependencyTypes: NOT_LOCAL_CODE, pathNot: PYBOT_IDE_PACKAGES },
+    },
+    {
+      name: 'pybot-not-imported-outside',
+      severity: 'error',
+      comment:
+        'Nothing outside PyBot territory imports src/pybot or src/pybot-ide, except the Phase 8 glue allowlist, which starts empty. Tests and stories may.',
+      from: {
+        path: '^src/',
+        pathNot: [
+          PYBOT_TERRITORY,
+          '\\.test\\.tsx?$',
+          '^src/test/',
+          '^src/stories/',
+          '\\.stories\\.tsx?$',
+          ...PYBOT_GLUE_IMPORTERS,
+        ],
+      },
+      to: { path: PYBOT_TERRITORY },
     },
     {
       name: 'production-not-importing-tests',

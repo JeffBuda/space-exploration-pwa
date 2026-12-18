@@ -24,6 +24,9 @@ const COVERAGE_FLOORS = {
   // The framework-free StarBot layers carry their own floor (TST-005).
   'src/playkit/**': { lines: 90, branches: 85 },
   'src/starbot/**': { lines: 90, branches: 85 },
+  // PyBot core: 95% lines in the VM and grammar glue, 90% elsewhere (docs/pybot/TESTING.md).
+  'src/pybot/{vm,grammar}/**': { lines: 95, branches: 90 },
+  'src/pybot/**': { lines: 90, branches: 85 },
   // Minigame floors sit at the values measured when PR A6 landed (PR A6); raise them, never lower them.
   'src/engine/minigames/**': { lines: 100, branches: 99 },
   'src/minigames/index.ts': { lines: 100, branches: 99 },
@@ -89,6 +92,7 @@ export default defineConfig({
       exclude: [
         'src/**/*.test.{ts,tsx}',
         'src/**/*.stories.{ts,tsx}',
+        'src/pybot/**/*.generated.ts',
         'src/main.tsx',
         'src/vite-env.d.ts',
         'src/test/**',

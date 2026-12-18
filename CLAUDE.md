@@ -97,6 +97,17 @@ To add or change a chat command, follow the `new-starbot-command` skill (`.claud
 
 Layering for the StarBot code: `engine` types and constants → `src/playkit/` → `src/starbot/` → hooks → components. The minigame code follows the `new-minigame` skill (`.claude/skills/new-minigame/SKILL.md`): `engine` port → `src/minigames/` slices → `src/game/` composition root → hooks → components, and `playkit` and `starbot` never import `src/minigames` or `src/game`. A minigame PR touches only its own slice (including its `golden.ts`), its story and the generated lines of the shared registry: those lines come from `npm run minigames:sync`, never by hand, and the skill's "Shared files" section says how to merge `origin/main`. `playkit` and `starbot` are pure (no React, `Date`, timers, storage, `Math.random`, or npm package). `starbot` never imports the reducer or `lib/persistence`; its only write path is `dispatch(action)`. ESLint and `depcruise` enforce this.
 
+## PyBot Program
+
+PyBot (in-game Python automation) and PyBot IDE follow `docs/pybot/`. Read `docs/pybot/README.md` and `docs/pybot/PLAN.md` before you change them.
+
+- **Territory:** `src/pybot/`, `src/pybot-ide/`, `pybot-ide/`, `docs/pybot/`, `scripts/pybot/`, `tests/pybot/`, `vite.pybot-ide.config.ts` and `playwright.pybot-ide.config.ts`.
+- **Branch kinds:** a PR that changes territory is on a `pybot/` branch and changes none of the engine, components, hooks, lib or minigames. No other branch changes territory. Guardrail files may change only on `lint/`, `guards/` or `slop-guard/` branches. A shared-line file (`package.json`, `vite.config.ts`, `stryker.config.mjs`, `scripts/mutation-targets.mjs`, `src/engine/commands.ts`) takes PyBot lines only on a `pybot/` branch, and other branches may not gain or lose a line that mentions `pybot`.
+- **Scope:** `src/pybot/` is pure. Nothing outside imports it before the Phase 8 integration, and no PyBot reference reaches the mobile game before gate G2 in `docs/pybot/GATES.md`.
+- **Tests:** every PyBot story ships automated tests across the pyramid in `docs/pybot/TESTING.md`. There is no manual QA.
+- **Quality:** PyBot core is a functional core. It has no `useEffect` or other unapproved hook, and no `as`, `!`, suppression or mutation outside the confined files in `docs/pybot/QUALITY.md`. The owner approves each exception through a `guards/` PR that changes `scripts/guards/pybot-ratchet-baseline.json`.
+- **Enforcement:** ESLint and `depcruise` enforce the import and quality rules. The branch-kind rule is enforced by `scripts/guards/pybotScopeGuard.mjs` (PLAN.md S0c-1).
+
 ## Comment Policy
 
 Write code that explains itself: names, types, and small functions first. Add a comment only for a reason the code cannot show: a unit or range, a non-obvious rule, a platform quirk, or a safety rule. Do not write comments that repeat the code, tell the history of a change, keep old code, or hold `TODO`/`FIXME`/`XXX` (open an issue). When you change code, fix or delete the comment next to it. Do not mass-delete old comments.
