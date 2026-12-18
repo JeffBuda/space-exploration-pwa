@@ -23,10 +23,8 @@ import { seedGameRun } from './helpers/seedIndexedDb';
 import { openGameTabPanel, pressDrawerTab } from './helpers/drawer';
 import type { GameState } from '../../src/lib/universe';
 import {
-  LANDER_RUN,
   holdMinigameClock,
   PHASE_SCENARIOS,
-  UNSAFE,
   bodyFocus,
   baseSeed,
   hubSeed,
@@ -77,20 +75,7 @@ async function expectDockedActionButton(page: Page, where: string, buttonName: s
 test.describe('Action dock layout (iOS portrait 390x844)', () => {
   const cases: readonly { name: string; state: GameState; cta: string | RegExp }[] = [
     { name: 'STAR_SYSTEM_HUB', state: hubSeed, cta: /Spaceport/ },
-    {
-      name: 'MINIGAME (landing)',
-      state: {
-        ...hubSeed,
-        gamePhase: 'MINIGAME',
-        currentLocationId: UNSAFE.systemId,
-        selectedBodyId: UNSAFE.body.id,
-        scannedBodyIds: [UNSAFE.body.id],
-        minigames: LANDER_RUN,
-      },
-      // Instructions stage: Start Landing is the docked primary CTA.
-      cta: 'Start Landing',
-    },
-    // The un-migrated Jammer case returns with T5: its Playing stage is chromeless, no dock.
+    // Minigames are chromeless in every stage: their CTA dock is covered by minigame-fullscreen.spec.ts.
   ];
 
   for (const { name, state, cta } of cases) {

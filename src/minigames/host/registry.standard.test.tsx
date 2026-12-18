@@ -6,7 +6,7 @@ import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import type { MinigameKind, PendingMinigameResult } from '@/engine/minigames/minigame.types';
 import { MINIGAME_DEFS } from '@/minigames';
 import { MINIGAME_UIS, preloadMinigameUis } from '@/minigames/ui.index';
-import { MinigameStageShell, type StageChromeRenderer } from './MinigameStageShell';
+import { MinigameStageShell, type StageRenderer } from './MinigameStageShell';
 import type { MinigameContainerProps, MinigameUi } from './hostTypes';
 import { lookup } from '@/lib/records';
 import { createFakeFrames } from '@/test/fakeFrames';
@@ -73,8 +73,8 @@ function expectSummaryLines(lines: readonly string[], min: number): void {
   for (const line of lines) expect(line.trim().length, line).toBeGreaterThan(0);
 }
 
-const renderChrome: StageChromeRenderer = (chrome, content: ReactNode, dock?: ReactNode) => (
-  <div data-chrome={chrome}>
+const renderStage: StageRenderer = (content: ReactNode, dock?: ReactNode) => (
+  <div data-stage-dock={dock ? 'yes' : 'no'}>
     {content}
     {dock}
   </div>
@@ -123,7 +123,7 @@ describe('the three-stage standard over every registered game', () => {
           container={containerFor(kind, dispatch)}
           pendingResult={null}
           lastAssist={null}
-          renderChrome={renderChrome}
+          renderStage={renderStage}
         />
       );
       const instructions = await screen.findByTestId('minigame-instructions');
@@ -137,13 +137,13 @@ describe('the three-stage standard over every registered game', () => {
       for (const line of bodyLines) {
         expect(line.textContent?.trim().length, kind).toBeGreaterThan(0);
       }
-      expect(document.querySelector('[data-chrome="full"]'), kind).not.toBeNull();
+      expect(document.querySelector('[data-stage-dock="yes"]'), kind).not.toBeNull();
       const flip = screen.getByRole('button', { name: /Flip a Quark/ });
       await userEvent.click(flip);
       expect(dispatch, kind).toHaveBeenCalledWith({ type: 'MINIGAME_ASSIST' });
       const startLabel = lookup(START_LABELS, kind) ?? 'Play';
       await userEvent.click(screen.getByRole('button', { name: startLabel }));
-      expect(document.querySelector('[data-chrome="none"]'), kind).not.toBeNull();
+      expect(document.querySelector('[data-stage-dock="no"]'), kind).not.toBeNull();
       expect(screen.queryByRole('button', { name: startLabel }), kind).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Flip a Quark/ }), kind).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'OK' }), kind).not.toBeInTheDocument();
@@ -163,15 +163,14 @@ describe('the three-stage standard over every registered game', () => {
           container={containerFor(kind, dispatch)}
           pendingResult={held}
           lastAssist={null}
-          renderChrome={renderChrome}
+          renderStage={renderStage}
         />
       );
       const results = await screen.findByTestId('minigame-results');
-      expect(results, kind).not.toHaveTextContent('You won');
-      expect(screen.getByRole('status'), kind).toHaveTextContent(
-        ui.summarizeHeld(held, '')[0] ?? ''
-      );
-      expect(document.querySelector('[data-chrome="full"]'), kind).not.toBeNull();
+      expect(results, kind).toHaveAttribute('data-result', 'won');
+      expect(screen.getByRole('status'), kind).toHaveTextContent('SUCCESS');
+      expect(results, kind).toHaveTextContent(ui.summarizeHeld(held, '')[0] ?? '');
+      expect(document.querySelector('[data-stage-dock="no"]'), kind).not.toBeNull();
       await userEvent.click(screen.getByRole('button', { name: 'Claim and continue' }));
       expect(dispatch, kind).toHaveBeenCalledWith({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
     }

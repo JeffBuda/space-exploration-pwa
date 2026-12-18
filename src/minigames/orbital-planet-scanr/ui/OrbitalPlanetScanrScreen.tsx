@@ -59,9 +59,9 @@ function ScanTimer({
 }
 
 /**
- * OrbitalPlanetScanrScreen: the planet (whole disc in frame) in the upper part, a mosaic that
- * sharpens with each scan, then the scan count and countdown timer low in the content, and
- * the Scan CTA pinned to the bottom.
+ * OrbitalPlanetScanrScreen: the planet (whole disc in frame), a mosaic that sharpens with each
+ * scan, the tall Scan button directly under it (the thumb stays on the planet, far from the
+ * Results button that replaces this screen), then the scan count and the countdown timer.
  */
 export function OrbitalPlanetScanrScreen({
   config,
@@ -73,7 +73,7 @@ export function OrbitalPlanetScanrScreen({
   const target = config.targetResolutionSteps;
   const clarity = clarityPercent(state.scanProgress, target);
   return (
-    <div className="flex h-full flex-col gap-3 p-3 pt-[max(0.75rem,var(--sat))] pb-[max(0.75rem,var(--sab))]">
+    <div className="flex flex-col gap-3 p-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-bold text-foreground">Orbital Planet Scanr</h2>
         <StatusBadge tone={clarity === 100 ? 'success' : 'action'} compact>
@@ -81,11 +81,10 @@ export function OrbitalPlanetScanrScreen({
         </StatusBadge>
       </div>
       {/* Width is capped by viewport height too, so the square frame (and the
-          whole planet disc inside it) always fits above the countdown. The
-          frame never stretches: the spacer below absorbs spare height. */}
+          whole planet disc inside it) always fits above the countdown. */}
       <div
         data-testid="scan-planet-frame"
-        className="mx-auto aspect-square w-full max-w-[min(100%,50dvh)] shrink-0 overflow-hidden rounded-lg border border-border bg-card"
+        className="mx-auto aspect-square w-full max-w-[min(100%,40dvh)] shrink-0 overflow-hidden rounded-lg border border-border bg-card"
       >
         <PlanetPixelCanvas
           spec={config.visualSpec}
@@ -94,24 +93,24 @@ export function OrbitalPlanetScanrScreen({
           label={`${describeBodyVisual(config.visualSpec)}, ${String(clarity)} percent clear`}
         />
       </div>
-      <p role="status" className="sr-only">
-        {announcement(clarity)}
-      </p>
-      <div className="mt-auto flex flex-col gap-2">
-        <p className="text-sm font-bold tabular-nums">
-          {`Scans ${String(state.scanProgress)} of ${String(target)}`}
-        </p>
-        <ScanTimer state={state} windowSteps={config.windowSteps} />
-      </div>
       <ActionButton
         variant="default"
-        className="w-full"
+        className="mx-auto min-h-16 w-full text-lg font-bold"
         disabled={stage !== 'playing'}
         onClick={controls.onScan}
         aria-keyshortcuts="Space Enter"
       >
         Scan
       </ActionButton>
+      <p role="status" className="sr-only">
+        {announcement(clarity)}
+      </p>
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-bold tabular-nums">
+          {`Scans ${String(state.scanProgress)} of ${String(target)}`}
+        </p>
+        <ScanTimer state={state} windowSteps={config.windowSteps} />
+      </div>
     </div>
   );
 }

@@ -33,7 +33,7 @@ for (const width of WIDTHS) {
       expect(overflow, `${scenario.name} overflow`).toBeLessThanOrEqual(1);
       checked += 1;
     }
-    // 12 scenarios minus the install gate and the chromeless Jammer.
-    expect(checked).toBeGreaterThanOrEqual(10);
+    // 12 scenarios minus the install gate and the two chromeless minigames (Jammer, Lander).
+    expect(checked).toBeGreaterThanOrEqual(9);
   });
 }

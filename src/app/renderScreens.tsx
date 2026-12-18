@@ -15,6 +15,7 @@ import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/Sta
 import { PirateLossActionDock } from '@/components/screens/PirateLossScreen';
 import { EndGameActionDock } from '@/components/screens/EndGameScreen';
 import { Screen } from '@/components/layout/Screen';
+import { FullscreenStage } from '@/components/layout/FullscreenStage';
 import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
 import { OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
@@ -272,15 +273,13 @@ export function renderShellScreen(
       );
     }
     case 'MINIGAME':
-      return renderMinigameStageShell(state, view.dispatch, bodyById, (chrome, content, dock) =>
-        chrome === 'none' ? (
-          <div className="relative h-full w-full overflow-hidden bg-background">
-            <Screen chrome="none">{content}</Screen>
-          </div>
-        ) : (
-          shell(content, dock)
-        )
-      );
+      return renderMinigameStageShell(state, view.dispatch, bodyById, (content, dock) => (
+        <div className="relative h-full w-full overflow-hidden bg-background">
+          <Screen chrome="none">
+            <FullscreenStage dock={dock}>{content}</FullscreenStage>
+          </Screen>
+        </div>
+      ));
     case 'PIRATE_LOSS':
       return shell(
         renderPirateLoss(state),
