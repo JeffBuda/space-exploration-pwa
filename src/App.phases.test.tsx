@@ -587,23 +587,27 @@ describe('MINING_PROBE_LANDER', () => {
   const restoreCanvas = stubCanvasContext();
   afterAll(restoreCanvas);
 
-  it('opens chromeless on Instructions with Start Landing + Flip a Quark, then plays with no dock', async () => {
-    await renderMinigame(landing('Safe'));
-    expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
-    expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
-    expect(screen.getByTestId('minigame-instructions')).toBeInTheDocument();
-    expect(stageButton('Start Landing')).toBeInTheDocument();
-    expect(screen.queryByTestId('lander-telemetry')).not.toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expectNoWip();
-    expect(within(stageDock()).getAllByRole('button')).toHaveLength(2);
-    await userEvent.click(stageButton('Start Landing'));
-    expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
-    expect(await screen.findByTestId('lander-telemetry')).toBeInTheDocument();
-    expect(screen.queryByTestId('fullscreen-stage-dock')).not.toBeInTheDocument();
-    expect(screen.queryByText(/d100 Roll:/)).not.toBeInTheDocument();
-  }, COLD_MINIGAME_MS);
+  it(
+    'opens chromeless on Instructions with Start Landing + Flip a Quark, then plays with no dock',
+    async () => {
+      await renderMinigame(landing('Safe'));
+      expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
+      expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
+      expect(screen.getByTestId('minigame-instructions')).toBeInTheDocument();
+      expect(stageButton('Start Landing')).toBeInTheDocument();
+      expect(screen.queryByTestId('lander-telemetry')).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expectNoWip();
+      expect(within(stageDock()).getAllByRole('button')).toHaveLength(2);
+      await userEvent.click(stageButton('Start Landing'));
+      expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
+      expect(await screen.findByTestId('lander-telemetry')).toBeInTheDocument();
+      expect(screen.queryByTestId('fullscreen-stage-dock')).not.toBeInTheDocument();
+      expect(screen.queryByText(/d100 Roll:/)).not.toBeInTheDocument();
+    },
+    COLD_MINIGAME_MS
+  );
 
   it('badges an Unsafe body once playing', async () => {
     await renderMinigame(landing('Unsafe'));
