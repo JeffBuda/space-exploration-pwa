@@ -348,6 +348,15 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   RESET_NEW_RUN: bare('RESET_NEW_RUN'),
   TOGGLE_SYSTEM_MENU: bare('TOGGLE_SYSTEM_MENU'),
   TOGGLE_DEBUG_CONSOLE: bare('TOGGLE_DEBUG_CONSOLE'),
+  RESET_TUTORIAL: bare('RESET_TUTORIAL'),
+  SET_TUTORIAL_ENABLED: ({ i }) => ({
+    type: 'SET_TUTORIAL_ENABLED',
+    payload: { enabled: i.a % 2 === 0 },
+  }),
+  SET_TUTORIAL_SCREEN_UNDERSTOOD: ({ i }) => ({
+    type: 'SET_TUTORIAL_SCREEN_UNDERSTOOD',
+    payload: { screenId: 'star-system-hub', understood: i.a % 2 === 0 },
+  }),
   PLOT_ROUTE_NODE: (c) => ({ type: 'PLOT_ROUTE_NODE', payload: { nodeId: neighborOf(c) } }),
   TAP_ROUTE_NODE: (c) => ({ type: 'TAP_ROUTE_NODE', payload: { nodeId: nodeIdOf(c) } }),
   CLEAR_ROUTE: bare('CLEAR_ROUTE'),

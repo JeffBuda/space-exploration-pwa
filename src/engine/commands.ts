@@ -310,6 +310,21 @@ export const COMMANDS = {
     risk: 'internal',
     args: [],
   },
+  SET_TUTORIAL_ENABLED: {
+    callers: ['ui'],
+    risk: 'internal',
+    args: ['enabled'],
+  },
+  RESET_TUTORIAL: {
+    callers: ['ui'],
+    risk: 'internal',
+    args: [],
+  },
+  SET_TUTORIAL_SCREEN_UNDERSTOOD: {
+    callers: ['ui'],
+    risk: 'internal',
+    args: ['screenId', 'understood'],
+  },
   TRIGGER_PIRATE_AMBUSH: {
     callers: [],
     risk: 'internal',

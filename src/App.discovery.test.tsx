@@ -9,6 +9,7 @@ import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import { deepFreeze } from '@/test/deepFreeze';
 import { stubCanvasContext } from '@/test/fakeCanvas';
+import { withTutorialOff } from '@/test/tutorialFixtures';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
@@ -16,7 +17,7 @@ import { usePersistentGame } from '@/hooks/usePersistentGame';
 import { App } from '@/App';
 
 const dispatch = vi.fn<(action: GameAction) => void>();
-const BASE = createInitialGameState('discovery-ui-seed');
+const BASE = withTutorialOff(createInitialGameState('discovery-ui-seed'));
 const FOUND = { symbol: 'Fe', atomicNumber: 26, source: 'MINING' } as const;
 
 function renderApp(overrides: Partial<GameState>) {

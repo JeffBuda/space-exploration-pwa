@@ -11,8 +11,9 @@ import {
   type DrawerPanelRenderer,
   type DrawerState,
 } from './BottomDrawer';
-import { ScreenHelpButton } from './ScreenHelp';
-import { SCREEN_HELP_CONTENT, type ScreenHelpContent } from '@/lib/screenHelpContent';
+import { ScreenHelpButton, type ScreenTutorial } from './ScreenHelp';
+import { useScreenHelpOpen } from '@/hooks/useScreenHelpOpen';
+import type { ScreenHelpContent } from '@/lib/screenHelpContent';
 import { ScrollRegion } from '@/components/ui/ScrollRegion';
 
 interface ScreenStatusBarSlotProps {
@@ -149,19 +150,43 @@ interface StatusSlotProps {
   energy: number;
   hudTitle?: string;
   hudStats?: HudStats;
-  screenHelp?: ScreenHelpContent;
+  /** The screen's guidance; its id keys the tutorial. */
+  screenHelp: ScreenHelpContent;
+  tutorial?: ScreenTutorial;
   /** Expanded drawer tab guidance overriding `screenHelp`; omitted when collapsed. */
   tabHelp?: ScreenHelpContent;
 }
 
-/** The HUD status slot — not mounted at all while chromeless, not even its slim help row. */
+/**
+ * The HUD status slot — not mounted at all while chromeless, not even its slim help row. It owns the
+ * Help dialog's open state: the soft keyboard unmounts the HUD row, and the dialog must survive that.
+ */
+/**
+ * The Help dialog's tutorial acknowledgement. It is present only once the saved run has loaded
+ * and tutorial mode is on; otherwise the dialog is a plain help screen.
+ */
+function helpTutorialFor(tutorial: ScreenTutorial | undefined, screenId: string) {
+  if (!tutorial?.enabled || !tutorial.ready) return undefined;
+  return {
+    understood: tutorial.understoodIds.includes(screenId),
+    onUnderstoodChange: (next: boolean) => tutorial.onUnderstoodChange(screenId, next),
+  };
+}
+
 export function StatusSlot(props: StatusSlotProps) {
+  const { screenHelp } = props;
+  const tutorial = helpTutorialFor(props.tutorial, screenHelp.id);
+  const dueId = tutorial && !tutorial.understood ? screenHelp.id : null;
+  const { open, setOpen } = useScreenHelpOpen(screenHelp.id, dueId);
   if (props.chromeless) return null;
   const help = (
     <ScreenHelpButton
-      content={props.screenHelp ?? SCREEN_HELP_CONTENT.fallback}
+      content={screenHelp}
       title={props.hudTitle ?? props.displaySystemName}
       tabHelp={props.tabHelp}
+      open={open}
+      onOpenChange={setOpen}
+      tutorial={tutorial}
     />
   );
   return (

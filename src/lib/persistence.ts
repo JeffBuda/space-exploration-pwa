@@ -288,7 +288,8 @@ function isValidGameState(value: unknown): value is GameState {
     isValidRunState(state) &&
     isValidMilestoneState(state) &&
     isValidMinigamesState(state.minigames, MINIGAME_KINDS) &&
-    isValidDebugState(state.debug, MINIGAME_KINDS)
+    isValidDebugState(state.debug, MINIGAME_KINDS) &&
+    isValidTutorialState(state.tutorial)
   );
 }
 
@@ -392,4 +393,11 @@ function isActiveHop(
     typeof (value as Record<string, unknown>).remainingSeconds === 'number' &&
     typeof (value as Record<string, unknown>).energyCost === 'number'
   );
+}
+
+/** Tutorial state is always backfilled by `withTutorialDefaults`, so a missing or malformed block
+ *  is repaired rather than rejecting the save. */
+export function isValidTutorialState(value: unknown): boolean {
+  if (!isPlainRecord(value)) return false;
+  return typeof value.enabled === 'boolean' && isStringArray(value.dismissedScreenIds);
 }

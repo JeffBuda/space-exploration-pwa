@@ -244,6 +244,9 @@ export interface GameState {
   // ── AutoBot ────────────────────────────────────────────────────────────────
   /** The autonomous survey charter and its standing orders; `IDLE` until one is started. */
   autobot: AutoBotCharter;
+  /** Tutorial mode: whether help modals auto-open on screen load, and which screens the
+   *  player has marked "I understand this screen" for so they stop appearing. */
+  tutorial: TutorialState;
 }
 
 export type DiscoverySource = 'MINING' | 'MARKET';
@@ -270,6 +273,13 @@ export interface DebugSetMinigameParam {
   readonly kind: MinigameKind;
   readonly paramId: string;
   readonly value: number;
+}
+
+/** Tutorial state: whether help modals auto-open on screen load, and the screen help ids
+ *  the player has marked "I understand this screen" for (so they stop auto-opening). */
+export interface TutorialState {
+  readonly enabled: boolean;
+  readonly dismissedScreenIds: readonly string[];
 }
 
 // ── AutoBot (autonomous survey & recon) ──────────────────────────────────────
@@ -422,7 +432,10 @@ export type GameAction =
   | { type: 'START_AUTOBOT_CHARTER'; payload: AutoBotLaunch }
   | { type: 'UPDATE_AUTOBOT_ORDERS'; payload: Partial<AutoBotStandingOrders> }
   | { type: 'SET_AUTOBOT_MODE'; payload: { mode: AutoBotMode; reason: string } }
-  | { type: 'RECORD_AUTOBOT_STEP'; payload: AutoBotStepRecord };
+  | { type: 'RECORD_AUTOBOT_STEP'; payload: AutoBotStepRecord }
+  | { type: 'SET_TUTORIAL_ENABLED'; payload: { enabled: boolean } }
+  | { type: 'RESET_TUTORIAL' }
+  | { type: 'SET_TUTORIAL_SCREEN_UNDERSTOOD'; payload: { screenId: string; understood: boolean } };
 
 /** One leg about to be flown: its destination, energy cost and warp duration. */
 export interface TransitLegInput {

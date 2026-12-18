@@ -18,6 +18,7 @@ import { buildHintSources, buildWhereNext, hintedElementIds } from '@/app/codexV
 import { minigameLogOf } from '@/game/minigamePresentation';
 import { minigameDebugProps } from '@/app/minigameDebug';
 import { buildLogEntries, cargoSlots, resolveShellHudTitle } from '@/app/viewModels';
+import { screenTutorial } from '@/app/tutorialView';
 import { resolveScreenHelp } from '@/lib/screenHelpContent';
 import { autobotPillView } from '@/lib/autobotView';
 import { AUTOBOT_PLAYER_CONTROLS } from '@/engine/autobotCharter';
@@ -65,6 +66,7 @@ export function renderShell(
     seed: state.originalSeed,
     showHelpBar: view.drawer.helpBar.visible,
     onToggleShowHelpBar: view.drawer.helpBar.onToggle,
+    tutorialEnabled: state.tutorial.enabled,
   };
 
   return (
@@ -77,6 +79,7 @@ export function renderShell(
           endGameOutcome: state.endGameOutcome?.outcome ?? null,
           minigameKind: state.minigames.active?.kind ?? null,
         })}
+        tutorial={screenTutorial(state, dispatch, view.tutorialReady)}
         systemName={view.node.name}
         credits={credits}
         energy={currentEnergy}

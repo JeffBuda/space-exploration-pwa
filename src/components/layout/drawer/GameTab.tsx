@@ -31,6 +31,11 @@ export interface GameTabProps {
   onToggleShowHelpBar?: () => void;
   /** Fired when the Import Save trigger is clicked (before the file dialog opens). */
   onTriggerClick?: () => void;
+  /** Tutorial mode: each screen's help opens on arrival until marked understood. Default: true. */
+  tutorialEnabled?: boolean;
+  onTutorialEnabledChange?: (enabled: boolean) => void;
+  /** Clears every "I understand this screen" mark and turns the tutorial back on. */
+  onResetTutorial?: () => void;
 }
 
 interface HelpBarToggleProps {
@@ -42,7 +47,7 @@ interface HelpBarToggleProps {
 function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps) {
   if (!isControlEnabled('game.show-help-bar', false)) return null;
   return (
-    <SettingsGroup label="Display">
+    <>
       <InputControls.ToggleSwitch
         checked={showHelpBar}
         onChange={onToggleShowHelpBar}
@@ -53,7 +58,40 @@ function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps)
       <p data-ux-critical className="text-label text-muted-foreground">
         Shows the next suggested step above the action bar.
       </p>
-    </SettingsGroup>
+    </>
+  );
+}
+
+interface TutorialControlsProps {
+  tutorialEnabled: boolean;
+  onTutorialEnabledChange: (enabled: boolean) => void;
+  onResetTutorial: () => void;
+}
+
+/** Tutorial mode switch and reset: the help for each screen opens until the player marks it understood. */
+function TutorialControls({
+  tutorialEnabled,
+  onTutorialEnabledChange,
+  onResetTutorial,
+}: TutorialControlsProps) {
+  return (
+    <>
+      <InputControls.ToggleSwitch
+        checked={tutorialEnabled}
+        onChange={onTutorialEnabledChange}
+        label="Enable tutorial"
+        switchClassName="min-h-[44px]"
+        ariaChecked={tutorialEnabled}
+      />
+      <p className="text-label text-muted-foreground">
+        Opens a screen&apos;s help when you arrive, until you tick &quot;I understand this
+        screen&quot;.
+      </p>
+      <ActionButton variant="outline" className={ROW_BUTTON} onClick={onResetTutorial}>
+        <span>Reset tutorial</span>
+      </ActionButton>
+      <p className="text-label text-muted-foreground">Shows every screen&apos;s help again.</p>
+    </>
   );
 }
 
@@ -99,6 +137,9 @@ export function GameTab(props: GameTabProps) {
     showWipFeatures = false,
     showHelpBar = true,
     onToggleShowHelpBar = noop,
+    tutorialEnabled = true,
+    onTutorialEnabledChange = noop,
+    onResetTutorial = noop,
   } = props;
   const [importError, setImportError] = useState(false);
 
@@ -140,7 +181,14 @@ export function GameTab(props: GameTabProps) {
           </p>
         ) : null}
       </SettingsGroup>
-      <HelpBarToggle showHelpBar={showHelpBar} onToggleShowHelpBar={onToggleShowHelpBar} />
+      <SettingsGroup label="Display">
+        <HelpBarToggle showHelpBar={showHelpBar} onToggleShowHelpBar={onToggleShowHelpBar} />
+        <TutorialControls
+          tutorialEnabled={tutorialEnabled}
+          onTutorialEnabledChange={onTutorialEnabledChange}
+          onResetTutorial={onResetTutorial}
+        />
+      </SettingsGroup>
       <SettingsGroup label="Danger zone" danger>
         <NewRunConfirm
           label="New Run / Reset…"

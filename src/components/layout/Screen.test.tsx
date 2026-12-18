@@ -320,7 +320,7 @@ describe('Screen shell', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
     expect(screen.getByRole('dialog', { name: 'StarBot' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Close help' }));
+    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
     rerender(
       <Screen
         hudTitle="Spaceport Arrival"
@@ -355,9 +355,9 @@ describe('Screen shell', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    // Reopen and close via the dialog's own Close action.
+    // Reopen and close via the dialog's OK action.
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Close help' }));
+    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     // The drawer never moved: still fullscreen on Hold, screen still covered.
     expect(onDrawerStateChange).not.toHaveBeenCalled();

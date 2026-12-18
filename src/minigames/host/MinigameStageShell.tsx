@@ -8,10 +8,12 @@ import {
 } from '@/engine/minigames/minigame.types';
 import { lookup } from '@/lib/records';
 import { FaultBoundary } from '@/components/ui/FaultBoundary';
+import type { HelpTutorialAck } from '@/components/layout/HelpDialog';
 import { GameFault } from './GameFault';
 import { LoadingGame } from './LoadingGame';
 import { MinigameInstructions } from './MinigameInstructions';
 import { MinigameResults } from './MinigameResults';
+import { MinigameTutorialDialog } from './MinigameTutorialDialog';
 import type { MinigameContainerProps, MinigameUi } from './hostTypes';
 
 /**
@@ -28,6 +30,8 @@ export interface MinigameStageShellProps {
   readonly pendingResult: PendingMinigameResult | null;
   readonly lastAssist: AssistRoll | null;
   readonly renderStage: StageRenderer;
+  /** Tutorial mode's check for this game's briefing; absent when tutorial mode is off. */
+  readonly tutorial?: HelpTutorialAck;
 }
 
 /** The played run's step count from a held final state, when it carries one. */
@@ -123,6 +127,7 @@ function StageInner({
   pendingResult,
   lastAssist,
   renderStage,
+  tutorial,
 }: MinigameStageShellProps) {
   const descriptor = ui.useInstructionsFor({
     runKey: container.runKey,
@@ -151,7 +156,10 @@ function StageInner({
   }
   if (!started) {
     return renderStage(
-      <MinigameInstructions descriptor={descriptor} />,
+      <>
+        <MinigameInstructions descriptor={descriptor} />
+        {tutorial ? <MinigameTutorialDialog descriptor={descriptor} tutorial={tutorial} /> : null}
+      </>,
       <InstructionsDock
         startLabel={descriptor.startLabel ?? 'Play'}
         rollText={ui.rollText(

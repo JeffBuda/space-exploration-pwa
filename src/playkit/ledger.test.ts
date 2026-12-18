@@ -25,7 +25,10 @@ const INTERNAL = [
   'MINIGAME_ACKNOWLEDGE_RESULT',
   'MINIGAME_SUBMIT',
   'RECORD_AUTOBOT_STEP',
+  'RESET_TUTORIAL',
   'SET_AUTOBOT_MODE',
+  'SET_TUTORIAL_ENABLED',
+  'SET_TUTORIAL_SCREEN_UNDERSTOOD',
   'START_AUTOBOT_CHARTER',
   'START_MINIGAME',
   'TICK',
@@ -92,9 +95,9 @@ describe('INTENT_LEDGER classification', () => {
     expect('ADVANCE_MINING' in INTENT_LEDGER).toBe(false);
   });
 
-  it('classifies all 59 actions', () => {
+  it('classifies all 62 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(59);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(62);
   });
 });
 

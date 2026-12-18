@@ -18,6 +18,7 @@ import {
 import {
   INITIAL_KNOWN_IDS,
   UAT_UNIVERSE,
+  buildFreshDeviceState,
   buildSeedState,
   getFirstNeighborId,
   getFrontierNeighborId,
@@ -116,18 +117,6 @@ async function tapClickerUntil(
 
 // ── Fresh run ---------------------------------------------------------------
 
-/** Drop `space_idle_db` so the app always hydrates from a clean install gate. */
-async function clearIndexedDb(page: Page): Promise<void> {
-  await page.evaluate((): Promise<void> => {
-    return new Promise((resolve) => {
-      const request = indexedDB.deleteDatabase('space_idle_db');
-      request.onsuccess = () => resolve();
-      request.onerror = () => resolve();
-      request.onblocked = () => resolve();
-    });
-  });
-}
-
 function priceInRow(text: string | null): number {
   return Number(text?.replace(/\D/g, ''));
 }
@@ -155,9 +144,9 @@ async function affordableCommonRow(page: Page) {
 }
 
 async function startFreshRun(page: Page): Promise<void> {
-  await page.goto('/');
-  await clearIndexedDb(page);
-  await page.reload();
+  // The app's own starting universe (usePersistentGame's SEED), so the run matches a first launch;
+  // seedGameRun only turns its tutorial off, so first-visit help does not cover the steps.
+  await seedGameRun(page, { state: buildFreshDeviceState(), lastTimestampMs: Date.now() });
   await expect(page.getByRole('heading', { name: 'Fill the periodic table.' })).toBeVisible();
   await tap(page, page.getByRole('button', { name: 'Begin mission', exact: true }));
   await expect.poll(() => topHudCredits(page)).toBe(5000);

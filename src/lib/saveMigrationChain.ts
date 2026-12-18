@@ -13,17 +13,20 @@ import {
   withProbeDefaults,
   withScanTimerRemoved,
 } from '@/lib/saveMigrations';
+import { withTutorialDefaults } from '@/lib/saveMigrations.tutorial';
 
 /** Bring a save from any earlier shape up to the current one. */
 export function migrateSave(state: unknown): unknown {
   const earlier = withDepartedDestination(withProbeDefaults(withContractDefaults(state)));
-  return withPortMarketDefaults(
-    withAutobotDefaults(
-      withFinancialDefaults(
-        withScanTimerRemoved(
-          withDescentRemoved(
-            withLaneIntelDefaults(
-              withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES))
+  return withTutorialDefaults(
+    withPortMarketDefaults(
+      withAutobotDefaults(
+        withFinancialDefaults(
+          withScanTimerRemoved(
+            withDescentRemoved(
+              withLaneIntelDefaults(
+                withDiscoveryDefaults(withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES))
+              )
             )
           )
         )

@@ -115,5 +115,8 @@ export function buildGameTabCallbacks(
       void importSave(json);
     },
     onNewRun: () => dispatch({ type: 'RESET_NEW_RUN' }),
+    onTutorialEnabledChange: (enabled) =>
+      dispatch({ type: 'SET_TUTORIAL_ENABLED', payload: { enabled } }),
+    onResetTutorial: () => dispatch({ type: 'RESET_TUTORIAL' }),
   };
 }
