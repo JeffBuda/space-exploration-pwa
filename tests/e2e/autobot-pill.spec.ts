@@ -18,8 +18,13 @@ const activeSeed = {
     objective: 'SURVEY_SYSTEMS' as const,
     targetSystemCount: 3,
     statusReason: 'Surveying known systems',
+    // A body scan would open the Scan minigame, which takes the whole screen and hides the map.
+    orders: { ...hubSeed.autobot.orders, scanBodies: false },
   },
 };
+
+/** The Nav drawer's map: a charter in transit also shows a transit map, so the spec scopes to this one. */
+const navMap = (page: Page) => page.getByTestId('nav-scroll-area');
 
 async function openMapWithAutobot(page: Page) {
   const errors: string[] = [];
@@ -29,7 +34,7 @@ async function openMapWithAutobot(page: Page) {
   });
   await seedGameRun(page, { state: activeSeed, lastTimestampMs: Date.now() });
   await pressDrawerTab(page, 'Nav');
-  await expect(page.getByTestId('star-map-canvas')).toBeVisible();
+  await expect(navMap(page).getByTestId('star-map-canvas')).toBeVisible();
   return errors;
 }
 
@@ -38,12 +43,12 @@ test.describe('AutoBot pill (iOS portrait 390x844)', () => {
     page,
   }) => {
     const errors = await openMapWithAutobot(page);
-    const pill = page.getByTestId('autobot-pill');
+    const pill = navMap(page).getByTestId('autobot-pill');
     await expect(pill).toBeVisible();
     await expect(pill).toContainText('AUTOBOT ACTIVE');
     await expect(pill).toContainText('Survey systems');
 
-    const viewportLocator = page.getByTestId('star-map-viewport');
+    const viewportLocator = navMap(page).getByTestId('star-map-viewport');
     await expect(viewportLocator).toBeVisible();
     const viewport = await viewportLocator.boundingBox();
     if (!viewport) throw new Error('missing viewport box');
@@ -69,7 +74,7 @@ test.describe('AutoBot pill (iOS portrait 390x844)', () => {
     expect(pillBox.y).toBeGreaterThanOrEqual(viewport.y);
     expect(pillBox.x + pillBox.width).toBeLessThanOrEqual(390);
 
-    const canvas = page.getByTestId('star-map-canvas');
+    const canvas = navMap(page).getByTestId('star-map-canvas');
     for (const name of ['Edit Route', 'Zoom in', 'Re-center Ship']) {
       const box = await boxOf(() =>
         canvas.getByRole('button', { name, exact: true }).boundingBox()
@@ -93,7 +98,7 @@ test.describe('AutoBot pill (iOS portrait 390x844)', () => {
 
   test('Pause flips the pill to AUTOBOT PAUSED with Resume, and back', async ({ page }) => {
     const errors = await openMapWithAutobot(page);
-    const pill = page.getByTestId('autobot-pill');
+    const pill = navMap(page).getByTestId('autobot-pill');
     await pill.getByRole('button', { name: 'Pause AutoBot' }).click();
     await expect(pill).toContainText('AUTOBOT PAUSED');
     await pill.getByRole('button', { name: 'Resume AutoBot' }).click();

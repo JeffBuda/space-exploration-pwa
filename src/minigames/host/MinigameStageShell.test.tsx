@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import type { Params, PendingMinigameResult } from '@/engine/minigames/minigame.types';
 import { createMinigameUi } from './createMinigameUi';
-import { MinigameStageShell, type StageChromeRenderer } from './MinigameStageShell';
+import { MinigameStageShell, type StageRenderer } from './MinigameStageShell';
 import type { MinigameContainerProps, MinigameView, MinigameViewProps } from './hostTypes';
 import type { SimState } from '@/engine/minigames/minigame.sim.types';
 
@@ -51,8 +51,8 @@ const ui = createMinigameUi(toyView, {
   roll: (threshold = 50) => `Flip a Quark (${threshold}+ wins)`,
 });
 
-const renderChrome: StageChromeRenderer = (chrome, content, dock) => (
-  <div data-chrome={chrome}>
+const renderStage: StageRenderer = (content, dock) => (
+  <div data-stage-dock={dock ? 'yes' : 'no'}>
     {content}
     {dock}
   </div>
@@ -78,20 +78,20 @@ function setup(
       container={container}
       pendingResult={pendingResult}
       lastAssist={null}
-      renderChrome={renderChrome}
+      renderStage={renderStage}
     />
   );
   return { ...view, dispatch };
 }
 
 describe('MinigameStageShell', () => {
-  it("opens on Instructions with full chrome and exactly the game's start verb + Flip a Quark", () => {
+  it("opens on Instructions with its CTA dock and exactly the game's start verb + Flip a Quark", () => {
     setup();
     expect(screen.getByTestId('minigame-instructions')).toHaveTextContent('Toy Run');
     expect(screen.getByText('Losing costs a toy.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Run toy' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Flip a Quark/ })).toBeInTheDocument();
-    expect(document.querySelector('[data-chrome="full"]')).not.toBeNull();
+    expect(document.querySelector('[data-stage-dock="yes"]')).not.toBeNull();
     expect(screen.queryByText(/the toy run is/)).not.toBeInTheDocument();
   });
 
@@ -119,11 +119,11 @@ describe('MinigameStageShell', () => {
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
   });
 
-  it('the start verb mounts the run chromeless with no dock and no exit', async () => {
+  it('the start verb mounts the run with no dock and no exit', async () => {
     setup();
     await userEvent.click(screen.getByRole('button', { name: 'Run toy' }));
     expect(screen.getByText('the toy run is RUN')).toBeInTheDocument();
-    expect(document.querySelector('[data-chrome="none"]')).not.toBeNull();
+    expect(document.querySelector('[data-stage-dock="no"]')).not.toBeNull();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -137,9 +137,11 @@ describe('MinigameStageShell', () => {
       dispatch
     );
     const results = screen.getByTestId('minigame-results');
-    expect(screen.getByRole('status')).toHaveTextContent('Toy steps recorded: 42.');
-    expect(results).not.toHaveTextContent('You lost');
-    expect(results).toHaveTextContent('Outcome: Failed');
+    expect(screen.getByRole('status')).toHaveTextContent('FAILED');
+    expect(results).toHaveAttribute('data-result', 'lost');
+    expect(results).toHaveTextContent('Toy steps recorded: 42.');
+    expect(results).toHaveTextContent('FAILED');
+    expect(document.querySelector('[data-stage-dock="no"]')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
@@ -176,11 +178,11 @@ describe('MinigameStageShell', () => {
           outcome: { assisted: true },
         }}
         lastAssist={{ roll: 73, threshold: 50, succeeded: true }}
-        renderChrome={renderChrome}
+        renderStage={renderStage}
       />
     );
     expect(screen.getByTestId('minigame-results')).toHaveTextContent(
-      'Quark flip: rolled 73, needed 50+.'
+      'Quark flipRolled 73, needed 50+'
     );
     view.unmount();
   });

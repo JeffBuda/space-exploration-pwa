@@ -128,7 +128,7 @@ export function ReactorTorus({ gauges, step, palette, active, ignited }: Reactor
   const innerSpin = (360 - spinDegrees(step, 52)) % 360;
   const temperature = gaugePercent(gauges.plasmaTemp);
   return (
-    <div className="relative flex size-[156px] items-center justify-center">
+    <div className="relative flex size-24 items-center justify-center">
       <svg
         viewBox="0 0 120 120"
         role="img"

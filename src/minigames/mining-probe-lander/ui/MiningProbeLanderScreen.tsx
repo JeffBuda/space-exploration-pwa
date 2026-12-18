@@ -53,19 +53,19 @@ function LanderHeader({
  * run the host plays, chromeless; the reducer judges it. The body header stays: which body and
  * how safe it is are gameplay facts, not shell chrome (the telemetry readouts are gameplay too).
  *
- * The thruster pad is what you fly with, so it must never scroll out of reach. The header,
- * readouts and pad keep their size; the canvas starts at 44dvh and shrinks when the shell is
- * shorter. A shell too short even for that scrolls, with the pad pinned to its bottom edge.
+ * The thruster pad is what you fly with, so the whole screen must fit the viewport: the header,
+ * readouts and pad keep their size, and the canvas takes 40% of the viewport height (11 to 26rem).
+ * The fullscreen stage centers the column.
  */
 export function MiningProbeLanderScreen(props: MiningProbeLanderScreenProps) {
   const { config, stage, state, telemetry, thrust } = props;
   return (
-    <div className="flex h-full flex-col gap-3 px-3 pt-3">
+    <div className="flex flex-col gap-3 p-3">
       <LanderHeader bodyName={props.bodyName} safety={props.safety} />
       <LanderTelemetry telemetry={telemetry} config={config} />
       <div
         data-testid="lander-stage"
-        className="relative min-h-[12rem] w-full flex-[0_1_44dvh] overflow-hidden rounded-lg border border-border"
+        className="relative h-[clamp(11rem,40dvh,26rem)] w-full overflow-hidden rounded-lg border border-border"
       >
         <LanderCanvas
           config={config}
@@ -75,9 +75,7 @@ export function MiningProbeLanderScreen(props: MiningProbeLanderScreenProps) {
           label={canvasLabel(telemetry)}
         />
       </div>
-      <div className="sticky bottom-0 z-10 -mx-3 shrink-0 bg-background px-3 pt-1 pb-3">
-        <LanderThrusters thrust={thrust} disabled={stage !== 'playing'} onHold={props.onHold} />
-      </div>
+      <LanderThrusters thrust={thrust} disabled={stage !== 'playing'} onHold={props.onHold} />
     </div>
   );
 }

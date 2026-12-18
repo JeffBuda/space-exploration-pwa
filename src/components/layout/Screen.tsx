@@ -27,8 +27,9 @@ export type DrawerTabId = BottomDrawerTab;
  * - `'full'` — Top HUD, help bar, action dock, drawer (phone) or deck (≥1280px).
  * - `'hud-hidden'` — no Top HUD, but the slim `Help` pill row, help bar and drawer/deck stay
  *   (pre-game gates, where guidance and the Game tab must remain reachable).
- * - `'none'` — chromeless fullscreen play: no HUD or help row, no help bar, no action
- *   dock, no drawer and no desktop deck; the child alone fills the viewport.
+ * - `'none'` — chromeless fullscreen (every minigame stage): no HUD or help row, no help bar, no
+ *   action dock, no drawer and no desktop deck, and no width cap; the child alone fills the
+ *   viewport.
  */
 export type ScreenChrome = 'full' | 'hud-hidden' | 'none';
 
@@ -132,6 +133,11 @@ function resolveChrome(
   return showStatusBar === false ? 'hud-hidden' : 'full';
 }
 
+/** Chromeless fullscreen spans the viewport at any width; the chrome shell caps its column. */
+function shellWidthClass(chromeless: boolean): string {
+  return chromeless ? 'max-w-none' : 'max-w-[430px] lg:max-w-2xl xl:max-w-none';
+}
+
 /** Density scopes the compact desktop CSS; it is only set while the deck is mounted. */
 function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefined {
   return isDeck ? desktop.prefs.density : undefined;
@@ -207,7 +213,8 @@ export function Screen(props: ScreenProps) {
       data-screen-chrome={chrome}
       data-desktop-density={densityAttr(deckShown, desktop)}
       className={cn(
-        'relative mx-auto flex h-(--shell-height) w-full max-w-[430px] flex-col overflow-hidden bg-background lg:max-w-2xl xl:max-w-none',
+        'relative mx-auto flex h-(--shell-height) w-full flex-col overflow-hidden bg-background',
+        shellWidthClass(chromeless),
         className
       )}
     >

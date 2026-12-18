@@ -16,10 +16,7 @@ type CoreIgnitionViewProps = MinigameViewProps<
 /** Core Ignition in play: the reactor readouts (with the window countdown) and its controls. */
 export function CoreIgnitionHostView({ config, stage, state, controls }: CoreIgnitionViewProps) {
   return (
-    <section
-      aria-label="Core Ignition Reactor Trim"
-      className="relative flex min-h-[44dvh] flex-col gap-3 p-3"
-    >
+    <section aria-label="Core Ignition Reactor Trim" className="relative flex flex-col gap-2 p-3">
       <ReactorHeader state={state} config={config} />
       <ReactorCoreVisual config={config} state={state} />
       <ReactorGauges gauges={state.gauges} config={config} />
