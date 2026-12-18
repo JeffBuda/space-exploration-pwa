@@ -70,7 +70,7 @@ describe('ScreenHelpButton', () => {
       <ScreenHelpButton
         content={SCREEN_HELP_CONTENT.fallback}
         title="Somewhere"
-        tabHelp={TAB_HELP_CONTENT.hold}
+        tabHelp={TAB_HELP_CONTENT.cargo}
       />
     );
     expect(screen.getByRole('dialog', { name: 'Map' })).toBeInTheDocument();
@@ -90,17 +90,17 @@ describe('ScreenHelpButton', () => {
   });
 });
 
-describe('ScreenHelpButton on the Comms tab', () => {
+describe('ScreenHelpButton on the StarBot sub-tab', () => {
   it('lists every StarBot command example, grouped by intent, below the summary', async () => {
     render(
       <ScreenHelpButton
         content={SCREEN_HELP_CONTENT.fallback}
-        title="Comms"
-        tabHelp={TAB_HELP_CONTENT.comms}
+        title="StarBot"
+        tabHelp={TAB_HELP_CONTENT.chat}
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
-    const dialog = screen.getByRole('dialog', { name: 'Comms' });
+    const dialog = screen.getByRole('dialog', { name: 'StarBot' });
     const examples = within(dialog).getByRole('region', { name: 'StarBot command examples' });
     expect(within(examples).getByRole('region', { name: 'Ship and chat' })).toBeInTheDocument();
     expect(within(examples).getByRole('region', { name: 'Conversation' })).toBeInTheDocument();
@@ -113,12 +113,12 @@ describe('ScreenHelpButton on the Comms tab', () => {
     render(
       <ScreenHelpButton
         content={SCREEN_HELP_CONTENT.fallback}
-        title="Comms"
-        tabHelp={TAB_HELP_CONTENT.comms}
+        title="StarBot"
+        tabHelp={TAB_HELP_CONTENT.chat}
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
-    const dialog = screen.getByRole('dialog', { name: 'Comms' });
+    const dialog = screen.getByRole('dialog', { name: 'StarBot' });
     const examples = within(dialog).getByRole('region', { name: 'StarBot command examples' });
     const scroller = examples.parentElement;
     expect(scroller?.className).toContain('overflow-y-auto');
@@ -127,7 +127,7 @@ describe('ScreenHelpButton on the Comms tab', () => {
     );
   });
 
-  it('shows no command examples on the other tabs', async () => {
+  it('shows no command examples on the other sub-tabs', async () => {
     render(
       <ScreenHelpButton
         content={SCREEN_HELP_CONTENT.fallback}

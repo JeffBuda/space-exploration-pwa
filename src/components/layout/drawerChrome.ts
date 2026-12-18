@@ -1,11 +1,10 @@
 import { resolveTabHelp, type ScreenHelpContent } from '@/lib/screenHelpContent';
-import { shellTabFor } from '@/lib/shellTabs';
 import type { BottomDrawerTab, DrawerState } from './BottomDrawer';
 
 /**
- * Help for the expanded phone-drawer tab, or `undefined` when the drawer is
- * collapsed. The desktop deck is always-on chrome rather than an expanded
- * drawer, so it never overrides the screen guidance.
+ * Help for the sub-tab expanded in the phone drawer, or `undefined` when the drawer is
+ * collapsed. The desktop deck is always-on chrome rather than an expanded drawer, so
+ * it never overrides the screen guidance.
  */
 function drawerTabHelp(
   deckShown: boolean,
@@ -13,7 +12,7 @@ function drawerTabHelp(
   activeTab: BottomDrawerTab
 ): ScreenHelpContent | undefined {
   if (deckShown || drawerState === 'collapsed') return undefined;
-  return resolveTabHelp(shellTabFor(activeTab));
+  return resolveTabHelp(activeTab);
 }
 
 /** The stage is covered only by an open drawer — chromeless has none, so never covered. */

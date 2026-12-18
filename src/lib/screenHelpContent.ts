@@ -7,48 +7,26 @@ import {
 } from '@/engine/minigames/minigame.types';
 import { MAX_ACTIVE_LOANS } from '@/engine/constants';
 import { lookup } from './records';
-import type { ShellTabId } from './shellTabs';
+import type { DrawerTabId } from './featureFlags';
+import { screenHelpEntry, type ScreenHelpContent, type ScreenHelpId } from './screenHelpModel';
+import {
+  TAB_MAP_HELP,
+  TAB_ROUTE_HELP,
+  TAB_PROBE_HELP,
+  TAB_HOLD_HELP,
+  TAB_STARBOT_HELP,
+  TAB_LOG_HELP,
+  TAB_FINANCIALS_HELP,
+  TAB_GAME_HELP,
+  TAB_DEVELOPER_HELP,
+  TAB_MILESTONES_HELP,
+  TAB_NEXT_HELP,
+  TAB_ELEMENTS_HELP,
+  resolveTabHelp,
+} from './drawerHelpContent';
 
-/**
- * Player-facing help copy for the HUD `Help` pill, keyed by what the player is
- * looking at. This module is the single place to edit screen-help wording: the
- * modal only renders the resolved entry. Copy rules (enforced by the unit
- * test): under 90 words per entry, no internal state or component names, and
- * the body never repeats the screen title (the modal header already shows it).
- */
-export type ScreenHelpId =
-  | 'install-gate'
-  | 'spaceport-welcome'
-  | 'star-system-hub'
-  | 'spaceport-market'
-  | 'job-board'
-  | 'spaceport-bank'
-  | 'in-transit'
-  | 'orbiting-body'
-  | 'landing-approach'
-  | 'surface-mining'
-  | 'pirate-ambush'
-  | 'breach-report'
-  | 'unsafe-recovery'
-  | 'codex-victory'
-  | 'tab-map'
-  | 'tab-hold'
-  | 'tab-missions'
-  | 'tab-comms'
-  | 'tab-game'
-  | 'fallback';
-
-export interface ScreenHelpContent {
-  readonly id: ScreenHelpId;
-  /** Fallback modal header when the shell has no screen title of its own. */
-  readonly title: string;
-  /** "What this screen is": one concise statement of the current situation. */
-  readonly summary: string;
-  /** "Where you can go next": the available decisions and destinations. */
-  readonly nextSteps: readonly string[];
-  /** Lists every StarBot command example below the summary (the Comms tab). */
-  readonly commandExamples?: boolean;
-}
+export type { ScreenHelpContent, ScreenHelpId } from './screenHelpModel';
+export { TAB_HELP_CONTENT, resolveTabHelp } from './drawerHelpContent';
 
 /** The facts the resolver needs; the app layer reads them off the game state. */
 export interface ScreenHelpContext {
@@ -56,20 +34,11 @@ export interface ScreenHelpContext {
   readonly endGameOutcome?: EndGameOutcomeKind | null;
   readonly minigameKind?: MinigameKind | null;
   /**
-   * The phone tab currently expanded in the bottom drawer, or `null`/omitted
-   * when the drawer is collapsed. An expanded tab overrides the screen entry:
-   * the player is looking at the tab, so the help describes the tab.
+   * The bottom-drawer sub-tab currently expanded, or `null`/omitted when the
+   * drawer is collapsed. An expanded sub-tab overrides the screen entry: the
+   * player is looking at that sub-tab, so the help describes it.
    */
-  readonly expandedTab?: ShellTabId | null;
-}
-
-function screenHelpEntry(
-  id: ScreenHelpId,
-  title: string,
-  summary: string,
-  nextSteps: readonly string[]
-): ScreenHelpContent {
-  return { id, title, summary, nextSteps };
+  readonly expandedTab?: DrawerTabId | null;
 }
 
 const INSTALL_GATE_HELP = screenHelpEntry(
@@ -223,62 +192,6 @@ const CODEX_VICTORY_HELP = screenHelpEntry(
   ]
 );
 
-const TAB_MAP_HELP = screenHelpEntry(
-  'tab-map',
-  'Map',
-  'An interactive chart of known star systems, routes, and local details, with controls to inspect nodes, plan hops, and launch travel.',
-  [
-    'Inspect & Toggle Info: Switch info views to check planets, Codex clues, risk, or port availability before committing to a hop.',
-    'Build & Set Course: Add or adjust hops along a route, check the Energy cost and travel time, then set your course.',
-    'Begin Transit: Launch along your plotted route when you are within your Energy budget.',
-  ]
-);
-
-const TAB_HOLD_HELP = screenHelpEntry(
-  'tab-hold',
-  'Hold',
-  "A view of what you're carrying — your collected Periodic Table elements and any active contract items or deliveries aboard.",
-  [
-    'Review Cargo: Check which elements and quantities are aboard for trading at spaceports or fulfilling element orders.',
-    'Track Active Contracts: See active passenger or delivery contracts, destinations, deadlines, and progress.',
-  ]
-);
-
-const TAB_MISSIONS_HELP = screenHelpEntry(
-  'tab-missions',
-  'Missions',
-  'Your active and available contracts alongside your achievement progression ladder.',
-  [
-    'Manage Contracts: Review objectives, destinations, payouts or deposits, and remaining time, or complete eligible deliveries at their destination.',
-    'Track Achievements: Follow unlocked and upcoming milestones, from scanning, landing, and mining your first element up to full 118-element Codex mastery.',
-  ]
-);
-
-const TAB_COMMS_HELP: ScreenHelpContent = {
-  ...screenHelpEntry(
-    'tab-comms',
-    'Comms',
-    'Your ship communications hub: StarBot, your text and command assistant, the chronological Log of past events, and your Financials.',
-    [
-      'Chat with StarBot: Ask questions, check your status or where you are, or issue commands — actions that change things ask for confirmation first.',
-      'Read the Log: Review jumps, scans, landings, trades, discoveries, and alerts to trace what happened and when.',
-      'Check Financials: See your assets, liabilities, and net worth, plus the bills due in the next hour.',
-    ]
-  ),
-  commandExamples: true,
-};
-
-const TAB_GAME_HELP = screenHelpEntry(
-  'tab-game',
-  'Game',
-  'Session controls relocated from the top-right HUD overflow menu, covering saves, run management, and app preferences.',
-  [
-    'Save, Load & Run Controls: Export or import progress or load a save as applicable, or start a fresh run for a clean slate.',
-    'Bank Loans: Each loan shows its principal left and accrued interest. Tap Pay Balance, check the payoff and the cash it leaves, then confirm to settle early.',
-    'Preferences & Maintenance: Adjust hint and help settings, force a UI update, or check install utilities without disrupting your active screen.',
-  ]
-);
-
 const FALLBACK_HELP = screenHelpEntry(
   'fallback',
   'Help',
@@ -306,26 +219,20 @@ export const SCREEN_HELP_CONTENT: Readonly<Record<ScreenHelpId, ScreenHelpConten
   'unsafe-recovery': UNSAFE_RECOVERY_HELP,
   'codex-victory': CODEX_VICTORY_HELP,
   'tab-map': TAB_MAP_HELP,
+  'tab-route': TAB_ROUTE_HELP,
+  'tab-probe': TAB_PROBE_HELP,
   'tab-hold': TAB_HOLD_HELP,
-  'tab-missions': TAB_MISSIONS_HELP,
-  'tab-comms': TAB_COMMS_HELP,
+  'tab-starbot': TAB_STARBOT_HELP,
+  'tab-log': TAB_LOG_HELP,
+  'tab-financials': TAB_FINANCIALS_HELP,
   'tab-game': TAB_GAME_HELP,
+  'tab-developer': TAB_DEVELOPER_HELP,
+  'tab-milestones': TAB_MILESTONES_HELP,
+  'tab-next': TAB_NEXT_HELP,
+  'tab-elements': TAB_ELEMENTS_HELP,
   fallback: FALLBACK_HELP,
 };
 
-/** Help for each bottom-drawer phone tab, shown while that tab is expanded. */
-export const TAB_HELP_CONTENT: Readonly<Record<ShellTabId, ScreenHelpContent>> = {
-  nav: TAB_MAP_HELP,
-  hold: TAB_HOLD_HELP,
-  missions: TAB_MISSIONS_HELP,
-  comms: TAB_COMMS_HELP,
-  game: TAB_GAME_HELP,
-};
-
-/** The help entry for an expanded drawer tab. */
-export function resolveTabHelp(tab: ShellTabId): ScreenHelpContent {
-  return TAB_HELP_CONTENT[tab];
-}
 function minigameHelpId(kind: MinigameKind | null | undefined): ScreenHelpId {
   if (kind === AMBUSH_MINIGAME) return 'pirate-ambush';
   if (kind === LANDING_MINIGAME) return 'landing-approach';

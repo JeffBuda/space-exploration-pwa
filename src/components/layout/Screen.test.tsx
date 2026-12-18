@@ -4,7 +4,6 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { noop } from '@/lib/noop';
 import { SCREEN_HELP_CONTENT, TAB_HELP_CONTENT } from '@/lib/screenHelpContent';
-import type { ShellTabId } from '@/lib/shellTabs';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { Screen, type ScreenChrome } from './Screen';
 import { ActionButton } from '@/components/elements/ActionButton';
@@ -266,18 +265,24 @@ describe('Screen shell', () => {
     expect(within(dialog).getByText(/Recharge here while you plan trade/)).toBeInTheDocument();
   });
 
-  const expandedTabCases: readonly (readonly [DrawerTabId, ShellTabId])[] = [
-    ['nav', 'nav'],
-    ['cargo', 'hold'],
-    ['achievements', 'missions'],
-    ['chat', 'comms'],
-    ['log', 'comms'],
-    ['game', 'game'],
+  const expandedSubTabCases: readonly DrawerTabId[] = [
+    'nav',
+    'route',
+    'probe',
+    'cargo',
+    'chat',
+    'log',
+    'financials',
+    'game',
+    'debug',
+    'achievements',
+    'next',
+    'elements',
   ];
 
-  it.each(expandedTabCases)(
-    'overrides Help with the expanded %s tab guidance (%s)',
-    async (panel, shellTab) => {
+  it.each(expandedSubTabCases)(
+    'overrides Help with the expanded %s sub-tab guidance',
+    async (panel) => {
       render(
         <Screen
           hudTitle="Spaceport Arrival"
@@ -291,13 +296,46 @@ describe('Screen shell', () => {
         </Screen>
       );
       await userEvent.click(screen.getByRole('button', { name: 'Help' }));
-      const dialog = screen.getByRole('dialog', { name: TAB_HELP_CONTENT[shellTab].title });
-      expect(within(dialog).getByText(TAB_HELP_CONTENT[shellTab].summary)).toBeInTheDocument();
+      const { title, summary } = TAB_HELP_CONTENT[panel];
+      const dialog = screen.getByRole('dialog', { name: title });
+      expect(within(dialog).getByText(summary)).toBeInTheDocument();
       expect(
         within(dialog).queryByText(/Recharge here while you plan trade/)
       ).not.toBeInTheDocument();
     }
   );
+
+  it('switches the Help copy when the player moves between sub-tabs of one phone tab', async () => {
+    const { rerender } = render(
+      <Screen
+        hudTitle="Spaceport Arrival"
+        screenHelp={SCREEN_HELP_CONTENT['spaceport-welcome']}
+        drawerState="fullscreen"
+        activeTab="chat"
+        onDrawerStateChange={noop}
+        onActiveTabChange={noop}
+      >
+        <p>content</p>
+      </Screen>
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    expect(screen.getByRole('dialog', { name: 'StarBot' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close help' }));
+    rerender(
+      <Screen
+        hudTitle="Spaceport Arrival"
+        screenHelp={SCREEN_HELP_CONTENT['spaceport-welcome']}
+        drawerState="fullscreen"
+        activeTab="log"
+        onDrawerStateChange={noop}
+        onActiveTabChange={noop}
+      >
+        <p>content</p>
+      </Screen>
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    expect(screen.getByRole('dialog', { name: 'Log' })).toBeInTheDocument();
+  });
 
   it('keeps the expanded drawer untouched when Help opens and closes', async () => {
     const onDrawerStateChange = vi.fn();
