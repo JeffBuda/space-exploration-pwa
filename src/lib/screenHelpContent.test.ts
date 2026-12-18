@@ -7,7 +7,8 @@ import {
   resolveTabHelp,
   type ScreenHelpId,
 } from './screenHelpContent';
-import { SHELL_TABS, type ShellTabId } from './shellTabs';
+import type { DrawerTabId } from './featureFlags';
+import { SHELL_SUBTABS, SHELL_TABS } from './shellTabs';
 
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
@@ -91,34 +92,55 @@ describe('resolveScreenHelp', () => {
   });
 });
 
-describe('drawer tab help', () => {
-  const tabCases: readonly (readonly [ShellTabId, ScreenHelpId])[] = [
+describe('drawer sub-tab help', () => {
+  const subTabCases: readonly (readonly [DrawerTabId, ScreenHelpId])[] = [
     ['nav', 'tab-map'],
-    ['hold', 'tab-hold'],
-    ['missions', 'tab-missions'],
-    ['comms', 'tab-comms'],
+    ['route', 'tab-route'],
+    ['probe', 'tab-probe'],
+    ['cargo', 'tab-hold'],
+    ['chat', 'tab-starbot'],
+    ['log', 'tab-log'],
+    ['financials', 'tab-financials'],
     ['game', 'tab-game'],
+    ['debug', 'tab-developer'],
+    ['achievements', 'tab-milestones'],
+    ['next', 'tab-next'],
+    ['elements', 'tab-elements'],
   ];
 
-  it.each(tabCases)('resolves the %s tab to %s', (tab, id) => {
-    expect(TAB_HELP_CONTENT[tab].id).toBe(id);
-    expect(resolveTabHelp(tab).id).toBe(id);
-    expect(SCREEN_HELP_CONTENT[id]).toBe(TAB_HELP_CONTENT[tab]);
+  it.each(subTabCases)('resolves the %s sub-tab to %s', (panel, id) => {
+    expect(TAB_HELP_CONTENT[panel].id).toBe(id);
+    expect(resolveTabHelp(panel).id).toBe(id);
+    expect(SCREEN_HELP_CONTENT[id]).toBe(TAB_HELP_CONTENT[panel]);
   });
 
-  it.each(tabCases)('an expanded %s tab overrides the screen guidance', (tab, id) => {
-    expect(resolveScreenHelp({ phase: 'STAR_SYSTEM_HUB', expandedTab: tab }).id).toBe(id);
+  it.each(subTabCases)('an expanded %s sub-tab overrides the screen guidance', (panel, id) => {
+    expect(resolveScreenHelp({ phase: 'STAR_SYSTEM_HUB', expandedTab: panel }).id).toBe(id);
     expect(
-      resolveScreenHelp({ phase: 'MINIGAME', minigameKind: 'SIGNAL_JAMMER', expandedTab: tab }).id
+      resolveScreenHelp({ phase: 'MINIGAME', minigameKind: 'SIGNAL_JAMMER', expandedTab: panel }).id
     ).toBe(id);
   });
 
-  it('covers every shell tab player-facing copy', () => {
-    for (const tab of SHELL_TABS) {
-      const entry = TAB_HELP_CONTENT[tab];
+  it('gives every sub-tab of every phone tab its own entry', () => {
+    const panels = SHELL_TABS.flatMap((tab) => SHELL_SUBTABS[tab].map((sub) => sub.panel));
+    const ids = panels.map((panel) => TAB_HELP_CONTENT[panel].id);
+    expect(new Set(ids).size).toBe(panels.length);
+    expect(panels).toHaveLength(subTabCases.length);
+  });
+
+  it('covers every sub-tab with player-facing copy', () => {
+    for (const [panel] of subTabCases) {
+      const entry = TAB_HELP_CONTENT[panel];
       expect(entry.title.length).toBeGreaterThan(0);
       expect(entry.summary.length).toBeGreaterThan(0);
       expect(entry.nextSteps.length).toBeGreaterThan(0);
     }
+  });
+
+  it('shows the StarBot command examples only on the StarBot sub-tab', () => {
+    const withExamples = subTabCases
+      .filter(([panel]) => TAB_HELP_CONTENT[panel].commandExamples)
+      .map(([panel]) => panel);
+    expect(withExamples).toEqual(['chat']);
   });
 });
