@@ -207,7 +207,6 @@ type HandlerTable = Readonly<Record<string, StateHandler>>;
 function createHandlers(env: EngineEnv): HandlerTable {
   return {
     ...envFreeHandlers,
-    ...(env.developerMode ? developerHandlers : {}),
     TICK: (state, action) => handleTick(env, state, action),
     TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(env, state, action),
     TRIGGER_PIRATE_AMBUSH: (state) => handleTriggerPirateAmbush(env, state),
@@ -225,14 +224,10 @@ function createHandlers(env: EngineEnv): HandlerTable {
   };
 }
 
-/** Economy overrides, registered only in a developer build so a production save cannot be edited. */
-const developerHandlers: HandlerTable = {
+const envFreeHandlers: HandlerTable = {
   DEBUG_SET_CREDITS: (state, action) => handleDebugSetCredits(state, action),
   DEBUG_SET_ENERGY: (state, action) => handleDebugSetEnergy(state, action),
   DEBUG_SET_BANKRUPTCY_LIMIT: (state, action) => handleDebugSetBankruptcyLimit(state, action),
-};
-
-const envFreeHandlers: HandlerTable = {
   COMPLETE_INSTALL: (state, action) => handleCompleteInstall(state, action),
   SELECT_BODY: (state, action) => handleSelectBody(state, action),
   ENTER_SPACEPORT: handleEnterSpaceport,
