@@ -5,9 +5,7 @@
 import { registryOf } from '@/engine/engineEnv';
 import { createGameReducer } from '@/engine/gameStateMachine';
 import { MINIGAME_DEFS } from '@/minigames';
-import { DEVELOPER_BUILD } from '@/lib/developerMode';
 
 export const gameReducer = createGameReducer({
   minigames: registryOf(MINIGAME_DEFS),
-  developerMode: DEVELOPER_BUILD,
 });
