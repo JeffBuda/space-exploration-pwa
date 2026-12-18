@@ -30,6 +30,7 @@ import { type ProbesView } from '@/lib/probeView';
 import { neededContractSymbols } from '@/lib/marketRows';
 import { type HubView } from '@/app/shellTypes';
 import { cargoSlots, totalCargoUnits } from '@/app/viewModels';
+import { minigameTutorial } from '@/app/tutorialView';
 
 /**
  * The MINIGAME phase as its three-stage shell: Instructions / Playing / Results around the
@@ -63,6 +64,7 @@ export function renderMinigameStageShell(
       pendingResult={state.minigames.pendingResult ?? null}
       lastAssist={state.minigames.lastAssist}
       renderStage={renderStage}
+      tutorial={minigameTutorial(state, dispatch, active.kind)}
     />
   );
 }

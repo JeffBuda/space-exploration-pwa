@@ -12,13 +12,14 @@ import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { dueInLabel } from '@/lib/contractDecision';
 import type { OfflineResolution } from '@/engine/offlineProgression';
 import { deepFreeze } from '@/test/deepFreeze';
+import { withTutorialOff } from '@/test/tutorialFixtures';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import { App } from '@/App';
 
-const WORLD = createInitialGameState('test-seed');
+const WORLD = withTutorialOff(createInitialGameState('test-seed'));
 const VISIBLE = getAvailableContractsForPort(WORLD, 'sol');
 // A passenger order: it needs no cargo, so the delivery tests don't depend on the hold.
 const NEIGHBOR = VISIBLE.find((c) => c.kind === 'passenger') ?? VISIBLE[0];

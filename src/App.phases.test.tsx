@@ -23,6 +23,7 @@ import { marketAt } from '@/engine/portMarkets';
 import { preloadMinigameUis } from '@/minigames/ui.index';
 import { deepFreeze } from '@/test/deepFreeze';
 import { stubCanvasContext } from '@/test/fakeCanvas';
+import { withTutorialOff } from '@/test/tutorialFixtures';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
@@ -33,7 +34,7 @@ import { gameReducer } from '@/game/gameReducer';
 const mockUsePersistentGame = vi.mocked(usePersistentGame);
 const dispatch = vi.fn<(action: GameAction) => void>();
 
-const BASE = createInitialGameState('test-seed');
+const BASE = withTutorialOff(createInitialGameState('test-seed'));
 const SOL_BODIES = BASE.universeBodies.sol ?? [];
 const SAFE_BODY = SOL_BODIES.find((b) => b.safety === 'Safe' && b.minableElements.length > 0);
 

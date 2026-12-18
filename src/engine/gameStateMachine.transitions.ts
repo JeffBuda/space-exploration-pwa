@@ -10,6 +10,7 @@ import { GAME_CONSTANTS, MAX_TICK_SECONDS, TOTAL_CODEX_ELEMENTS } from './consta
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
 import { generatePortMarkets, marketAt } from './portMarkets';
+import { INITIAL_TUTORIAL } from './tutorialState';
 import { getKnownUniverseSubgraph } from './starMapDiscovery';
 import { computeRouteSummary, isValidAnchoredRoute } from './routeEngine';
 import { bumpMilestone, INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
@@ -65,6 +66,7 @@ export function resetNewRun(state: GameState): GameState {
   const universe = generateUniverseFromSeed(deriveFreshSeed(state.originalSeed));
   return {
     ...state,
+    tutorial: INITIAL_TUTORIAL,
     originalSeed: universe.originalSeed,
     universeNodes: universe.universeNodes,
     universeEdges: universe.universeEdges,

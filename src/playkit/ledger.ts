@@ -32,4 +32,7 @@ export const INTENT_LEDGER: Record<GameAction['type'], LedgerEntry> = {
   UPDATE_AUTOBOT_ORDERS: 'internal',
   SET_AUTOBOT_MODE: 'internal',
   RECORD_AUTOBOT_STEP: 'internal',
+  SET_TUTORIAL_ENABLED: 'internal',
+  RESET_TUTORIAL: 'internal',
+  SET_TUTORIAL_SCREEN_UNDERSTOOD: 'internal',
 };

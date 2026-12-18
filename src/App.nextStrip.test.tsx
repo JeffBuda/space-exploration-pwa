@@ -10,6 +10,7 @@ import { openGameTabPanel } from '@/test/gameTab';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
 import { deepFreeze } from '@/test/deepFreeze';
+import { withTutorialOff } from '@/test/tutorialFixtures';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
@@ -18,7 +19,7 @@ import { App } from '@/App';
 
 function renderPhase(gamePhase: GamePhase) {
   vi.mocked(usePersistentGame).mockReturnValue({
-    state: deepFreeze({ ...createInitialGameState('test-seed'), gamePhase }),
+    state: deepFreeze({ ...withTutorialOff(createInitialGameState('test-seed')), gamePhase }),
     dispatch: vi.fn(),
     hydrated: true,
     welcomeBack: null,

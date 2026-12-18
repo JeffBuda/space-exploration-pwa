@@ -3,6 +3,13 @@ import type { Page } from '@playwright/test';
 export interface SeedGameRunOptions {
   state: unknown;
   lastTimestampMs: number;
+  /** Off by default, so a seeded journey's controls never sit under a first-visit help dialog. */
+  tutorialEnabled?: boolean;
+}
+
+function withTutorial(state: unknown, enabled: boolean): unknown {
+  if (typeof state !== 'object' || state === null) return state;
+  return { ...state, tutorial: { enabled, dismissedScreenIds: [] } };
 }
 
 /**
@@ -70,7 +77,10 @@ export async function seedGameRun(page: Page, options: SeedGameRunOptions): Prom
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>seed</title>' })
   );
   await page.goto(SEED_STUB_PATH);
-  await page.evaluate(seedIndexedDbInPage, options);
+  await page.evaluate(seedIndexedDbInPage, {
+    state: withTutorial(options.state, options.tutorialEnabled ?? false),
+    lastTimestampMs: options.lastTimestampMs,
+  });
   await page.unroute(`**${SEED_STUB_PATH}`);
   await page.goto('/');
   await page.waitForLoadState('domcontentloaded');

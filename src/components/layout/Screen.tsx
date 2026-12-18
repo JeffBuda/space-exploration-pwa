@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { HudStats } from '@/lib/hudStats';
@@ -11,8 +10,10 @@ import { useDesktopPrefs, type DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { resolveDisplaySystemName } from '@/lib/displaySystemName';
 import { DeckBody } from './DeckBody';
 import { resolveDrawerChrome } from './drawerChrome';
+import { useScreenDrawerState } from './useScreenDrawerState';
 import { PhoneDrawer, ScreenColumn, StatusSlot } from './ScreenParts';
-import { type ScreenHelpContent } from '@/lib/screenHelpContent';
+import { SCREEN_HELP_CONTENT, type ScreenHelpContent } from '@/lib/screenHelpContent';
+import type { ScreenTutorial } from './ScreenHelp';
 import {
   type DrawerPanelRenderer,
   type BottomDrawerTab,
@@ -45,6 +46,8 @@ export interface ScreenProps extends HelpSlotProps {
   hudTitle?: string;
   /** Registry guidance for the HUD `Help` pill; falls back to generic guidance when omitted. */
   screenHelp?: ScreenHelpContent;
+  /** Tutorial mode: opens the screen's help on arrival until the player marks it understood. */
+  tutorial?: ScreenTutorial;
   /** Current location / system name for the Top HUD */
   systemName?: string;
   /** Integer credits */
@@ -161,10 +164,8 @@ function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefi
 export function Screen(props: ScreenProps) {
   const { hudTitle, systemName = 'Sol', credits = 0, energy = 100, className } = props;
   const drawerData = props.drawerData ?? {};
-  const [internalDrawerState, setInternalDrawerState] = useState<DrawerState>(
-    props.defaultDrawerState ?? 'collapsed'
-  );
-  const [internalTab, setInternalTab] = useState<DrawerTabId>('nav');
+  const { drawerState, activeTab, handleDrawerStateChange, handleTabChange } =
+    useScreenDrawerState(props);
   const isDeck = useMediaQuery(DESKTOP_DECK_QUERY);
   const desktop = useDesktopPrefs();
   // Phone only: while typing, the HUD (and below, the drawer chrome) gives its
@@ -173,22 +174,12 @@ export function Screen(props: ScreenProps) {
   const chrome = resolveChrome(props.chrome, props.showStatusBar);
   const chromeless = chrome === 'none';
   const hideDrawer = props.hideDrawer ?? false;
-  const drawerState = props.drawerState ?? internalDrawerState;
-  const activeTab = props.activeTab ?? internalTab;
   const displaySystemName = resolveDisplaySystemName(
     props.inTransit,
     props.transitTargetName,
     systemName
   );
 
-  const handleDrawerStateChange = (next: DrawerState) => {
-    setInternalDrawerState(next);
-    props.onDrawerStateChange?.(next);
-  };
-  const handleTabChange = (next: DrawerTabId) => {
-    setInternalTab(next);
-    props.onActiveTabChange?.(next);
-  };
   const renderPanel: DrawerPanelRenderer = (tab, collapse) =>
     renderDrawerPanel(tab, drawerData, collapse);
   const renderPhonePanel: DrawerPanelRenderer = (tab, collapse) =>
@@ -227,7 +218,8 @@ export function Screen(props: ScreenProps) {
         energy={energy}
         hudTitle={hudTitle}
         hudStats={props.hudStats}
-        screenHelp={props.screenHelp}
+        screenHelp={props.screenHelp ?? SCREEN_HELP_CONTENT.fallback}
+        tutorial={props.tutorial}
         tabHelp={tabHelp}
       />
       <ScreenBody
