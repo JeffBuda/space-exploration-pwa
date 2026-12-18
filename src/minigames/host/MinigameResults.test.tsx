@@ -23,7 +23,8 @@ describe('MinigameResults', () => {
     );
     const results = screen.getByTestId('minigame-results');
     expect(results).toHaveAttribute('data-result', 'won');
-    const heading = screen.getByRole('status');
+    expect(screen.getByRole('status')).toHaveTextContent('SUCCESS');
+    const heading = screen.getByRole('heading', { level: 2 });
     expect(heading).toHaveTextContent('SUCCESS');
     expect(heading.className).toContain('text-success');
     expect(screen.getByTestId('minigame-result-emblem').className).toContain('bg-success-bg');
@@ -38,7 +39,8 @@ describe('MinigameResults', () => {
     render(<MinigameResults result={lost} lastAssist={null} lines={[]} />);
     const results = screen.getByTestId('minigame-results');
     expect(results).toHaveAttribute('data-result', 'lost');
-    const heading = screen.getByRole('status');
+    expect(screen.getByRole('status')).toHaveTextContent('FAILED');
+    const heading = screen.getByRole('heading', { level: 2 });
     expect(heading).toHaveTextContent('FAILED');
     expect(heading.className).toContain('text-danger');
     expect(screen.getByTestId('minigame-result-emblem').className).toContain('bg-destructive/10');

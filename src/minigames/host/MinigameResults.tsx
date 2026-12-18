@@ -78,9 +78,11 @@ export function MinigameResults({ result, lastAssist, lines, steps }: MinigameRe
       className="flex flex-col items-center gap-4 p-4 text-center"
     >
       <ResultEmblem won={won} />
-      <h2 role="status" className={cn('text-2xl font-bold', won ? 'text-success' : 'text-danger')}>
-        {won ? 'SUCCESS' : 'FAILED'}
-      </h2>
+      <div role="status">
+        <h2 className={cn('text-2xl font-bold', won ? 'text-success' : 'text-danger')}>
+          {won ? 'SUCCESS' : 'FAILED'}
+        </h2>
+      </div>
       <StatusBadge tone={won ? 'success' : 'danger'} compact>
         {humanizeMode(result.finalMode).toUpperCase()}
       </StatusBadge>

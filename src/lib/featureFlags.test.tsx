@@ -80,17 +80,17 @@ const phaseMarkers: Record<GamePhase, string> = {
   IN_TRANSIT: 'Warp progress',
   ORBITING_BODY: 'Sol b',
   LANDED_MINING: 'Element to Mine',
-  MINIGAME: 'Pirate Ambush',
+  MINIGAME: 'data-testid="fullscreen-stage"',
   PIRATE_LOSS: 'Pirate Loss',
   END_GAME: 'CODEX COMPLETE',
 };
 
-function renderAppForPhase(phase: GamePhase): string {
+async function renderAppForPhase(phase: GamePhase): Promise<string> {
   mockUsePersistentGame.mockReturnValue({
     ...defaultHookReturn,
     state: { ...createInitialGameState('test-seed'), gamePhase: phase, ...phaseOverrides[phase] },
   });
-  return stripSsrComments(renderToString(<App />));
+  return stripSsrComments(await renderAsync(<App />));
 }
 
 /** ReactDOM SSR inserts `<!-- -->` comments between adjacent text nodes. */
@@ -218,9 +218,9 @@ describe('App.tsx route coverage for verified screens', () => {
     }
   });
 
-  it('renders each verified phase with no stub fallback and no WIP badges in default mode', () => {
+  it('renders each verified phase with no stub fallback and no WIP badges in default mode', async () => {
     for (const phase of verifiedPhases) {
-      const html = renderAppForPhase(phase);
+      const html = await renderAppForPhase(phase);
       expect(html, `${phase} renders its screen content`).toContain(phaseMarkers[phase]);
       expect(html, `${phase} renders no WIP badges in default mode`).not.toContain('WIP');
     }

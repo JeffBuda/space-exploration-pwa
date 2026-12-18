@@ -49,6 +49,12 @@ beforeAll(async () => {
   await preloadMinigameUis();
 });
 
+/**
+ * The first minigame stage a jsdom process renders waits on one slow Suspense retry (seconds, not
+ * milliseconds), so a cold render gets this budget; warm renders settle in well under 100 ms.
+ */
+const COLD_MINIGAME_MS = 15_000;
+
 /** A game's code loads on first use, so wait until the stage shell has settled before asserting. */
 async function renderMinigame(overrides: Partial<GameState> = {}): Promise<GameState> {
   const state = renderPhase('MINIGAME', overrides);
@@ -57,7 +63,7 @@ async function renderMinigame(overrides: Partial<GameState> = {}): Promise<GameS
       expect(screen.queryByText('Loading game')).not.toBeInTheDocument();
       expect(screen.getByTestId('app-shell')).toBeInTheDocument();
     },
-    { timeout: 5000 }
+    { timeout: COLD_MINIGAME_MS }
   );
   return state;
 }
@@ -597,7 +603,7 @@ describe('MINING_PROBE_LANDER', () => {
     expect(await screen.findByTestId('lander-telemetry')).toBeInTheDocument();
     expect(screen.queryByTestId('fullscreen-stage-dock')).not.toBeInTheDocument();
     expect(screen.queryByText(/d100 Roll:/)).not.toBeInTheDocument();
-  });
+  }, COLD_MINIGAME_MS);
 
   it('badges an Unsafe body once playing', async () => {
     await renderMinigame(landing('Unsafe'));

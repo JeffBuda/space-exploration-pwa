@@ -40,8 +40,8 @@ for (const width of WIDTHS) {
       expect(metrics.overflow, `${scenario.name} HUD overflow`).toBeLessThanOrEqual(0);
       heights.set(scenario.name, Math.round(metrics.height));
     }
-    // 12 scenarios minus the install gate and the chromeless Jammer.
-    expect(heights.size).toBeGreaterThanOrEqual(10);
+    // 12 scenarios minus the install gate and the two chromeless minigames (Jammer, Lander).
+    expect(heights.size).toBeGreaterThanOrEqual(9);
     expect(new Set(heights.values()).size, JSON.stringify([...heights])).toBe(1);
   });
 }

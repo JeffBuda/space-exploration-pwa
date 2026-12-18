@@ -18,6 +18,8 @@ const activeSeed = {
     objective: 'SURVEY_SYSTEMS' as const,
     targetSystemCount: 3,
     statusReason: 'Surveying known systems',
+    // A body scan would open the Scan minigame, which takes the whole screen and hides the map.
+    orders: { ...hubSeed.autobot.orders, scanBodies: false },
   },
 };
 
