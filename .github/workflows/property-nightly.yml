@@ -1,0 +1,34 @@
+name: Property tests (nightly)
+
+# Runs every fast-check property at PROPERTY_RUNS=1000 cases (pull requests run 25). A failing case
+# prints its seed; replay it locally with FUZZ_SEED. Not a required check: it runs on a schedule and
+# on demand, never on a pull request.
+
+on:
+  schedule:
+    - cron: '45 3 * * *' # nightly
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: property-nightly
+  cancel-in-progress: false
+
+jobs:
+  properties:
+    name: Property tests at 1,000 cases
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Property tests
+        env:
+          PROPERTY_RUNS: '1000'
+        run: npx vitest run --project=node --testTimeout=1800000

@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { STEPS, runSteps } from './minigamesCheck.mjs';
 
 describe('minigames:check', () => {
-  it('runs lint, depcruise and the minigame tests in that order', () => {
-    expect(STEPS.map(([name]) => name)).toEqual(['eslint', 'depcruise', 'vitest']);
+  it('runs lint and layering, without the tests (those run in the Engine and UI jobs)', () => {
+    expect(STEPS.map(([name]) => name)).toEqual(['eslint', 'depcruise']);
   });
 
   it('stops at the first failing step', () => {

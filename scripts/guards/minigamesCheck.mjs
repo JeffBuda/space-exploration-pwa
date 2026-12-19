@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** The fast inner loop for minigame work: lint, layering and the minigame tests (target: about a minute). */
+/** The fast inner loop for minigame work: lint and layering of the minigame code. The minigame tests run in the Engine and UI jobs. */
 import { spawnSync } from 'node:child_process';
 
 const LINT_PATHS = [
@@ -10,19 +10,10 @@ const LINT_PATHS = [
   'src/minigames/mining-probe-lander/ui',
   'src/test',
 ];
-const TEST_FILTERS = [
-  'minigame',
-  'persistence',
-  'architecture',
-  'lander',
-  'jammer',
-  'saveMigrations',
-];
 
 export const STEPS = [
   ['eslint', ['eslint', '--max-warnings', '0', '--no-error-on-unmatched-pattern', ...LINT_PATHS]],
   ['depcruise', ['depcruise', 'src', '--config', '.dependency-cruiser.cjs']],
-  ['vitest', ['vitest', 'run', ...TEST_FILTERS]],
 ];
 
 export function runSteps(steps = STEPS, run = spawnSync) {
