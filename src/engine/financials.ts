@@ -341,9 +341,15 @@ export function advanceFinancialClock(
     hour: number,
     loanPaidCredits: number,
     agedSeconds: number
-  ): { state: GameState; loanPaidCredits: number; agedSeconds: number } => {
+  ): {
+    state: GameState;
+    loanPaidCredits: number;
+    agedSeconds: number;
+    /** Hours actually billed before the run ended (bankruptcy stops the count early). */
+    hoursBilled: number;
+  } => {
     if (hour >= hoursBilled) {
-      return { state: current, loanPaidCredits, agedSeconds };
+      return { state: current, loanPaidCredits, agedSeconds, hoursBilled: hour };
     }
     const segmentSeconds = hour === 0 ? Math.max(0, firstBillAfter) : MAINTENANCE_INTERVAL_SECONDS;
     const billAtElapsedSeconds =
@@ -369,6 +375,7 @@ export function advanceFinancialClock(
         state: afterBankruptcy,
         loanPaidCredits: paid,
         agedSeconds: agedSeconds + segmentSeconds,
+        hoursBilled: hour + 1,
       };
     }
     return billHour(afterBankruptcy, hour + 1, paid, agedSeconds + segmentSeconds);
@@ -377,9 +384,12 @@ export function advanceFinancialClock(
   const run =
     hoursBilled === 0
       ? {
+          // No full hour crossed: age loans once for the whole stretch and record
+          // nothing billed, so the final reconciliation below is a no-op.
           state: evaluateFinancialAlerts(ageLoans(initial, deltaSeconds)),
           loanPaidCredits: 0,
-          agedSeconds: 0,
+          agedSeconds: deltaSeconds,
+          hoursBilled: 0,
         }
       : billHour(initial, 0, 0, 0);
   const next =
@@ -388,8 +398,8 @@ export function advanceFinancialClock(
       : ageLoans(run.state, Math.max(0, deltaSeconds - run.agedSeconds));
   return {
     state: next,
-    hoursBilled,
-    maintenanceBilledCredits: hoursBilled * HOURLY_MAINTENANCE_COST_CR,
+    hoursBilled: run.hoursBilled,
+    maintenanceBilledCredits: run.hoursBilled * HOURLY_MAINTENANCE_COST_CR,
     loanPaidCredits: run.loanPaidCredits,
   };
 }

@@ -126,26 +126,23 @@ export function handlePirateBreach(env: EngineEnv, state: GameState): GameState 
 
 // ── Pirate loss ──────────────────────────────────────────────────────────────
 
-export function handleAcknowledgePirateLoss(state: GameState, action: GameAction): GameState {
-  const { stolenCargo, destinationHasSpaceport } = (
-    action as {
-      payload: {
-        stolenCargo?: Readonly<Record<string, number>>;
-        destinationHasSpaceport?: boolean;
-      };
-    }
-  ).payload;
+export function handleAcknowledgePirateLoss(state: GameState, _action: GameAction): GameState {
+  // Pirate loss is only resolvable from the PIRATE_LOSS phase: refuse, by returning
+  // state unchanged, in every other phase. The client payload is never authoritative.
+  if (state.gamePhase !== 'PIRATE_LOSS') return state;
+
+  // Whether the destination has a spaceport is read from the universe, never from the
+  // action payload. The client's `stolenCargo` claim is likewise ignored: the server
+  // always applies the engine-computed toll, so a hostile or empty claim can neither
+  // skip the toll nor mint free cargo.
   const totalUnits = Object.values(state.cargo).reduce((sum, qty) => sum + qty, 0);
   const updatedCargo =
     totalUnits > 0
-      ? Object.entries(stolenCargo ?? computePirateToll(state.cargo)).reduce(
-          (acc, [symbol, units]) => {
-            const current = acc[symbol] ?? 0;
-            const remaining = Math.max(0, current - units);
-            return remaining === 0 ? omitKey(acc, symbol) : { ...acc, [symbol]: remaining };
-          },
-          state.cargo
-        )
+      ? Object.entries(computePirateToll(state.cargo)).reduce((acc, [symbol, units]) => {
+          const current = acc[symbol] ?? 0;
+          const remaining = Math.max(0, current - units);
+          return remaining === 0 ? omitKey(acc, symbol) : { ...acc, [symbol]: remaining };
+        }, state.cargo)
       : state.cargo;
 
   const result: GameState =
@@ -157,6 +154,10 @@ export function handleAcknowledgePirateLoss(state: GameState, action: GameAction
       : { ...state, cargo: updatedCargo };
 
   const hop = state.activeHop;
+  const destinationHasSpaceport =
+    hop !== null
+      ? resolveHasSpaceport(state, hop.toNodeId)
+      : resolveHasSpaceport(state, state.currentLocationId);
   if (!hop) {
     // No leg to resume: never strand the player in IN_TRANSIT without a hop.
     const recovered: GameState = {
