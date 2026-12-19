@@ -1,0 +1,96 @@
+import type { FunctionDefNode } from '../ast/nodes';
+
+/**
+ * A PyBot value (LANGUAGE.md section 3). `int` and `float` are both JavaScript numbers, so the tag is what tells
+ * `4 // 2` (an int) from `4 / 2` (a float); `bool` is kept apart and behaves as an int in arithmetic.
+ */
+export type Value =
+  | { readonly type: 'None' }
+  | { readonly type: 'bool'; readonly value: boolean }
+  | { readonly type: 'int'; readonly value: number }
+  | { readonly type: 'float'; readonly value: number }
+  | { readonly type: 'str'; readonly value: string }
+  | { readonly type: 'list'; readonly items: readonly Value[] }
+  | { readonly type: 'tuple'; readonly items: readonly Value[] }
+  | { readonly type: 'function'; readonly definition: FunctionDefNode };
+
+export const NONE: Value = Object.freeze({ type: 'None' });
+
+export function boolValue(value: boolean): Value {
+  return { type: 'bool', value };
+}
+
+export function intValue(value: number): Value {
+  return { type: 'int', value };
+}
+
+export function floatValue(value: number): Value {
+  return { type: 'float', value };
+}
+
+export function strValue(value: string): Value {
+  return { type: 'str', value };
+}
+
+export function listValue(items: readonly Value[]): Value {
+  return { type: 'list', items };
+}
+
+export function tupleValue(items: readonly Value[]): Value {
+  return { type: 'tuple', items };
+}
+
+/** The Python name of a value's type, as CPython's error messages print it. */
+export function typeName(value: Value): string {
+  const names: Readonly<Record<Value['type'], string>> = {
+    None: 'NoneType',
+    bool: 'bool',
+    int: 'int',
+    float: 'float',
+    str: 'str',
+    list: 'list',
+    tuple: 'tuple',
+    function: 'function',
+  };
+  return names[value.type];
+}
+
+/** Python truthiness: the falsy values are None, False, zero, the empty string and the empty collections. */
+export function truthy(value: Value): boolean {
+  return !isFalsy(value);
+}
+
+function isFalsy(value: Value): boolean {
+  const numeric = numericOf(value);
+  if (numeric !== undefined) {
+    return numeric.value === 0;
+  }
+  if (value.type === 'str') {
+    return value.value.length === 0;
+  }
+  if (value.type === 'list' || value.type === 'tuple') {
+    return value.items.length === 0;
+  }
+  return value.type === 'None';
+}
+
+/** A number as arithmetic sees it: a bool counts as its int, an int or float keeps its own tag. */
+export interface Numeric {
+  readonly isFloat: boolean;
+  readonly value: number;
+}
+
+export function numericOf(value: Value): Numeric | undefined {
+  if (value.type === 'bool') {
+    return { isFloat: false, value: value.value ? 1 : 0 };
+  }
+  if (value.type === 'int' || value.type === 'float') {
+    return { isFloat: value.type === 'float', value: value.value };
+  }
+  return undefined;
+}
+
+/** An int result is legal only inside +/-(2^53 - 1) (PB-045): integers are checked doubles. */
+export function isIntInRange(value: number): boolean {
+  return Number.isSafeInteger(value);
+}

@@ -12,4 +12,10 @@ export const PYBOT_LIMITS = Object.freeze({
   maxRightNestedTokens: 32,
   /** Longest left-nested chain of one operator, call or subscript, so the AST depth stays bounded. */
   maxChain: 64,
+  /** VM instructions per run: one per evaluated expression or statement, plus call and loop costs (PB-053). */
+  instructions: 10_000,
+  /** Nested Python calls per run; the 65th raises RecursionError (LANGUAGE.md section 4). */
+  callDepth: 64,
+  /** Lists, tuples and dicts created per run (PB-053). */
+  allocations: 10_000,
 });
