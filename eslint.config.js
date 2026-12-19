@@ -68,7 +68,7 @@ export default tseslint.config(
       sourceType: 'module',
       parserOptions: {
         ecmaFeatures: { jsx: true },
-        project: './tsconfig.json',
+        projectService: true,
       },
     },
     plugins: {
