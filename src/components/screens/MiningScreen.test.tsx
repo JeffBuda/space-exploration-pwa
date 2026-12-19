@@ -92,6 +92,13 @@ describe('MiningScreen', () => {
     expect(screen.queryByTestId('mining-planet')).not.toBeInTheDocument();
   });
 
+  it('shows an explanatory message instead of the cycle and the element list when there is nothing to mine', () => {
+    renderMining({ elements: [] });
+    expect(screen.getByText(/nothing to mine/i)).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Extraction cycle' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Element to Mine')).not.toBeInTheDocument();
+  });
+
   it('lays each element row out as abbrev, name, rarity, held count last', () => {
     renderMining();
     const list = screen.getByText('Element to Mine').parentElement as HTMLElement;

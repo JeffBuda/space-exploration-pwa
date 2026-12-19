@@ -5,15 +5,9 @@ import { NewRunConfirm } from '@/components/game/NewRunConfirm';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
-import type { ActiveLoanView } from '@/lib/loanView';
 import { SettingsGroup } from './SettingsGroup';
-import { LoansSection } from './LoansSection';
 
 export interface GameTabProps {
-  /** Active bank loans with live payoff figures; omitted on screens without them. */
-  loans?: readonly ActiveLoanView[];
-  /** Pay one loan off in full (early payoff waives unearned interest). */
-  onPayoffLoan?: (loanId: string) => void;
   onViewGuide?: () => void;
   onInstallGuide?: () => void;
   onForceUpdate?: () => void;
@@ -127,8 +121,6 @@ function WipGuides(props: Pick<GameTabProps, 'onViewGuide' | 'onInstallGuide' | 
  */
 export function GameTab(props: GameTabProps) {
   const {
-    loans,
-    onPayoffLoan,
     onExportSave,
     onImportSave,
     onNewRun,
@@ -161,7 +153,6 @@ export function GameTab(props: GameTabProps) {
   return (
     <div className="space-y-4 p-2">
       {showWipFeatures ? <WipGuides {...props} /> : null}
-      <LoansSection loans={loans ?? []} onPayoffLoan={onPayoffLoan} />
       <SettingsGroup label="Save data" cardClassName={BUTTON_ROW}>
         <ActionButton variant="outline" className={ROW_BUTTON} onClick={onExportSave}>
           <span>Export Save</span>

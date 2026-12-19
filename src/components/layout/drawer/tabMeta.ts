@@ -2,6 +2,7 @@ import type { ElementType } from 'react';
 import {
   Atom,
   Bug,
+  CreditCard,
   FileText,
   ListChecks,
   Map,
@@ -26,6 +27,7 @@ export const TAB_ICONS: Record<DrawerTabId, ElementType> = {
   chat: MessageSquare,
   log: FileText,
   financials: Scale,
+  loans: CreditCard,
   game: Save,
   achievements: Trophy,
   next: ListChecks,
@@ -41,6 +43,7 @@ export const TAB_LABELS: Record<DrawerTabId, string> = {
   chat: 'StarBot',
   log: 'Log',
   financials: 'Financials',
+  loans: 'Loans',
   game: 'Game',
   achievements: 'Goals',
   next: 'Next',

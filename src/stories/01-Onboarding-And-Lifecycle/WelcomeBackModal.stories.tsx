@@ -11,7 +11,7 @@ const meta: Meta<typeof WelcomeBackModal> = {
     docs: {
       description: {
         component:
-          '**WelcomeBackModal** (the away report): a dialog centered vertically in the iOS visible viewport, shown after the page was hidden longer than 60 seconds. Finished / Gained / Waiting / Lost sections (empty ones are omitted). Resume is the primary button; the best next move sits beside it as the secondary button.',
+          '**WelcomeBackModal** (the away report): a dialog centered vertically in the iOS visible viewport, shown after the page was hidden longer than 60 seconds. Finished / Gained / Waiting / Lost sections (empty ones are omitted). Resume is the only button.',
       },
     },
   },
@@ -35,7 +35,6 @@ export const MiningWhileAway: Story = {
       },
       { id: 'gained', title: 'Gained', rows: [{ id: 'energy', text: '+37 EN' }] },
     ],
-    cta: { label: 'Mine Sol b', onPress: noop },
   },
 };
 
@@ -68,7 +67,6 @@ export const MixedReport: Story = {
         ],
       },
     ],
-    cta: { label: 'Deliver your contract', onPress: noop },
   },
 };
 
@@ -95,7 +93,6 @@ export const LoanPaymentsWhileAway: Story = {
         ],
       },
     ],
-    cta: { label: 'Check the bank', onPress: noop },
   },
 };
 

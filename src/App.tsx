@@ -16,7 +16,7 @@ import { useCopilotSession } from '@/hooks/useCopilotSession';
 import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { useTransitConfirm as useConfirm } from '@/app/useTransitConfirm';
 import { buildKnownMapView } from '@/lib/knownMap';
-import { destinationHandler, resolveAwayNextStrip, resolveNextStrip } from '@/app/nextStrip';
+import { destinationHandler, resolveNextStrip } from '@/app/nextStrip';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
@@ -278,7 +278,6 @@ export const App = () => {
             welcomeBack,
             acknowledgeWelcomeBack,
             nameOf: contracts.nameOf,
-            strip: resolveAwayNextStrip(state, stripHandlers),
           })
         : null}
       {welcomeBack ? null : renderDiscoveryReveal(state, dispatch, () => openPanel('achievements'))}

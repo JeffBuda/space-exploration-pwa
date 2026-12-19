@@ -72,22 +72,7 @@ describe('WelcomeBackModal', () => {
   it('without a CTA, Resume is the only button and dismisses', async () => {
     const onClose = vi.fn();
     render(<WelcomeBackModal {...base} onClose={onClose} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Resume' }));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('with a CTA, Resume is the primary button and the next move sits beside it', async () => {
-    const onClose = vi.fn();
-    const onPress = vi.fn();
-    render(<WelcomeBackModal {...base} onClose={onClose} cta={{ label: 'Mine Sol b', onPress }} />);
-    const footerButtons = screen
-      .getAllByRole('button')
-      .filter((button) => button.textContent !== 'Close')
-      .map((button) => button.textContent);
-    expect(footerButtons).toEqual(['Resume', 'Mine Sol b']);
-    await userEvent.click(screen.getByRole('button', { name: 'Mine Sol b' }));
-    expect(onPress).toHaveBeenCalledTimes(1);
-    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Resume']);
     await userEvent.click(screen.getByRole('button', { name: 'Resume' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
