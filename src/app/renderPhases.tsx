@@ -291,6 +291,7 @@ export function renderOrbitingBody(
       establishmentTier={establishmentTier}
       establishmentProgressPct={establishmentProgressPct}
       establishmentSecondsToNext={establishmentSecondsToNext}
+      establishing={establishment?.bodyId === bodyId}
       colony={colony ?? null}
       landerNotice={lostLandingNotice(state, bodyId)}
       scanNotice={lostScanNotice(state, bodyId)}

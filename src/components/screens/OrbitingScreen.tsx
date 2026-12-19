@@ -1,13 +1,10 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { ActionButton } from '@/components/elements/ActionButton';
-import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { lazy, Suspense } from 'react';
 import { describeBodyVisual, type BodyVisualSpec } from '@/engine/celestialAppearance';
 import type { MiningColony } from '@/engine/colony.types';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
 import { noop } from '@/lib/noop';
-import { ArrowLeft } from 'lucide-react';
 import { ColonyEstablishPanel } from './ColonyEstablishPanel';
 
 /** Lazy so the planet painter stays out of the main bundle until a body is orbited. */
@@ -35,6 +32,8 @@ export interface OrbitingScreenProps {
   establishmentProgressPct: number;
   /** Seconds until the establishment reaches the next tier. */
   establishmentSecondsToNext: number;
+  /** Whether a colony is being established on this body right now. */
+  establishing: boolean;
   /** Active colony on this body, if any (one per body at most). */
   colony: MiningColony | null;
   /** Fired per tap to accelerate the in-progress establishment. */
@@ -142,6 +141,7 @@ export function OrbitingScreen({
   establishmentTier,
   establishmentProgressPct,
   establishmentSecondsToNext,
+  establishing,
   colony,
   onAccelerateColonyBuild,
   onFinishColony,
@@ -178,7 +178,7 @@ export function OrbitingScreen({
 
       {!isScanned ? (
         <PreScanPanel bodyName={bodyName} />
-      ) : establishmentTier > 0 ? (
+      ) : establishing ? (
         <ColonyEstablishPanel
           tier={establishmentTier}
           progressPct={establishmentProgressPct}
@@ -193,75 +193,4 @@ export function OrbitingScreen({
   );
 }
 
-export interface OrbitingActionDockProps {
-  /** Whether the body has been scanned. */
-  isScanned: boolean;
-  /** The body's name, for the Scan button's label. */
-  bodyName: string;
-  /** Fired when the player accepts the scan offer; starts the scan minigame. */
-  onScanBody?: () => void;
-  /** Fired when the player taps Land. */
-  onApproachLanding?: () => void;
-  /** Fired when the player taps Back to System. */
-  onBackToSystem?: () => void;
-  /** Whether an establishment is already in progress on this body. */
-  establishing: boolean;
-}
-
-/**
- * OrbitingActionDock — state-change action bar for orbiting body.
- * Renders:
- * - Scan <body> (pre-scan): accepts the offer and starts the scan minigame
- * - Establish Colony (scanned, eligible, not establishing)
- * - Land (post-scan)
- * - Back to System (always)
- */
-export function OrbitingActionDock({
-  isScanned,
-  bodyName,
-  onScanBody,
-  onApproachLanding,
-  onBackToSystem,
-  establishing,
-}: OrbitingActionDockProps) {
-  return (
-    <ActionDockGrid>
-      <DockBack>
-        <ActionButton variant="outline" className="w-full" onClick={onBackToSystem}>
-          <ArrowLeft className="mr-2 h-4 w-4" /> Back to System
-        </ActionButton>
-      </DockBack>
-      {!establishing && !isScanned && onScanBody ? (
-        <ActionButton
-          variant="default"
-          className="min-h-[48px] w-full min-w-[44px]"
-          onClick={onScanBody}
-        >
-          Scan {bodyName}
-        </ActionButton>
-      ) : null}
-      {!establishing && isScanned ? (
-        <>
-          {onApproachLanding ? (
-            <ActionButton
-              variant="default"
-              className="min-h-[48px] w-full min-w-[44px]"
-              onClick={onApproachLanding}
-            >
-              Land
-            </ActionButton>
-          ) : null}
-        </>
-      ) : null}
-      {establishing && isScanned && onApproachLanding ? (
-        <ActionButton
-          variant="default"
-          className="min-h-[48px] w-full min-w-[44px]"
-          onClick={onApproachLanding}
-        >
-          Land
-        </ActionButton>
-      ) : null}
-    </ActionDockGrid>
-  );
-}
+export { OrbitingActionDock, type OrbitingActionDockProps } from './OrbitingActionDock';

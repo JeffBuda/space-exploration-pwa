@@ -69,7 +69,7 @@ describe('hourly settlement grid', () => {
   });
 
   it('never settles while the run is already over', () => {
-    const state = { ...createInitialGameState('grid-seed'), gamePhase: 'END_GAME' as const };
+    const state: GameState = { ...createInitialGameState('grid-seed'), gamePhase: 'END_GAME' };
     const result = advanceHourlyEconomy(state, 7200);
     expect(result.summary.hoursSettled).toBe(0);
     expect(result.state).toBe(state);

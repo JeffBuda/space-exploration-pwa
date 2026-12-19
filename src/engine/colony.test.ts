@@ -142,10 +142,7 @@ describe('establish, advance and finish', () => {
   it('ESTABLISH_COLONY deducts the cost upfront, ledgers it and starts counting up', () => {
     const { state, bodyId } = readyToEstablish('colony-establish-seed');
     const frozen = deepFreeze(state);
-    const next = handleEstablishColony(frozen, {
-      type: 'ESTABLISH_COLONY',
-      payload: { bodyId },
-    });
+    const next = handleEstablishColony(frozen, bodyId);
     expect(next).not.toBe(state);
     expect(next.credits).toBe(0);
     expect(next.colonyEstablishment).toEqual({
@@ -164,21 +161,14 @@ describe('establish, advance and finish', () => {
   it('ESTABLISH_COLONY is refused when ineligible', () => {
     const { state, bodyId } = readyToEstablish('colony-establish-seed');
     const notOrbiting: GameState = { ...state, gamePhase: 'STAR_SYSTEM_HUB' };
-    expect(
-      handleEstablishColony(notOrbiting, { type: 'ESTABLISH_COLONY', payload: { bodyId } })
-    ).toBe(notOrbiting);
+    expect(handleEstablishColony(notOrbiting, bodyId)).toBe(notOrbiting);
     const unscanned = { ...state, scannedBodyIds: [] };
-    expect(
-      handleEstablishColony(unscanned, { type: 'ESTABLISH_COLONY', payload: { bodyId } })
-    ).toBe(unscanned);
+    expect(handleEstablishColony(unscanned, bodyId)).toBe(unscanned);
   });
 
   it('advanceColonyBuild counts up and caps at the final tier', () => {
     const { state, bodyId } = readyToEstablish('colony-establish-seed');
-    const established = handleEstablishColony(state, {
-      type: 'ESTABLISH_COLONY',
-      payload: { bodyId },
-    });
+    const established = handleEstablishColony(state, bodyId);
     const advanced = advanceColonyBuild(established, 700);
     expect(advanced.colonyEstablishment?.progressSeconds).toBe(700);
     expect(earnedProfitSharePct(advanced.colonyEstablishment?.progressSeconds ?? 0)).toBe(1);
@@ -190,28 +180,18 @@ describe('establish, advance and finish', () => {
 
   it('FINISH_COLONY refuses below 1% and out of orbit', () => {
     const { state, bodyId } = readyToEstablish('colony-finish-seed');
-    const established = handleEstablishColony(state, {
-      type: 'ESTABLISH_COLONY',
-      payload: { bodyId },
-    });
-    expect(handleFinishColony(established, { type: 'FINISH_COLONY', payload: { bodyId } })).toBe(
-      established
-    );
+    const established = handleEstablishColony(state, bodyId);
+    expect(handleFinishColony(established, bodyId)).toBe(established);
     const notOrbiting: GameState = { ...established, gamePhase: 'STAR_SYSTEM_HUB' };
-    expect(handleFinishColony(notOrbiting, { type: 'FINISH_COLONY', payload: { bodyId } })).toBe(
-      notOrbiting
-    );
+    expect(handleFinishColony(notOrbiting, bodyId)).toBe(notOrbiting);
   });
 
   it('FINISH_COLONY locks in the earned tier, activates the colony and ledgers it', () => {
     const { state, bodyId } = readyToEstablish('colony-finish-seed');
-    const established = handleEstablishColony(state, {
-      type: 'ESTABLISH_COLONY',
-      payload: { bodyId },
-    });
+    const established = handleEstablishColony(state, bodyId);
     const advanced = advanceColonyBuild(established, COLONY_CONSTANTS.BASE_BUILD_SECONDS);
     expect(earnedProfitSharePct(advanced.colonyEstablishment?.progressSeconds ?? 0)).toBe(1);
-    const finished = handleFinishColony(advanced, { type: 'FINISH_COLONY', payload: { bodyId } });
+    const finished = handleFinishColony(advanced, bodyId);
     expect(finished.colonyEstablishment).toBeNull();
     expect(finished.colonies).toEqual([
       { bodyId, profitSharePct: 1, establishedAtElapsedSeconds: advanced.elapsedSeconds },
@@ -224,12 +204,9 @@ describe('establish, advance and finish', () => {
 
   it('payouts scale with the profit share and stay whole credits', () => {
     const { state, bodyId } = readyToEstablish('colony-payout-seed');
-    const established = handleEstablishColony(state, {
-      type: 'ESTABLISH_COLONY',
-      payload: { bodyId },
-    });
+    const established = handleEstablishColony(state, bodyId);
     const advanced = advanceColonyBuild(established, cumulativeTimeSeconds(10));
-    const finished = handleFinishColony(advanced, { type: 'FINISH_COLONY', payload: { bodyId } });
+    const finished = handleFinishColony(advanced, bodyId);
     const colony = finished.colonies[0];
     const price = staticBaselineElementPrice(finished);
     expect(colony.profitSharePct).toBe(10);
@@ -254,10 +231,7 @@ describe('establish, advance and finish', () => {
 describe('takeoff forfeits partial progress', () => {
   it('keeps completed tiers and drops progress toward the next one', () => {
     const { state, bodyId } = readyToEstablish('colony-takeoff-seed');
-    const established = handleEstablishColony(state, {
-      type: 'ESTABLISH_COLONY',
-      payload: { bodyId },
-    });
+    const established = handleEstablishColony(state, bodyId);
     // 2500s: tier 2 earned (1800s), 700s toward tier 3.
     const advanced = advanceColonyBuild(established, 2500);
     expect(earnedProfitSharePct(advanced.colonyEstablishment?.progressSeconds ?? 0)).toBe(2);
@@ -274,10 +248,7 @@ describe('takeoff forfeits partial progress', () => {
 
   it('cancels cleanly below 1%', () => {
     const { state, bodyId } = readyToEstablish('colony-takeoff-seed');
-    const established = handleEstablishColony(state, {
-      type: 'ESTABLISH_COLONY',
-      payload: { bodyId },
-    });
+    const established = handleEstablishColony(state, bodyId);
     const advanced = advanceColonyBuild(established, 300);
     const landed: GameState = {
       ...advanced,

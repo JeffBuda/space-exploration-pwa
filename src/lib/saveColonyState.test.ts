@@ -6,26 +6,23 @@ import { isValidColonyState, repairColonyFields } from './saveColonyState';
 
 /** A save written before mining colonies and the hourly clock existed. */
 function legacySave(maintenanceElapsedSeconds: number): Record<string, unknown> {
-  const state: Record<string, unknown> = { ...createInitialGameState('colony-save-seed') };
-  return ['colonies', 'colonyEstablishment', 'hourlyRemainderSeconds'].reduce(
-    (acc, key) => omitKey(acc, key),
-    { ...state, maintenanceElapsedSeconds }
+  const state: Record<string, unknown> = {
+    ...createInitialGameState('colony-save-seed'),
+    maintenanceElapsedSeconds,
+  };
+  return omitKey(
+    omitKey(omitKey(state, 'colonies'), 'colonyEstablishment'),
+    'hourlyRemainderSeconds'
   );
 }
 
 describe('save migration: hourly clock and colonies', () => {
   it('carries the legacy maintenance clock into the hourly remainder', () => {
-    const migrated = migrateSave(legacySave(1800)) as { hourlyRemainderSeconds: number };
-    expect(migrated.hourlyRemainderSeconds).toBe(1800);
+    expect(migrateSave(legacySave(1800))).toMatchObject({ hourlyRemainderSeconds: 1800 });
   });
 
   it('backfills an empty colony list and no establishment on older saves', () => {
-    const migrated = migrateSave(legacySave(0)) as {
-      colonies: unknown[];
-      colonyEstablishment: unknown;
-    };
-    expect(migrated.colonies).toEqual([]);
-    expect(migrated.colonyEstablishment).toBeNull();
+    expect(migrateSave(legacySave(0))).toMatchObject({ colonies: [], colonyEstablishment: null });
   });
 });
 

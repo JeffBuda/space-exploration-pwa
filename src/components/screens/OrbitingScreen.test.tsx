@@ -13,12 +13,11 @@ const preScan: OrbitingScreenProps = deepFreeze({
   moonCount: 0,
   isScanned: false,
   minableElements: [],
-  establishment: null,
+  establishing: false,
   establishmentTier: 0,
   establishmentProgressPct: 0,
   establishmentSecondsToNext: 0,
   colony: null,
-  canEstablishColony: false,
 });
 
 describe('OrbitingScreen', () => {
@@ -113,13 +112,11 @@ describe('colony establishment', () => {
     ...preScan,
     isScanned: true,
     minableElements: deepFreeze([...minable]),
-    establishment: { bodyId: 'sol-earth', progressSeconds: 300, establishedAtElapsedSeconds: 0 },
+    establishing: true,
     establishmentTier: 0,
     establishmentProgressPct: 50,
     establishmentSecondsToNext: 300,
     colony: null,
-    canEstablishColony: false,
-    onEstablishColony: vi.fn(),
   });
 
   it('shows the current tier, progress and time to the next tier', () => {
@@ -205,20 +202,38 @@ describe('OrbitingActionDock', () => {
   });
 
   it('scanned and eligible: Establish Colony beside Land', async () => {
+    const onEstablishColony = vi.fn();
     const onApproachLanding = vi.fn();
     render(
       <OrbitingActionDock
         isScanned
         bodyName="Earth"
         establishing={false}
+        canEstablishColony
+        onEstablishColony={onEstablishColony}
         onApproachLanding={onApproachLanding}
         onBackToSystem={vi.fn()}
       />
     );
-    expect(screen.getByRole('button', { name: 'Establish Colony' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Establish Colony' }));
+    expect(onEstablishColony).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole('button', { name: 'Land' }));
     expect(onApproachLanding).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides Establish Colony when the body is not eligible', () => {
+    render(
+      <OrbitingActionDock
+        isScanned
+        bodyName="Earth"
+        establishing={false}
+        canEstablishColony={false}
+        onEstablishColony={vi.fn()}
+        onApproachLanding={vi.fn()}
+        onBackToSystem={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Establish Colony' })).not.toBeInTheDocument();
   });
 
   it('while establishing: Land remains, Establish Colony does not', () => {

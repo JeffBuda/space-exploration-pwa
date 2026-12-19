@@ -279,20 +279,20 @@ export function resolveOfflineProgression(
   // Maintenance bills by the hour through the whole stretch, exactly like live play.
   const settled = advanceHourlyEconomy(next, elapsedSeconds);
   next = settled.state;
-  if (settled.summary.hoursSettled > 0) {
-    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
-    summary.hoursBilled = settled.summary.hoursSettled;
-    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
-    summary.maintenanceBilledCredits = settled.summary.maintenanceExpenseCr;
-  }
-  if (settled.summary.colonyIncomeCr > 0) {
-    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
-    summary.colonyIncomeCredits = settled.summary.colonyIncomeCr;
-  }
-  if (settled.summary.loanPaymentCr > 0) {
-    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
-    summary.loanPaidCredits = settled.summary.loanPaymentCr;
-  }
+  const settledFields: Partial<OfflineSummary> = {
+    ...(settled.summary.hoursSettled > 0
+      ? {
+          hoursBilled: settled.summary.hoursSettled,
+          maintenanceBilledCredits: settled.summary.maintenanceExpenseCr,
+        }
+      : {}),
+    ...(settled.summary.colonyIncomeCr > 0
+      ? { colonyIncomeCredits: settled.summary.colonyIncomeCr }
+      : {}),
+    ...(settled.summary.loanPaymentCr > 0
+      ? { loanPaidCredits: settled.summary.loanPaymentCr }
+      : {}),
+  };
   if (next.gamePhase === 'END_GAME' && next.endGameOutcome?.outcome === 'BANKRUPTCY') {
     // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
     summary.bankruptcy = true;
@@ -304,5 +304,11 @@ export function resolveOfflineProgression(
   // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
   if (expired.length > 0) summary.expiredContracts = expired;
 
-  return { state: aged, showWelcomeBack, elapsedMs, elapsedSeconds, summary };
+  return {
+    state: aged,
+    showWelcomeBack,
+    elapsedMs,
+    elapsedSeconds,
+    summary: { ...summary, ...settledFields },
+  };
 }

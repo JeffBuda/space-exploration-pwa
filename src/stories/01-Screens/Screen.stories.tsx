@@ -557,6 +557,7 @@ export const OrbitingBodyAndScanning: Story = {
           minableElements={['Fe', 'O', 'Si']
             .map((symbol) => ELEMENTS.find((el) => el.symbol === symbol))
             .filter((el): el is PeriodicElement => el !== undefined)}
+          establishing={false}
           establishmentTier={0}
           establishmentProgressPct={0}
           establishmentSecondsToNext={0}

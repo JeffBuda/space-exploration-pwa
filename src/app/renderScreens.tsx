@@ -1,4 +1,5 @@
 import { lookup } from '@/lib/records';
+import { canEstablishColony } from '@/engine/colony';
 import { buildWarpView } from '@/app/warpView';
 import { buildTransitMapView } from '@/app/transitMapView';
 import { TransitMap } from '@/components/map/TransitMap';
@@ -57,6 +58,8 @@ function orbitingBodyDock(
       isScanned={state.scannedBodyIds.includes(bodyId)}
       bodyName={lookup(bodyById, bodyId)?.name ?? bodyId}
       establishing={establishing}
+      canEstablishColony={canEstablishColony(state, bodyId)}
+      onEstablishColony={() => view.dispatch({ type: 'ESTABLISH_COLONY', payload: { bodyId } })}
       onScanBody={() => view.dispatch({ type: 'START_OR_ADVANCE_SCAN', payload: { bodyId } })}
       onApproachLanding={() => view.dispatch({ type: 'APPROACH_LANDING' })}
       onBackToSystem={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}

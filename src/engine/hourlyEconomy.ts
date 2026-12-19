@@ -99,22 +99,21 @@ function billHour(
   const aged = ageLoans(current, segmentSeconds);
 
   // 1. Colony profit-share income first: earned income can avert bankruptcy.
-  // eslint-disable-next-line functional/no-let
-  let withIncome = aged;
-  // eslint-disable-next-line functional/no-let
-  let incomeThisHour = 0;
-  for (const colony of aged.colonies) {
-    const payout = colonyPayoutCreditsPerHour(colony, aged);
-    if (payout <= 0) continue;
-    withIncome = applyCreditDelta(withIncome, {
-      kind: 'COLONY_PAYOUT',
-      deltaCredits: payout,
-      description: `Profit share from ${bodyNameOf(aged, colony.bodyId)} colony (+${payout} CR)`,
-      systemId: bodySystemId(aged, colony.bodyId),
-      timestampElapsedSeconds: billAtElapsedSeconds,
-    });
-    incomeThisHour += payout;
-  }
+  const payouts = aged.colonies
+    .map((colony) => ({ colony, payout: colonyPayoutCreditsPerHour(colony, aged) }))
+    .filter(({ payout }) => payout > 0);
+  const withIncome = payouts.reduce(
+    (current, { colony, payout }) =>
+      applyCreditDelta(current, {
+        kind: 'COLONY_PAYOUT',
+        deltaCredits: payout,
+        description: `Profit share from ${bodyNameOf(aged, colony.bodyId)} colony (+${payout} CR)`,
+        systemId: bodySystemId(aged, colony.bodyId),
+        timestampElapsedSeconds: billAtElapsedSeconds,
+      }),
+    aged
+  );
+  const incomeThisHour = payouts.reduce((sum, { payout }) => sum + payout, 0);
 
   // 2. Ship maintenance.
   const maintained = applyCreditDelta(withIncome, {

@@ -19,12 +19,7 @@ import {
   evaluateFinancialAlerts,
   uniqueLedgerEntryId,
 } from './financials';
-import type {
-  CelestialBody,
-  FinancialLedgerEntry,
-  GameAction,
-  GameState,
-} from './gameStateMachine.types';
+import type { CelestialBody, FinancialLedgerEntry, GameState } from './gameStateMachine.types';
 import type { PortPrice } from './portMarket.types';
 
 export interface MiningColony {
@@ -146,6 +141,10 @@ export function establishBlocker(state: GameState, bodyId: string): string | nul
   return null;
 }
 
+export function canEstablishColony(state: GameState, bodyId: string): boolean {
+  return establishBlocker(state, bodyId) === null;
+}
+
 // ── Baseline price ─────────────────────────────────────────────────────────
 
 /**
@@ -202,8 +201,7 @@ export function bodySystemId(state: GameState, bodyId: string): string | undefin
   return undefined;
 }
 
-export function handleEstablishColony(state: GameState, action: GameAction): GameState {
-  const bodyId = (action as { payload: { bodyId: string } }).payload.bodyId;
+export function handleEstablishColony(state: GameState, bodyId: string): GameState {
   const blocker = establishBlocker(state, bodyId);
   if (blocker !== null) return state;
   const cost = COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR;
@@ -226,8 +224,7 @@ export function handleEstablishColony(state: GameState, action: GameAction): Gam
   };
 }
 
-export function handleFinishColony(state: GameState, action: GameAction): GameState {
-  const bodyId = (action as { payload: { bodyId: string } }).payload.bodyId;
+export function handleFinishColony(state: GameState, bodyId: string): GameState {
   const establishment = establishmentOf(state, bodyId);
   if (!establishment) return state;
   if (state.gamePhase !== 'ORBITING_BODY' || state.selectedBodyId !== bodyId) return state;

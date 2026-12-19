@@ -62,3 +62,16 @@ export function ColonyEstablishPanel({
     </div>
   );
 }
+
+/** The dock's Establish Colony action, shown on a scanned body that can take a colony. */
+export function EstablishColonyButton({ onEstablish }: { onEstablish: () => void }) {
+  return (
+    <ActionButton
+      variant="default"
+      className="min-h-[48px] w-full min-w-[44px]"
+      onClick={onEstablish}
+    >
+      Establish Colony
+    </ActionButton>
+  );
+}
