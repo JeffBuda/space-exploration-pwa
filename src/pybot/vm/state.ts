@@ -1,5 +1,6 @@
 import type { Expression, Statement } from '../ast/nodes';
 import type { PyError } from './errors';
+import type { RandomState } from './random/mersenne';
 import type { Value } from './values';
 
 /**
@@ -16,6 +17,8 @@ export interface VmState {
   readonly allocations: number;
   /** Elements copied by collection updates so far (PB-127). */
   readonly copied: number;
+  /** The generator's state (S2-5): drawn from by the random functions, kept on return and restored on a fault. */
+  readonly random: RandomState;
   /** The printed lines kept so far (LANGUAGE.md section 5). They survive a fault: a print before an error is still shown. */
   readonly console: readonly string[];
   readonly depth: number;

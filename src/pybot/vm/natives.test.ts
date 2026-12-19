@@ -8,6 +8,7 @@ import { runBlock } from './statements';
 import type { VmState } from './state';
 import { dictValue, intValue, listValue, strValue, tupleValue } from './values';
 import { itemCount, oversize } from './sizes';
+import { seededRandom } from './random/mersenne';
 
 /**
  * Charter (L1, LANGUAGE.md section 8, PB-127): what a builtin or method costs is one instruction more per 8 items it
@@ -24,6 +25,7 @@ const empty: VmState = {
   instructions: 0,
   allocations: 0,
   copied: 0,
+  random: seededRandom(0),
   console: [],
   depth: 0,
   scope: { values: new Map(), locals: null },

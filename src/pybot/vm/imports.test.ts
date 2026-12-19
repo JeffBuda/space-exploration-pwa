@@ -5,9 +5,9 @@ import { floatValue, intValue } from './values';
 
 /**
  * Charter S2-4, imports at run time (L1, L2, L5, L6; LANGUAGE.md section 4). Check accepts `import` of the whitelisted
- * modules; the VM runs `math` only. `random` and `pybot` are refused at run time until S2-5 and S3-4.
+ * modules; the VM runs `math` and `random` (S2-5). `pybot` is refused at run time until S3-4.
  * Behaviours: `import math` binds the module so math.sqrt can be read; `from math import` binds each named member.
- * Hostile: `import random` and `from pybot import *` raise NotYetSupported; a name that math does not have is refused.
+ * Hostile: `from pybot import *` raises NotYetSupported; a name that math does not have is refused.
  * Oracle: the messages in imports.ts, which the golden corpus math_functions and charter S2-4 record.
  */
 
@@ -28,12 +28,9 @@ describe('from math import binds each named member', () => {
 });
 
 describe('the modules PyBot does not run yet raise NotYetSupported', () => {
-  it('refuses random until S2-5', () => {
+  it('runs random from S2-5 on', () => {
     const outcome = outcomeOf('import random\n\ndef main():\n    return None\n');
-    expect(outcome).toMatchObject({
-      status: 'raised',
-      error: { kind: 'NotYetSupported', message: 'PyBot does not run the random module yet' },
-    });
+    expect(outcome).toMatchObject({ status: 'returned' });
   });
 
   it('refuses the pybot helper library until S3-4', () => {

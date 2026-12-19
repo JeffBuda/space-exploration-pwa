@@ -91,10 +91,10 @@ describe('charter S2-4: builtins, math and the import whitelist', () => {
     });
   });
 
-  it('pins import random as not yet run, until S2-5 runs it', () => {
-    expect(raisedBy('import random\n\ndef main():\n    return None\n').kind).toBe(
-      'NotYetSupported'
-    );
+  it('runs import random from S2-5 on, so the module no longer faults here', () => {
+    expect(runAccepted('import random\n\ndef main():\n    return None\n')).toMatchObject({
+      status: 'returned',
+    });
   });
 
   it('refuses the pybot helper library at run time until S3-4 provides it', () => {
@@ -105,10 +105,13 @@ describe('charter S2-4: builtins, math and the import whitelist', () => {
 });
 
 describe('charter S2-5: random returns exactly CPython numbers', () => {
-  it('pins import random as not yet run', () => {
-    expect(raisedBy('import random\n\ndef main():\n    return None\n').kind).toBe(
-      'NotYetSupported'
-    );
+  it('returns the CPython value of random.randint(1, 1) for the run state', () => {
+    expect(
+      runAccepted('import random\n\ndef main():\n    return random.randint(1, 1)\n')
+    ).toMatchObject({
+      status: 'returned',
+      value: { type: 'int', value: 1 },
+    });
   });
 });
 

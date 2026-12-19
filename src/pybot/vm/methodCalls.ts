@@ -2,7 +2,9 @@ import type { AttributeNode, CallNode, Span } from '../ast/nodes';
 import { callValue } from './calls';
 import { errorAt } from './errors';
 import { evalAll } from './evaluation';
-import { moduleMember } from './mathModule';
+import { callInPlace } from './randomCalls';
+import { isInPlaceFunction } from './random/randomTable';
+import { moduleMember } from './modules';
 import { findMethod, type BoundMethod } from './methods';
 import { chargeWork, settle } from './natives';
 import { commitPlace, evalPlace, readPlace, writePlace, type Place } from './places';
@@ -65,6 +67,9 @@ function callModuleMember(
   if (member === undefined) {
     const message = `module '${module}' has no attribute '${attr}'`;
     return failure(state, errorAt('AttributeError', message, node.span));
+  }
+  if (member.type === 'builtin' && isInPlaceFunction(member.name)) {
+    return callInPlace(state, member.name, node);
   }
   const args = evalAll(state, node.args);
   return args.ok ? callValue(args.state, member, args.value, node.span) : args;

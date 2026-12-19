@@ -1993,6 +1993,84 @@
       "sha256": "58c87ef666fdd6075910d03272ccc01d6790da734e4f02c7a54a73fef6551f2c"
     },
     {
+      "name": "error_random_choice_empty",
+      "outcome": {
+        "error": {
+          "line": 5,
+          "type": "IndexError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "325865d24cf715f8fec29e19439a12d7c3206edf4126510331b289b2193d1ce9"
+    },
+    {
+      "name": "error_random_randint_float",
+      "outcome": {
+        "error": {
+          "line": 5,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "e2dfa73c5c6b741172b101201eef0246342553a2ffcfba62bc52dae575d77c79"
+    },
+    {
+      "name": "error_random_randrange_empty",
+      "outcome": {
+        "error": {
+          "line": 5,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "9dc9d43449813332eab858e6afc777ce4061d65e06807e0594d79c5a21a0b4be"
+    },
+    {
+      "name": "error_random_sample_float_k",
+      "outcome": {
+        "error": {
+          "line": 5,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "d3d15f70ef50d34f408ea674b8a075a2aefc6cd1e89d59096bee0b5ddef7a35e"
+    },
+    {
+      "name": "error_random_sample_too_big",
+      "outcome": {
+        "error": {
+          "line": 5,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "c3821b62d6bde5d4c21b21fa72e8419899a66e36ca5851b2c8ac81858fd6ef2c"
+    },
+    {
+      "name": "error_random_shuffle_tuple",
+      "outcome": {
+        "error": {
+          "line": 5,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "52a4e717fa2f9cb0c0c55d0461f61a894d1d660673379dc86429eebe3620ecfa"
+    },
+    {
       "name": "error_range_zero_step",
       "outcome": {
         "error": {
@@ -7432,6 +7510,90 @@
       "sha256": "e07ccf3cc02a90b20612b281f56112c521e4b06c7e0d9d595ad6056a849e1480"
     },
     {
+      "name": "random_draws",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "float",
+              "value": "0.49543508709194095"
+            },
+            {
+              "type": "float",
+              "value": "1.6742365971831072"
+            },
+            {
+              "type": "int",
+              "value": "6"
+            },
+            {
+              "type": "int",
+              "value": "42"
+            },
+            {
+              "type": "int",
+              "value": "3"
+            },
+            {
+              "type": "int",
+              "value": "7"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "15"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "12"
+                },
+                {
+                  "type": "int",
+                  "value": "13"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "8"
+                },
+                {
+                  "type": "int",
+                  "value": "9"
+                },
+                {
+                  "type": "int",
+                  "value": "5"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "045a5d6b70f090bf24c4030d2a729b47543cfbc5d082d2a7df8ca96d39765fbe"
+    },
+    {
       "name": "range_forms",
       "outcome": {
         "error": null,
@@ -10048,6 +10210,7 @@
       "sha256": "7eabcb9902fce4760a4b066b082f7c9877bfb18f181e066b0d454f21dd55144f"
     }
   ],
-  "corpusSha256": "e7f12294d73018753b6ea3c12ed20dc5fc132875ee76766b2e2eead6dd12d438",
-  "python": "3.12.3"
+  "corpusSha256": "17fc7858761d248aaef32107c3ab0082073a5c075e8612fc8b5b0be61ebfba10",
+  "python": "3.12.10",
+  "randomSeed": 1
 }

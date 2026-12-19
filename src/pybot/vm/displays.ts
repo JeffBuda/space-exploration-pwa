@@ -6,7 +6,7 @@ import type {
   SubscriptNode,
 } from '../ast/nodes';
 import { errorAt } from './errors';
-import { moduleMember } from './mathModule';
+import { moduleMember } from './modules';
 import { findMethod } from './methods';
 import { dictKeyOf } from './dicts';
 import { evalAll } from './evaluation';

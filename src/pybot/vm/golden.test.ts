@@ -6,6 +6,7 @@ import { assertAccepted, assertRejected } from '../../../tests/pybot/support/che
 import { lookup } from '../../lib/records';
 import { printedText } from './console';
 import type { ErrorKind } from './errors';
+import { seededRandom } from './random/mersenne';
 import { runWithConsole } from './run';
 import { keyValue, type Value } from './values';
 
@@ -78,6 +79,12 @@ const OWNER: Readonly<Record<string, Owner>> = {
   error_pop_empty_list: 'S2-3',
   error_pop_float_index: 'S2-3',
   error_pop_index_range: 'S2-3',
+  error_random_choice_empty: 'S2-5',
+  error_random_randint_float: 'S2-5',
+  error_random_randrange_empty: 'S2-5',
+  error_random_sample_float_k: 'S2-5',
+  error_random_sample_too_big: 'S2-5',
+  error_random_shuffle_tuple: 'S2-5',
   error_range_zero_step: 'S2-4',
   error_remove_missing: 'S2-3',
   error_replace_int: 'S2-3',
@@ -123,7 +130,7 @@ const OWNER: Readonly<Record<string, Owner>> = {
   list_sort_orderings: 'S2-3',
   loops_break_continue: 'S2-4',
   loops_over_collections: 'S2-3',
-  math_and_random: 'S2-5',
+  math_and_random: 'Check',
   math_domain_error: 'S2-4',
   math_functions: 'S2-4',
   membership_variants: 'S2-3',
@@ -148,6 +155,7 @@ const OWNER: Readonly<Record<string, Owner>> = {
   print_survives_fault: 'S2-4',
   range_forms: 'S2-4',
   range_lazy_loop: 'S2-4',
+  random_draws: 'S2-5',
   recursion_and_helpers: 'S2-1',
   refused_bool_dict_key: 'S2-3',
   refused_float_dict_key: 'S2-3',
@@ -196,7 +204,7 @@ const REFUSED_ON_PURPOSE: Readonly<Record<string, ErrorKind>> = {
   refused_tuple_dict_key: 'NotYetSupported',
 };
 
-const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3', 'S2-4'];
+const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3', 'S2-4', 'S2-5'];
 
 /** A value in one comparable shape. Numbers are compared as numbers, so the golden's "2.0" and the VM's 2 agree. */
 interface Normal {
@@ -370,6 +378,33 @@ describe('golden ownership: the S2-4 goldens', () => {
   });
 });
 
+describe('golden ownership: the S2-5 goldens', () => {
+  it('owns the random module goldens that S2-5 runs', () => {
+    expect(ownedBy('S2-5').map((item) => item.name)).toEqual([
+      'error_random_choice_empty',
+      'error_random_randint_float',
+      'error_random_randrange_empty',
+      'error_random_sample_float_k',
+      'error_random_sample_too_big',
+      'error_random_shuffle_tuple',
+      'random_draws',
+    ]);
+  });
+
+  it('records the host seed that the VM run uses, so the CPython and VM draws are the same', () => {
+    expect(golden.randomSeed).toBe(1);
+  });
+});
+
+describe('golden: Check refuses the program that seeds the generator (L2, PB-049)', () => {
+  it('rejects math_and_random, whose random.seed(1) sits at the top level, where only definitions may go', () => {
+    const messages = assertRejected(sourceOf('math_and_random')).map((item) => item.message);
+    expect(messages).toEqual([
+      'Only import, from ... import, def and constant assignments are allowed at the top level. Move this line into a def, such as main().',
+    ]);
+  });
+});
+
 describe('golden: Check refuses what the VM must never see (L2, PB-138)', () => {
   it('rejects round_rules, which calls round with two arguments', () => {
     const diagnostics = assertRejected(sourceOf('round_rules'));
@@ -379,7 +414,10 @@ describe('golden: Check refuses what the VM must never see (L2, PB-138)', () => 
 
 describe('golden: the VM matches CPython 3.12 on the landed stories (L2, PB-040, PB-045)', () => {
   it.each(owned)('$name matches CPython', (item) => {
-    const report = runWithConsole(assertAccepted(sourceOf(item.name)));
+    const report = runWithConsole(
+      assertAccepted(sourceOf(item.name)),
+      seededRandom(golden.randomSeed)
+    );
     expect(printedText(report.console)).toBe(item.outcome.printed);
     const outcome = report.outcome;
     const refused = lookup(REFUSED_ON_PURPOSE, item.name);

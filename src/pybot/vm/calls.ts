@@ -2,6 +2,8 @@ import type { FunctionDefNode, Span } from '../ast/nodes';
 import { PYBOT_LIMITS } from '../limits';
 import { buildsCollection, callBuiltin, isPrintBuiltin, readsItems } from './builtins';
 import { printCall } from './console';
+import { isRandomFunction } from './random/randomTable';
+import { callRandom } from './randomCalls';
 import { errorAt, type PyError } from './errors';
 import { spend } from './meter';
 import { enterFunction } from './scope';
@@ -29,6 +31,9 @@ export function callValue(
 function callNative(state: VmState, name: string, args: readonly Value[], span: Span): Step<Value> {
   if (isPrintBuiltin(name)) {
     return printCall(state, args, span);
+  }
+  if (isRandomFunction(name)) {
+    return callRandom(state, name, args, span);
   }
   const outcome = callBuiltin(name, args, span);
   if (!outcome.ok) {
@@ -78,6 +83,7 @@ function returnedFrom(caller: VmState, callee: VmState): VmState {
     allocations: callee.allocations,
     copied: callee.copied,
     console: callee.console,
+    random: callee.random,
   };
 }
 
