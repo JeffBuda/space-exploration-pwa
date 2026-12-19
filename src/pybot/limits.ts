@@ -18,4 +18,12 @@ export const PYBOT_LIMITS = Object.freeze({
   callDepth: 64,
   /** Lists, tuples and dicts created per run (PB-053). */
   allocations: 10_000,
+  /** Elements copied by collection updates per run (PB-127). */
+  copiedElements: 200_000,
+  /** Characters in one string (LANGUAGE.md section 3). */
+  maxStringChars: 64 * 1024,
+  /** Items in one list, tuple or dict (LANGUAGE.md section 3). */
+  maxItems: 10_000,
+  /** Collections inside collections that comparing, ordering, sorting and printing will follow; deeper nests fault, so no device's stack decides a result. */
+  maxNesting: 64,
 });

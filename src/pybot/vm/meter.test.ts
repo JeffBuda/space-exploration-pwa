@@ -3,6 +3,7 @@ import type { Span } from '../ast/nodes';
 import { PYBOT_LIMITS } from '../limits';
 import { allocate, spend } from './meter';
 import type { VmState } from './state';
+import { NONE } from './values';
 
 /**
  * Charter (LANGUAGE.md section 8, SPEC.md section 6): every node costs one instruction unless told otherwise; the run
@@ -18,10 +19,12 @@ const span: Span = { line: 1, col: 1, endLine: 1, endCol: 2 };
 const empty: VmState = {
   instructions: 0,
   allocations: 0,
+  copied: 0,
   depth: 0,
   scope: { values: new Map(), locals: null },
   module: new Map(),
   runBlock: () => ({ tag: 'next', state: empty }),
+  evaluate: (state) => ({ ok: true, value: NONE, state }),
 };
 
 function withCounters(counters: Partial<Pick<VmState, 'instructions' | 'allocations'>>): VmState {

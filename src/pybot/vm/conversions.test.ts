@@ -236,9 +236,9 @@ describe('str() gives CPython text for the values PyBot has', () => {
     expect(evaluates('str()')).toEqual(strValue(''));
   });
 
-  it('refuses to print a list, a tuple or a function until their text exists, rather than guess', () => {
-    expect(faultOf('str([1])').kind).toBe('NotYetSupported');
-    expect(faultOf('str((1, 2))').kind).toBe('NotYetSupported');
+  it('gives the text of a list and a tuple, and refuses a function, whose text holds an address', () => {
+    expect(evaluates('str([1])')).toEqual(strValue('[1]'));
+    expect(evaluates('str((1, 2))')).toEqual(strValue('(1, 2)'));
     expect(faultOf('str(str)').kind).toBe('NotYetSupported');
   });
 

@@ -1,8 +1,8 @@
 import type { Span } from '../ast/nodes';
 import { errorAt } from './errors';
-import { formatFloat } from './floatFormat';
 import { intResult } from './numericOperations';
 import { fail, ok, type Outcome } from './outcome';
+import { reprValue } from './repr';
 import {
   boolValue,
   floatValue,
@@ -138,22 +138,9 @@ export const toFloat: Conversion = (args, span) => {
   return value === undefined ? ok(floatValue(0)) : floatFrom(value, span);
 };
 
-/** The text of a value that has plain text; lists, tuples and functions have none yet. */
+/** The text `str(x)` gives: a str is itself, everything else is its repr; a function has none (its repr holds an address). */
 function textOf(value: Value): string | undefined {
-  if (value.type === 'None') {
-    return 'None';
-  }
-  if (value.type === 'bool') {
-    return value.value ? 'True' : 'False';
-  }
-  return value.type === 'str' ? value.value : numberText(value);
-}
-
-function numberText(value: Value): string | undefined {
-  if (value.type === 'int') {
-    return String(value.value);
-  }
-  return value.type === 'float' ? formatFloat(value.value) : undefined;
+  return value.type === 'str' ? value.value : reprValue(value);
 }
 
 /** `str(x)`. Python's second and third arguments decode bytes, which PyBot does not have, so they are a TypeError. */
@@ -172,7 +159,7 @@ export const toStr: Conversion = (args, span) => {
   }
   const text = textOf(value);
   return text === undefined
-    ? notRunYet(`PyBot cannot turn a ${typeName(value)} into text yet`, span)
+    ? notRunYet(`PyBot cannot turn a ${typeName(value)} into text`, span)
     : ok(strValue(text));
 };
 

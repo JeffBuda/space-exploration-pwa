@@ -1,6 +1,7 @@
 import type { FunctionDefNode, Span } from '../ast/nodes';
 import { PYBOT_LIMITS } from '../limits';
-import { callBuiltin } from './builtins';
+import { buildsCollection, callBuiltin } from './builtins';
+import { chargeWork, settle } from './natives';
 import { spend } from './meter';
 import { errorAt, type PyError } from './errors';
 import { enterFunction } from './scope';
@@ -18,10 +19,22 @@ export function callValue(
     return callFunction(state, callee.definition, args, span);
   }
   if (callee.type === 'builtin') {
-    const outcome = callBuiltin(callee.name, args, span);
-    return outcome.ok ? done(state, outcome.value) : failure(outcome.error);
+    return callNative(state, callee.name, args, span);
   }
   return failure(errorAt('TypeError', `'${typeName(callee)}' object is not callable`, span));
+}
+
+/** Calls a builtin and charges what it read and built. */
+function callNative(state: VmState, name: string, args: readonly Value[], span: Span): Step<Value> {
+  const outcome = callBuiltin(name, args, span);
+  if (!outcome.ok) {
+    return failure(outcome.error);
+  }
+  const charged = chargeWork(state, args, false, span);
+  const settled = charged.ok
+    ? settle(charged.state, [outcome.value], buildsCollection(name), span)
+    : charged;
+  return settled.ok ? done(settled.state, outcome.value) : settled;
 }
 
 /**
@@ -59,6 +72,7 @@ function returnedFrom(caller: VmState, callee: VmState): VmState {
     ...caller,
     instructions: callee.instructions,
     allocations: callee.allocations,
+    copied: callee.copied,
   };
 }
 

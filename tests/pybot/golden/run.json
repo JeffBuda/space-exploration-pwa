@@ -35,6 +35,164 @@
       "sha256": "2aeae4d5595a0953f3f1ed1e873a5547f1fbef52249dc7bbaeee2f0fab2000bd"
     },
     {
+      "name": "augmented_collections",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "k"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "type": "str",
+              "value": "abcdabcd"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "n"
+                  },
+                  {
+                    "type": "int",
+                    "value": "42"
+                  }
+                ],
+                [
+                  {
+                    "type": "str",
+                    "value": "m"
+                  },
+                  {
+                    "type": "str",
+                    "value": "xy"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "list"
+                  },
+                  {
+                    "items": [
+                      {
+                        "type": "int",
+                        "value": "11"
+                      },
+                      {
+                        "type": "int",
+                        "value": "2"
+                      }
+                    ],
+                    "type": "list"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "8f6e67dd66945a4093d9f786efb7f1a8334e89e54f491a56f0e019f385f112c2"
+    },
+    {
       "name": "augmented_number_ops",
       "outcome": {
         "error": null,
@@ -105,6 +263,166 @@
         }
       },
       "sha256": "4a4a1c39b4d05f69c686dce55bc2b0f08ac01beb59b330d37087561bc29f0bd3"
+    },
+    {
+      "name": "builtin_len_list_tuple_dict",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "5"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "c"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "a"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "items": [],
+              "type": "tuple"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "1"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "b3389c88693aad43cd78542eaed6a6e087a03d777c8f76fe99558397a6d87916"
     },
     {
       "name": "comparisons_and_logic",
@@ -201,6 +519,819 @@
       "sha256": "abcc72b108432a8e83a66e78f3957d4999d14041e01e8f99f719ae6a4a043c29"
     },
     {
+      "name": "dict_construction_and_equality",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "a"
+                  },
+                  {
+                    "type": "int",
+                    "value": "1"
+                  }
+                ],
+                [
+                  {
+                    "type": "str",
+                    "value": "b"
+                  },
+                  {
+                    "type": "int",
+                    "value": "2"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "str",
+                    "value": "v"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "x"
+                  },
+                  {
+                    "type": "int",
+                    "value": "1"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "a"
+                  },
+                  {
+                    "type": "str",
+                    "value": "b"
+                  }
+                ],
+                [
+                  {
+                    "type": "str",
+                    "value": "c"
+                  },
+                  {
+                    "type": "str",
+                    "value": "d"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "a"
+                  },
+                  {
+                    "type": "int",
+                    "value": "1"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "a"
+                  },
+                  {
+                    "type": "int",
+                    "value": "2"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "a"
+                  },
+                  {
+                    "type": "int",
+                    "value": "2"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "int",
+                    "value": "1"
+                  },
+                  {
+                    "type": "str",
+                    "value": "y"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "3"
+                  }
+                ],
+                [
+                  {
+                    "type": "str",
+                    "value": "j"
+                  },
+                  {
+                    "type": "int",
+                    "value": "2"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "927580aed0cebb58de6f4c28475e47f8a6fcf5785635b2aae150aa80a569cbb9"
+    },
+    {
+      "name": "dict_counting_patterns",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "to"
+                  },
+                  {
+                    "type": "int",
+                    "value": "2"
+                  }
+                ],
+                [
+                  {
+                    "type": "str",
+                    "value": "be"
+                  },
+                  {
+                    "type": "int",
+                    "value": "2"
+                  }
+                ],
+                [
+                  {
+                    "type": "str",
+                    "value": "or"
+                  },
+                  {
+                    "type": "int",
+                    "value": "1"
+                  }
+                ],
+                [
+                  {
+                    "type": "str",
+                    "value": "not"
+                  },
+                  {
+                    "type": "int",
+                    "value": "1"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "int",
+                    "value": "2"
+                  },
+                  {
+                    "items": [
+                      {
+                        "type": "str",
+                        "value": "to"
+                      },
+                      {
+                        "type": "str",
+                        "value": "be"
+                      },
+                      {
+                        "type": "str",
+                        "value": "or"
+                      },
+                      {
+                        "type": "str",
+                        "value": "to"
+                      },
+                      {
+                        "type": "str",
+                        "value": "be"
+                      }
+                    ],
+                    "type": "list"
+                  }
+                ],
+                [
+                  {
+                    "type": "int",
+                    "value": "3"
+                  },
+                  {
+                    "items": [
+                      {
+                        "type": "str",
+                        "value": "not"
+                      }
+                    ],
+                    "type": "list"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "to"
+                  },
+                  {
+                    "type": "int",
+                    "value": "4"
+                  }
+                ],
+                [
+                  {
+                    "type": "str",
+                    "value": "be"
+                  },
+                  {
+                    "type": "int",
+                    "value": "5"
+                  }
+                ],
+                [
+                  {
+                    "type": "str",
+                    "value": "or"
+                  },
+                  {
+                    "type": "int",
+                    "value": "2"
+                  }
+                ],
+                [
+                  {
+                    "type": "str",
+                    "value": "not"
+                  },
+                  {
+                    "type": "int",
+                    "value": "3"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "965291e17246316b03e5ac336c0d325a65737bbfc42da7a6a277025e254edfe4"
+    },
+    {
+      "name": "dict_methods_every",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "None"
+                },
+                {
+                  "type": "str",
+                  "value": "dflt"
+                },
+                {
+                  "type": "str",
+                  "value": "three"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "str",
+                  "value": "c"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "10"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "str",
+                  "value": "three"
+                },
+                {
+                  "type": "int",
+                  "value": "5"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "b"
+                    },
+                    {
+                      "type": "int",
+                      "value": "10"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "a"
+                    },
+                    {
+                      "type": "int",
+                      "value": "2"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "3"
+                    },
+                    {
+                      "type": "str",
+                      "value": "three"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "c"
+                    },
+                    {
+                      "type": "int",
+                      "value": "5"
+                    }
+                  ],
+                  "type": "tuple"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "str",
+                  "value": "gone"
+                },
+                {
+                  "type": "str",
+                  "value": "three"
+                },
+                {
+                  "type": "None"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "b"
+                    },
+                    {
+                      "type": "int",
+                      "value": "10"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "c"
+                    },
+                    {
+                      "type": "int",
+                      "value": "5"
+                    }
+                  ],
+                  "type": "tuple"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "c"
+                },
+                {
+                  "type": "str",
+                  "value": "a"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "None"
+                },
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "7"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "b"
+                    },
+                    {
+                      "type": "int",
+                      "value": "11"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "c"
+                    },
+                    {
+                      "type": "int",
+                      "value": "5"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "a"
+                    },
+                    {
+                      "type": "int",
+                      "value": "0"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "n"
+                    },
+                    {
+                      "type": "None"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "m"
+                    },
+                    {
+                      "type": "int",
+                      "value": "7"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "z"
+                    },
+                    {
+                      "type": "int",
+                      "value": "26"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "y"
+                    },
+                    {
+                      "type": "int",
+                      "value": "25"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "x"
+                    },
+                    {
+                      "type": "int",
+                      "value": "24"
+                    }
+                  ],
+                  "type": "tuple"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "8"
+                },
+                {
+                  "type": "int",
+                  "value": "8"
+                },
+                {
+                  "type": "int",
+                  "value": "8"
+                },
+                {
+                  "type": "int",
+                  "value": "8"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "bool",
+                  "value": true
+                },
+                {
+                  "type": "bool",
+                  "value": false
+                },
+                {
+                  "type": "bool",
+                  "value": false
+                },
+                {
+                  "type": "bool",
+                  "value": true
+                },
+                {
+                  "type": "bool",
+                  "value": true
+                },
+                {
+                  "type": "bool",
+                  "value": true
+                },
+                {
+                  "type": "bool",
+                  "value": false
+                },
+                {
+                  "type": "bool",
+                  "value": false
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "aac46cdfc8fe19e5b04033e1e5bffd622a5c5c8ec4b3cc682baf97961fa21988"
+    },
+    {
       "name": "enumerate_and_zip",
       "outcome": {
         "error": null,
@@ -290,6 +1421,149 @@
       "sha256": "83ed67c77ff907e8618f9aa1dd5b08fb5ee0b62781819b2657c747ed3f4507d6"
     },
     {
+      "name": "error_append_two_args",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "7e6a6d8d8d0f702358067363fc520a14521329753e137ae508010bbf168cdd3a"
+    },
+    {
+      "name": "error_attribute_missing",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "AttributeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "52f097a5af7d906d1ad1c3835ef99fe57f3861bdae99d5476f7bb18fc8aa2500"
+    },
+    {
+      "name": "error_attribute_read",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "AttributeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "8aabd9c6c9c20603ed1985d1ab42490dd265c57008e095456c0b9d4df6d2d253"
+    },
+    {
+      "name": "error_compare_dicts",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "a84398d5de36657e678bdc0ebb9ae0ae16929bd900c4fcedf2e1a1905531d8fb"
+    },
+    {
+      "name": "error_compare_list_with_int",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "404552c035316cd1a648c03f0eac26029a486c2f26e94d529ea359a3b9cdd08b"
+    },
+    {
+      "name": "error_dict_from_ints",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "655e510d17c6b5c572cc192b90cf53bdfcdc3ae3c73bd2752f52142cc4636808"
+    },
+    {
+      "name": "error_dict_pop_missing",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "KeyError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "0b5b74dc8e5dc016878cd5966f465c77eafef42d0f7064cede6fe3c3f5e6573c"
+    },
+    {
+      "name": "error_dict_pop_missing_int",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "KeyError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "e159a5378c74a63e7a4aa3e48f14fd3c911ba3f464f35a141c53cfaa4fad0fb0"
+    },
+    {
+      "name": "error_dict_update_bad_pair",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "75ac5f12ffc041bf146a1ef0d937911afdf865e6a935aab9d91de06ef83c5be6"
+    },
+    {
+      "name": "error_dict_update_not_pairs",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "c6bb7450fa668e8f23ecb9e3fddddf7daec6053d0681d4b5017cab552477a00e"
+    },
+    {
+      "name": "error_extend_int",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "5eba37f70a3079db3d351f2848ef449c63052f427890a067a52c4e67100471cc"
+    },
+    {
       "name": "error_float_floor_div_zero",
       "outcome": {
         "error": {
@@ -342,6 +1616,19 @@
       "sha256": "816d51e54dfec90625beb3764bf756acc5a3aa97cf48e6103c15e865e09777e6"
     },
     {
+      "name": "error_in_int",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "b225298124c014888a541efb1e7acc5abf94bad515833f9e3c52653cc2f40ba8"
+    },
+    {
       "name": "error_index",
       "outcome": {
         "error": {
@@ -353,6 +1640,32 @@
         "value": null
       },
       "sha256": "6b51024385f39fd787351304a2233f50547e0926b29f8f41215c89575454904a"
+    },
+    {
+      "name": "error_insert_float_index",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "74ddece6852ae5d4a6b8ecf08e90c44a466d356a71500423416d025a4466dd6f"
+    },
+    {
+      "name": "error_int_not_subscriptable",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "35a832d82e202ab44d1a59d722ad0bc123a4730b3d9d84b1375cf568baffceb7"
     },
     {
       "name": "error_int_of_inf",
@@ -394,6 +1707,45 @@
       "sha256": "a0ee25a2316a6c2103a4032f6e8d09bbf6d6038792e31b941e6e7c7d9429391b"
     },
     {
+      "name": "error_int_plus_str",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "03bd7e43a5baf8c1534066332f34d4d09783c8680710f5e57a042f3b2a0a311c"
+    },
+    {
+      "name": "error_iterate_int",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "b4fd69f6c9fa803a7c925242e345f9e429862799b297046f834eedd803443840"
+    },
+    {
+      "name": "error_join_non_str",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "901a48dc86434be19357a05c0a3c0442d5bc6a527c8c3b6abc24c329cca42f72"
+    },
+    {
       "name": "error_key",
       "outcome": {
         "error": {
@@ -405,6 +1757,162 @@
         "value": null
       },
       "sha256": "f2cbc6ca2ecc4ba9351372838ca337f38e43d34553acb340f5ff88ee98f8af70"
+    },
+    {
+      "name": "error_key_int",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "KeyError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "5bea046059520f28c332c19dcb2f09f287bffdff143d724ee133f141c42ce3f7"
+    },
+    {
+      "name": "error_len_of_int",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "6ddf1002f7b29946feef179c5b7e726c83102651e13adbbd2ef44435b1952473"
+    },
+    {
+      "name": "error_len_two_args",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "259846d368675e6351a9bb344e86132467972f8242d0a7b639042d8ad6f10e17"
+    },
+    {
+      "name": "error_list_assign_index",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "IndexError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "f6d8f1a9404543c0baf9db495e407981896957afd1e395e72bf9681ad1f08b15"
+    },
+    {
+      "name": "error_list_iadd_int",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "9e34f8ff2810df433c357d855aca49a9cfcdc80a189208ac77c7e4e3f9705a0e"
+    },
+    {
+      "name": "error_list_index_float",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "94d0b92bcca81e5b2405ebd89a7c4f6b3e2249f1afdbd1cd93737558486379a3"
+    },
+    {
+      "name": "error_list_index_missing",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "0f17bac0c6d6e0dd53dad38be0fbeee16364564bc31c7e6c9600c95caac81c21"
+    },
+    {
+      "name": "error_list_index_negative",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "IndexError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "7c505530f6069108565b0bb1aa46bd90dcc301e4346402b2121a98dbbe203303"
+    },
+    {
+      "name": "error_list_index_str",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "d4717b23d718d363ca94cbeee3fc4ccd8a12ae39ca7519a603b3666a2ab2f363"
+    },
+    {
+      "name": "error_list_index_window",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "c3383576054f5c602deec5545045ce784f7f632816c1ac95387349ef54b99ce2"
+    },
+    {
+      "name": "error_list_of_int",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "2310f0d0bace2bdf411a6d7132868e74d5e14d098061a78908c5ee1d00dc94c7"
+    },
+    {
+      "name": "error_list_plus_tuple",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "36efb785995f57c55a53495b6f845801955d64f1cf0803e00702205575082648"
     },
     {
       "name": "error_module_level",
@@ -431,6 +1939,71 @@
         "value": null
       },
       "sha256": "51524cc28807f01186cfcb2a7fdc991da23c989dd2b6ce590d7d4ba9363bc580"
+    },
+    {
+      "name": "error_pop_empty_list",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "IndexError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "f4c41f3461c6dae0e4d9e0fd96c8c19db51925de50c4238e7c58c5a0a9538c70"
+    },
+    {
+      "name": "error_pop_float_index",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "bc010d496cf458339f46b021a2672eb4eebc9704bcf3099c184f07c8e23c3c2a"
+    },
+    {
+      "name": "error_pop_index_range",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "IndexError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "58c87ef666fdd6075910d03272ccc01d6790da734e4f02c7a54a73fef6551f2c"
+    },
+    {
+      "name": "error_remove_missing",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "9ea198207b45c64bd66d89821968930eb9b2bdf15740da2b71ff374d8f8e5b92"
+    },
+    {
+      "name": "error_replace_int",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "6999ed3b57ce457332f50a06d1401b5ecd537fdfb0f386e908b3d94900dd5cff"
     },
     {
       "name": "error_round_inf",
@@ -472,6 +2045,188 @@
       "sha256": "a19636f9e53d5f92af9d0d3c3cbc36e14109e1eb2e165900e876a29076613946"
     },
     {
+      "name": "error_sequence_times_float",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "3acb8fbdae34d3c7262047b7d670b1950052026c211ad9aac2a7ab94491d3e42"
+    },
+    {
+      "name": "error_sort_mixed_types",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "608863c832aec21dcb68f5610fb4171e7f964064223d118404d618723e476eac"
+    },
+    {
+      "name": "error_sort_nested_mixed",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "755e8494f52dddd7abd9ac01a59ea0437b1ce99ecdc3961440ff918eb9878754"
+    },
+    {
+      "name": "error_split_empty_separator",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "37cf0348f6e54c7d6c7338e8347434622b0d43cb3752514961ba85efd4ac3cb9"
+    },
+    {
+      "name": "error_startswith_int",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "b1d56692549a327b9b7f5aa7453147cc0b38a81afccf041f2fd3561473b1b383"
+    },
+    {
+      "name": "error_str_in_int",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "0ce7db2dc85653fbf517c8c043a87c6eca7f3dc7d20975c7602c20901b1c4e2a"
+    },
+    {
+      "name": "error_str_index",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "IndexError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "0b391d32a729ae371d6f1ad3480d61a3f934d7925315d0490915f48dbdd5a911"
+    },
+    {
+      "name": "error_str_index_float",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "060b332cf245788a0000587e43b1a1f9ae392c0e1e9df85030e90d329f5aa21b"
+    },
+    {
+      "name": "error_str_item_assign",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "a8bbe00a471e20e1a2cf3e2e3807e1f5fc8aebcb1cb9ebb096f4476be9916f9e"
+    },
+    {
+      "name": "error_str_plus_int",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "4b3cdf2d88de72ad44644060f0e53698cb0d6de9424bdce2a6cf74bc90c4c1a0"
+    },
+    {
+      "name": "error_str_times_str",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "b3cdbc8096365396bcf284ca18d62d7c807d700a16c4e48646d53f1e5f1f5da1"
+    },
+    {
+      "name": "error_tuple_index",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "IndexError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "48d7899cc6b2b3f8ebc18a15e5e84dedc11e8b1a943b3b41c0ee6c6888fd6e6b"
+    },
+    {
+      "name": "error_tuple_item_assign",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "78ea4f8dff80c9adfc23800283ff196c7d1f25c9c668ebc90d620b728495574a"
+    },
+    {
+      "name": "error_tuple_plus_list",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "d1f213431c50d4a46423a2b82de7eacb632840dc4149d6ee0de19efed9889f12"
+    },
+    {
       "name": "error_type_mixed",
       "outcome": {
         "error": {
@@ -483,6 +2238,58 @@
         "value": null
       },
       "sha256": "03bd7e43a5baf8c1534066332f34d4d09783c8680710f5e57a042f3b2a0a311c"
+    },
+    {
+      "name": "error_unhashable_contains",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "989cfee87a946efd9749791a408ca42a06cc0451bd19a8b61abf50cbccf6fd6d"
+    },
+    {
+      "name": "error_unhashable_key",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "404a446012b8cf25e0795e3b3eed7ce688a7a25fe743c7e8714c69629e417536"
+    },
+    {
+      "name": "error_upper_with_arg",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "6a8a3c5e5758254782796aa991070813c86ac9d0cfff746cac07999c1aa78b8a"
+    },
+    {
+      "name": "error_view_not_subscriptable",
+      "outcome": {
+        "error": {
+          "line": 2,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "a6043a03ede42442df49d2908634f07c827a236dc998f9541914783dcfdca0e6"
     },
     {
       "name": "error_zero_division",
@@ -4022,6 +5829,151 @@
       "sha256": "e443b5f8aba6138fd22b9034b9a07a5c5834d62609a956672bd17c36dbddff3b"
     },
     {
+      "name": "list_item_assignment",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "10"
+                },
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "9"
+                },
+                {
+                  "type": "int",
+                  "value": "40"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "4"
+                    },
+                    {
+                      "type": "int",
+                      "value": "0"
+                    },
+                    {
+                      "type": "int",
+                      "value": "0"
+                    }
+                  ],
+                  "type": "list"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "9"
+                    },
+                    {
+                      "type": "int",
+                      "value": "0"
+                    },
+                    {
+                      "type": "int",
+                      "value": "7"
+                    }
+                  ],
+                  "type": "list"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "a"
+                  },
+                  {
+                    "items": [
+                      {
+                        "type": "int",
+                        "value": "1"
+                      },
+                      {
+                        "type": "int",
+                        "value": "20"
+                      }
+                    ],
+                    "type": "list"
+                  }
+                ],
+                [
+                  {
+                    "type": "str",
+                    "value": "b"
+                  },
+                  {
+                    "items": [
+                      {
+                        "type": "int",
+                        "value": "3"
+                      },
+                      {
+                        "type": "int",
+                        "value": "4"
+                      }
+                    ],
+                    "type": "list"
+                  }
+                ],
+                [
+                  {
+                    "type": "str",
+                    "value": "c"
+                  },
+                  {
+                    "items": [
+                      {
+                        "type": "int",
+                        "value": "6"
+                      }
+                    ],
+                    "type": "list"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "5227c6bc036eb3887f36276e9faf746f0a1176f995ed271e8fa28cef29820728"
+    },
+    {
       "name": "list_methods",
       "outcome": {
         "error": null,
@@ -4069,6 +6021,329 @@
       "sha256": "feba9fde5484458e6d4513d8cd4e742b41c04463b77782e0605338fa33d45e84"
     },
     {
+      "name": "list_methods_every",
+      "outcome": {
+        "error": {
+          "line": 23,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "84853bd764d2eb0a9eaa4826b422276504ed77bd6b5e655ea39609e71572d50a"
+    },
+    {
+      "name": "list_sort_orderings",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": ""
+                },
+                {
+                  "type": "str",
+                  "value": "Apple"
+                },
+                {
+                  "type": "str",
+                  "value": "B"
+                },
+                {
+                  "type": "str",
+                  "value": "apple"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "fig"
+                },
+                {
+                  "type": "str",
+                  "value": "pear"
+                },
+                {
+                  "type": "str",
+                  "value": "￿"
+                },
+                {
+                  "type": "str",
+                  "value": "😀"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "1"
+                    },
+                    {
+                      "type": "str",
+                      "value": "a"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "1"
+                    },
+                    {
+                      "type": "str",
+                      "value": "z"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "2"
+                    },
+                    {
+                      "type": "str",
+                      "value": "a"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "2"
+                    },
+                    {
+                      "type": "str",
+                      "value": "b"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "2"
+                    },
+                    {
+                      "type": "str",
+                      "value": "b"
+                    }
+                  ],
+                  "type": "tuple"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "items": [],
+                  "type": "list"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "1"
+                    },
+                    {
+                      "type": "int",
+                      "value": "2"
+                    }
+                  ],
+                  "type": "list"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "1"
+                    },
+                    {
+                      "type": "int",
+                      "value": "2"
+                    },
+                    {
+                      "type": "int",
+                      "value": "0"
+                    }
+                  ],
+                  "type": "list"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "1"
+                    },
+                    {
+                      "type": "int",
+                      "value": "5"
+                    }
+                  ],
+                  "type": "list"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "2"
+                    }
+                  ],
+                  "type": "list"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "2"
+                    },
+                    {
+                      "type": "int",
+                      "value": "1"
+                    }
+                  ],
+                  "type": "list"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "float",
+                  "value": "-2.5"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "float",
+                  "value": "0.0"
+                },
+                {
+                  "type": "bool",
+                  "value": true
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "float",
+                  "value": "2.5"
+                },
+                {
+                  "type": "float",
+                  "value": "3.0"
+                },
+                {
+                  "type": "int",
+                  "value": "5"
+                },
+                {
+                  "type": "int",
+                  "value": "10"
+                },
+                {
+                  "type": "float",
+                  "value": "1000.0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "bool",
+                  "value": false
+                },
+                {
+                  "type": "bool",
+                  "value": false
+                },
+                {
+                  "type": "bool",
+                  "value": true
+                },
+                {
+                  "type": "bool",
+                  "value": true
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "5"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                },
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "8"
+                },
+                {
+                  "type": "int",
+                  "value": "9"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "a7207629045d635a9b8b3d40f2118d689c4724b88890d97bca9648e2b4684d73"
+    },
+    {
       "name": "loops_break_continue",
       "outcome": {
         "error": null,
@@ -4104,6 +6379,102 @@
       "sha256": "559ba68eaa27c4e3e59149039a2df22a456393cd177127fb22ea4ba37a6ac77c"
     },
     {
+      "name": "loops_over_collections",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "str",
+              "value": "a"
+            },
+            {
+              "type": "str",
+              "value": "ñ"
+            },
+            {
+              "type": "str",
+              "value": "😀"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "str",
+              "value": "x"
+            },
+            {
+              "type": "str",
+              "value": "a"
+            },
+            {
+              "type": "str",
+              "value": "b"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "int",
+              "value": "10"
+            },
+            {
+              "type": "int",
+              "value": "3"
+            },
+            {
+              "type": "int",
+              "value": "7"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "10b5e1c738b31aadff95f256b373452910f737a092ff3243e30de47bd78fa4d1"
+    },
+    {
       "name": "math_and_random",
       "outcome": {
         "error": null,
@@ -4136,6 +6507,140 @@
         }
       },
       "sha256": "ae8593543760ab715b0bbe4d11d0773fd0b41923a7c1fe24cf11100df50b2d60"
+    },
+    {
+      "name": "membership_variants",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "a5a57bd7cd46be6b7c1a71310000b19c05b9a4352b8b6c518a29fc8964332cc3"
     },
     {
       "name": "mixed_int_float",
@@ -4289,6 +6794,106 @@
         }
       },
       "sha256": "e9cd5370d7d8e88a0386996334c657fc244e6cea996389fa814589af1b339cfd"
+    },
+    {
+      "name": "nan_collection_semantics",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "int",
+              "value": "0"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "fa509561a29d29597273161c56bdd5669b075c0e0e3694a89f8b2b92097135d6"
+    },
+    {
+      "name": "negative_and_boundary_indexing",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "10"
+            },
+            {
+              "type": "int",
+              "value": "30"
+            },
+            {
+              "type": "int",
+              "value": "20"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "str",
+              "value": "x"
+            },
+            {
+              "type": "str",
+              "value": "z"
+            },
+            {
+              "type": "str",
+              "value": "x"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "int",
+              "value": "4"
+            },
+            {
+              "type": "str",
+              "value": "é"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "d0e123159a4b247274c396a20bc69e81be2a9036782099a21fa3b95e84d93ece"
     },
     {
       "name": "number_comparisons",
@@ -4636,6 +7241,172 @@
       "sha256": "cc59ebb147de5b59435faf6760d16b2ae7b29253308d6bf69153d928afce1319"
     },
     {
+      "name": "refused_bool_dict_key",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "str",
+          "value": "one"
+        }
+      },
+      "sha256": "9be201cd4c2dc382440aad11cb6c15734a9710612b294d58df51b80c07937402"
+    },
+    {
+      "name": "refused_float_dict_key",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "str",
+          "value": "one"
+        }
+      },
+      "sha256": "5b3118eb92cb4c5cedcdb696957f52be2fc9e2e34e16e9a66d988b2c258d4d47"
+    },
+    {
+      "name": "refused_int_method",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "8"
+        }
+      },
+      "sha256": "42d95cd8b8024b41d542296f69fec7b7cc518644fe7f66e44a67039a42680c28"
+    },
+    {
+      "name": "refused_list_changed_through_result",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            [
+              {
+                "type": "str",
+                "value": "k"
+              },
+              {
+                "items": [
+                  {
+                    "type": "int",
+                    "value": "1"
+                  },
+                  {
+                    "type": "int",
+                    "value": "2"
+                  }
+                ],
+                "type": "list"
+              }
+            ]
+          ],
+          "type": "dict"
+        }
+      },
+      "sha256": "ba42370f88fc07dcfa9f42daa44e256a9383396c1484581f14af25a5bdaf0787"
+    },
+    {
+      "name": "refused_list_copy",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "81f49f01418034758d2597ad039af966b5efb350c7a08bdd73b6be284570e8eb"
+    },
+    {
+      "name": "refused_method_without_call",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "0"
+        }
+      },
+      "sha256": "4c90ce5fc097a1e61675254373b09bf200fd63d98ad22360a2bc000054ff43e9"
+    },
+    {
+      "name": "refused_nan_in_collection",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "bool",
+          "value": false
+        }
+      },
+      "sha256": "e8952dae5d3c91f9a592cd2364a518b118a7e78ed87476e4dc9defe8634737c7"
+    },
+    {
+      "name": "refused_str_title",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "str",
+          "value": "Hello World"
+        }
+      },
+      "sha256": "4dcbe0101b923c2a88d6877fd9b2b3a7a07bc6c96c423aba81fc6a716f18860b"
+    },
+    {
+      "name": "refused_tuple_dict_key",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            [
+              {
+                "items": [
+                  {
+                    "type": "int",
+                    "value": "1"
+                  },
+                  {
+                    "type": "int",
+                    "value": "2"
+                  }
+                ],
+                "type": "tuple"
+              },
+              {
+                "type": "str",
+                "value": "pair"
+              }
+            ]
+          ],
+          "type": "dict"
+        }
+      },
+      "sha256": "dceac392d02651ebfcf755b1ce6bbc543a4fb4bb504cdcb1db5ab000eb4daed0"
+    },
+    {
       "name": "round_half_even_table",
       "outcome": {
         "error": null,
@@ -4862,6 +7633,439 @@
       "sha256": "16685a2c14602e565e7128823b7ac267ea4baedae43b1664a53c51315132e8ee"
     },
     {
+      "name": "seq_collection_truthiness",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "str",
+              "value": "empty"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "53be36bd5ae99a073b9fdf5fb63acd5d721abd89c53bd72ec246ebfb2eb0b5dc"
+    },
+    {
+      "name": "sequence_arithmetic",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [],
+              "type": "list"
+            },
+            {
+              "items": [],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "items": [],
+              "type": "tuple"
+            },
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "1"
+                    }
+                  ],
+                  "type": "list"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "1"
+                    }
+                  ],
+                  "type": "list"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [],
+              "type": "tuple"
+            },
+            {
+              "type": "int",
+              "value": "4"
+            },
+            {
+              "type": "int",
+              "value": "100"
+            },
+            {
+              "type": "int",
+              "value": "100"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "a0533655f54fb39bd33a69a16d20eedddc158a9e58a6b69a17c2749f7f5dcdf5"
+    },
+    {
+      "name": "sequence_ordering_and_equality",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "6eb65cbe1430e866abbed538d4b0b45fb4318d555fde9fe3756496b61152e3d6"
+    },
+    {
       "name": "sorted_and_builtins",
       "outcome": {
         "error": null,
@@ -4911,6 +8115,240 @@
         }
       },
       "sha256": "81976fe80b3705435c796c9dd11850cc7b4715edaf9908ed9e3362ac1cf12c06"
+    },
+    {
+      "name": "str_case_methods",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "str",
+              "value": "MIXED 123"
+            },
+            {
+              "type": "str",
+              "value": "mixed 123"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "str",
+              "value": "STRASSE"
+            },
+            {
+              "type": "str",
+              "value": "ας"
+            },
+            {
+              "type": "str",
+              "value": "ÉÉ"
+            },
+            {
+              "type": "str",
+              "value": "éé"
+            },
+            {
+              "type": "str",
+              "value": "àéî"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "43f41fbcdec5eed7666f648ce44e238c5cfc0c69750f8fc26eb9490224886d47"
+    },
+    {
+      "name": "str_indexing_len_in",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "str",
+              "value": "h"
+            },
+            {
+              "type": "str",
+              "value": "é"
+            },
+            {
+              "type": "str",
+              "value": "d"
+            },
+            {
+              "type": "str",
+              "value": "h"
+            },
+            {
+              "type": "int",
+              "value": "11"
+            },
+            {
+              "type": "int",
+              "value": "3"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "str",
+              "value": "😀"
+            },
+            {
+              "type": "str",
+              "value": "b"
+            },
+            {
+              "type": "str",
+              "value": "b"
+            },
+            {
+              "type": "str",
+              "value": "abcdef"
+            },
+            {
+              "type": "str",
+              "value": "ababab"
+            },
+            {
+              "type": "str",
+              "value": "ababab"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "str",
+              "value": "x"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "949ad83e094effe7ea68dc46e0958732d7327be1d3360bc456601234201d38e2"
+    },
+    {
+      "name": "str_join_variants",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "str",
+              "value": "a-b-c"
+            },
+            {
+              "type": "str",
+              "value": "ab"
+            },
+            {
+              "type": "str",
+              "value": "x, y"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "str",
+              "value": "only"
+            },
+            {
+              "type": "str",
+              "value": "a-b-c"
+            },
+            {
+              "type": "str",
+              "value": "k1,k2"
+            },
+            {
+              "type": "str",
+              "value": "p+q"
+            },
+            {
+              "type": "str",
+              "value": "é/😀"
+            },
+            {
+              "type": "str",
+              "value": "1ab2ab3"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "2e12a8ab829d421ed3a237ab91a6d1e06f1057ceed7f87b71f2ffa229c258180"
     },
     {
       "name": "str_of_scalars",
@@ -5005,6 +8443,662 @@
         }
       },
       "sha256": "351756bf63dff5a8b7d31202923866da4ca7e26d292aa1fe1e5b621f9d49195e"
+    },
+    {
+      "name": "str_prefix_suffix_variants",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "84dabd4d832ac207b360068dbc6f1db8da0d0825dabf4804133ba5215b9da24f"
+    },
+    {
+      "name": "str_split_variants",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "c"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "lead"
+                },
+                {
+                  "type": "str",
+                  "value": "and"
+                },
+                {
+                  "type": "str",
+                  "value": "trail"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [],
+              "type": "list"
+            },
+            {
+              "items": [],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "c"
+                },
+                {
+                  "type": "str",
+                  "value": "d"
+                },
+                {
+                  "type": "str",
+                  "value": "e"
+                },
+                {
+                  "type": "str",
+                  "value": "f"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "c d"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b c "
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a b c"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a b "
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": ""
+                },
+                {
+                  "type": "str",
+                  "value": "c"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": ""
+                },
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": ""
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": ""
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "abc"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "c"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "c,d"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a,b,c"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "c"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                },
+                {
+                  "type": "str",
+                  "value": "c"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": ""
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "1"
+                },
+                {
+                  "type": "str",
+                  "value": "2"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "x"
+                },
+                {
+                  "type": "str",
+                  "value": "y"
+                },
+                {
+                  "type": "str",
+                  "value": "z"
+                },
+                {
+                  "type": "str",
+                  "value": "w"
+                },
+                {
+                  "type": "str",
+                  "value": "v"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "b5401cc56ba46e02391201f344ac8e500c899def2b40bdddde84ce296be8f329"
+    },
+    {
+      "name": "str_strip_replace_variants",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "str",
+              "value": "pad"
+            },
+            {
+              "type": "str",
+              "value": "x"
+            },
+            {
+              "type": "str",
+              "value": "hi"
+            },
+            {
+              "type": "str",
+              "value": "hi"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "str",
+              "value": "hi"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "str",
+              "value": "abc"
+            },
+            {
+              "type": "str",
+              "value": "hi"
+            },
+            {
+              "type": "str",
+              "value": "bbb"
+            },
+            {
+              "type": "str",
+              "value": "bba"
+            },
+            {
+              "type": "str",
+              "value": "aaa"
+            },
+            {
+              "type": "str",
+              "value": "bbb"
+            },
+            {
+              "type": "str",
+              "value": "-a-b-c-"
+            },
+            {
+              "type": "str",
+              "value": "-a-bc"
+            },
+            {
+              "type": "str",
+              "value": "x"
+            },
+            {
+              "type": "str",
+              "value": "|é|😀|"
+            },
+            {
+              "type": "str",
+              "value": "heo"
+            },
+            {
+              "type": "str",
+              "value": "heLLo"
+            },
+            {
+              "type": "str",
+              "value": "baba"
+            },
+            {
+              "type": "str",
+              "value": "x"
+            },
+            {
+              "type": "str",
+              "value": "bbXbb"
+            },
+            {
+              "type": "str",
+              "value": "a::b.c"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "c0a365613ac4f4cd0cb68d9c3f5c7e8099058bbcbfe3de23364bdfa71c7aafed"
+    },
+    {
+      "name": "str_text_of_collections",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "str",
+              "value": "[1, 2.5, 'a', None, True]"
+            },
+            {
+              "type": "str",
+              "value": "(1,)"
+            },
+            {
+              "type": "str",
+              "value": "()"
+            },
+            {
+              "type": "str",
+              "value": "(1, 2)"
+            },
+            {
+              "type": "str",
+              "value": "[]"
+            },
+            {
+              "type": "str",
+              "value": "{}"
+            },
+            {
+              "type": "str",
+              "value": "{'a': 1, 2: [3, (4,)]}"
+            },
+            {
+              "type": "str",
+              "value": "[\"it's\", 'say \"hi\"', 'both \\' and \"', 'tab\\there', 'nl\\nx', 'back\\\\slash']"
+            },
+            {
+              "type": "str",
+              "value": "['é', '😀', '\\x00', '\\x7f', '\\u200b', '\\xa0', '\\x85']"
+            },
+            {
+              "type": "str",
+              "value": "[1e+16, 1.0, -0.0, 1.5e-07, 123456789.125]"
+            },
+            {
+              "type": "str",
+              "value": "[[1, [2, [3]]], ([], {})]"
+            },
+            {
+              "type": "str",
+              "value": "dict_keys(['k'])"
+            },
+            {
+              "type": "str",
+              "value": "dict_values([1])"
+            },
+            {
+              "type": "str",
+              "value": "dict_items([('a', 1)])"
+            },
+            {
+              "type": "str",
+              "value": "dict_items([(1, 'x'), ('y', 2)])"
+            },
+            {
+              "type": "str",
+              "value": "plain"
+            },
+            {
+              "type": "str",
+              "value": "['a']!"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "926554ad94a5b8f406b511dc76603169f055907d6c57b2e9425d33c697b09828"
     },
     {
       "name": "string_basics",
@@ -5130,6 +9224,308 @@
       "sha256": "29869542f796105137ca406e3d166ace51e1cf2bf12fff0721ddc904292ef3eb"
     },
     {
+      "name": "tuple_behaviour",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "None"
+            },
+            {
+              "type": "str",
+              "value": "two"
+            },
+            {
+              "type": "int",
+              "value": "4"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "str",
+                  "value": "two"
+                },
+                {
+                  "type": "float",
+                  "value": "3.0"
+                },
+                {
+                  "type": "None"
+                },
+                {
+                  "type": "int",
+                  "value": "5"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "str",
+                  "value": "two"
+                },
+                {
+                  "type": "float",
+                  "value": "3.0"
+                },
+                {
+                  "type": "None"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "str",
+                  "value": "two"
+                },
+                {
+                  "type": "float",
+                  "value": "3.0"
+                },
+                {
+                  "type": "None"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "str",
+              "value": "two"
+            },
+            {
+              "type": "float",
+              "value": "3.0"
+            },
+            {
+              "type": "None"
+            },
+            {
+              "type": "int",
+              "value": "10"
+            },
+            {
+              "type": "int",
+              "value": "20"
+            },
+            {
+              "type": "str",
+              "value": "h"
+            },
+            {
+              "type": "str",
+              "value": "i"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "k"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "items": [],
+              "type": "tuple"
+            },
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "a"
+                    },
+                    {
+                      "type": "int",
+                      "value": "1"
+                    }
+                  ],
+                  "type": "tuple"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "str",
+                  "value": "two"
+                },
+                {
+                  "type": "float",
+                  "value": "3.0"
+                },
+                {
+                  "type": "None"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "b"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "k"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [],
+              "type": "list"
+            },
+            {
+              "items": [],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "a"
+                    },
+                    {
+                      "type": "int",
+                      "value": "1"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "b"
+                    },
+                    {
+                      "type": "int",
+                      "value": "2"
+                    }
+                  ],
+                  "type": "tuple"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "84e824ffbccc5895fed09a6b7011b3d54d45bef57f6a94f85d663d33697402bf"
+    },
+    {
       "name": "tuples_and_unpacking",
       "outcome": {
         "error": null,
@@ -5165,6 +9561,6 @@
       "sha256": "54b39cf745a4a4536a430753f190b03f025910ed0f1bb34884b99f24b0293c9b"
     }
   ],
-  "corpusSha256": "a26d86346e914ed878da705d928ff4ac3f5ddda20d72aec9b883d16156cc152d",
+  "corpusSha256": "d1bbf3c36eec372b526c8923e9e3d41cf9e29e9633254cbd12a30968a0c57f9e",
   "python": "3.12.3"
 }

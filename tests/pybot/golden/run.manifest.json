@@ -243,6 +243,342 @@
     {
       "name": "str_of_scalars",
       "sha256": "351756bf63dff5a8b7d31202923866da4ca7e26d292aa1fe1e5b621f9d49195e"
+    },
+    {
+      "name": "augmented_collections",
+      "sha256": "8f6e67dd66945a4093d9f786efb7f1a8334e89e54f491a56f0e019f385f112c2"
+    },
+    {
+      "name": "builtin_len_list_tuple_dict",
+      "sha256": "b3389c88693aad43cd78542eaed6a6e087a03d777c8f76fe99558397a6d87916"
+    },
+    {
+      "name": "dict_construction_and_equality",
+      "sha256": "927580aed0cebb58de6f4c28475e47f8a6fcf5785635b2aae150aa80a569cbb9"
+    },
+    {
+      "name": "dict_counting_patterns",
+      "sha256": "965291e17246316b03e5ac336c0d325a65737bbfc42da7a6a277025e254edfe4"
+    },
+    {
+      "name": "dict_methods_every",
+      "sha256": "aac46cdfc8fe19e5b04033e1e5bffd622a5c5c8ec4b3cc682baf97961fa21988"
+    },
+    {
+      "name": "error_append_two_args",
+      "sha256": "7e6a6d8d8d0f702358067363fc520a14521329753e137ae508010bbf168cdd3a"
+    },
+    {
+      "name": "error_attribute_missing",
+      "sha256": "52f097a5af7d906d1ad1c3835ef99fe57f3861bdae99d5476f7bb18fc8aa2500"
+    },
+    {
+      "name": "error_attribute_read",
+      "sha256": "8aabd9c6c9c20603ed1985d1ab42490dd265c57008e095456c0b9d4df6d2d253"
+    },
+    {
+      "name": "error_compare_dicts",
+      "sha256": "a84398d5de36657e678bdc0ebb9ae0ae16929bd900c4fcedf2e1a1905531d8fb"
+    },
+    {
+      "name": "error_compare_list_with_int",
+      "sha256": "404552c035316cd1a648c03f0eac26029a486c2f26e94d529ea359a3b9cdd08b"
+    },
+    {
+      "name": "error_dict_from_ints",
+      "sha256": "655e510d17c6b5c572cc192b90cf53bdfcdc3ae3c73bd2752f52142cc4636808"
+    },
+    {
+      "name": "error_dict_pop_missing",
+      "sha256": "0b5b74dc8e5dc016878cd5966f465c77eafef42d0f7064cede6fe3c3f5e6573c"
+    },
+    {
+      "name": "error_dict_pop_missing_int",
+      "sha256": "e159a5378c74a63e7a4aa3e48f14fd3c911ba3f464f35a141c53cfaa4fad0fb0"
+    },
+    {
+      "name": "error_dict_update_bad_pair",
+      "sha256": "75ac5f12ffc041bf146a1ef0d937911afdf865e6a935aab9d91de06ef83c5be6"
+    },
+    {
+      "name": "error_dict_update_not_pairs",
+      "sha256": "c6bb7450fa668e8f23ecb9e3fddddf7daec6053d0681d4b5017cab552477a00e"
+    },
+    {
+      "name": "error_extend_int",
+      "sha256": "5eba37f70a3079db3d351f2848ef449c63052f427890a067a52c4e67100471cc"
+    },
+    {
+      "name": "error_in_int",
+      "sha256": "b225298124c014888a541efb1e7acc5abf94bad515833f9e3c52653cc2f40ba8"
+    },
+    {
+      "name": "error_insert_float_index",
+      "sha256": "74ddece6852ae5d4a6b8ecf08e90c44a466d356a71500423416d025a4466dd6f"
+    },
+    {
+      "name": "error_int_not_subscriptable",
+      "sha256": "35a832d82e202ab44d1a59d722ad0bc123a4730b3d9d84b1375cf568baffceb7"
+    },
+    {
+      "name": "error_int_plus_str",
+      "sha256": "03bd7e43a5baf8c1534066332f34d4d09783c8680710f5e57a042f3b2a0a311c"
+    },
+    {
+      "name": "error_iterate_int",
+      "sha256": "b4fd69f6c9fa803a7c925242e345f9e429862799b297046f834eedd803443840"
+    },
+    {
+      "name": "error_join_non_str",
+      "sha256": "901a48dc86434be19357a05c0a3c0442d5bc6a527c8c3b6abc24c329cca42f72"
+    },
+    {
+      "name": "error_key_int",
+      "sha256": "5bea046059520f28c332c19dcb2f09f287bffdff143d724ee133f141c42ce3f7"
+    },
+    {
+      "name": "error_len_of_int",
+      "sha256": "6ddf1002f7b29946feef179c5b7e726c83102651e13adbbd2ef44435b1952473"
+    },
+    {
+      "name": "error_len_two_args",
+      "sha256": "259846d368675e6351a9bb344e86132467972f8242d0a7b639042d8ad6f10e17"
+    },
+    {
+      "name": "error_list_assign_index",
+      "sha256": "f6d8f1a9404543c0baf9db495e407981896957afd1e395e72bf9681ad1f08b15"
+    },
+    {
+      "name": "error_list_iadd_int",
+      "sha256": "9e34f8ff2810df433c357d855aca49a9cfcdc80a189208ac77c7e4e3f9705a0e"
+    },
+    {
+      "name": "error_list_index_float",
+      "sha256": "94d0b92bcca81e5b2405ebd89a7c4f6b3e2249f1afdbd1cd93737558486379a3"
+    },
+    {
+      "name": "error_list_index_missing",
+      "sha256": "0f17bac0c6d6e0dd53dad38be0fbeee16364564bc31c7e6c9600c95caac81c21"
+    },
+    {
+      "name": "error_list_index_negative",
+      "sha256": "7c505530f6069108565b0bb1aa46bd90dcc301e4346402b2121a98dbbe203303"
+    },
+    {
+      "name": "error_list_index_str",
+      "sha256": "d4717b23d718d363ca94cbeee3fc4ccd8a12ae39ca7519a603b3666a2ab2f363"
+    },
+    {
+      "name": "error_list_index_window",
+      "sha256": "c3383576054f5c602deec5545045ce784f7f632816c1ac95387349ef54b99ce2"
+    },
+    {
+      "name": "error_list_of_int",
+      "sha256": "2310f0d0bace2bdf411a6d7132868e74d5e14d098061a78908c5ee1d00dc94c7"
+    },
+    {
+      "name": "error_list_plus_tuple",
+      "sha256": "36efb785995f57c55a53495b6f845801955d64f1cf0803e00702205575082648"
+    },
+    {
+      "name": "error_pop_empty_list",
+      "sha256": "f4c41f3461c6dae0e4d9e0fd96c8c19db51925de50c4238e7c58c5a0a9538c70"
+    },
+    {
+      "name": "error_pop_float_index",
+      "sha256": "bc010d496cf458339f46b021a2672eb4eebc9704bcf3099c184f07c8e23c3c2a"
+    },
+    {
+      "name": "error_pop_index_range",
+      "sha256": "58c87ef666fdd6075910d03272ccc01d6790da734e4f02c7a54a73fef6551f2c"
+    },
+    {
+      "name": "error_remove_missing",
+      "sha256": "9ea198207b45c64bd66d89821968930eb9b2bdf15740da2b71ff374d8f8e5b92"
+    },
+    {
+      "name": "error_replace_int",
+      "sha256": "6999ed3b57ce457332f50a06d1401b5ecd537fdfb0f386e908b3d94900dd5cff"
+    },
+    {
+      "name": "error_sequence_times_float",
+      "sha256": "3acb8fbdae34d3c7262047b7d670b1950052026c211ad9aac2a7ab94491d3e42"
+    },
+    {
+      "name": "error_sort_mixed_types",
+      "sha256": "608863c832aec21dcb68f5610fb4171e7f964064223d118404d618723e476eac"
+    },
+    {
+      "name": "error_sort_nested_mixed",
+      "sha256": "755e8494f52dddd7abd9ac01a59ea0437b1ce99ecdc3961440ff918eb9878754"
+    },
+    {
+      "name": "error_split_empty_separator",
+      "sha256": "37cf0348f6e54c7d6c7338e8347434622b0d43cb3752514961ba85efd4ac3cb9"
+    },
+    {
+      "name": "error_startswith_int",
+      "sha256": "b1d56692549a327b9b7f5aa7453147cc0b38a81afccf041f2fd3561473b1b383"
+    },
+    {
+      "name": "error_str_in_int",
+      "sha256": "0ce7db2dc85653fbf517c8c043a87c6eca7f3dc7d20975c7602c20901b1c4e2a"
+    },
+    {
+      "name": "error_str_index",
+      "sha256": "0b391d32a729ae371d6f1ad3480d61a3f934d7925315d0490915f48dbdd5a911"
+    },
+    {
+      "name": "error_str_index_float",
+      "sha256": "060b332cf245788a0000587e43b1a1f9ae392c0e1e9df85030e90d329f5aa21b"
+    },
+    {
+      "name": "error_str_item_assign",
+      "sha256": "a8bbe00a471e20e1a2cf3e2e3807e1f5fc8aebcb1cb9ebb096f4476be9916f9e"
+    },
+    {
+      "name": "error_str_plus_int",
+      "sha256": "4b3cdf2d88de72ad44644060f0e53698cb0d6de9424bdce2a6cf74bc90c4c1a0"
+    },
+    {
+      "name": "error_str_times_str",
+      "sha256": "b3cdbc8096365396bcf284ca18d62d7c807d700a16c4e48646d53f1e5f1f5da1"
+    },
+    {
+      "name": "error_tuple_index",
+      "sha256": "48d7899cc6b2b3f8ebc18a15e5e84dedc11e8b1a943b3b41c0ee6c6888fd6e6b"
+    },
+    {
+      "name": "error_tuple_item_assign",
+      "sha256": "78ea4f8dff80c9adfc23800283ff196c7d1f25c9c668ebc90d620b728495574a"
+    },
+    {
+      "name": "error_tuple_plus_list",
+      "sha256": "d1f213431c50d4a46423a2b82de7eacb632840dc4149d6ee0de19efed9889f12"
+    },
+    {
+      "name": "error_unhashable_contains",
+      "sha256": "989cfee87a946efd9749791a408ca42a06cc0451bd19a8b61abf50cbccf6fd6d"
+    },
+    {
+      "name": "error_unhashable_key",
+      "sha256": "404a446012b8cf25e0795e3b3eed7ce688a7a25fe743c7e8714c69629e417536"
+    },
+    {
+      "name": "error_upper_with_arg",
+      "sha256": "6a8a3c5e5758254782796aa991070813c86ac9d0cfff746cac07999c1aa78b8a"
+    },
+    {
+      "name": "error_view_not_subscriptable",
+      "sha256": "a6043a03ede42442df49d2908634f07c827a236dc998f9541914783dcfdca0e6"
+    },
+    {
+      "name": "list_item_assignment",
+      "sha256": "5227c6bc036eb3887f36276e9faf746f0a1176f995ed271e8fa28cef29820728"
+    },
+    {
+      "name": "list_methods_every",
+      "sha256": "84853bd764d2eb0a9eaa4826b422276504ed77bd6b5e655ea39609e71572d50a"
+    },
+    {
+      "name": "list_sort_orderings",
+      "sha256": "a7207629045d635a9b8b3d40f2118d689c4724b88890d97bca9648e2b4684d73"
+    },
+    {
+      "name": "loops_over_collections",
+      "sha256": "10b5e1c738b31aadff95f256b373452910f737a092ff3243e30de47bd78fa4d1"
+    },
+    {
+      "name": "membership_variants",
+      "sha256": "a5a57bd7cd46be6b7c1a71310000b19c05b9a4352b8b6c518a29fc8964332cc3"
+    },
+    {
+      "name": "nan_collection_semantics",
+      "sha256": "fa509561a29d29597273161c56bdd5669b075c0e0e3694a89f8b2b92097135d6"
+    },
+    {
+      "name": "negative_and_boundary_indexing",
+      "sha256": "d0e123159a4b247274c396a20bc69e81be2a9036782099a21fa3b95e84d93ece"
+    },
+    {
+      "name": "refused_bool_dict_key",
+      "sha256": "9be201cd4c2dc382440aad11cb6c15734a9710612b294d58df51b80c07937402"
+    },
+    {
+      "name": "refused_float_dict_key",
+      "sha256": "5b3118eb92cb4c5cedcdb696957f52be2fc9e2e34e16e9a66d988b2c258d4d47"
+    },
+    {
+      "name": "refused_int_method",
+      "sha256": "42d95cd8b8024b41d542296f69fec7b7cc518644fe7f66e44a67039a42680c28"
+    },
+    {
+      "name": "refused_list_changed_through_result",
+      "sha256": "ba42370f88fc07dcfa9f42daa44e256a9383396c1484581f14af25a5bdaf0787"
+    },
+    {
+      "name": "refused_list_copy",
+      "sha256": "81f49f01418034758d2597ad039af966b5efb350c7a08bdd73b6be284570e8eb"
+    },
+    {
+      "name": "refused_method_without_call",
+      "sha256": "4c90ce5fc097a1e61675254373b09bf200fd63d98ad22360a2bc000054ff43e9"
+    },
+    {
+      "name": "refused_nan_in_collection",
+      "sha256": "e8952dae5d3c91f9a592cd2364a518b118a7e78ed87476e4dc9defe8634737c7"
+    },
+    {
+      "name": "refused_str_title",
+      "sha256": "4dcbe0101b923c2a88d6877fd9b2b3a7a07bc6c96c423aba81fc6a716f18860b"
+    },
+    {
+      "name": "refused_tuple_dict_key",
+      "sha256": "dceac392d02651ebfcf755b1ce6bbc543a4fb4bb504cdcb1db5ab000eb4daed0"
+    },
+    {
+      "name": "seq_collection_truthiness",
+      "sha256": "53be36bd5ae99a073b9fdf5fb63acd5d721abd89c53bd72ec246ebfb2eb0b5dc"
+    },
+    {
+      "name": "sequence_arithmetic",
+      "sha256": "a0533655f54fb39bd33a69a16d20eedddc158a9e58a6b69a17c2749f7f5dcdf5"
+    },
+    {
+      "name": "sequence_ordering_and_equality",
+      "sha256": "6eb65cbe1430e866abbed538d4b0b45fb4318d555fde9fe3756496b61152e3d6"
+    },
+    {
+      "name": "str_case_methods",
+      "sha256": "43f41fbcdec5eed7666f648ce44e238c5cfc0c69750f8fc26eb9490224886d47"
+    },
+    {
+      "name": "str_indexing_len_in",
+      "sha256": "949ad83e094effe7ea68dc46e0958732d7327be1d3360bc456601234201d38e2"
+    },
+    {
+      "name": "str_join_variants",
+      "sha256": "2e12a8ab829d421ed3a237ab91a6d1e06f1057ceed7f87b71f2ffa229c258180"
+    },
+    {
+      "name": "str_prefix_suffix_variants",
+      "sha256": "84dabd4d832ac207b360068dbc6f1db8da0d0825dabf4804133ba5215b9da24f"
+    },
+    {
+      "name": "str_split_variants",
+      "sha256": "b5401cc56ba46e02391201f344ac8e500c899def2b40bdddde84ce296be8f329"
+    },
+    {
+      "name": "str_strip_replace_variants",
+      "sha256": "c0a365613ac4f4cd0cb68d9c3f5c7e8099058bbcbfe3de23364bdfa71c7aafed"
+    },
+    {
+      "name": "str_text_of_collections",
+      "sha256": "926554ad94a5b8f406b511dc76603169f055907d6c57b2e9425d33c697b09828"
+    },
+    {
+      "name": "tuple_behaviour",
+      "sha256": "84e824ffbccc5895fed09a6b7011b3d54d45bef57f6a94f85d663d33697402bf"
     }
   ],
   "removed": []

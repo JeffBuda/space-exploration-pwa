@@ -1,5 +1,7 @@
 import type { Expression, Span } from '../ast/nodes';
 import { errorAt } from './errors';
+import { iterate } from './iteration';
+import { storePlace } from './places';
 import { bindName } from './scope';
 import { done, failure, type Step, type VmState } from './state';
 import { typeName, type Value } from './values';
@@ -12,8 +14,15 @@ export function assignTarget(state: VmState, target: Expression, value: Value): 
   if (target.kind === 'Tuple' || target.kind === 'List') {
     return unpack(state, target.elts, value, target.span);
   }
+  if (target.kind === 'Subscript') {
+    return storePlace(state, target, value);
+  }
   return failure(
-    errorAt('NotYetSupported', 'PyBot can only assign to names and unpacked names yet', target.span)
+    errorAt(
+      'NotYetSupported',
+      'PyBot can only assign to names, items and unpacked names yet',
+      target.span
+    )
   );
 }
 
@@ -23,12 +32,13 @@ function unpack(
   value: Value,
   span: Span
 ): Step<null> {
-  if (value.type !== 'tuple' && value.type !== 'list') {
+  const iterated = iterate(value, span);
+  if (!iterated.ok) {
     return failure(
       errorAt('TypeError', `cannot unpack non-iterable ${typeName(value)} object`, span)
     );
   }
-  const items = value.items;
+  const items = iterated.value;
   if (items.length !== targets.length) {
     return failure(errorAt('ValueError', unpackMessage(items.length, targets.length), span));
   }

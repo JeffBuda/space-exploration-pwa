@@ -6,7 +6,7 @@ import { assertAccepted, assertRejected } from '../../../tests/pybot/support/che
 import { lookup } from '../../lib/records';
 import type { ErrorKind } from './errors';
 import { evaluateMain } from './run';
-import type { Value } from './values';
+import { keyValue, type Value } from './values';
 
 /**
  * Charter (L2, PB-040, PB-045, PB-138): every golden case whose owner is a landed story (S2-1, S2-2) must match
@@ -17,32 +17,89 @@ import type { Value } from './values';
  * Oracle: tests/pybot/golden/run.json, written by scripts/pybot/golden.py from real CPython 3.12.
  */
 
-type Owner = 'S2-1' | 'S2-2' | 'S2-3' | 'S2-4' | 'S2-5' | 'S2-6' | 'Check';
+type Owner = 'S2-1' | 'S2-2' | 'S2-3' | 'S2-4' | 'S2-5' | 'S2-6' | 'S2-8' | 'Check';
 
 /** The story that makes each golden pass; `Check` means the refusal is Check's (S1-2), not the VM's. */
 const OWNER: Readonly<Record<string, Owner>> = {
   arith_int_ops: 'S2-2',
+  augmented_collections: 'S2-3',
   augmented_number_ops: 'S2-2',
   big_int_exact: 'S2-2',
+  builtin_len_list_tuple_dict: 'S2-3',
   comparisons_and_logic: 'S2-3',
   dict_basics: 'S2-3',
+  dict_construction_and_equality: 'S2-3',
+  dict_counting_patterns: 'S2-3',
+  dict_methods_every: 'S2-3',
   enumerate_and_zip: 'S2-4',
   error_after_print: 'S2-4',
+  error_append_two_args: 'S2-3',
+  error_attribute_missing: 'S2-3',
+  error_attribute_read: 'S2-3',
+  error_compare_dicts: 'S2-3',
+  error_compare_list_with_int: 'S2-3',
+  error_dict_from_ints: 'S2-3',
+  error_dict_pop_missing: 'S2-3',
+  error_dict_pop_missing_int: 'S2-3',
+  error_dict_update_bad_pair: 'S2-3',
+  error_dict_update_not_pairs: 'S2-3',
+  error_extend_int: 'S2-3',
   error_float_floor_div_zero: 'S2-2',
   error_float_modulo_zero: 'S2-2',
   error_float_of_text: 'S2-2',
   error_floor_div_zero: 'S2-2',
+  error_in_int: 'S2-3',
+  error_index: 'S2-3',
+  error_insert_float_index: 'S2-3',
+  error_int_not_subscriptable: 'S2-3',
   error_int_of_inf: 'S2-2',
   error_int_of_none: 'S2-2',
   error_int_of_text: 'S2-2',
-  error_index: 'S2-3',
+  error_int_plus_str: 'S2-3',
+  error_iterate_int: 'S2-3',
+  error_join_non_str: 'S2-3',
   error_key: 'S2-3',
-  error_modulo_zero: 'S2-2',
+  error_key_int: 'S2-3',
+  error_len_of_int: 'S2-3',
+  error_len_two_args: 'S2-3',
+  error_list_assign_index: 'S2-3',
+  error_list_iadd_int: 'S2-3',
+  error_list_index_float: 'S2-3',
+  error_list_index_missing: 'S2-3',
+  error_list_index_negative: 'S2-3',
+  error_list_index_str: 'S2-3',
+  error_list_index_window: 'S2-3',
+  error_list_of_int: 'S2-3',
+  error_list_plus_tuple: 'S2-3',
   error_module_level: 'Check',
+  error_modulo_zero: 'S2-2',
+  error_pop_empty_list: 'S2-3',
+  error_pop_float_index: 'S2-3',
+  error_pop_index_range: 'S2-3',
+  error_remove_missing: 'S2-3',
+  error_replace_int: 'S2-3',
   error_round_inf: 'S2-2',
   error_round_nan: 'S2-2',
   error_round_text: 'S2-2',
+  error_sequence_times_float: 'S2-3',
+  error_sort_mixed_types: 'S2-3',
+  error_sort_nested_mixed: 'S2-3',
+  error_split_empty_separator: 'S2-3',
+  error_startswith_int: 'S2-3',
+  error_str_in_int: 'S2-3',
+  error_str_index: 'S2-3',
+  error_str_index_float: 'S2-3',
+  error_str_item_assign: 'S2-3',
+  error_str_plus_int: 'S2-3',
+  error_str_times_str: 'S2-3',
+  error_tuple_index: 'S2-3',
+  error_tuple_item_assign: 'S2-3',
+  error_tuple_plus_list: 'S2-3',
   error_type_mixed: 'S2-1',
+  error_unhashable_contains: 'S2-3',
+  error_unhashable_key: 'S2-3',
+  error_upper_with_arg: 'S2-3',
+  error_view_not_subscriptable: 'S2-3',
   error_zero_division: 'S2-1',
   float_floor_div_mod_grid: 'S2-2',
   float_printing: 'S2-4',
@@ -54,14 +111,21 @@ const OWNER: Readonly<Record<string, Owner>> = {
   int_float_conversions: 'S2-2',
   int_floor_div_grid: 'S2-2',
   int_modulo_grid: 'S2-2',
-  list_aliasing: 'S2-3',
+  list_aliasing: 'S2-8',
+  list_item_assignment: 'S2-3',
   list_methods: 'S2-3',
+  list_methods_every: 'S2-3',
+  list_sort_orderings: 'S2-3',
   loops_break_continue: 'S2-4',
+  loops_over_collections: 'S2-3',
   math_and_random: 'S2-4',
+  membership_variants: 'S2-3',
   mixed_int_float: 'S2-2',
   mixed_int_float_ops: 'S2-2',
   module_constant_read: 'S2-1',
   module_without_main: 'Check',
+  nan_collection_semantics: 'S2-3',
+  negative_and_boundary_indexing: 'S2-3',
   number_comparisons: 'S2-2',
   overflow_add: 'S2-2',
   overflow_int_of_float: 'S2-2',
@@ -73,23 +137,52 @@ const OWNER: Readonly<Record<string, Owner>> = {
   overflow_sub: 'S2-2',
   pow_exact_ints: 'S2-2',
   recursion_and_helpers: 'S2-1',
+  refused_bool_dict_key: 'S2-3',
+  refused_float_dict_key: 'S2-3',
+  refused_int_method: 'S2-3',
+  refused_list_changed_through_result: 'S2-3',
+  refused_list_copy: 'S2-3',
+  refused_method_without_call: 'S2-3',
+  refused_nan_in_collection: 'S2-3',
+  refused_str_title: 'S2-3',
+  refused_tuple_dict_key: 'S2-3',
   round_half_even_table: 'S2-2',
   round_rules: 'Check',
   scope_shadowing: 'S2-1',
+  seq_collection_truthiness: 'S2-3',
+  sequence_arithmetic: 'S2-3',
+  sequence_ordering_and_equality: 'S2-3',
   sorted_and_builtins: 'S2-4',
+  str_case_methods: 'S2-3',
+  str_indexing_len_in: 'S2-3',
+  str_join_variants: 'S2-3',
   str_of_scalars: 'S2-2',
+  str_prefix_suffix_variants: 'S2-3',
+  str_split_variants: 'S2-3',
+  str_strip_replace_variants: 'S2-3',
+  str_text_of_collections: 'S2-3',
   string_basics: 'S2-3',
   string_methods: 'S2-3',
   true_div_is_float: 'S2-1',
+  tuple_behaviour: 'S2-3',
   tuples_and_unpacking: 'S2-4',
 };
 
 /** CPython returns a value here, but the program uses something PyBot refuses on purpose, so the VM must fault. */
 const REFUSED_ON_PURPOSE: Readonly<Record<string, ErrorKind>> = {
   mixed_int_float: 'NotYetSupported',
+  refused_bool_dict_key: 'NotYetSupported',
+  refused_float_dict_key: 'NotYetSupported',
+  refused_int_method: 'NotYetSupported',
+  refused_list_changed_through_result: 'NotYetSupported',
+  refused_list_copy: 'NotYetSupported',
+  refused_method_without_call: 'NotYetSupported',
+  refused_nan_in_collection: 'NotYetSupported',
+  refused_str_title: 'NotYetSupported',
+  refused_tuple_dict_key: 'NotYetSupported',
 };
 
-const LANDED: readonly Owner[] = ['S2-1', 'S2-2'];
+const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3'];
 
 /** A value in one comparable shape. Numbers are compared as numbers, so the golden's "2.0" and the VM's 2 agree. */
 interface Normal {
@@ -101,12 +194,14 @@ interface Normal {
 interface GoldenValue {
   readonly type: string;
   readonly value?: string | boolean;
-  readonly items?: readonly GoldenValue[];
+  readonly items?: readonly (GoldenValue | readonly GoldenValue[])[];
 }
 
+/** A dict is a list of [key, value] pairs in the golden; both sides flatten it to key, value, key, value. */
 function normalizeGolden(value: GoldenValue): Normal {
   if (value.items !== undefined) {
-    return { type: value.type, items: value.items.map(normalizeGolden) };
+    const parts = value.items.flatMap((item) => ('type' in item ? [item] : item));
+    return { type: value.type, items: parts.map(normalizeGolden) };
   }
   return value.type === 'int' || value.type === 'float'
     ? { type: value.type, value: String(Number(value.value)) }
@@ -127,6 +222,16 @@ function normalizeValue(value: Value): Normal {
     case 'list':
     case 'tuple':
       return { type: value.type, items: value.items.map(normalizeValue) };
+    case 'dict':
+      return {
+        type: 'dict',
+        items: [...value.entries].flatMap(([key, item]) => [
+          normalizeValue(keyValue(key)),
+          normalizeValue(item),
+        ]),
+      };
+    case 'view':
+      return { type: 'view' };
     case 'function':
       return { type: 'function' };
     case 'builtin':
@@ -137,7 +242,7 @@ function normalizeValue(value: Value): Normal {
 /** True when a golden int is outside PyBot's range, so PyBot must fault where CPython returns it exactly. */
 function holdsUnsafeInt(value: GoldenValue): boolean {
   if (value.items !== undefined) {
-    return value.items.some(holdsUnsafeInt);
+    return value.items.flatMap((item) => ('type' in item ? [item] : item)).some(holdsUnsafeInt);
   }
   return value.type === 'int' && !Number.isSafeInteger(Number(value.value));
 }
