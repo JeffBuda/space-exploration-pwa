@@ -1,0 +1,34 @@
+name: Nightly suites
+
+# Runs the suites that are not part of pull request or push CI, once a day on main, and on demand
+# (`*.nightly.test.ts`): full-game playthroughs (the endgame bot, the chat-only win), the autopilot
+# and the StarBot advisor. A red run is a signal to act on; it is not a required check.
+
+on:
+  schedule:
+    - cron: '15 4 * * *' # daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-suites
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    name: Nightly suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Run the nightly suites
+        env:
+          RUN_NIGHTLY: '1'
+        run: npx vitest run --project=node nightly
