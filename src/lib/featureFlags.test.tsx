@@ -152,6 +152,7 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(FEATURE_REGISTRY.drawerTabs.chat.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.log.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.financials.readiness).toBe('verified');
+    expect(FEATURE_REGISTRY.drawerTabs.loans.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.game.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.achievements.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.debug.readiness).toBe('verified');
@@ -161,6 +162,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'chat',
       'log',
       'financials',
+      'loans',
       'game',
       'achievements',
       'debug',
@@ -171,6 +173,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'chat',
       'log',
       'financials',
+      'loans',
       'game',
       'achievements',
       'debug',
@@ -239,6 +242,7 @@ describe('BottomDrawer tabs', () => {
       chat: 'StarBot online',
       log: 'Log Empty',
       financials: 'No financial data yet',
+      loans: 'No bank loans',
       game: 'Save data',
       // The Goals tab also hosts the 118-element grid ('118 elements' is SSR-split, so not asserted).
       achievements: 'Discovery Codex',
@@ -246,12 +250,14 @@ describe('BottomDrawer tabs', () => {
     };
     for (const [tab, marker] of Object.entries(verifiedTabMarkers)) {
       // Pipeable stream (not renderToString) so lazy Game/Developer panels resolve.
+      const drawerData =
+        tab === 'loans' ? { loans: { loans: [], onPayoffLoan: () => undefined } } : {};
       const html = await renderAsync(
         <BottomDrawer
           tabs={getVisibleDrawerTabs(false)}
           activeTab={tab as DrawerTabId}
           drawerState="expanded"
-          drawerData={{}}
+          drawerData={drawerData}
         />
       );
       expect(html, `${tab} panel renders`).toContain(marker);

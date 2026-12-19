@@ -157,8 +157,9 @@ function MiningElementList({
  * logs the codex entry per completed cycle); Tap to accelerate applies the
  * exponential time-skip clicker to the active cycle. Landing auto-selects the first
  * minable element so the cycle starts immediately.
+ * When the landed body has no minable elements, the cycle timer and element list
+ * are replaced by an explanatory message; there is nothing to mine.
  * CTA buttons (Tap to accelerate, Take Off) are rendered via the Screen's actionDock prop.
- * Element to Mine section is stacked towards the bottom of the content area.
  */
 /**
  * The landed body as an in-flow figure above the countdown: sized so the
@@ -196,17 +197,21 @@ export function MiningScreen({
     <div className="flex min-h-full flex-col items-center gap-4 p-4">
       <MiningHead bodyName={bodyName} el={el} credits={credits} cargo={cargo} />
       {visualSpec ? <MiningPlanetFigure spec={visualSpec} /> : null}
-      {/* Countdown card pinned low in the main content, below the planet. */}
-      <div className="mt-auto w-full space-y-2 rounded-lg border border-border bg-card p-3">
-        <MiningCycle element={el} progressSeconds={cycleProgressSeconds} />
-        <MiningElementList
-          elements={elements}
-          selectedSymbol={el?.symbol ?? null}
-          discoveredElementIds={discoveredElementIds}
-          cargo={cargo}
-          onSelect={onSelectElement}
-        />
-      </div>
+      {elements.length === 0 ? (
+        <p className="text-body text-muted-foreground">There is nothing to mine on {bodyName}.</p>
+      ) : (
+        // Countdown card pinned low in the main content, below the planet.
+        <div className="mt-auto w-full space-y-2 rounded-lg border border-border bg-card p-3">
+          <MiningCycle element={el} progressSeconds={cycleProgressSeconds} />
+          <MiningElementList
+            elements={elements}
+            selectedSymbol={el?.symbol ?? null}
+            discoveredElementIds={discoveredElementIds}
+            cargo={cargo}
+            onSelect={onSelectElement}
+          />
+        </div>
+      )}
     </div>
   );
 }

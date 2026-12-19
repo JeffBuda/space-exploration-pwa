@@ -7,6 +7,7 @@ import { ChatTab } from './ChatTab';
 import { LazyDebugTab, LazyGameTab } from './LazyGamePanels';
 import { LogTab } from './LogTab';
 import { FinancialsTab } from './FinancialsTab';
+import { LoansTab } from './LoansTab';
 import { renderAchievementsPanel, renderMissionsPanel } from './missionsPanels';
 import type { BottomDrawerTabData } from './drawerTabData';
 
@@ -113,6 +114,10 @@ const PANEL_RENDERERS: Readonly<Record<DrawerTabId, PanelRenderer>> = {
     />
   ),
   financials: (data) => <FinancialsTab view={data.financials} />,
+  loans: (data) =>
+    data.loans ? (
+      <LoansTab loans={data.loans.loans} onPayoffLoan={data.loans.onPayoffLoan} />
+    ) : null,
   game: (data) => renderGamePanel(data),
   achievements: (data) => renderAchievementsPanel(data),
   next: (data) => renderMissionsPanel('next', data),

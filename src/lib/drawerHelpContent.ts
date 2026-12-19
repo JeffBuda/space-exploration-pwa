@@ -109,8 +109,18 @@ export const TAB_FINANCIALS_HELP = screenHelpEntry(
   [
     'Compare Assets and Liabilities: Net worth is assets minus debts, loan interest included.',
     'Watch the Runway: The hourly outlook shows the bills due next and how long your Credits will last.',
-    'Pay Down Loans: In the Game sub-tab, tap Pay Balance and confirm to settle a loan early and waive future interest.',
+    'Pay Down Loans: Open the Loans sub-tab under Comms, tap Pay Balance and confirm to settle a loan early and waive future interest.',
     'Mining Colonies: pay upfront, then earn hourly Credits with no upkeep.',
+  ]
+);
+
+export const TAB_LOANS_HELP = screenHelpEntry(
+  'tab-loans',
+  'Loans',
+  'Your active bank loans: what you owe, what settling each one costs today, and Pay Balance behind a confirmation sheet.',
+  [
+    'Review a Loan: Each row shows the principal left, accrued interest and the early-payoff price.',
+    "Pay One Off: Tap Pay Balance, check the cash it leaves and the warning when it will not cover the next hour's bills, then confirm to settle.",
   ]
 );
 
@@ -120,7 +130,6 @@ export const TAB_GAME_HELP = screenHelpEntry(
   'Session controls relocated from the top-right HUD overflow menu, covering saves, run management, and app preferences.',
   [
     'Save, Load & Run Controls: Export or import progress or load a save as applicable, or start a fresh run for a clean slate.',
-    'Bank Loans: Each loan shows its principal left and accrued interest. Tap Pay Balance, check the payoff and the cash it leaves, then confirm to settle early.',
     'Preferences & Maintenance: Adjust hint and help settings, force a UI update, or check install utilities without disrupting your active screen.',
   ]
 );
@@ -145,6 +154,7 @@ export const TAB_HELP_CONTENT: Readonly<Record<DrawerTabId, ScreenHelpContent>> 
   chat: TAB_STARBOT_HELP,
   log: TAB_LOG_HELP,
   financials: TAB_FINANCIALS_HELP,
+  loans: TAB_LOANS_HELP,
   game: TAB_GAME_HELP,
   debug: TAB_DEVELOPER_HELP,
   achievements: TAB_MILESTONES_HELP,

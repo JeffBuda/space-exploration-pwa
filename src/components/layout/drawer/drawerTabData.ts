@@ -18,6 +18,7 @@ import type { RouteSheetView } from '@/lib/routeSheetView';
 import type { AutobotControls } from '@/lib/autobotView';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 import type { FinancialsView } from '@/lib/financialsView';
+import type { ActiveLoanView } from '@/lib/loanView';
 import type { ChatTabProps } from './ChatTab';
 import type { GameTabProps } from './GameTab';
 
@@ -60,6 +61,8 @@ export interface BottomDrawerTabData {
   onDismissFinancialAlert?: (alertId: string) => void;
   /** Financials tab: the balance sheet and hourly outlook, computed on demand. */
   financials?: FinancialsView;
+  /** Loans tab: active loans with live payoff figures, plus the payoff handler. */
+  loans?: { loans: readonly ActiveLoanView[]; onPayoffLoan: (loanId: string) => void };
   bankruptcyCreditLimit?: number;
   onSetBankruptcyCreditLimit?: (limitCredits: number) => void;
   game?: GameTabProps;

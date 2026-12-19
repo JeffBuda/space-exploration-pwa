@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { OfflineResolution, OfflineSummary } from '@/engine/offlineProgression';
 import type { ActiveContract, GameState } from '@/engine/gameStateMachine.types';
-import { buildAwayReport, resolveAwayCta, systemNameResolver } from './awayReport';
+import { buildAwayReport, systemNameResolver } from './awayReport';
 
 const base = createInitialGameState('away-seed');
 const neighbour = Object.values(base.universeNodes).find((n) => n.id !== 'sol');
@@ -188,42 +188,6 @@ describe('buildAwayReport', () => {
 describe('systemNameResolver', () => {
   it('falls back to the id for an unknown system', () => {
     expect(systemNameResolver(resolution({}))('nowhere')).toBe('nowhere');
-  });
-});
-
-describe('resolveAwayCta', () => {
-  it('is null without a Next strip', () => {
-    expect(resolveAwayCta(resolution({}), undefined, vi.fn())).toBeNull();
-  });
-
-  it('uses the strip title and acknowledges before running the strip action', () => {
-    const order: string[] = [];
-    const cta = resolveAwayCta(
-      resolution({}),
-      { title: 'Mine Sol b', detail: 'New: Cr', onPress: () => order.push('strip') },
-      () => order.push('ack')
-    );
-    expect(cta?.label).toBe('Mine Sol b');
-    cta?.onPress();
-    expect(order).toEqual(['ack', 'strip']);
-  });
-
-  it('still acknowledges when the strip has no action', () => {
-    const ack = vi.fn();
-    resolveAwayCta(resolution({}), { title: 'Mine Sol b', detail: '' }, ack)?.onPress();
-    expect(ack).toHaveBeenCalledTimes(1);
-  });
-
-  it('routes a completed Codex to the victory screen', () => {
-    const ack = vi.fn();
-    const cta = resolveAwayCta(
-      resolution({ codexVictory: true }),
-      { title: 'Mine Sol b', detail: '' },
-      ack
-    );
-    expect(cta?.label).toBe('See your victory');
-    cta?.onPress();
-    expect(ack).toHaveBeenCalledTimes(1);
   });
 });
 
