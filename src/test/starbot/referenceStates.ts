@@ -85,6 +85,16 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
       ...SCANNED_EARTH,
     }),
   landed: () => buildCopilotState({ gamePhase: 'LANDED_MINING', ...SCANNED_EARTH }),
+  colony: () =>
+    buildCopilotState({
+      gamePhase: 'ORBITING_BODY',
+      ...SCANNED_EARTH,
+      colonyEstablishment: {
+        bodyId: 'sol-earth',
+        progressSeconds: 900,
+        establishedAtElapsedSeconds: 0,
+      },
+    }),
   market: () =>
     buildCopilotState({ gamePhase: 'SPACEPORT_MARKET', credits: 100_000, cargo: { Fe: 10 } }),
   bank: () => buildCopilotState({ gamePhase: 'SPACEPORT_BANK', credits: 100_000 }),

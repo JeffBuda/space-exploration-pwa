@@ -332,6 +332,8 @@ export function planInfoCommand(
     | { readonly kind: 'element_price' }
     | { readonly kind: 'exits' }
     | { readonly kind: 'energy_log' }
+    | { readonly kind: 'colony_status' }
+    | { readonly kind: 'colonies' }
   >,
   state: GameState,
   nowMs?: number

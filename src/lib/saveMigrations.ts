@@ -3,7 +3,6 @@ import { INITIAL_DEBUG } from '@/engine/gameStateMachine.minigameDebug';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import type { PhaseTraits } from '@/engine/minigames/minigame.types';
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { dockingFeeForNode } from '@/engine/financials';
 import { generatePortMarkets } from '@/engine/portMarkets';
 import type { StarNode } from '@/engine/mapTypes';
 import { DEFAULT_BANKRUPTCY_CREDIT_LIMIT } from '@/engine/constants';
@@ -11,6 +10,8 @@ import { lookup, omitKey } from '@/lib/records';
 
 import { isFiniteNumber, isRecord, type UnknownRecord } from './saveGuards';
 import { withUniqueLoanIds } from './saveLoanState';
+import { repairColonyFields } from './saveColonyState';
+import { withDockingFees } from './saveDockingFees';
 
 /** The kinds of the games the build ships; a save naming any other kind is repaired. */
 export type KnownKinds = ReadonlySet<string>;
@@ -368,24 +369,6 @@ const LEGACY_VICTORY_OUTCOME = {
     'All 118 elements logged. The Star Codex is yours, Captain — chart on in Endless Mode, or begin a new galaxy.',
 } as const;
 
-/** Backfill deterministic docking fees on nodes from before fees existed. */
-function withDockingFees(state: UnknownRecord): UnknownRecord['universeNodes'] {
-  if (!isRecord(state.universeNodes)) return state.universeNodes;
-  const seed = typeof state.originalSeed === 'string' ? state.originalSeed : '';
-  return Object.fromEntries(
-    Object.entries(state.universeNodes).map(([id, node]) => {
-      if (!isRecord(node) || typeof node.dockingFeeCredits === 'number') return [id, node];
-      const fee = dockingFeeForNode(seed, {
-        id: typeof node.id === 'string' ? node.id : id,
-        x: finiteOr(node.x, 0),
-        y: finiteOr(node.y, 0),
-        hasSpaceport: node.hasSpaceport === true,
-      });
-      return [id, { ...node, dockingFeeCredits: fee }];
-    })
-  );
-}
-
 /**
  * Save migration: runs saved before ship finances shipped have no ledger, alerts,
  * bankruptcy limit or run stats. Also maps the retired CODEX_VICTORY phase onto
@@ -400,8 +383,11 @@ export function withFinancialDefaults(state: unknown): unknown {
     universeNodes: withDockingFees(state),
     gamePhase: wasVictory ? 'END_GAME' : state.gamePhase,
     endGameOutcome: state.endGameOutcome ?? (wasVictory ? LEGACY_VICTORY_OUTCOME : null),
-    maintenanceElapsedSeconds: finiteOr(state.maintenanceElapsedSeconds, 0),
     pendingMaintenanceCredits: finiteOr(state.pendingMaintenanceCredits, 0),
+    hourlyRemainderSeconds: finiteOr(
+      state.hourlyRemainderSeconds,
+      finiteOr(state.maintenanceElapsedSeconds, 0)
+    ),
     financialLedger: arrayOrEmpty(state.financialLedger),
     triggeredFinancialAlertIds: arrayOrEmpty(state.triggeredFinancialAlertIds),
     financialAlerts: arrayOrEmpty(state.financialAlerts),
@@ -414,6 +400,7 @@ export function withFinancialDefaults(state: unknown): unknown {
         : [typeof state.currentLocationId === 'string' ? state.currentLocationId : 'sol'],
     landedBodyIds: arrayOrEmpty(state.landedBodyIds),
     contractsCompletedCount: finiteOr(state.contractsCompletedCount, 0),
+    ...repairColonyFields(state),
     activeLoans: withUniqueLoanIds(arrayOrEmpty(state.activeLoans)),
     totalLoanBorrowedCredits: finiteOr(state.totalLoanBorrowedCredits, 0),
   };
@@ -422,7 +409,7 @@ export function withFinancialDefaults(state: unknown): unknown {
 /** Shape check for the financial block, run after `withFinancialDefaults` filled the gaps. */
 export function isValidFinancialState(state: Partial<GameState>): boolean {
   if (
-    !isFiniteNumber(state.maintenanceElapsedSeconds) ||
+    !isFiniteNumber(state.hourlyRemainderSeconds) ||
     !isFiniteNumber(state.pendingMaintenanceCredits) ||
     !isFiniteNumber(state.bankruptcyCreditLimit) ||
     !isFiniteNumber(state.totalCreditsEarned) ||

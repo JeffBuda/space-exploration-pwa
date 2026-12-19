@@ -17,7 +17,9 @@ import { computePirateToll, isAmbushPending } from './pirates';
 import { advanceContractsBySeconds } from './gameStateMachine.contracts';
 import { advanceProbesBySeconds } from './probeEngine';
 import { learnAmbush, learnHopCompleted } from './laneIntel';
-import { advanceFinancialClock, applyDockingFee, recordSystemVisit } from './financials';
+import { applyDockingFee, recordSystemVisit } from './financials';
+import { advanceColonyBuild } from './colony';
+import { advanceHourlyEconomy } from './hourlyEconomy';
 
 // ── In transit ───────────────────────────────────────────────────────────────
 
@@ -97,11 +99,11 @@ export function handleTimeSkipClick(
       ? timeSkipTransit(env, state, skip)
       : state.gamePhase === 'LANDED_MINING'
         ? advanceMiningTime(state, skip)
-        : state;
+        : advanceColonyBuild(state, skip);
 
-  // Contracts, probes and maintenance only age when the skip actually moved a phase timer.
+  // Contracts, probes and the hourly economy only age when the skip actually moved a timer.
   if (next === state) return state;
-  const billed = advanceFinancialClock(advanceProbesBySeconds(next, skip), skip);
+  const billed = advanceHourlyEconomy(advanceProbesBySeconds(next, skip), skip);
   return advanceContractsBySeconds(billed.state, skip);
 }
 

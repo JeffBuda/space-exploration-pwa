@@ -13,6 +13,7 @@
  */
 import type { IntentDefinition, SemanticIntentId } from './copilotIntentCatalogContracts';
 import type { CopilotCommand } from './copilotTypes';
+import { COLONY_EXACT_COMMANDS } from './copilotColonyExactCommands';
 
 /** Words that never change which command a whole line names. */
 const DROPPED_WORDS: ReadonlySet<string> = new Set([
@@ -25,12 +26,9 @@ const DROPPED_WORDS: ReadonlySet<string> = new Set([
   'pls',
 ]);
 
-interface ExactEntryBase {
-  readonly inputs: readonly string[];
-}
-
 /** A command that only a whole-line phrase reaches. It is also an `exactOnly` catalog intent. */
-export interface ExactCommand extends ExactEntryBase {
+export interface ExactCommand {
+  readonly inputs: readonly string[];
   readonly id: SemanticIntentId;
   readonly command: CopilotCommand;
   /** False when the command changes something, so a question or a negation must never run it. */
@@ -38,7 +36,8 @@ export interface ExactCommand extends ExactEntryBase {
 }
 
 /** A phrase that stands for another line, which the normal pipeline then reads. */
-export interface ExactRewrite extends ExactEntryBase {
+export interface ExactRewrite {
+  readonly inputs: readonly string[];
   readonly id: string;
   readonly rewrite: string;
 }
@@ -67,7 +66,7 @@ export const LIST_TOPICS: readonly string[] = [
   'probes',
 ];
 
-export const EXACT_COMMANDS: readonly ExactCommand[] = [
+const CORE_EXACT_COMMANDS: readonly ExactCommand[] = [
   {
     id: 'clear_chat',
     command: { kind: 'clear_chat' },
@@ -301,6 +300,12 @@ export const EXACT_COMMANDS: readonly ExactCommand[] = [
   },
 ];
 
+/** Whole-line commands: the core table plus the mining colony orders. */
+export const EXACT_COMMANDS: readonly ExactCommand[] = [
+  ...CORE_EXACT_COMMANDS,
+  ...COLONY_EXACT_COMMANDS,
+];
+
 export const EXACT_REWRITES: readonly ExactRewrite[] = [
   {
     id: 'list_commands',
@@ -347,7 +352,7 @@ export function exactKey(text: string): string {
     .join(' ');
 }
 
-function indexInputs<T extends ExactEntryBase>(
+function indexInputs<T extends { readonly inputs: readonly string[] }>(
   entries: readonly T[],
   match: (entry: T) => ExactMatch
 ): ReadonlyMap<string, ExactMatch> {

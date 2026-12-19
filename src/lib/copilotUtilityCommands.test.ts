@@ -442,6 +442,42 @@ describe('leave: one step back, whatever that is here', () => {
   });
 });
 
+describe('colonies: list, status, establish, finish', () => {
+  it.each([['ls colonies'], ['list colonies']])('matches %s to the colony list', (line) => {
+    expect(kindOf(line)).toBe('colonies');
+  });
+
+  it('matches colony-status wordings', () => {
+    expect(kindOf('colony status')).toBe('colony_status');
+    expect(kindOf('can i build a colony here?')).toBe('colony_status');
+  });
+
+  it.each([['establish colony'], ['build colony'], ['start colony']])(
+    'matches %s as the establishment order',
+    (line) => {
+      expect(matchExactCommand(line)).toEqual({
+        kind: 'command',
+        command: { kind: 'colony_establish' },
+      });
+      expect(kindOf(line)).toBe('colony_establish');
+    }
+  );
+
+  it.each([['finish colony'], ['complete colony']])('matches %s as the finish order', (line) => {
+    expect(matchExactCommand(line)).toEqual({
+      kind: 'command',
+      command: { kind: 'colony_finish' },
+    });
+    expect(kindOf(line)).toBe('colony_finish');
+  });
+
+  it('does not let colony words hijack other commands', () => {
+    expect(matchExactCommand('colony Kepler-186')).toBeNull();
+    expect(matchExactCommand('establish a route')).toBeNull();
+    expect(kindOf('list contracts')).toBe('contracts_available');
+  });
+});
+
 describe('scan frontier: chart a frontier system, not the one you are in', () => {
   it('scans the only frontier on the chart, named or not', () => {
     for (const line of ['scan frontier', 'scan frontier Tesla']) {

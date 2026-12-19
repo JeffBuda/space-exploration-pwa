@@ -27,6 +27,8 @@ import {
   handleTriggerPirateAmbush,
   resolveHasSpaceport,
 } from './gameStateMachine.transit';
+import { advanceColonyBuild } from './colony';
+import { advanceHourlyEconomy } from './hourlyEconomy';
 import {
   advanceProbesBySeconds,
   buyProbe,
@@ -36,7 +38,6 @@ import {
 } from './probeEngine';
 import {
   INITIAL_FINANCIALS,
-  advanceFinancialClock,
   applyCreditDelta,
   applyDockingFee,
   checkBankruptcy,
@@ -148,6 +149,8 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
         recentExpiredContracts: [],
         elapsedSeconds: 0,
         ...INITIAL_FINANCIALS,
+        colonies: [],
+        colonyEstablishment: null,
         milestones: INITIAL_MILESTONE_COUNTERS,
         unlockedAchievementIds: [],
         autobot: resetAutoBotForNewRun(state.autobot),
@@ -370,10 +373,17 @@ export function handleTick(env: EngineEnv, state: GameState, action: GameAction)
         ? advanceMiningTime(afterRegen, deltaSeconds)
         : afterRegen;
 
-  // Maintenance bills on the shared clock before the contract clock advances elapsedSeconds,
-  // so ledger timestamps mark the moment inside this tick each hour completed.
-  const billed = advanceFinancialClock(advanceProbesBySeconds(next, deltaSeconds), deltaSeconds);
-  return advanceContractsBySeconds(billed.state, deltaSeconds);
+  // Colony establishment keeps counting up on every tick, idle screens included.
+  const building = advanceColonyBuild(next, deltaSeconds);
+
+  // Hourly settlement (colony income, maintenance, loans) on the shared clock before the
+  // contract clock advances elapsedSeconds, so ledger timestamps mark the moment inside
+  // this tick each hour completed.
+  const settled = advanceHourlyEconomy(
+    advanceProbesBySeconds(building, deltaSeconds),
+    deltaSeconds
+  );
+  return advanceContractsBySeconds(settled.state, deltaSeconds);
 }
 
 // ── Unmanned probes ──────────────────────────────────────────────────────────

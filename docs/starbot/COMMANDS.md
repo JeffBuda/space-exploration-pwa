@@ -64,6 +64,7 @@ same thing; the first is the canonical form.
 | **list probes**<br>`probes` | Probes in the hold and in flight. | — | No. Answers at once. | `probes` · `probe inventory` · `probe count` · `probe counts` · `list probes` · `list probe` · `ls probes` · `ls probe` |
 | **list contracts**<br>`contracts_available` | The Job Board of the port you are at. | — | No. Answers at once. | `list contracts` · `ls contracts` · `what contracts are available here` |
 | **loans**<br>`loans` | Active loans with payoff figures, plus this port's loan offers when docked at a bank. | — | No. Answers at once. | `loans` · `debt` · `bank` · `loan status` · `interest` · `ls loans` · `list loans` · `show loans` · `loan offers` |
+| **colonies**<br>`colonies` | The mining colonies you have, each with its profit share. | — | No. Answers at once. | `colonies` · `list colonies` · `ls colonies` |
 | **my contracts**<br>`contracts_active` | The contracts you have accepted, and which are ready to turn in here. | — | No. Answers at once. | `show my contracts` · `what contracts do i have` · `my contracts` · `active contracts` |
 
 ## Map and route
@@ -112,6 +113,9 @@ same thing; the first is the canonical form.
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
+| **colony status**<br>`colony_status` | Whether this body has a colony or an establishment, and what to do next. | — | No. Answers at once. | `colony status` · `can i build a colony here?` |
+| **establish colony**<br>`colony_establish` | Starts a colony on the body you orbit: pays the upfront cost, then counts up its profit share. | `ESTABLISH_COLONY` | Yes. Asks "Proceed?". | `establish colony` · `build colony` · `start colony` |
+| **finish colony**<br>`colony_finish` | Locks in the profit share earned so far and activates the colony. | `FINISH_COLONY` | Yes. Asks "Proceed?". | `finish colony` · `complete colony` |
 | **land**<br>`land` | Starts the probe lander for the body you orbit. | `APPROACH_LANDING` | Yes. Asks "Proceed?". | `land` · `descend` |
 | **take off**<br>`takeoff` | Returns to orbit. | `TAKE_OFF` | Yes. Asks "Proceed?". | `takeoff` · `take off` · `lift off` |
 | **back to the system**<br>`back` | Leaves orbit and returns to the system screen. | `BACK_TO_SYSTEM` | Yes. Asks "Proceed?". | `back to system` · `return to system` · `leave orbit` · `exit orbit` · `back` |

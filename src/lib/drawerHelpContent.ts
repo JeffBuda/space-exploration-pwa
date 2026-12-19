@@ -107,9 +107,10 @@ export const TAB_FINANCIALS_HELP = screenHelpEntry(
   'Financials',
   'Your balance sheet: what you own, what you owe and your net worth, with an hourly outlook of the bills still to come.',
   [
-    'Compare Assets and Liabilities: Net worth is what you own minus what you owe, including loan balances with accrued interest.',
+    'Compare Assets and Liabilities: Net worth is assets minus debts, loan interest included.',
     'Watch the Runway: The hourly outlook shows the bills due next and how long your Credits will last.',
     'Pay Down Loans: In the Game sub-tab, tap Pay Balance and confirm to settle a loan early and waive future interest.',
+    'Mining Colonies: pay upfront, then earn hourly Credits with no upkeep.',
   ]
 );
 

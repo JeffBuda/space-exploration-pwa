@@ -24,7 +24,7 @@ export type HudStatsState = Pick<
   | 'currentEnergy'
   | 'maxEnergy'
   | 'pendingMaintenanceCredits'
-  | 'maintenanceElapsedSeconds'
+  | 'hourlyRemainderSeconds'
 >;
 
 /** Where the plotted route ends: "Sol · 3 stops to Kepler". */
@@ -122,7 +122,7 @@ export function resolveHudStats(state: HudStatsState, bodyName?: string): HudSta
       pendingCredits: state.pendingMaintenanceCredits,
       secondsUntilBill:
         MAINTENANCE_INTERVAL_SECONDS -
-        (state.maintenanceElapsedSeconds % MAINTENANCE_INTERVAL_SECONDS),
+        (state.hourlyRemainderSeconds % MAINTENANCE_INTERVAL_SECONDS),
     },
   };
 }

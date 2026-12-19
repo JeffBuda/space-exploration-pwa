@@ -3,12 +3,12 @@ import { createInitialGameState } from './gameStateMachine';
 import type { GameState } from './gameStateMachine.types';
 import { HOURLY_MAINTENANCE_COST_CR, MAINTENANCE_INTERVAL_SECONDS } from './constants';
 import {
-  advanceFinancialClock,
   applyDockingFee,
   dockingFeeForNode,
   evaluateFinancialAlerts,
   pendingMaintenanceFor,
 } from './financials';
+import { advanceHourlyEconomy } from './hourlyEconomy';
 import { resolveOfflineProgression } from './offlineProgression';
 import { generateUniverseFromSeed } from './universeGenerator';
 import { getAvailableContractsForPort } from './contractEngine';
@@ -37,7 +37,7 @@ describe('pending maintenance accrual', () => {
     const next = frozenTick(state, 600);
     expect(next.credits).toBe(100);
     expect(next.financialLedger).toHaveLength(0);
-    expect(next.maintenanceElapsedSeconds).toBe(600);
+    expect(next.hourlyRemainderSeconds).toBe(600);
     expect(next.pendingMaintenanceCredits).toBeCloseTo(pendingMaintenanceFor(600), 5);
     expect(pendingMaintenanceFor(600)).toBeGreaterThan(0);
   });
@@ -51,38 +51,38 @@ describe('pending maintenance accrual', () => {
 describe('hourly billing', () => {
   it('deducts exactly one hourly rate at the 3600s boundary and ledgers it', () => {
     const state = base({ credits: 100 });
-    const billed = advanceFinancialClock(state, MAINTENANCE_INTERVAL_SECONDS);
-    expect(billed.hoursBilled).toBe(1);
-    expect(billed.maintenanceBilledCredits).toBe(HOURLY_MAINTENANCE_COST_CR);
-    expect(billed.state.credits).toBe(100 - HOURLY_MAINTENANCE_COST_CR);
-    expect(billed.state.maintenanceElapsedSeconds).toBe(0);
-    expect(billed.state.pendingMaintenanceCredits).toBe(0);
-    const entry = billed.state.financialLedger.at(-1);
+    const settled = advanceHourlyEconomy(state, MAINTENANCE_INTERVAL_SECONDS);
+    expect(settled.summary.hoursSettled).toBe(1);
+    expect(settled.summary.maintenanceExpenseCr).toBe(HOURLY_MAINTENANCE_COST_CR);
+    expect(settled.state.credits).toBe(100 - HOURLY_MAINTENANCE_COST_CR);
+    expect(settled.state.hourlyRemainderSeconds).toBe(0);
+    expect(settled.state.pendingMaintenanceCredits).toBe(0);
+    const entry = settled.state.financialLedger.at(-1);
     expect(entry?.kind).toBe('MAINTENANCE_BILL');
     expect(entry?.deltaCredits).toBe(-HOURLY_MAINTENANCE_COST_CR);
     expect(entry?.balanceAfter).toBe(100 - HOURLY_MAINTENANCE_COST_CR);
   });
 
   it('carries remainder seconds forward past an hour', () => {
-    const billed = advanceFinancialClock(base(), MAINTENANCE_INTERVAL_SECONDS + 900);
-    expect(billed.hoursBilled).toBe(1);
-    expect(billed.state.maintenanceElapsedSeconds).toBe(900);
-    expect(billed.state.pendingMaintenanceCredits).toBeCloseTo(pendingMaintenanceFor(900), 5);
+    const settled = advanceHourlyEconomy(base(), MAINTENANCE_INTERVAL_SECONDS + 900);
+    expect(settled.summary.hoursSettled).toBe(1);
+    expect(settled.state.hourlyRemainderSeconds).toBe(900);
+    expect(settled.state.pendingMaintenanceCredits).toBeCloseTo(pendingMaintenanceFor(900), 5);
   });
 
   it('bills sequential hours for a multi-hour advance', () => {
-    const billed = advanceFinancialClock(base({ credits: 100 }), 3 * 3600 + 60);
-    expect(billed.hoursBilled).toBe(3);
-    expect(billed.state.credits).toBe(100 - 3 * HOURLY_MAINTENANCE_COST_CR);
-    expect(billed.state.financialLedger.filter((e) => e.kind === 'MAINTENANCE_BILL')).toHaveLength(
+    const settled = advanceHourlyEconomy(base({ credits: 100 }), 3 * 3600 + 60);
+    expect(settled.summary.hoursSettled).toBe(3);
+    expect(settled.state.credits).toBe(100 - 3 * HOURLY_MAINTENANCE_COST_CR);
+    expect(settled.state.financialLedger.filter((e) => e.kind === 'MAINTENANCE_BILL')).toHaveLength(
       3
     );
-    expect(billed.state.maintenanceElapsedSeconds).toBe(60);
+    expect(settled.state.hourlyRemainderSeconds).toBe(60);
   });
 
   it('bills through TICK identically (StarBot waits dispatch TICK)', () => {
     const viaTick = frozenTick(base({ credits: 100 }), 7200);
-    const viaClock = advanceFinancialClock(base({ credits: 100 }), 7200);
+    const viaClock = advanceHourlyEconomy(base({ credits: 100 }), 7200);
     expect(viaTick.credits).toBe(viaClock.state.credits);
     expect(viaTick.financialLedger).toEqual(viaClock.state.financialLedger);
   });
@@ -177,10 +177,10 @@ describe('docking fees', () => {
 describe('bankruptcy', () => {
   it('ends the run in END_GAME immediately when an hourly bill breaches the limit', () => {
     const state = base({ credits: -99, bankruptcyCreditLimit: -100 });
-    const billed = advanceFinancialClock(state, 3600);
-    expect(billed.state.gamePhase).toBe('END_GAME');
-    expect(billed.state.endGameOutcome?.outcome).toBe('BANKRUPTCY');
-    expect(billed.state.endGameOutcome?.reason).toBe('BANKRUPTCY');
+    const settled = advanceHourlyEconomy(state, 3600);
+    expect(settled.state.gamePhase).toBe('END_GAME');
+    expect(settled.state.endGameOutcome?.outcome).toBe('BANKRUPTCY');
+    expect(settled.state.endGameOutcome?.reason).toBe('BANKRUPTCY');
   });
 
   it('respects a dev-configured limit', () => {
@@ -189,8 +189,8 @@ describe('bankruptcy', () => {
       payload: { limitCredits: -50 },
     });
     expect(raised.bankruptcyCreditLimit).toBe(-50);
-    const billed = advanceFinancialClock(raised, 3600);
-    expect(billed.state.gamePhase).toBe('END_GAME');
+    const settled = advanceHourlyEconomy(raised, 3600);
+    expect(settled.state.gamePhase).toBe('END_GAME');
   });
 
   it('a new run after bankruptcy wipes credits, codex and ledger', () => {
@@ -265,7 +265,7 @@ describe('financial risk alerts', () => {
     const state = base({
       credits: -97,
       bankruptcyCreditLimit: -100,
-      maintenanceElapsedSeconds: 1800,
+      hourlyRemainderSeconds: 1800,
     });
     const warned = evaluateFinancialAlerts(state);
     const alert = warned.financialAlerts.find((a) => a.kind === 'FINAL_BILL_WARNING');
@@ -391,14 +391,14 @@ describe('ledger coverage of credit movements', () => {
   });
 
   it('maintenance bills never grow totalCreditsEarned', () => {
-    const billed = advanceFinancialClock(base({ credits: 100, totalCreditsEarned: 7 }), 3600);
-    expect(billed.state.totalCreditsEarned).toBe(7);
-    expectLedgerReconciles(billed.state, 100);
+    const settled = advanceHourlyEconomy(base({ credits: 100, totalCreditsEarned: 7 }), 3600);
+    expect(settled.state.totalCreditsEarned).toBe(7);
+    expectLedgerReconciles(settled.state, 100);
   });
 
   it('never mutates a frozen input state', () => {
     const state = Object.freeze(base({ credits: 100 }));
-    expect(() => advanceFinancialClock(state, 7200)).not.toThrow();
+    expect(() => advanceHourlyEconomy(state, 7200)).not.toThrow();
     expect(() => applyDockingFee(state, 'sol')).not.toThrow();
     expect(state.credits).toBe(100);
     expect(state.financialLedger).toHaveLength(0);

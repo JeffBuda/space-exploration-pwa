@@ -541,6 +541,7 @@ export const OrbitingBodyAndScanning: Story = {
         <OrbitingActionDock
           isScanned={true}
           bodyName="Earth"
+          establishing={false}
           onScanBody={() => {}}
           onApproachLanding={() => {}}
           onBackToSystem={() => {}}
@@ -556,6 +557,11 @@ export const OrbitingBodyAndScanning: Story = {
           minableElements={['Fe', 'O', 'Si']
             .map((symbol) => ELEMENTS.find((el) => el.symbol === symbol))
             .filter((el): el is PeriodicElement => el !== undefined)}
+          establishing={false}
+          establishmentTier={0}
+          establishmentProgressPct={0}
+          establishmentSecondsToNext={0}
+          colony={null}
         />
       )}
     </DemoShell>

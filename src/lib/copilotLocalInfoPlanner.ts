@@ -22,6 +22,8 @@ const LOCAL_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'local_moons',
   'body_info',
   'minables_here',
+  'colonies',
+  'colony_status',
 ]);
 
 /** True for the local-inspection questions, which are answered at once, never proposed. */

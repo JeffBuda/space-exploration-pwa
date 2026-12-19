@@ -135,6 +135,21 @@ function summaryRows(resolution: OfflineResolution): AwayRow[] {
           : 'No contracts expired',
       detail: `${formatWholeNumber(state.activeContracts.length)} active ${state.activeContracts.length === 1 ? 'contract' : 'contracts'} held`,
     },
+    ...colonyRows(resolution),
+  ];
+}
+
+/** Profit-share income from mining colonies while away; absent when none was earned. */
+function colonyRows(resolution: OfflineResolution): AwayRow[] {
+  const income = resolution.summary.colonyIncomeCredits ?? 0;
+  if (income <= 0) return [];
+  const colonies = resolution.state.colonies.length;
+  return [
+    {
+      id: 'summary-colonies',
+      text: `Colony income +${formatWholeNumber(income)} CR`,
+      detail: `Profit share from ${formatWholeNumber(colonies)} mining ${colonies === 1 ? 'colony' : 'colonies'}`,
+    },
   ];
 }
 

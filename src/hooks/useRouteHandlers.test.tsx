@@ -63,6 +63,8 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   minigames: INITIAL_MINIGAMES,
   debug: INITIAL_DEBUG,
   miningProgressSeconds: 0,
+  colonies: [],
+  colonyEstablishment: null,
   autobot: INITIAL_AUTOBOT_CHARTER,
   tutorial: { enabled: true, dismissedScreenIds: [] },
   milestones: INITIAL_MILESTONE_COUNTERS,

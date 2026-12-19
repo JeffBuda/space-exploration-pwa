@@ -42,6 +42,8 @@ export type InfoCommand =
   | { readonly kind: 'energy_log' }
   | { readonly kind: 'body_info'; readonly bodyId: string }
   | { readonly kind: 'element_price'; readonly symbol: string; readonly systemId?: string }
+  | { readonly kind: 'colony_status' }
+  | { readonly kind: 'colonies' }
   | FinanceCommand;
 
 /** The finance reads, planned apart from the core info switch (complexity budget). */
@@ -244,7 +246,9 @@ export type CopilotCommand =
   | OnboardingCommand
   | ContractCommand
   | AutobotCommand
-  | LoanCommand;
+  | LoanCommand
+  | { readonly kind: 'colony_establish'; readonly bodyId?: string }
+  | { readonly kind: 'colony_finish'; readonly bodyId?: string };
 
 /** A labelled row of a telemetry card. */
 export interface CopilotCardRow {

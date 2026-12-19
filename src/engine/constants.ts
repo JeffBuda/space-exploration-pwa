@@ -159,6 +159,9 @@ export const MAX_ACTIVE_CONTRACTS = 4;
 /** Maximum expired-contract notices retained in `GameState.recentExpiredContracts`. */
 export const MAX_RECENT_EXPIRED_CONTRACTS = 10;
 
+/** Seconds in one settled hour: the grid the hourly economy bills on. */
+export const SECONDS_PER_HOUR = 3600;
+
 /** Seconds between hourly ship-maintenance bills. */
 export const MAINTENANCE_INTERVAL_SECONDS = 3600;
 
@@ -196,3 +199,23 @@ export const LOAN_INTEREST_RATE_MAX = 0.25;
 
 /** Fallback cargo value per unit when no port quotes a symbol (net-worth valuation). */
 export const FALLBACK_STATIC_AVERAGE_CREDITS = 10;
+
+/**
+ * Balance knobs for mining colonies (see `colony.ts` and `hourlyEconomy.ts`).
+ * Establishment counts up from 0% through whole-percentage profit-share tiers;
+ * each additional tier costs `BASE_BUILD_SECONDS * TIER_TIME_MULTIPLIER^(tier - 1)` seconds.
+ */
+export const COLONY_CONSTANTS = {
+  /** Credits charged upfront when colony establishment begins. */
+  BASE_ESTABLISH_COST_CR: 500,
+  /** Seconds of establishment required to reach the initial 1% profit-share tier. */
+  BASE_BUILD_SECONDS: 600,
+  /** Smallest profit-share tier a finished colony may lock in (percent). */
+  MIN_SHARE_PCT: 1,
+  /** Largest profit-share tier establishment can reach (percent). */
+  MAX_SHARE_PCT: 25,
+  /** Each additional +1% tier costs this multiple of the previous tier's time. */
+  TIER_TIME_MULTIPLIER: 2,
+  /** Base element units one active colony yields per settled hour. */
+  PAYOUT_ELEMENTS_PER_HOUR: 4,
+} as const;

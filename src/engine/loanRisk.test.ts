@@ -8,12 +8,12 @@ import { gameReducer } from '@/game/gameReducer';
 import { deepFreeze } from '@/test/deepFreeze';
 import { HOURLY_MAINTENANCE_COST_CR, MAX_FINANCIAL_LEDGER_ENTRIES } from './constants';
 import {
-  advanceFinancialClock,
   applyCreditDelta,
   evaluateFinancialAlerts,
   nextHourBillsCredits,
   runwayHours,
 } from './financials';
+import { advanceHourlyEconomy } from './hourlyEconomy';
 import { createInitialGameState } from './gameStateMachine';
 import { getPayoffReserve } from './gameStateMachine.loans';
 import type { ActiveLoan, FinancialLedgerEntry, GameState } from './gameStateMachine.types';
@@ -141,7 +141,7 @@ describe('scheduled installments', () => {
 
   it('writes the principal left into every hourly payment entry', () => {
     const state = atBank({ credits: 500, activeLoans: [loan()] });
-    const billed = advanceFinancialClock(state, 3600).state;
+    const billed = advanceHourlyEconomy(state, 3600).state;
     const entry = billed.financialLedger.find((row) => row.kind === 'LOAN_HOURLY_PAYMENT');
     expect(entry?.description).toContain('230 CR principal left');
   });
@@ -171,10 +171,10 @@ describe('loan-aware runway and final-bill warning', () => {
 describe('hours actually billed', () => {
   it('stops the count at a bankruptcy in the middle of a long catch-up', () => {
     const state = atBank({ credits: -85, activeLoans: [loan()] });
-    const result = advanceFinancialClock(state, 10 * 3600);
+    const result = advanceHourlyEconomy(state, 10 * 3600);
     expect(result.state.gamePhase).toBe('END_GAME');
-    expect(result.hoursBilled).toBe(1);
-    expect(result.maintenanceBilledCredits).toBe(HOURLY_MAINTENANCE_COST_CR);
+    expect(result.summary.hoursSettled).toBe(1);
+    expect(result.summary.maintenanceExpenseCr).toBe(HOURLY_MAINTENANCE_COST_CR);
   });
 });
 
@@ -182,14 +182,14 @@ describe('the billing grid', () => {
   it('bills a loan taken just after a boundary on the second boundary and closes it a bill later', () => {
     let state = atBank({
       credits: 100_000,
-      maintenanceElapsedSeconds: 1,
+      hourlyRemainderSeconds: 1,
       activeLoans: [loan()],
     });
     const billsAt: number[] = [];
     let closedAt = 0;
     for (let step = 1; step <= 30 && closedAt === 0; step += 1) {
       const before = state.financialLedger.length;
-      state = advanceFinancialClock(state, 3600).state;
+      state = advanceHourlyEconomy(state, 3600).state;
       const loanRows = state.financialLedger
         .slice(before)
         .filter((row) => row.kind === 'LOAN_HOURLY_PAYMENT' || row.kind === 'LOAN_PAID_OFF');

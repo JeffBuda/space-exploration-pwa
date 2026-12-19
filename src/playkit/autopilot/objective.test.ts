@@ -333,7 +333,7 @@ describe('bank loan hint', () => {
     expect(nextObjective(strained).kind).not.toBe('TAKE_LOAN');
     const idle = atPort({
       credits: 9,
-      maintenanceElapsedSeconds: 1800,
+      hourlyRemainderSeconds: 1800,
       activeLoans: [{ ...loan, secondsSinceLastBill: 0 }],
     });
     expect(nextObjective(idle).kind).toBe('TAKE_LOAN');

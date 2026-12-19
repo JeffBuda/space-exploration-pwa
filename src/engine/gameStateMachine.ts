@@ -101,6 +101,7 @@ import {
   handleChartFrontierEdge,
   handleScanCurrentSystem,
 } from './gameStateMachine.orbits';
+import { handleEstablishColony, handleFinishColony } from './colony';
 import { loadSavedCourse } from './savedCourse';
 import { INITIAL_FINANCIALS, dismissFinancialAlert } from './financials';
 import {
@@ -197,6 +198,8 @@ export function createInitialGameState(seed: string): GameState {
     minigames: INITIAL_MINIGAMES,
     debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
+    colonies: [],
+    colonyEstablishment: null,
     autobot: INITIAL_AUTOBOT_CHARTER,
     tutorial: INITIAL_TUTORIAL,
   };
@@ -255,6 +258,12 @@ const envFreeHandlers: HandlerTable = {
   ACKNOWLEDGE_PIRATE_LOSS: handleAcknowledgePirateLoss,
   BACK_TO_SYSTEM: handleBackToSystem,
   SELECT_MINING_ELEMENT: (state, action) => handleSelectMiningElement(state, action),
+  ESTABLISH_COLONY: (state, action) =>
+    action.type === 'ESTABLISH_COLONY'
+      ? handleEstablishColony(state, action.payload.bodyId)
+      : state,
+  FINISH_COLONY: (state, action) =>
+    action.type === 'FINISH_COLONY' ? handleFinishColony(state, action.payload.bodyId) : state,
   TAKE_OFF: handleTakeOff,
   CONTINUE_ENDLESS_MODE: handleContinueEndlessMode,
   RESET_NEW_RUN: resetNewRun,
