@@ -25,6 +25,7 @@ export type DrawerTabId =
   | 'chat'
   | 'log'
   | 'financials'
+  | 'loans'
   | 'game'
   | 'debug'
   | 'achievements'
@@ -69,6 +70,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     chat: { readiness: 'verified', label: 'StarBot' },
     log: { readiness: 'verified', label: 'Log' },
     financials: { readiness: 'verified', label: 'Financials' },
+    loans: { readiness: 'verified', label: 'Loans' },
     game: { readiness: 'verified', label: 'Game' },
     achievements: { readiness: 'verified', label: 'Milestones' },
     next: { readiness: 'verified', label: 'Next' },
@@ -152,6 +154,7 @@ const DRAWER_TAB_ORDER: readonly DrawerTabId[] = [
   'chat',
   'log',
   'financials',
+  'loans',
   'game',
   'achievements',
   'debug',

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { deliveryItem } from '@/test/deliveryItem';
 import { FINANCIALS } from '@/test/financialsView';
+import { makeLoanView } from '@/test/loanViews';
 import { renderShellPanel } from './shellPanels';
 
 const ctx = (keyboardOpen = false, showDeveloper = false) => ({
@@ -115,6 +116,20 @@ describe('renderShellPanel', () => {
     expect(screen.getByTestId('financials-tab')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'StarBot' }));
     expect(context.onPanelChange).toHaveBeenCalledWith('chat');
+  });
+
+  it('Comms offers Loans after Financials and lists active loans', () => {
+    const context = ctx();
+    render(
+      renderShellPanel(
+        'loans',
+        { loans: { loans: [makeLoanView()], onPayoffLoan: vi.fn() } },
+        context
+      )
+    );
+    expect(screen.getByRole('radio', { name: 'Loans' })).toBeChecked();
+    expect(screen.getByRole('heading', { name: 'Bank loans' })).toBeInTheDocument();
+    expect(screen.getByText(/Loan #1 · 400 CR over 72h at 10%/)).toBeInTheDocument();
   });
 
   it('the sub-tab row hides while the keyboard is up, on any phone tab', () => {

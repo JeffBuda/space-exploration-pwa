@@ -27,6 +27,7 @@ export type ScreenHelpId =
   | 'tab-starbot'
   | 'tab-log'
   | 'tab-financials'
+  | 'tab-loans'
   | 'tab-game'
   | 'tab-developer'
   | 'tab-milestones'
