@@ -52,6 +52,10 @@ const COVERAGE_FLOORS = {
 /** Slow suites run only when a change touches engine code (scripts/classify-changes.mjs). */
 const SLOW_TEST_EXCLUDE = process.env.RUN_SLOW_TESTS === '1' ? [] : ['src/**/*.slow.test.ts'];
 
+/** Full-game playthroughs (the endgame bot, the chat-only win) run only in the nightly Playthroughs workflow. */
+const PLAYTHROUGH_EXCLUDE =
+  process.env.RUN_PLAYTHROUGHS === '1' ? [] : ['src/**/*.playthrough.test.ts'];
+
 export default defineConfig({
   plugins: [
     react(),
@@ -116,6 +120,7 @@ export default defineConfig({
             'src/minigames/**/*.test.tsx',
             'src/stories/**/*.test.tsx',
             ...SLOW_TEST_EXCLUDE,
+            ...PLAYTHROUGH_EXCLUDE,
           ],
           testTimeout: 30_000,
         },

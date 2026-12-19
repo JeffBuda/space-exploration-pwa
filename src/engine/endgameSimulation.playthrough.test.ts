@@ -7,13 +7,16 @@
  * inside the game logic. Everything is deterministic: the same seed + adversity
  * profile always produces the same action trail.
  *
+ * Playthrough: runs only with RUN_PLAYTHROUGHS=1, which the nightly Playthroughs workflow sets
+ * (see vite.config.ts).
+ *
  * Layout of this file:
  *   1. Solver      — `playkit/autopilot`; a pure heuristic agent with explicit memory.
  *   2. World       — a seeded adversity injector (pirate ambushes, breaches,
  *                    unsafe touchdowns) that exercises the hazard branches.
- *   3. Harness     — `runSimulation`: loop, logging, stop-loss, SLA timing.
+ *   3. Harness     — `runSimulation`: loop, logging, stop-loss (step cap).
  *   4. Black box   — `formatFailureDump`: the full decision trail + state deltas.
- *   5. Suite       — the seed basket, SLA/step-cap assertions, and self-tests of
+ *   5. Suite       — the seed basket, step-budget assertions, and self-tests of
  *                    the failure-reporting machinery.
  *
  * Modelling notes (the reducer is deliberately thin, so the "world" supplies
