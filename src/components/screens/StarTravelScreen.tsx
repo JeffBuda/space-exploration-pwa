@@ -2,6 +2,8 @@ import { ActionDockGrid, DockFullWidth } from '@/components/elements/ActionDockG
 import { LaneProgress } from '@/components/elements/LaneProgress';
 import { SpeedUpButton } from '@/components/elements/SpeedUpButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { FLOATING_SURFACE_CLASS } from '@/lib/floatingSurface';
+import { cn } from '@/lib/utils';
 
 /** One line in the "While you wait" list; `chips` lists names such as minerals. */
 export interface WaitCard {
@@ -73,7 +75,23 @@ function WhileYouWait({ cards }: { cards: readonly WaitCard[] }) {
  * Every number is derived by the app layer from the engine's hop timer; this only lays it out.
  * The Tap to go faster CTA is rendered via Screen's actionDock prop.
  */
-export function StarTravelScreen({
+export function StarTravelScreen({ map, ...info }: StarTravelScreenProps) {
+  return (
+    <div className="relative flex h-full min-h-0 flex-1 flex-col">
+      {map ? (
+        <div data-testid="transit-map" className="absolute inset-0">
+          {map}
+        </div>
+      ) : null}
+      <TransitInfoPanel {...info} />
+    </div>
+  );
+}
+
+type TransitInfoPanelProps = Omit<StarTravelScreenProps, 'map'>;
+
+/** The countdown, lane progress and wait cards, floating translucent over the bottom of the map. */
+function TransitInfoPanel({
   fromName,
   toName,
   energyCost,
@@ -82,42 +100,29 @@ export function StarTravelScreen({
   arrivalClock,
   progress,
   waitCards,
-  map,
-}: StarTravelScreenProps) {
+}: TransitInfoPanelProps) {
   return (
-    <div className="flex min-h-full flex-col">
-      {map ? (
-        <div
-          data-testid="transit-map"
-          className="relative h-[40dvh] min-h-[300px] shrink-0 border-b border-border xl:h-auto xl:min-h-[200px] xl:flex-1"
-        >
-          {map}
-        </div>
-      ) : null}
-      <div className="flex shrink-0 flex-col items-center gap-4 p-4 xl:w-full xl:gap-2 xl:py-2">
-        <div className="space-y-1 text-center">
-          <p className="text-label tracking-wide text-muted-foreground uppercase">
-            Warp to {toName}
-          </p>
-          <p className="font-mono text-display font-bold text-primary">Arrives in {arrivesIn}</p>
-          <p className="text-body text-secondary-foreground">Around {arrivalClock}</p>
-        </div>
-        <LaneProgress
-          label="Warp progress"
-          fromName={fromName}
-          toName={toName}
-          progress={progress}
-        />
-        <div className="flex items-center gap-2">
-          <StatusBadge tone="neutral" compact>
-            {computeLegsLabel(legsRemaining)}
-          </StatusBadge>
-          <StatusBadge tone="neutral" compact>
-            {energyCost} EN
-          </StatusBadge>
-        </div>
-        <WhileYouWait cards={waitCards} />
+    <div
+      className={cn(
+        'relative mt-auto flex max-h-[70%] flex-col items-center gap-4 overflow-y-auto rounded-t-2xl border-t border-border p-4 xl:w-full xl:gap-2 xl:py-2',
+        FLOATING_SURFACE_CLASS
+      )}
+    >
+      <div className="space-y-1 text-center">
+        <p className="text-label tracking-wide text-muted-foreground uppercase">Warp to {toName}</p>
+        <p className="font-mono text-display font-bold text-primary">Arrives in {arrivesIn}</p>
+        <p className="text-body text-secondary-foreground">Around {arrivalClock}</p>
       </div>
+      <LaneProgress label="Warp progress" fromName={fromName} toName={toName} progress={progress} />
+      <div className="flex items-center gap-2">
+        <StatusBadge tone="neutral" compact>
+          {computeLegsLabel(legsRemaining)}
+        </StatusBadge>
+        <StatusBadge tone="neutral" compact>
+          {energyCost} EN
+        </StatusBadge>
+      </div>
+      <WhileYouWait cards={waitCards} />
     </div>
   );
 }

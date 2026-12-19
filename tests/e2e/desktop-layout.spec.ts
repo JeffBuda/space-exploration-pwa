@@ -242,7 +242,7 @@ test.describe('desktop deck rail and transit (1440x900)', () => {
     await expect(page.getByTestId('split-divider')).toHaveAttribute('aria-valuenow', '76');
   });
 
-  test('the transit screen shows the live star map above the countdown, read-only', async ({
+  test('the transit screen shows the live star map with the countdown floating over its bottom, read-only', async ({
     page,
   }) => {
     const transit = PHASE_SCENARIOS.find((s) => s.name === 'IN_TRANSIT');
@@ -256,7 +256,8 @@ test.describe('desktop deck rail and transit (1440x900)', () => {
     await expect(map.getByRole('button', { name: 'Edit Route' })).toHaveCount(0);
     await expect(page.getByText(/Arrives in/)).toBeVisible();
     const countdown = await box(page.getByText(/Arrives in/));
-    expect(countdown.y).toBeGreaterThanOrEqual(m.y + m.height - 1);
+    expect(countdown.y).toBeGreaterThan(m.y + m.height / 2);
+    expect(countdown.y + countdown.height).toBeLessThanOrEqual(m.y + m.height);
     await expect(page.getByTestId('screen-action-dock')).toBeVisible();
   });
 });

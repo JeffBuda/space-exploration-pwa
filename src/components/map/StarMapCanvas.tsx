@@ -64,6 +64,47 @@ export interface StarMapCanvasProps {
   insetBottomPx?: number;
   /** Hides the Plan/Info switch: the map only pans, zooms and inspects (e.g. while warping). */
   readOnly?: boolean;
+  /** Zoom and re-center float translucent over the map instead of a bar above it (read-only maps). */
+  floatingControls?: boolean;
+}
+
+interface MapControlsBarProps {
+  floating: boolean;
+  modeSwitcher: React.ReactNode;
+  scale: number;
+  onZoom: (factor: number) => void;
+  onRecenter: () => void;
+}
+
+/** Top bar: the mode switch (editable maps) with zoom and re-center. Floats over the map when `floating`. */
+function MapControlsBar({
+  floating,
+  modeSwitcher,
+  scale,
+  onZoom,
+  onRecenter,
+}: MapControlsBarProps) {
+  if (floating) {
+    return (
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-end p-2">
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          <ZoomControls floating scale={scale} onZoom={onZoom} />
+          <RecenterButton floating onClick={onRecenter} />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-2 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {modeSwitcher}
+        <div className="ml-auto flex items-center gap-1.5">
+          <ZoomControls scale={scale} onZoom={onZoom} />
+          <RecenterButton onClick={onRecenter} />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /** Interactive Star Map: pan/pinch, wheel-zoom, auto-center, mode switcher, re-center button. */
@@ -88,6 +129,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     onInfoModeNodeTap,
     insetBottomPx = 0,
     readOnly = false,
+    floatingControls = false,
   } = props;
 
   // Mid-lane the ship is the interpolated point on the edge, not the origin star.
@@ -143,15 +185,13 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
       data-zoom-tier={tier}
       className="flex h-full min-h-[300px] w-full flex-1 touch-none flex-col overflow-hidden bg-background font-sans text-foreground select-none xl:min-h-0"
     >
-      <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-2 py-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {readOnly ? null : <MapModeSwitcher mode={mode} onModeChange={onModeChange} />}
-          <div className="ml-auto flex items-center gap-1.5">
-            <ZoomControls scale={transform.scale} onZoom={zoomBy} />
-            <RecenterButton onClick={recenterOnShip} />
-          </div>
-        </div>
-      </div>
+      <MapControlsBar
+        floating={floatingControls}
+        modeSwitcher={readOnly ? null : <MapModeSwitcher mode={mode} onModeChange={onModeChange} />}
+        scale={transform.scale}
+        onZoom={zoomBy}
+        onRecenter={recenterOnShip}
+      />
       <div
         ref={containerRef}
         data-testid="star-map-viewport"
