@@ -133,6 +133,10 @@ describe('pybot:golden: the golden records CPython outcomes', () => {
     expect(corpusDigest([cases[1], cases[0]])).not.toBe(corpusDigest(cases));
   });
 
+  it('digests a CRLF checkout of a program the same as its committed LF text', () => {
+    expect(sourceDigest(cases[0].source.replace(/\n/g, '\r\n'))).toBe(cases[0].sha256);
+  });
+
   it('digests a one-character source change differently', () => {
     expect(sourceDigest(`${cases[0].source} `)).not.toBe(cases[0].sha256);
   });

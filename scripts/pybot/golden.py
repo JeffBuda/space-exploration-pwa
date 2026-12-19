@@ -42,7 +42,8 @@ def corpus_digest(cases: list[dict[str, str]]) -> str:
 def read_corpus() -> list[dict[str, str]]:
     cases = []
     for path in sorted(CORPUS_DIR.glob("*.py"), key=lambda item: item.stem):
-        data = path.read_bytes()
+        # Git may check files out with CRLF on Windows (eol=crlf); digest LF text so the golden is stable.
+        data = path.read_bytes().replace(b"\r\n", b"\n")
         cases.append({"name": path.stem, "sha256": sha256_hex(data), "source": data.decode("utf-8")})
     return cases
 

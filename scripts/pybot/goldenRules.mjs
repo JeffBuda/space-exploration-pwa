@@ -12,7 +12,8 @@ const SEQUENCE_TYPES = new Set(['list', 'tuple']);
 
 const sha256 = (text) => createHash('sha256').update(text, 'utf8').digest('hex');
 
-export const sourceDigest = (source) => sha256(source);
+// Digests LF text, so a CRLF checkout (eol=crlf in .gitattributes) hashes the same as the committed files.
+export const sourceDigest = (source) => sha256(source.replace(/\r\n/g, '\n'));
 
 export const corpusDigest = (cases) =>
   sha256(cases.map(({ name, sha256: digest }) => `${name}\u001f${digest}\u001e`).join(''));
