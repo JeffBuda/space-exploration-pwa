@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Span } from '../ast/nodes';
-import {
-  binaryOperation,
-  compareOperation,
-  equal,
-  unaryOperation,
-  type Outcome,
-} from './operators';
+import { binaryOperation, compareOperation, equal, unaryOperation } from './operators';
+import type { Outcome } from './outcome';
 import type { PyError } from './errors';
 import { boolValue, floatValue, intValue, listValue, NONE, strValue, tupleValue } from './values';
 
@@ -103,7 +98,7 @@ describe('strings and mixed types', () => {
   });
 
   it('reports an operator not in v1 as not yet supported', () => {
-    expect(error(binaryOperation('FloorDiv', intValue(7), intValue(2), span)).kind).toBe(
+    expect(error(binaryOperation('LShift', intValue(7), intValue(2), span)).kind).toBe(
       'NotYetSupported'
     );
   });

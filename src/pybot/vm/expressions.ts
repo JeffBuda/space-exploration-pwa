@@ -11,11 +11,12 @@ import type {
   UnaryOpNode,
 } from '../ast/nodes';
 import { errorAt, type PyError } from './errors';
-import { callFunction } from './calls';
+import { callValue } from './calls';
 import { allocate, spend } from './meter';
 import { lookupName } from './scope';
 import { done, failure, type Step, type VmState } from './state';
-import { binaryOperation, compareOperation, unaryOperation, type Outcome } from './operators';
+import { binaryOperation, compareOperation, unaryOperation } from './operators';
+import type { Outcome } from './outcome';
 import {
   boolValue,
   floatValue,
@@ -23,7 +24,6 @@ import {
   isIntInRange,
   strValue,
   truthy,
-  typeName,
   NONE,
   listValue,
   tupleValue,
@@ -244,10 +244,5 @@ function evalCall(state: VmState, node: CallNode): Step<Value> {
   if (!args.ok) {
     return args;
   }
-  if (callee.value.type !== 'function') {
-    return failure(
-      errorAt('TypeError', `'${typeName(callee.value)}' object is not callable`, node.span)
-    );
-  }
-  return callFunction(args.state, callee.value.definition, args.value, node.span);
+  return callValue(args.state, callee.value, args.value, node.span);
 }

@@ -1,10 +1,11 @@
 import type { BinaryOperator, CompareOperator, Span, UnaryOperator } from '../ast/nodes';
 import { errorAt, type PyError } from './errors';
+import { fail, ok, type Outcome } from './outcome';
+import { NUMERIC_OPERATIONS } from './numericOperations';
 import {
   boolValue,
   floatValue,
   intValue,
-  isIntInRange,
   numericOf,
   strValue,
   truthy,
@@ -12,20 +13,6 @@ import {
   type Numeric,
   type Value,
 } from './values';
-
-export type Outcome<T> =
-  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: PyError };
-
-const ok = <T>(value: T): Outcome<T> => ({ ok: true, value });
-const fail = (error: PyError): Outcome<never> => ({ ok: false, error });
-
-/** Operators the VM runs now. Later steps (S2-2 and up) add the rest, each with its own charter. */
-const ARITHMETIC: Partial<Readonly<Record<BinaryOperator, (x: number, y: number) => number>>> =
-  Object.freeze({
-    Add: (x, y) => x + y,
-    Sub: (x, y) => x - y,
-    Mult: (x, y) => x * y,
-  });
 
 const SYMBOLS: Readonly<Record<BinaryOperator, string>> = Object.freeze({
   Add: '+',
@@ -92,31 +79,8 @@ function numericOperation(
   right: Numeric,
   span: Span
 ): Outcome<Value> {
-  if (op === 'Div') {
-    return divide(left, right, span);
-  }
-  const arithmetic = ARITHMETIC[op];
-  if (arithmetic === undefined) {
-    return notYet(SYMBOLS[op], span);
-  }
-  const result = arithmetic(left.value, right.value);
-  if (left.isFloat || right.isFloat) {
-    return ok(floatValue(result));
-  }
-  return isIntInRange(result)
-    ? ok(intValue(result))
-    : fail(
-        errorAt('OverflowError', 'integer result is outside the PyBot range of +/-(2^53 - 1)', span)
-      );
-}
-
-/** True division always gives a float, so `4 / 2` is `2.0` (LANGUAGE.md section 3). */
-function divide(left: Numeric, right: Numeric, span: Span): Outcome<Value> {
-  if (right.value === 0) {
-    const message = left.isFloat || right.isFloat ? 'float division by zero' : 'division by zero';
-    return fail(errorAt('ZeroDivisionError', message, span));
-  }
-  return ok(floatValue(left.value / right.value));
+  const operation = NUMERIC_OPERATIONS[op];
+  return operation === undefined ? notYet(SYMBOLS[op], span) : operation(left, right, span);
 }
 
 function isSequence(value: Value): boolean {
@@ -258,6 +222,9 @@ function sameKindEqual(left: Value, right: Value): boolean {
   }
   if (left.type === 'function') {
     return right.type === 'function' && right.definition === left.definition;
+  }
+  if (left.type === 'builtin') {
+    return right.type === 'builtin' && right.name === left.name;
   }
   return sameAtom(left, right);
 }
