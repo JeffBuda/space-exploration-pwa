@@ -12,7 +12,9 @@ type SurfaceKey =
   | 'APPROACH_LANDING'
   | 'BACK_TO_SYSTEM'
   | 'SELECT_MINING_ELEMENT'
-  | 'TAKE_OFF';
+  | 'TAKE_OFF'
+  | 'ESTABLISH_COLONY'
+  | 'FINISH_COLONY';
 
 const canPickBody = (obs: Observation): boolean =>
   inPhase(obs, 'STAR_SYSTEM_HUB') && obs.bodies.length > 0;
@@ -87,5 +89,27 @@ export const SURFACE_INTENTS: Readonly<Record<SurfaceKey, LedgerEntry>> = {
     speechTemplate: () => speak('Lift off and return to orbit.'),
     legal: (obs) => inPhase(obs, 'LANDED_MINING'),
     plan: () => [{ type: 'TAKE_OFF' }],
+  },
+  ESTABLISH_COLONY: {
+    name: 'Establish mining colony',
+    risk: 'spend',
+    examples: ['establish colony'],
+    speechTemplate: () => speak('Establish a mining colony on this body.'),
+    legal: (obs) => inPhase(obs, 'ORBITING_BODY') && selectedBody(obs) !== undefined,
+    plan: (obs) => {
+      const body = selectedBody(obs);
+      return body ? [{ type: 'ESTABLISH_COLONY', payload: { bodyId: body.id } }] : [];
+    },
+  },
+  FINISH_COLONY: {
+    name: 'Finish colony',
+    risk: 'navigate',
+    examples: ['finish colony'],
+    speechTemplate: () => speak('Lock in the colony profit share.'),
+    legal: (obs) => inPhase(obs, 'ORBITING_BODY') && selectedBody(obs) !== undefined,
+    plan: (obs) => {
+      const body = selectedBody(obs);
+      return body ? [{ type: 'FINISH_COLONY', payload: { bodyId: body.id } }] : [];
+    },
   },
 };
