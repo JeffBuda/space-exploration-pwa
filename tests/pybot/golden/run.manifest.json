@@ -631,6 +631,34 @@
     {
       "name": "zip_enumerate_reversed",
       "sha256": "7eabcb9902fce4760a4b066b082f7c9877bfb18f181e066b0d454f21dd55144f"
+    },
+    {
+      "name": "error_random_choice_empty",
+      "sha256": "325865d24cf715f8fec29e19439a12d7c3206edf4126510331b289b2193d1ce9"
+    },
+    {
+      "name": "error_random_randint_float",
+      "sha256": "e2dfa73c5c6b741172b101201eef0246342553a2ffcfba62bc52dae575d77c79"
+    },
+    {
+      "name": "error_random_randrange_empty",
+      "sha256": "9dc9d43449813332eab858e6afc777ce4061d65e06807e0594d79c5a21a0b4be"
+    },
+    {
+      "name": "error_random_sample_float_k",
+      "sha256": "d3d15f70ef50d34f408ea674b8a075a2aefc6cd1e89d59096bee0b5ddef7a35e"
+    },
+    {
+      "name": "error_random_sample_too_big",
+      "sha256": "c3821b62d6bde5d4c21b21fa72e8419899a66e36ca5851b2c8ac81858fd6ef2c"
+    },
+    {
+      "name": "error_random_shuffle_tuple",
+      "sha256": "52a4e717fa2f9cb0c0c55d0461f61a894d1d660673379dc86429eebe3620ecfa"
+    },
+    {
+      "name": "random_draws",
+      "sha256": "045a5d6b70f090bf24c4030d2a729b47543cfbc5d082d2a7df8ca96d39765fbe"
     }
   ],
   "removed": []

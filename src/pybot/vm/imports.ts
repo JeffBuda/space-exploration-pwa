@@ -1,12 +1,12 @@
 import type { ImportFromNode, ImportNode, Span } from '../ast/nodes';
 import { errorAt, type PyError } from './errors';
-import { moduleMember } from './mathModule';
+import { moduleMember } from './modules';
 import { done, failure, type Step, type VmState } from './state';
 import { bindName } from './scope';
 import type { Value } from './values';
 
-/** The modules the VM runs. Check allows `random` and `pybot` too (PB-048, PB-144); their runtime arrives in S2-5 and S3-4. */
-const RUNNABLE: readonly string[] = Object.freeze(['math']);
+/** The modules the VM runs. Check allows `pybot` too (PB-048, PB-144); its runtime arrives in S3-4. */
+const RUNNABLE: readonly string[] = Object.freeze(['math', 'random']);
 
 function notRunYet(module: string, span: Span): PyError {
   const message =
