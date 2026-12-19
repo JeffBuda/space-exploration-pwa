@@ -5,7 +5,7 @@ import { evalExpr } from './expressions';
 import { continueWith, type Flow, type Step, type VmState } from './state';
 import { assignTarget } from './targets';
 import { strValue, truthy, typeName, type Value } from './values';
-import type { Outcome } from './operators';
+import type { Outcome } from './outcome';
 
 /** Loop state between iterations. `exhausted` runs the else block; `broke` skips it; `stop` is a return or fault. */
 type Loop =

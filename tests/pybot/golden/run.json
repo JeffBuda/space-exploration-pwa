@@ -35,6 +35,52 @@
       "sha256": "2aeae4d5595a0953f3f1ed1e873a5547f1fbef52249dc7bbaeee2f0fab2000bd"
     },
     {
+      "name": "augmented_number_ops",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "3"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "float",
+              "value": "4.25"
+            },
+            {
+              "type": "int",
+              "value": "-4"
+            },
+            {
+              "type": "int",
+              "value": "3"
+            },
+            {
+              "type": "float",
+              "value": "3.0"
+            },
+            {
+              "type": "float",
+              "value": "1.5"
+            },
+            {
+              "type": "int",
+              "value": "-2"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "4600c7cd00ba6c980fe8b59408ed8fb06aa845a67685d81d47345a9637fec352"
+    },
+    {
       "name": "big_int_exact",
       "outcome": {
         "error": null,
@@ -244,6 +290,58 @@
       "sha256": "83ed67c77ff907e8618f9aa1dd5b08fb5ee0b62781819b2657c747ed3f4507d6"
     },
     {
+      "name": "error_float_floor_div_zero",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "91a1483591b385695b0be5905606a95a8e19a9958b91f54e0ef7760277dc388a"
+    },
+    {
+      "name": "error_float_modulo_zero",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "b87a30bd7a6515e2cdf8d6e0747ee05a2c8cd952d9892753375f046e4089b02e"
+    },
+    {
+      "name": "error_float_of_text",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "2b5cb7679d3068e2b4794ff05890ed82727db1fe07d08488061d115f56f2afce"
+    },
+    {
+      "name": "error_floor_div_zero",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "816d51e54dfec90625beb3764bf756acc5a3aa97cf48e6103c15e865e09777e6"
+    },
+    {
       "name": "error_index",
       "outcome": {
         "error": {
@@ -255,6 +353,45 @@
         "value": null
       },
       "sha256": "6b51024385f39fd787351304a2233f50547e0926b29f8f41215c89575454904a"
+    },
+    {
+      "name": "error_int_of_inf",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "OverflowError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "915df3e8841e2e37457e4743a42f5ee36f0ef25db7fca0a98178e3ab413cebec"
+    },
+    {
+      "name": "error_int_of_none",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "2b5dae661872b7f971d42cad15a4c14d5ffe8ab0519d15316c73f376141afa73"
+    },
+    {
+      "name": "error_int_of_text",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "a0ee25a2316a6c2103a4032f6e8d09bbf6d6038792e31b941e6e7c7d9429391b"
     },
     {
       "name": "error_key",
@@ -283,6 +420,58 @@
       "sha256": "8f2fd6c87659bbb64d8f0522a63a36ae601f3851a58f3790e89e74ce602ffd7c"
     },
     {
+      "name": "error_modulo_zero",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "51524cc28807f01186cfcb2a7fdc991da23c989dd2b6ce590d7d4ba9363bc580"
+    },
+    {
+      "name": "error_round_inf",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "OverflowError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "0a3e78317e3f8a150cb710c0f1efdd8c7d34c3193577eca81da9ddc707061a7b"
+    },
+    {
+      "name": "error_round_nan",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "9c6fa93fb9012198cf2e2d03acadb6a345a89447a2cc78fca16bf2325d6607a3"
+    },
+    {
+      "name": "error_round_text",
+      "outcome": {
+        "error": {
+          "line": 3,
+          "type": "TypeError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "a19636f9e53d5f92af9d0d3c3cbc36e14109e1eb2e165900e876a29076613946"
+    },
+    {
       "name": "error_type_mixed",
       "outcome": {
         "error": {
@@ -309,6 +498,360 @@
       "sha256": "2d1aafe47ab81ed402be625140ae67698c4fd384ceaf46114e659655e8a2ab73"
     },
     {
+      "name": "float_floor_div_mod_grid",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "3.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.5"
+                },
+                {
+                  "type": "str",
+                  "value": "15.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-15.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-4.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.5"
+                },
+                {
+                  "type": "str",
+                  "value": "-75.0"
+                },
+                {
+                  "type": "str",
+                  "value": "4.163336342344337e-16"
+                },
+                {
+                  "type": "str",
+                  "value": "1.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.5"
+                },
+                {
+                  "type": "str",
+                  "value": "5.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-5.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "-25.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1.3877787807814457e-16"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.5"
+                },
+                {
+                  "type": "str",
+                  "value": "1.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5"
+                },
+                {
+                  "type": "str",
+                  "value": "-5.0"
+                },
+                {
+                  "type": "str",
+                  "value": "2.7755575615628914e-17"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.5"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.5"
+                },
+                {
+                  "type": "str",
+                  "value": "4.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.09999999999999998"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.5"
+                },
+                {
+                  "type": "str",
+                  "value": "-5.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "5.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.5"
+                },
+                {
+                  "type": "str",
+                  "value": "24.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.09999999999999987"
+                },
+                {
+                  "type": "str",
+                  "value": "-4.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.5"
+                },
+                {
+                  "type": "str",
+                  "value": "-15.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "15.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "3.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5"
+                },
+                {
+                  "type": "str",
+                  "value": "74.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.09999999999999959"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "6b84b64592efcc7900228b4323377a8095b1913cf0025776dd3373e73e8a2b39"
+    },
+    {
       "name": "float_printing",
       "outcome": {
         "error": null,
@@ -319,6 +862,1969 @@
         }
       },
       "sha256": "f0ef541dd49d80a827e430773a03e51f1d713af8a359ebe3fc313aa37744adc6"
+    },
+    {
+      "name": "float_str_arithmetic",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "0.30000000000000004"
+                },
+                {
+                  "type": "str",
+                  "value": "0.3333333333333333"
+                },
+                {
+                  "type": "str",
+                  "value": "0.6666666666666666"
+                },
+                {
+                  "type": "str",
+                  "value": "3.3333333333333335"
+                },
+                {
+                  "type": "str",
+                  "value": "0.30000000000000004"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2100000000000002"
+                },
+                {
+                  "type": "str",
+                  "value": "0.99609375"
+                },
+                {
+                  "type": "str",
+                  "value": "1.0000000000000002e+16"
+                },
+                {
+                  "type": "str",
+                  "value": "4.25"
+                },
+                {
+                  "type": "str",
+                  "value": "9999.0"
+                },
+                {
+                  "type": "str",
+                  "value": "7.000000000000001"
+                },
+                {
+                  "type": "str",
+                  "value": "434.99999999999994"
+                },
+                {
+                  "type": "str",
+                  "value": "267.5"
+                },
+                {
+                  "type": "str",
+                  "value": "3.4499999999999997"
+                },
+                {
+                  "type": "str",
+                  "value": "3.3000000000000003"
+                },
+                {
+                  "type": "str",
+                  "value": "0.09999999999999998"
+                },
+                {
+                  "type": "str",
+                  "value": "0.010000000000000002"
+                },
+                {
+                  "type": "str",
+                  "value": "110.00000000000001"
+                },
+                {
+                  "type": "str",
+                  "value": "3.3333333333333335e+21"
+                },
+                {
+                  "type": "str",
+                  "value": "0.14285714285714285"
+                },
+                {
+                  "type": "str",
+                  "value": "3.142857142857143"
+                },
+                {
+                  "type": "str",
+                  "value": "3.1415929203539825"
+                },
+                {
+                  "type": "str",
+                  "value": "3.3333333333333337e-06"
+                },
+                {
+                  "type": "str",
+                  "value": "1e-323"
+                },
+                {
+                  "type": "str",
+                  "value": "2.25"
+                },
+                {
+                  "type": "str",
+                  "value": "0.125"
+                },
+                {
+                  "type": "str",
+                  "value": "1000000000000000.2"
+                },
+                {
+                  "type": "str",
+                  "value": "1.23456789e+17"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345678901234567e+19"
+                },
+                {
+                  "type": "str",
+                  "value": "0.7999999999999999"
+                },
+                {
+                  "type": "str",
+                  "value": "4.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.1"
+                },
+                {
+                  "type": "str",
+                  "value": "0.01"
+                },
+                {
+                  "type": "str",
+                  "value": "0.001"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0001"
+                },
+                {
+                  "type": "str",
+                  "value": "1e-05"
+                },
+                {
+                  "type": "str",
+                  "value": "1e-06"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0003333333333333333"
+                },
+                {
+                  "type": "str",
+                  "value": "2.3333333333333336e-05"
+                },
+                {
+                  "type": "str",
+                  "value": "4503599627370496.0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "9007199254740992.0"
+                },
+                {
+                  "type": "str",
+                  "value": "4503599627370496.0"
+                },
+                {
+                  "type": "str",
+                  "value": "3000000000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "3e+16"
+                },
+                {
+                  "type": "str",
+                  "value": "1.09e+16"
+                },
+                {
+                  "type": "str",
+                  "value": "0.9999999999999999"
+                },
+                {
+                  "type": "str",
+                  "value": "1.7976931348623157e+308"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e-323"
+                },
+                {
+                  "type": "str",
+                  "value": "1.1125369292536007e-308"
+                },
+                {
+                  "type": "str",
+                  "value": "inf"
+                },
+                {
+                  "type": "str",
+                  "value": "-inf"
+                },
+                {
+                  "type": "str",
+                  "value": "nan"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0"
+                },
+                {
+                  "type": "str",
+                  "value": "69.0"
+                },
+                {
+                  "type": "str",
+                  "value": "inf"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "c6716ea367db6334bf778456ce5b492d0497790b00d80d1ddec0788ae53f2419"
+    },
+    {
+      "name": "float_str_random_bits",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "2.928649801309106e+117"
+                },
+                {
+                  "type": "str",
+                  "value": "-5.811746487457794e-193"
+                },
+                {
+                  "type": "str",
+                  "value": "-5.684422313349332e-275"
+                },
+                {
+                  "type": "str",
+                  "value": "4.285725780693097e+83"
+                },
+                {
+                  "type": "str",
+                  "value": "1.0051745760191734e-115"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.1349706521843307e-161"
+                },
+                {
+                  "type": "str",
+                  "value": "1.702846370500215e-90"
+                },
+                {
+                  "type": "str",
+                  "value": "5.325818931407517e+151"
+                },
+                {
+                  "type": "str",
+                  "value": "8.206910420585337e-116"
+                },
+                {
+                  "type": "str",
+                  "value": "3.124835101006125e+307"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.90840291191456e+285"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.811981148749348e+305"
+                },
+                {
+                  "type": "str",
+                  "value": "2.085557267149207e+96"
+                },
+                {
+                  "type": "str",
+                  "value": "-5.390220630414524e-295"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.0882433312369537e+57"
+                },
+                {
+                  "type": "str",
+                  "value": "5.2664784173777506e+169"
+                },
+                {
+                  "type": "str",
+                  "value": "3.938240631131084e-24"
+                },
+                {
+                  "type": "str",
+                  "value": "-4.6299182152656464e+85"
+                },
+                {
+                  "type": "str",
+                  "value": "2.996826802232763e+72"
+                },
+                {
+                  "type": "str",
+                  "value": "-5.112975914098281e+185"
+                },
+                {
+                  "type": "str",
+                  "value": "-4.892503248327636e-198"
+                },
+                {
+                  "type": "str",
+                  "value": "1.49095735780334e-23"
+                },
+                {
+                  "type": "str",
+                  "value": "2.1302737519012064e-32"
+                },
+                {
+                  "type": "str",
+                  "value": "-5.383856480669484e-18"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.2328485950761514e+289"
+                },
+                {
+                  "type": "str",
+                  "value": "4.037156808554847e-192"
+                },
+                {
+                  "type": "str",
+                  "value": "1.1205136702411213e-282"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "-8.324013511556567e+299"
+                },
+                {
+                  "type": "str",
+                  "value": "5.36535990105768e-302"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.0289528394603894e+283"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.1147747391246285e-228"
+                },
+                {
+                  "type": "str",
+                  "value": "5.0736847232736675e-176"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.4489241869516218e+266"
+                },
+                {
+                  "type": "str",
+                  "value": "1.325658603963733e+240"
+                },
+                {
+                  "type": "str",
+                  "value": "-9.115769867383979e-241"
+                },
+                {
+                  "type": "str",
+                  "value": "2.526200526615297e+264"
+                },
+                {
+                  "type": "str",
+                  "value": "4.605282684270276e+27"
+                },
+                {
+                  "type": "str",
+                  "value": "-3.1488281242260264e-287"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.9069236425761827e+170"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.1054634686866147e-120"
+                },
+                {
+                  "type": "str",
+                  "value": "-7.866281192207578e-259"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.0799742684396786e-94"
+                },
+                {
+                  "type": "str",
+                  "value": "1.6404294151227804e+258"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.4971773827717894e+48"
+                },
+                {
+                  "type": "str",
+                  "value": "9.60312183011123e-115"
+                },
+                {
+                  "type": "str",
+                  "value": "3.353745367612655e-209"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.916701974146484e-63"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.2647788895488074e+129"
+                },
+                {
+                  "type": "str",
+                  "value": "1.7932128405160312e-262"
+                },
+                {
+                  "type": "str",
+                  "value": "3.852611221676101e-277"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "-3.201772606305959e-181"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.2352368378883266e-54"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2512676407199551e+204"
+                },
+                {
+                  "type": "str",
+                  "value": "6.59558379050808e-235"
+                },
+                {
+                  "type": "str",
+                  "value": "1.984618574548728e+59"
+                },
+                {
+                  "type": "str",
+                  "value": "1.766613315466695e-271"
+                },
+                {
+                  "type": "str",
+                  "value": "-5.5799323678407066e-191"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.4094683355354326e-36"
+                },
+                {
+                  "type": "str",
+                  "value": "-3.9062516511606837e+174"
+                },
+                {
+                  "type": "str",
+                  "value": "2.0545268115925765e-291"
+                },
+                {
+                  "type": "str",
+                  "value": "3.4507465297142377e+292"
+                },
+                {
+                  "type": "str",
+                  "value": "0.00166555730785052"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.8261922198562666e+294"
+                },
+                {
+                  "type": "str",
+                  "value": "-4.976601466963708e+235"
+                },
+                {
+                  "type": "str",
+                  "value": "8.474579264061115e-178"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5207237603502486e-197"
+                },
+                {
+                  "type": "str",
+                  "value": "1.8816089870403921e-100"
+                },
+                {
+                  "type": "str",
+                  "value": "-8.83856532138613e+74"
+                },
+                {
+                  "type": "str",
+                  "value": "3.163155651335894e+60"
+                },
+                {
+                  "type": "str",
+                  "value": "-3.1648096150721553e+264"
+                },
+                {
+                  "type": "str",
+                  "value": "4.374812233372042e+161"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.6393971723429057e-216"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.9519714495465385e-296"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0003222409113930189"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.012663353554357e-40"
+                },
+                {
+                  "type": "str",
+                  "value": "1.7514599430308568e+240"
+                },
+                {
+                  "type": "str",
+                  "value": "2.83443212106984e+109"
+                },
+                {
+                  "type": "str",
+                  "value": "8.708954190808784e+71"
+                },
+                {
+                  "type": "str",
+                  "value": "8.93242720542238e+219"
+                },
+                {
+                  "type": "str",
+                  "value": "-124245889617409.44"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "-7.1167021031764015e-143"
+                },
+                {
+                  "type": "str",
+                  "value": "-67155.9157777474"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.4242647445178388e-10"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5841430472810984e+147"
+                },
+                {
+                  "type": "str",
+                  "value": "-8.455825712844907e+154"
+                },
+                {
+                  "type": "str",
+                  "value": "8.574039644266457e+294"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.2664501437806296e-141"
+                },
+                {
+                  "type": "str",
+                  "value": "2.547716754453236e+222"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.0467297216175493e+259"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.4875381338954301e+69"
+                },
+                {
+                  "type": "str",
+                  "value": "2.929355935946836e+286"
+                },
+                {
+                  "type": "str",
+                  "value": "5.417931108653095e+152"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.0071433240074139e+275"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.6578267774949065e-103"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.4905453977507635e+268"
+                },
+                {
+                  "type": "str",
+                  "value": "-3.8972436634362773e+30"
+                },
+                {
+                  "type": "str",
+                  "value": "4.576013704811458e-05"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.832983010262043e+42"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.213117836580706e-197"
+                },
+                {
+                  "type": "str",
+                  "value": "-7.572509142395279e+194"
+                },
+                {
+                  "type": "str",
+                  "value": "4.60726795317295e-92"
+                },
+                {
+                  "type": "str",
+                  "value": "4.301582847560105e-258"
+                },
+                {
+                  "type": "str",
+                  "value": "2.913365103614127e+43"
+                },
+                {
+                  "type": "str",
+                  "value": "-8.196684018765732e-261"
+                },
+                {
+                  "type": "str",
+                  "value": "-4.4515990732651545e+33"
+                },
+                {
+                  "type": "str",
+                  "value": "6.585207133626374e+238"
+                },
+                {
+                  "type": "str",
+                  "value": "4.184755096249211e-305"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "-1.981772980855757e-289"
+                },
+                {
+                  "type": "str",
+                  "value": "2.95801229576127e+20"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.9387879265567205e+162"
+                },
+                {
+                  "type": "str",
+                  "value": "2.099066187025747e-109"
+                },
+                {
+                  "type": "str",
+                  "value": "1.4923059841221064e-167"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.4597242020870726e-296"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.2804771785773684e-164"
+                },
+                {
+                  "type": "str",
+                  "value": "-5.5596430969898476e-306"
+                },
+                {
+                  "type": "str",
+                  "value": "2.901545957243808e+300"
+                },
+                {
+                  "type": "str",
+                  "value": "7.635864072106587e-164"
+                },
+                {
+                  "type": "str",
+                  "value": "3.4485824046038804e+306"
+                },
+                {
+                  "type": "str",
+                  "value": "-9.673688790199455e-285"
+                },
+                {
+                  "type": "str",
+                  "value": "1.1913293899392495e-54"
+                },
+                {
+                  "type": "str",
+                  "value": "-3.7662457783503706e+17"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.3202711636901813e+129"
+                },
+                {
+                  "type": "str",
+                  "value": "-8.115265144207689e+230"
+                },
+                {
+                  "type": "str",
+                  "value": "-8.959305582779003e+62"
+                },
+                {
+                  "type": "str",
+                  "value": "6.231602494279004e+280"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.0637977472441532e+31"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.2015497430422321e-145"
+                },
+                {
+                  "type": "str",
+                  "value": "2.4656362639511784e-191"
+                },
+                {
+                  "type": "str",
+                  "value": "3.357363375106505e-42"
+                },
+                {
+                  "type": "str",
+                  "value": "4.1186734703236506e-50"
+                },
+                {
+                  "type": "str",
+                  "value": "-3.204428724446702e+108"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "3.6829723926320984e-58"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.1302469890105449e+21"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.8404807896023312e-307"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.1775447463522393e-80"
+                },
+                {
+                  "type": "str",
+                  "value": "5.213371287121769e+66"
+                },
+                {
+                  "type": "str",
+                  "value": "8.104937758333918e+269"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.997696599377791e+228"
+                },
+                {
+                  "type": "str",
+                  "value": "5.909067577746468e+250"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.0167852283160678e+95"
+                },
+                {
+                  "type": "str",
+                  "value": "5.418622787502357e+293"
+                },
+                {
+                  "type": "str",
+                  "value": "-1.4465127526085843e+90"
+                },
+                {
+                  "type": "str",
+                  "value": "-4.0060227012576205e-83"
+                },
+                {
+                  "type": "str",
+                  "value": "1.3117698790178847e-13"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.82959563517442e+44"
+                },
+                {
+                  "type": "str",
+                  "value": "7.819187541802544e-94"
+                },
+                {
+                  "type": "str",
+                  "value": "-2.1458084445869532e+281"
+                },
+                {
+                  "type": "str",
+                  "value": "-5.111394301457082e+190"
+                },
+                {
+                  "type": "str",
+                  "value": "4.749684578836977e+244"
+                },
+                {
+                  "type": "str",
+                  "value": "5.438232508983163e+35"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "58b24d5edafee0395ef74775d09bcb22f0017d7554b89fe509732b2fba6bff9b"
+    },
+    {
+      "name": "float_str_random_decimals",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "-382.76986717818056"
+                },
+                {
+                  "type": "str",
+                  "value": "2.9446470735684786e-05"
+                },
+                {
+                  "type": "str",
+                  "value": "82457207310.8069"
+                },
+                {
+                  "type": "str",
+                  "value": "3.961607773974049e+16"
+                },
+                {
+                  "type": "str",
+                  "value": "43315001521.085976"
+                },
+                {
+                  "type": "str",
+                  "value": "0.577163920388521"
+                },
+                {
+                  "type": "str",
+                  "value": "618.4653586436557"
+                },
+                {
+                  "type": "str",
+                  "value": "313.44498596240555"
+                },
+                {
+                  "type": "str",
+                  "value": "580.74"
+                },
+                {
+                  "type": "str",
+                  "value": "-358.2759844516021"
+                },
+                {
+                  "type": "str",
+                  "value": "30.682"
+                },
+                {
+                  "type": "str",
+                  "value": "214.49103399990304"
+                },
+                {
+                  "type": "str",
+                  "value": "3.222755160589717e+18"
+                },
+                {
+                  "type": "str",
+                  "value": "41.6148"
+                },
+                {
+                  "type": "str",
+                  "value": "92.5561"
+                },
+                {
+                  "type": "str",
+                  "value": "0.9395995574023646"
+                },
+                {
+                  "type": "str",
+                  "value": "3.131802031189431e-11"
+                },
+                {
+                  "type": "str",
+                  "value": "-662.03"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0011470565681019256"
+                },
+                {
+                  "type": "str",
+                  "value": "-673.43"
+                },
+                {
+                  "type": "str",
+                  "value": "865.68"
+                },
+                {
+                  "type": "str",
+                  "value": "3.8125931191454125e+20"
+                },
+                {
+                  "type": "str",
+                  "value": "-908.69"
+                },
+                {
+                  "type": "str",
+                  "value": "-414.52"
+                },
+                {
+                  "type": "str",
+                  "value": "-248.06"
+                },
+                {
+                  "type": "str",
+                  "value": "59.11988587467499"
+                },
+                {
+                  "type": "str",
+                  "value": "-8.8807020051687"
+                },
+                {
+                  "type": "str",
+                  "value": "5.98844336685745e-06"
+                },
+                {
+                  "type": "str",
+                  "value": "-413.27"
+                },
+                {
+                  "type": "str",
+                  "value": "3387829136804902.5"
+                },
+                {
+                  "type": "str",
+                  "value": "604992542686474.4"
+                },
+                {
+                  "type": "str",
+                  "value": "0.6991131319057309"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.2555830325896664"
+                },
+                {
+                  "type": "str",
+                  "value": "0.9101515107025515"
+                },
+                {
+                  "type": "str",
+                  "value": "7.8349"
+                },
+                {
+                  "type": "str",
+                  "value": "-257.43"
+                },
+                {
+                  "type": "str",
+                  "value": "5.100895615292725e-09"
+                },
+                {
+                  "type": "str",
+                  "value": "12.8447"
+                },
+                {
+                  "type": "str",
+                  "value": "33.0555"
+                },
+                {
+                  "type": "str",
+                  "value": "295254160886952.94"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "6.1755860347144e-09"
+                },
+                {
+                  "type": "str",
+                  "value": "84.9377"
+                },
+                {
+                  "type": "str",
+                  "value": "-519.03"
+                },
+                {
+                  "type": "str",
+                  "value": "21.2859"
+                },
+                {
+                  "type": "str",
+                  "value": "-747.18733137466"
+                },
+                {
+                  "type": "str",
+                  "value": "0.811330650930653"
+                },
+                {
+                  "type": "str",
+                  "value": "47.2465"
+                },
+                {
+                  "type": "str",
+                  "value": "85.5156"
+                },
+                {
+                  "type": "str",
+                  "value": "7.118697390147848e-05"
+                },
+                {
+                  "type": "str",
+                  "value": "-44.832220075712485"
+                },
+                {
+                  "type": "str",
+                  "value": "0.851875175371243"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.3321705045309966"
+                },
+                {
+                  "type": "str",
+                  "value": "0.39045854157658266"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.12290638752250893"
+                },
+                {
+                  "type": "str",
+                  "value": "-260.9156909396968"
+                },
+                {
+                  "type": "str",
+                  "value": "58.457"
+                },
+                {
+                  "type": "str",
+                  "value": "-519.4264143185401"
+                },
+                {
+                  "type": "str",
+                  "value": "33.7727"
+                },
+                {
+                  "type": "str",
+                  "value": "-212.0016496436416"
+                },
+                {
+                  "type": "str",
+                  "value": "109.86485798241074"
+                },
+                {
+                  "type": "str",
+                  "value": "-555.81"
+                },
+                {
+                  "type": "str",
+                  "value": "25.4287"
+                },
+                {
+                  "type": "str",
+                  "value": "0.8601511518027831"
+                },
+                {
+                  "type": "str",
+                  "value": "8.157268906529538e-09"
+                },
+                {
+                  "type": "str",
+                  "value": "0.9067493925131584"
+                },
+                {
+                  "type": "str",
+                  "value": "681.5901404435629"
+                },
+                {
+                  "type": "str",
+                  "value": "0.00043836813585201493"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.31694354844363826"
+                },
+                {
+                  "type": "str",
+                  "value": "8.61077004558226e-07"
+                },
+                {
+                  "type": "str",
+                  "value": "0.43777660877473523"
+                },
+                {
+                  "type": "str",
+                  "value": "-761.74"
+                },
+                {
+                  "type": "str",
+                  "value": "0.6413966235842492"
+                },
+                {
+                  "type": "str",
+                  "value": "0.00037301944300965087"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.058877014998180766"
+                },
+                {
+                  "type": "str",
+                  "value": "6.317326646420703e+17"
+                },
+                {
+                  "type": "str",
+                  "value": "4.919090436296045e-09"
+                },
+                {
+                  "type": "str",
+                  "value": "414.4757175125869"
+                },
+                {
+                  "type": "str",
+                  "value": "5.4003190278029025e+19"
+                },
+                {
+                  "type": "str",
+                  "value": "0.09563805881321397"
+                },
+                {
+                  "type": "str",
+                  "value": "0.00020696107126154734"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "1.0865319430539479e-09"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.617629682597028"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.24264805345946683"
+                },
+                {
+                  "type": "str",
+                  "value": "4.37826078721337e+21"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.7774823409242153"
+                },
+                {
+                  "type": "str",
+                  "value": "8.363634812530642e+22"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.48682479362419273"
+                },
+                {
+                  "type": "str",
+                  "value": "-992.35"
+                },
+                {
+                  "type": "str",
+                  "value": "85.6781"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0005498452345706286"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.10344352317788474"
+                },
+                {
+                  "type": "str",
+                  "value": "0.1500969515316739"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.5349601484771018"
+                },
+                {
+                  "type": "str",
+                  "value": "2.40476032623672e+21"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.23111852150573475"
+                },
+                {
+                  "type": "str",
+                  "value": "722.49"
+                },
+                {
+                  "type": "str",
+                  "value": "2.5086774990711376e+16"
+                },
+                {
+                  "type": "str",
+                  "value": "57.1986"
+                },
+                {
+                  "type": "str",
+                  "value": "0.46819423612426614"
+                },
+                {
+                  "type": "str",
+                  "value": "-892.92"
+                },
+                {
+                  "type": "str",
+                  "value": "-837.9"
+                },
+                {
+                  "type": "str",
+                  "value": "-456.89790341817036"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.4055661366762138"
+                },
+                {
+                  "type": "str",
+                  "value": "8.72691931399502e-09"
+                },
+                {
+                  "type": "str",
+                  "value": "901.412843376635"
+                },
+                {
+                  "type": "str",
+                  "value": "5.993072745034366e+22"
+                },
+                {
+                  "type": "str",
+                  "value": "-123.46537488004606"
+                },
+                {
+                  "type": "str",
+                  "value": "8.333004965489689e-06"
+                },
+                {
+                  "type": "str",
+                  "value": "150.87525548662893"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.8929167130999702"
+                },
+                {
+                  "type": "str",
+                  "value": "82.5013"
+                },
+                {
+                  "type": "str",
+                  "value": "894.9646777017263"
+                },
+                {
+                  "type": "str",
+                  "value": "72.3586"
+                },
+                {
+                  "type": "str",
+                  "value": "68217362525077.18"
+                },
+                {
+                  "type": "str",
+                  "value": "2.6011875984481076e+16"
+                },
+                {
+                  "type": "str",
+                  "value": "5.550282308178224e-05"
+                },
+                {
+                  "type": "str",
+                  "value": "317.39"
+                },
+                {
+                  "type": "str",
+                  "value": "750675804738740.2"
+                },
+                {
+                  "type": "str",
+                  "value": "22.0823"
+                },
+                {
+                  "type": "str",
+                  "value": "60.6528"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "6.6105"
+                },
+                {
+                  "type": "str",
+                  "value": "249.76"
+                },
+                {
+                  "type": "str",
+                  "value": "-626.6718612372954"
+                },
+                {
+                  "type": "str",
+                  "value": "7.879662208027485e-09"
+                },
+                {
+                  "type": "str",
+                  "value": "8.563276258272051e+17"
+                },
+                {
+                  "type": "str",
+                  "value": "351.03"
+                },
+                {
+                  "type": "str",
+                  "value": "6.766541029972723e-11"
+                },
+                {
+                  "type": "str",
+                  "value": "801128847139045.2"
+                },
+                {
+                  "type": "str",
+                  "value": "3.816757022153144e+17"
+                },
+                {
+                  "type": "str",
+                  "value": "775.23"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.6632062451311338"
+                },
+                {
+                  "type": "str",
+                  "value": "4.706177254535381e+18"
+                },
+                {
+                  "type": "str",
+                  "value": "453.13"
+                },
+                {
+                  "type": "str",
+                  "value": "-621.9458877305273"
+                },
+                {
+                  "type": "str",
+                  "value": "-0.9712859904259192"
+                },
+                {
+                  "type": "str",
+                  "value": "3.8534856409187016e-05"
+                },
+                {
+                  "type": "str",
+                  "value": "0.8735910585228195"
+                },
+                {
+                  "type": "str",
+                  "value": "0.9593219020945079"
+                },
+                {
+                  "type": "str",
+                  "value": "-845.88"
+                },
+                {
+                  "type": "str",
+                  "value": "6.8565"
+                },
+                {
+                  "type": "str",
+                  "value": "61.1449"
+                },
+                {
+                  "type": "str",
+                  "value": "-765.85"
+                },
+                {
+                  "type": "str",
+                  "value": "2744822081321591.5"
+                },
+                {
+                  "type": "str",
+                  "value": "8.169218947208858e+18"
+                },
+                {
+                  "type": "str",
+                  "value": "753270184463.009"
+                },
+                {
+                  "type": "str",
+                  "value": "312.4"
+                },
+                {
+                  "type": "str",
+                  "value": "32.021"
+                },
+                {
+                  "type": "str",
+                  "value": "199.27"
+                },
+                {
+                  "type": "str",
+                  "value": "0.8255"
+                },
+                {
+                  "type": "str",
+                  "value": "5.519896202100661e+22"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "ce8c52bb095dbd1cfc4d17e0cef3f727388b9e2368dfa9f2acafa8a08eb6dfc0"
+    },
+    {
+      "name": "float_str_thresholds",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "1e-10"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e-10"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e-10"
+                },
+                {
+                  "type": "str",
+                  "value": "1e-09"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e-09"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e-09"
+                },
+                {
+                  "type": "str",
+                  "value": "1e-08"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e-08"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e-08"
+                },
+                {
+                  "type": "str",
+                  "value": "1e-07"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e-07"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e-07"
+                },
+                {
+                  "type": "str",
+                  "value": "1e-06"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e-06"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e-06"
+                },
+                {
+                  "type": "str",
+                  "value": "1e-05"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e-05"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e-05"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0001"
+                },
+                {
+                  "type": "str",
+                  "value": "0.00015"
+                },
+                {
+                  "type": "str",
+                  "value": "0.00012345"
+                },
+                {
+                  "type": "str",
+                  "value": "0.001"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0015"
+                },
+                {
+                  "type": "str",
+                  "value": "0.0012345"
+                },
+                {
+                  "type": "str",
+                  "value": "0.01"
+                },
+                {
+                  "type": "str",
+                  "value": "0.015"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "0.012345"
+                },
+                {
+                  "type": "str",
+                  "value": "0.1"
+                },
+                {
+                  "type": "str",
+                  "value": "0.15"
+                },
+                {
+                  "type": "str",
+                  "value": "0.12345"
+                },
+                {
+                  "type": "str",
+                  "value": "1.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345"
+                },
+                {
+                  "type": "str",
+                  "value": "10.0"
+                },
+                {
+                  "type": "str",
+                  "value": "15.0"
+                },
+                {
+                  "type": "str",
+                  "value": "12.345"
+                },
+                {
+                  "type": "str",
+                  "value": "100.0"
+                },
+                {
+                  "type": "str",
+                  "value": "150.0"
+                },
+                {
+                  "type": "str",
+                  "value": "123.45"
+                },
+                {
+                  "type": "str",
+                  "value": "1000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1500.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1234.5"
+                },
+                {
+                  "type": "str",
+                  "value": "10000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "15000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "12345.0"
+                },
+                {
+                  "type": "str",
+                  "value": "100000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "150000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "123450.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1500000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1234500.0"
+                },
+                {
+                  "type": "str",
+                  "value": "10000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "15000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "12345000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "100000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "150000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "123450000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1500000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1234500000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "10000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "15000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "12345000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "100000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "150000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "123450000000.0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "1000000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1500000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1234500000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "10000000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "15000000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "12345000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "100000000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "150000000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "123450000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1000000000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1500000000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1234500000000000.0"
+                },
+                {
+                  "type": "str",
+                  "value": "1e+16"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e+16"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e+16"
+                },
+                {
+                  "type": "str",
+                  "value": "1e+17"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e+17"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e+17"
+                },
+                {
+                  "type": "str",
+                  "value": "1e+18"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e+18"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e+18"
+                },
+                {
+                  "type": "str",
+                  "value": "1e+19"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e+19"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e+19"
+                },
+                {
+                  "type": "str",
+                  "value": "1e+20"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e+20"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e+20"
+                },
+                {
+                  "type": "str",
+                  "value": "1e+21"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e+21"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e+21"
+                },
+                {
+                  "type": "str",
+                  "value": "1e+22"
+                },
+                {
+                  "type": "str",
+                  "value": "1.5e+22"
+                },
+                {
+                  "type": "str",
+                  "value": "1.2345e+22"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "ccb031a7181db83194de85431542b58faaafbbfa23722ec86c978124c7a161ce"
     },
     {
       "name": "floor_div_and_mod",
@@ -353,6 +2859,1110 @@
         }
       },
       "sha256": "5f87348538eaef890a043bf581202ddc84ae4c2a1df56b2c3559f5bf3b793c34"
+    },
+    {
+      "name": "int_float_conversions",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "int",
+              "value": "-2"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "5"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "12"
+            },
+            {
+              "type": "int",
+              "value": "-12"
+            },
+            {
+              "type": "int",
+              "value": "7"
+            },
+            {
+              "type": "int",
+              "value": "7"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "float",
+              "value": "3.0"
+            },
+            {
+              "type": "float",
+              "value": "1.0"
+            },
+            {
+              "type": "float",
+              "value": "2.5"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "float",
+              "value": "1.5"
+            },
+            {
+              "type": "float",
+              "value": "-1.5"
+            },
+            {
+              "type": "float",
+              "value": "0.5"
+            },
+            {
+              "type": "float",
+              "value": "5.0"
+            },
+            {
+              "type": "float",
+              "value": "100000.0"
+            },
+            {
+              "type": "float",
+              "value": "0.01"
+            },
+            {
+              "type": "float",
+              "value": "7.5"
+            },
+            {
+              "type": "str",
+              "value": "inf"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "int",
+              "value": "1000000000000000"
+            },
+            {
+              "type": "int",
+              "value": "-1000000000000000"
+            },
+            {
+              "type": "int",
+              "value": "9007199254740991"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "2f5bd9b277fcf67ebfdcffe480dd58044df4b969de929ec4f245595b5fc1d136"
+    },
+    {
+      "name": "int_floor_div_grid",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                },
+                {
+                  "type": "int",
+                  "value": "13"
+                },
+                {
+                  "type": "int",
+                  "value": "-13"
+                },
+                {
+                  "type": "int",
+                  "value": "-7"
+                },
+                {
+                  "type": "int",
+                  "value": "-5"
+                },
+                {
+                  "type": "int",
+                  "value": "-4"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "-7"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-4"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                },
+                {
+                  "type": "int",
+                  "value": "-6"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "-6"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "-4"
+                },
+                {
+                  "type": "int",
+                  "value": "-7"
+                },
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "-4"
+                },
+                {
+                  "type": "int",
+                  "value": "-5"
+                },
+                {
+                  "type": "int",
+                  "value": "-7"
+                },
+                {
+                  "type": "int",
+                  "value": "-13"
+                },
+                {
+                  "type": "int",
+                  "value": "13"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                },
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "a5ff52d53721e39e115bd0070f7abde56a8360de2816ac8575ddbfb759c9f0ed"
+    },
+    {
+      "name": "int_modulo_grid",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "-4"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "-4"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "78758a519620859d1d0d750e7c18680e0b43c92236fba862c1f6df4e78633102"
     },
     {
       "name": "list_aliasing",
@@ -562,6 +4172,100 @@
       "sha256": "2015e873700e504d33e1a0ed9be06286f1ea6852b4254438c9e1670003038e41"
     },
     {
+      "name": "mixed_int_float_ops",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "float",
+              "value": "2.0"
+            },
+            {
+              "type": "float",
+              "value": "6.0"
+            },
+            {
+              "type": "float",
+              "value": "2.0"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "float",
+              "value": "2.0"
+            },
+            {
+              "type": "float",
+              "value": "-4.0"
+            },
+            {
+              "type": "int",
+              "value": "8"
+            },
+            {
+              "type": "float",
+              "value": "2.5"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "float",
+              "value": "2.0"
+            },
+            {
+              "type": "float",
+              "value": "1.0"
+            },
+            {
+              "type": "float",
+              "value": "2.5"
+            },
+            {
+              "type": "float",
+              "value": "7.0"
+            },
+            {
+              "type": "float",
+              "value": "6.0"
+            },
+            {
+              "type": "float",
+              "value": "3.0"
+            },
+            {
+              "type": "float",
+              "value": "2.5"
+            },
+            {
+              "type": "int",
+              "value": "18"
+            },
+            {
+              "type": "int",
+              "value": "-4"
+            },
+            {
+              "type": "int",
+              "value": "4"
+            },
+            {
+              "type": "int",
+              "value": "8"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "74f73da02e310fed914f77803563a059dc6c2f009c541f0a35a35e164481d15b"
+    },
+    {
       "name": "module_constant_read",
       "outcome": {
         "error": null,
@@ -587,6 +4291,338 @@
       "sha256": "e9cd5370d7d8e88a0386996334c657fc244e6cea996389fa814589af1b339cfd"
     },
     {
+      "name": "number_comparisons",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "int",
+              "value": "5"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "int",
+              "value": "7"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "int",
+              "value": "7"
+            },
+            {
+              "type": "int",
+              "value": "-1"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "03d15da7494c73f7047fbd0dfef4ac9651fd59b26d17f48d8931f9ebc0fdd5bc"
+    },
+    {
+      "name": "overflow_add",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "9007199254740992"
+        }
+      },
+      "sha256": "1a2f74683af0074f81acc93bd6690249383594fd91a560843be1ca073acfcee8"
+    },
+    {
+      "name": "overflow_int_of_float",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "100000000000000000000"
+        }
+      },
+      "sha256": "ad3d737a41ae14703fef929a1747e591f23ecdcb8198915dd859f1f319497fd0"
+    },
+    {
+      "name": "overflow_int_of_text",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "9007199254740992"
+        }
+      },
+      "sha256": "029443b230a3bf120d19a95cf5c5c8feb283df31aaa72f747dedd148f30873ca"
+    },
+    {
+      "name": "overflow_mul",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "9007199326062756"
+        }
+      },
+      "sha256": "d1f7917122e8424a77b13caf3ae55963ff8fa77dedbe08e32ea8b7bc251edafb"
+    },
+    {
+      "name": "overflow_pow",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "9007199254740992"
+        }
+      },
+      "sha256": "0545d741050bb6ff7000a41ee4dc5dd980e795df7a59583b216a6068e749ae82"
+    },
+    {
+      "name": "overflow_pow_negative_base",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "-9007199254740992"
+        }
+      },
+      "sha256": "7ff1099e213446a893c12659d309eef72b1023e4cef0e116b501d2e8c12c54e6"
+    },
+    {
+      "name": "overflow_round_of_float",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "100000000000000000000"
+        }
+      },
+      "sha256": "e66f2d564a9e0b488624388c9ff0305bcc947eaf6582adfe1b79b99672b87291"
+    },
+    {
+      "name": "overflow_sub",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "-9007199254740993"
+        }
+      },
+      "sha256": "589a5fa54f53f385ec194cc4c837760f4351c0ffc766b02383e834afcd85f311"
+    },
+    {
+      "name": "pow_exact_ints",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "1024"
+            },
+            {
+              "type": "int",
+              "value": "4503599627370496"
+            },
+            {
+              "type": "int",
+              "value": "-2251799813685248"
+            },
+            {
+              "type": "int",
+              "value": "5559060566555523"
+            },
+            {
+              "type": "int",
+              "value": "1628413597910449"
+            },
+            {
+              "type": "int",
+              "value": "1000000000000000"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "-1"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "5"
+            },
+            {
+              "type": "int",
+              "value": "-27"
+            },
+            {
+              "type": "int",
+              "value": "9007199136250225"
+            },
+            {
+              "type": "int",
+              "value": "9007199254740991"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "-9007199254740991"
+            },
+            {
+              "type": "int",
+              "value": "512"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "d186bfc9f664ca1b5e58308021e5f72f7656a9d4bd6ea0d91e4312f987b249f2"
+    },
+    {
       "name": "recursion_and_helpers",
       "outcome": {
         "error": null,
@@ -598,6 +4634,172 @@
         }
       },
       "sha256": "cc59ebb147de5b59435faf6760d16b2ae7b29253308d6bf69153d928afce1319"
+    },
+    {
+      "name": "round_half_even_table",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "int",
+              "value": "4"
+            },
+            {
+              "type": "int",
+              "value": "4"
+            },
+            {
+              "type": "int",
+              "value": "6"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "-2"
+            },
+            {
+              "type": "int",
+              "value": "-2"
+            },
+            {
+              "type": "int",
+              "value": "-4"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "3"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "-1"
+            },
+            {
+              "type": "int",
+              "value": "1234568"
+            },
+            {
+              "type": "int",
+              "value": "-1234568"
+            },
+            {
+              "type": "int",
+              "value": "1000000000000000"
+            },
+            {
+              "type": "int",
+              "value": "4503599627370497"
+            },
+            {
+              "type": "int",
+              "value": "9007199254740991"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "7"
+            },
+            {
+              "type": "int",
+              "value": "-7"
+            },
+            {
+              "type": "int",
+              "value": "100"
+            },
+            {
+              "type": "int",
+              "value": "100"
+            },
+            {
+              "type": "int",
+              "value": "102"
+            },
+            {
+              "type": "int",
+              "value": "3"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "int",
+              "value": "1000000000000000"
+            },
+            {
+              "type": "int",
+              "value": "7"
+            },
+            {
+              "type": "int",
+              "value": "-7"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "int",
+              "value": "0"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "85a167a114fe4ef277758e11cc7dd1fff2b58f579bbb0510535465763e046f6c"
     },
     {
       "name": "round_rules",
@@ -709,6 +4911,100 @@
         }
       },
       "sha256": "81976fe80b3705435c796c9dd11850cc7b4715edaf9908ed9e3362ac1cf12c06"
+    },
+    {
+      "name": "str_of_scalars",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "str",
+              "value": "5"
+            },
+            {
+              "type": "str",
+              "value": "-5"
+            },
+            {
+              "type": "str",
+              "value": "0"
+            },
+            {
+              "type": "str",
+              "value": "True"
+            },
+            {
+              "type": "str",
+              "value": "False"
+            },
+            {
+              "type": "str",
+              "value": "None"
+            },
+            {
+              "type": "str",
+              "value": "1.0"
+            },
+            {
+              "type": "str",
+              "value": "x"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "str",
+              "value": "2.0"
+            },
+            {
+              "type": "str",
+              "value": "2"
+            },
+            {
+              "type": "str",
+              "value": "1099511627776"
+            },
+            {
+              "type": "str",
+              "value": "9007199254740991"
+            },
+            {
+              "type": "str",
+              "value": "-9007199254740991"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "str",
+              "value": "1e+16"
+            },
+            {
+              "type": "str",
+              "value": "1.5e-07"
+            },
+            {
+              "type": "str",
+              "value": "0.30000000000000004"
+            },
+            {
+              "type": "str",
+              "value": "-0.0"
+            },
+            {
+              "type": "str",
+              "value": "100.0"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "351756bf63dff5a8b7d31202923866da4ca7e26d292aa1fe1e5b621f9d49195e"
     },
     {
       "name": "string_basics",
@@ -869,6 +5165,6 @@
       "sha256": "54b39cf745a4a4536a430753f190b03f025910ed0f1bb34884b99f24b0293c9b"
     }
   ],
-  "corpusSha256": "bc64c9ea9de7cc66266bf8552cf85353392b0c79010341869285e3e6a26e98ef",
+  "corpusSha256": "a26d86346e914ed878da705d928ff4ac3f5ddda20d72aec9b883d16156cc152d",
   "python": "3.12.3"
 }

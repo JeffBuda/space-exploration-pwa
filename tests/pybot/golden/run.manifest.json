@@ -111,6 +111,138 @@
     {
       "name": "tuples_and_unpacking",
       "sha256": "54b39cf745a4a4536a430753f190b03f025910ed0f1bb34884b99f24b0293c9b"
+    },
+    {
+      "name": "augmented_number_ops",
+      "sha256": "4600c7cd00ba6c980fe8b59408ed8fb06aa845a67685d81d47345a9637fec352"
+    },
+    {
+      "name": "error_float_floor_div_zero",
+      "sha256": "91a1483591b385695b0be5905606a95a8e19a9958b91f54e0ef7760277dc388a"
+    },
+    {
+      "name": "error_float_modulo_zero",
+      "sha256": "b87a30bd7a6515e2cdf8d6e0747ee05a2c8cd952d9892753375f046e4089b02e"
+    },
+    {
+      "name": "error_float_of_text",
+      "sha256": "2b5cb7679d3068e2b4794ff05890ed82727db1fe07d08488061d115f56f2afce"
+    },
+    {
+      "name": "error_floor_div_zero",
+      "sha256": "816d51e54dfec90625beb3764bf756acc5a3aa97cf48e6103c15e865e09777e6"
+    },
+    {
+      "name": "error_int_of_inf",
+      "sha256": "915df3e8841e2e37457e4743a42f5ee36f0ef25db7fca0a98178e3ab413cebec"
+    },
+    {
+      "name": "error_int_of_none",
+      "sha256": "2b5dae661872b7f971d42cad15a4c14d5ffe8ab0519d15316c73f376141afa73"
+    },
+    {
+      "name": "error_int_of_text",
+      "sha256": "a0ee25a2316a6c2103a4032f6e8d09bbf6d6038792e31b941e6e7c7d9429391b"
+    },
+    {
+      "name": "error_modulo_zero",
+      "sha256": "51524cc28807f01186cfcb2a7fdc991da23c989dd2b6ce590d7d4ba9363bc580"
+    },
+    {
+      "name": "error_round_inf",
+      "sha256": "0a3e78317e3f8a150cb710c0f1efdd8c7d34c3193577eca81da9ddc707061a7b"
+    },
+    {
+      "name": "error_round_nan",
+      "sha256": "9c6fa93fb9012198cf2e2d03acadb6a345a89447a2cc78fca16bf2325d6607a3"
+    },
+    {
+      "name": "error_round_text",
+      "sha256": "a19636f9e53d5f92af9d0d3c3cbc36e14109e1eb2e165900e876a29076613946"
+    },
+    {
+      "name": "float_floor_div_mod_grid",
+      "sha256": "6b84b64592efcc7900228b4323377a8095b1913cf0025776dd3373e73e8a2b39"
+    },
+    {
+      "name": "float_str_arithmetic",
+      "sha256": "c6716ea367db6334bf778456ce5b492d0497790b00d80d1ddec0788ae53f2419"
+    },
+    {
+      "name": "float_str_random_bits",
+      "sha256": "58b24d5edafee0395ef74775d09bcb22f0017d7554b89fe509732b2fba6bff9b"
+    },
+    {
+      "name": "float_str_random_decimals",
+      "sha256": "ce8c52bb095dbd1cfc4d17e0cef3f727388b9e2368dfa9f2acafa8a08eb6dfc0"
+    },
+    {
+      "name": "float_str_thresholds",
+      "sha256": "ccb031a7181db83194de85431542b58faaafbbfa23722ec86c978124c7a161ce"
+    },
+    {
+      "name": "int_float_conversions",
+      "sha256": "2f5bd9b277fcf67ebfdcffe480dd58044df4b969de929ec4f245595b5fc1d136"
+    },
+    {
+      "name": "int_floor_div_grid",
+      "sha256": "a5ff52d53721e39e115bd0070f7abde56a8360de2816ac8575ddbfb759c9f0ed"
+    },
+    {
+      "name": "int_modulo_grid",
+      "sha256": "78758a519620859d1d0d750e7c18680e0b43c92236fba862c1f6df4e78633102"
+    },
+    {
+      "name": "mixed_int_float_ops",
+      "sha256": "74f73da02e310fed914f77803563a059dc6c2f009c541f0a35a35e164481d15b"
+    },
+    {
+      "name": "number_comparisons",
+      "sha256": "03d15da7494c73f7047fbd0dfef4ac9651fd59b26d17f48d8931f9ebc0fdd5bc"
+    },
+    {
+      "name": "overflow_add",
+      "sha256": "1a2f74683af0074f81acc93bd6690249383594fd91a560843be1ca073acfcee8"
+    },
+    {
+      "name": "overflow_int_of_float",
+      "sha256": "ad3d737a41ae14703fef929a1747e591f23ecdcb8198915dd859f1f319497fd0"
+    },
+    {
+      "name": "overflow_int_of_text",
+      "sha256": "029443b230a3bf120d19a95cf5c5c8feb283df31aaa72f747dedd148f30873ca"
+    },
+    {
+      "name": "overflow_mul",
+      "sha256": "d1f7917122e8424a77b13caf3ae55963ff8fa77dedbe08e32ea8b7bc251edafb"
+    },
+    {
+      "name": "overflow_pow",
+      "sha256": "0545d741050bb6ff7000a41ee4dc5dd980e795df7a59583b216a6068e749ae82"
+    },
+    {
+      "name": "overflow_pow_negative_base",
+      "sha256": "7ff1099e213446a893c12659d309eef72b1023e4cef0e116b501d2e8c12c54e6"
+    },
+    {
+      "name": "overflow_round_of_float",
+      "sha256": "e66f2d564a9e0b488624388c9ff0305bcc947eaf6582adfe1b79b99672b87291"
+    },
+    {
+      "name": "overflow_sub",
+      "sha256": "589a5fa54f53f385ec194cc4c837760f4351c0ffc766b02383e834afcd85f311"
+    },
+    {
+      "name": "pow_exact_ints",
+      "sha256": "d186bfc9f664ca1b5e58308021e5f72f7656a9d4bd6ea0d91e4312f987b249f2"
+    },
+    {
+      "name": "round_half_even_table",
+      "sha256": "85a167a114fe4ef277758e11cc7dd1fff2b58f579bbb0510535465763e046f6c"
+    },
+    {
+      "name": "str_of_scalars",
+      "sha256": "351756bf63dff5a8b7d31202923866da4ca7e26d292aa1fe1e5b621f9d49195e"
     }
   ],
   "removed": []

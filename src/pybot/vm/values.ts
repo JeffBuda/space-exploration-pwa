@@ -12,7 +12,8 @@ export type Value =
   | { readonly type: 'str'; readonly value: string }
   | { readonly type: 'list'; readonly items: readonly Value[] }
   | { readonly type: 'tuple'; readonly items: readonly Value[] }
-  | { readonly type: 'function'; readonly definition: FunctionDefNode };
+  | { readonly type: 'function'; readonly definition: FunctionDefNode }
+  | { readonly type: 'builtin'; readonly name: string };
 
 export const NONE: Value = Object.freeze({ type: 'None' });
 
@@ -20,8 +21,9 @@ export function boolValue(value: boolean): Value {
   return { type: 'bool', value };
 }
 
+/** Adding 0 turns -0 into 0: Python's int has no negative zero, and float(-0) would otherwise print as -0.0. */
 export function intValue(value: number): Value {
-  return { type: 'int', value };
+  return { type: 'int', value: value + 0 };
 }
 
 export function floatValue(value: number): Value {
@@ -51,6 +53,7 @@ export function typeName(value: Value): string {
     list: 'list',
     tuple: 'tuple',
     function: 'function',
+    builtin: 'builtin_function_or_method',
   };
   return names[value.type];
 }

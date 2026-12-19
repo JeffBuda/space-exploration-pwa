@@ -16,7 +16,7 @@ import {
 /**
  * Charter (LANGUAGE.md sections 3 and 8, PB-045): an int and a float are both numbers in JavaScript, so the value
  * carries its tag; a bool counts as an int in arithmetic; truthiness follows Python; an int is legal only inside
- * +/-(2^53 - 1).
+ * +/-(2^53 - 1) and never holds a negative zero; a builtin is a value with CPython's type name.
  * Oracle: CPython's bool() and type().__name__ for each value.
  */
 
@@ -38,6 +38,11 @@ describe('value tags and types', () => {
     expect(numericOf(listValue([]))).toBeUndefined();
   });
 
+  it('never holds a negative zero in an int, but keeps it in a float', () => {
+    expect(Object.is(numericOf(intValue(-0))?.value, 0)).toBe(true);
+    expect(Object.is(numericOf(floatValue(-0))?.value, -0)).toBe(true);
+  });
+
   it('names each type the way CPython does in its messages', () => {
     expect(typeName(NONE)).toBe('NoneType');
     expect(typeName(boolValue(true))).toBe('bool');
@@ -46,6 +51,7 @@ describe('value tags and types', () => {
     expect(typeName(strValue('a'))).toBe('str');
     expect(typeName(listValue([]))).toBe('list');
     expect(typeName(tupleValue([]))).toBe('tuple');
+    expect(typeName({ type: 'builtin', name: 'round' })).toBe('builtin_function_or_method');
   });
 });
 
@@ -71,6 +77,7 @@ describe('truthiness', () => {
       strValue('0'),
       listValue([NONE]),
       tupleValue([NONE]),
+      { type: 'builtin', name: 'round' } as const,
     ];
     expect(truthyValues.map(truthy)).toEqual(truthyValues.map(() => true));
   });

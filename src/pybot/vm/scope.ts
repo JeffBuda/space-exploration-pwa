@@ -1,12 +1,13 @@
 import type { FunctionDefNode, Span } from '../ast/nodes';
 import { functionScope } from '../check/scope';
+import { builtinValue } from './builtins';
 import { errorAt } from './errors';
 import { done, failure, type Step, type VmState } from './state';
 import type { Value } from './values';
 
 /**
  * Reads a name. Inside a def, a name the def binds is local and must already be assigned; every other name is a
- * global, read from the module (LANGUAGE.md section 4, CPython's symtable rule).
+ * global, read from the module and then from the builtins (LANGUAGE.md section 4, CPython's symtable rule).
  */
 export function lookupName(state: VmState, name: string, span: Span): Step<Value> {
   const isLocal = state.scope.locals?.has(name) === true;
@@ -14,15 +15,19 @@ export function lookupName(state: VmState, name: string, span: Span): Step<Value
   if (found !== undefined) {
     return done(state, found);
   }
-  return failure(
-    isLocal
-      ? errorAt(
-          'UnboundLocalError',
-          `cannot access local variable '${name}' where it is not associated with a value`,
-          span
-        )
-      : errorAt('NameError', `name '${name}' is not defined`, span)
-  );
+  if (isLocal) {
+    return failure(
+      errorAt(
+        'UnboundLocalError',
+        `cannot access local variable '${name}' where it is not associated with a value`,
+        span
+      )
+    );
+  }
+  const builtin = builtinValue(name);
+  return builtin === undefined
+    ? failure(errorAt('NameError', `name '${name}' is not defined`, span))
+    : done(state, builtin);
 }
 
 /** Binds a name in the current frame. Maps are copied on update, never mutated (PB-125). */

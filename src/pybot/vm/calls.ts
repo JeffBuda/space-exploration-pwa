@@ -1,10 +1,28 @@
 import type { FunctionDefNode, Span } from '../ast/nodes';
 import { PYBOT_LIMITS } from '../limits';
+import { callBuiltin } from './builtins';
 import { spend } from './meter';
 import { errorAt, type PyError } from './errors';
 import { enterFunction } from './scope';
 import { done, failure, type Step, type VmState } from './state';
-import { NONE, type Value } from './values';
+import { NONE, typeName, type Value } from './values';
+
+/** Calls a function value or a builtin with evaluated arguments; any other value is not callable. */
+export function callValue(
+  state: VmState,
+  callee: Value,
+  args: readonly Value[],
+  span: Span
+): Step<Value> {
+  if (callee.type === 'function') {
+    return callFunction(state, callee.definition, args, span);
+  }
+  if (callee.type === 'builtin') {
+    const outcome = callBuiltin(callee.name, args, span);
+    return outcome.ok ? done(state, outcome.value) : failure(outcome.error);
+  }
+  return failure(errorAt('TypeError', `'${typeName(callee)}' object is not callable`, span));
+}
 
 /**
  * Calls a def with positional arguments (LANGUAGE.md section 4). The body runs in a new frame; the caller gets its
