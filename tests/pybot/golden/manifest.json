@@ -1,0 +1,19 @@
+{
+  "generations": [
+    {
+      "digest": "5373655f77988f3e14432b7a506671e988dcb020fa1b41a5c5dbd260a292a351",
+      "inputs": {
+        "tests/pybot/corpus/ast_programs.py": "01056e53b32376d5101baf3e3ae3d4d185cb088944ad9ccf0dc0d51156ef5fbb",
+        "tests/pybot/corpus/scope_programs.py": "85b4edd40b8a62697cf6d634ebdfee2c253a73bc4c841e7f0c1c29eaaa709ef4",
+        "scripts/pybot/ast_oracle.py": "e2f7a7993d4651c49b78e300c1741635e5a35336c0b736bcd960f5be6994f63e",
+        "scripts/pybot/symtable_oracle.py": "8143bacb980f41eb98ea4d0270ca17b606b0d52167d51ac9f32cbf92634a8764",
+        "scripts/pybot/golden.py": "0683e08389e4e88b837c5f56fb23835f29f630e6d82a195c51b21e5ccfb0f2eb"
+      },
+      "goldens": {
+        "ast.json": "90f2ef6ffa7b5af5ae445053d4d4ad427dcee0cf6031c29a7da9e1b161332881",
+        "symtable.json": "9803571b16cd9d6a3b9aeb6c70a8c546fd73bacb32476ec703d1c568481bcc96"
+      },
+      "python": "3.12"
+    }
+  ]
+}

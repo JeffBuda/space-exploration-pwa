@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
-"""Writes the committed CPython 3.12 AST golden for the PyBot parser (S1-1, PB-040).
-
-Run from the repository root with Python 3.12:
-
-    python scripts/pybot/ast_oracle.py
-    npx prettier --write tests/pybot/golden/ast.json
+"""CPython 3.12 AST projection for the PyBot parser golden (S1-1, PB-040).
 
 Each program (the hand-written corpus in tests/pybot/corpus/ast_programs.py, plus a seeded generated
 set) is parsed by CPython's ast.parse, then projected onto a normal form. The TypeScript side
 projects PyBot's own AST onto the same form, so the two can be compared with deep equality. The
 projection keeps the fields PyBot models and drops positions and everything outside the accepted
-subset. Re-run only when the corpus changes, and commit the result.
+subset. scripts/pybot/golden.py writes the committed file from build_document().
 """
 
 import ast
-import json
 import random
 import sys
 from pathlib import Path
@@ -24,7 +18,6 @@ sys.path.insert(0, str(ROOT / "tests" / "pybot" / "corpus"))
 
 from ast_programs import PROGRAMS  # noqa: E402
 
-OUT = ROOT / "tests" / "pybot" / "golden" / "ast.json"
 GENERATED_COUNT = 150
 GENERATED_SEED = 20261218
 
@@ -207,14 +200,5 @@ def build_entries():
     ]
 
 
-def main():
-    if sys.version_info[:2] != (3, 12):
-        raise SystemExit("ast_oracle.py must run on CPython 3.12")
-    document = {"python": "3.12", "programs": build_entries()}
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"wrote {len(document['programs'])} programs to {OUT}")
-
-
-if __name__ == "__main__":
-    main()
+def build_document():
+    return {"python": "3.12", "programs": build_entries()}
