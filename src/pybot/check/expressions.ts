@@ -50,8 +50,37 @@ const FAULTS: readonly Fault[] = Object.freeze<readonly Fault[]>([
   faultDictKey,
 ]);
 
+/**
+ * Where an expression sits. A one-time iterator (zip, enumerate, reversed) is allowed only where it is used at once:
+ * as the iterable of a for loop, or directly as an argument of a builtin that reads its items once (LANGUAGE.md 5).
+ */
+export type Use = 'consumed' | 'kept';
+
+/** Builtins that read each item of their arguments once, so a one-time iterator may be passed to them directly. */
+const CONSUMERS: readonly string[] = Object.freeze([
+  'list',
+  'tuple',
+  'dict',
+  'sorted',
+  'sum',
+  'min',
+  'max',
+  'any',
+  'all',
+  'zip',
+  'enumerate',
+  'reversed',
+]);
+
+/** The builtins that give a one-time iterator. */
+const ONE_TIME: readonly string[] = Object.freeze(['zip', 'enumerate', 'reversed']);
+
 /** Every diagnostic inside one expression, in no particular order. The caller sorts by position. */
-export function checkExpression(node: Expression, context: Context): readonly Diagnostic[] {
+export function checkExpression(
+  node: Expression,
+  context: Context,
+  use: Use = 'kept'
+): readonly Diagnostic[] {
   const refusal = REFUSALS.reduce<readonly Diagnostic[] | undefined>(
     (found, rule) => found ?? rule(node),
     undefined
@@ -59,9 +88,38 @@ export function checkExpression(node: Expression, context: Context): readonly Di
   if (refusal !== undefined) {
     return refusal;
   }
-  const faults = FAULTS.flatMap((rule) => rule(node, context));
+  const faults = [
+    ...FAULTS.flatMap((rule) => rule(node, context)),
+    ...oneTimeFault(node, use, context),
+  ];
   const operands = childrenOf(node).filter(isExpression);
-  return [...faults, ...operands.flatMap((operand) => checkExpression(operand, context))];
+  return [
+    ...faults,
+    ...operands.flatMap((operand) =>
+      checkExpression(operand, context, useOf(node, operand, context))
+    ),
+  ];
+}
+
+/** The use an operand of `parent` has: a direct argument of a consuming builtin is consumed, anything else is kept. */
+function useOf(parent: Expression, operand: Expression, context: Context): Use {
+  const isConsumer =
+    parent.kind === 'Call' &&
+    parent.func.kind === 'Name' &&
+    CONSUMERS.includes(parent.func.id) &&
+    !isBound(parent.func.id, context);
+  return isConsumer && parent.args.includes(operand) ? 'consumed' : 'kept';
+}
+
+/** A call of zip, enumerate or reversed whose iterator is kept: a second read of it would differ from CPython. */
+function oneTimeFault(node: Expression, use: Use, context: Context): readonly Diagnostic[] {
+  if (node.kind !== 'Call' || node.func.kind !== 'Name' || use === 'consumed') {
+    return [];
+  }
+  const name = node.func.id;
+  return ONE_TIME.includes(name) && !isBound(name, context)
+    ? [diagnostic('iterator.kept', node.span, name)]
+    : [];
 }
 
 function refuseUnsupported(node: Expression): readonly Diagnostic[] | undefined {

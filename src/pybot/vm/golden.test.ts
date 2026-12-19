@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 import golden from '../../../tests/pybot/golden/run.json';
 import { assertAccepted, assertRejected } from '../../../tests/pybot/support/checkAssert';
 import { lookup } from '../../lib/records';
+import { printedText } from './console';
 import type { ErrorKind } from './errors';
-import { evaluateMain } from './run';
+import { runWithConsole } from './run';
 import { keyValue, type Value } from './values';
 
 /**
@@ -71,13 +72,16 @@ const OWNER: Readonly<Record<string, Owner>> = {
   error_list_index_window: 'S2-3',
   error_list_of_int: 'S2-3',
   error_list_plus_tuple: 'S2-3',
+  error_min_empty: 'S2-4',
   error_module_level: 'Check',
   error_modulo_zero: 'S2-2',
   error_pop_empty_list: 'S2-3',
   error_pop_float_index: 'S2-3',
   error_pop_index_range: 'S2-3',
+  error_range_zero_step: 'S2-4',
   error_remove_missing: 'S2-3',
   error_replace_int: 'S2-3',
+  error_reversed_int: 'S2-4',
   error_round_inf: 'S2-2',
   error_round_nan: 'S2-2',
   error_round_text: 'S2-2',
@@ -92,6 +96,7 @@ const OWNER: Readonly<Record<string, Owner>> = {
   error_str_item_assign: 'S2-3',
   error_str_plus_int: 'S2-3',
   error_str_times_str: 'S2-3',
+  error_sum_text: 'S2-4',
   error_tuple_index: 'S2-3',
   error_tuple_item_assign: 'S2-3',
   error_tuple_plus_list: 'S2-3',
@@ -118,8 +123,11 @@ const OWNER: Readonly<Record<string, Owner>> = {
   list_sort_orderings: 'S2-3',
   loops_break_continue: 'S2-4',
   loops_over_collections: 'S2-3',
-  math_and_random: 'S2-4',
+  math_and_random: 'S2-5',
+  math_domain_error: 'S2-4',
+  math_functions: 'S2-4',
   membership_variants: 'S2-3',
+  min_max_any_all: 'S2-4',
   mixed_int_float: 'S2-2',
   mixed_int_float_ops: 'S2-2',
   module_constant_read: 'S2-1',
@@ -136,6 +144,10 @@ const OWNER: Readonly<Record<string, Owner>> = {
   overflow_round_of_float: 'S2-2',
   overflow_sub: 'S2-2',
   pow_exact_ints: 'S2-2',
+  print_and_console: 'S2-4',
+  print_survives_fault: 'S2-4',
+  range_forms: 'S2-4',
+  range_lazy_loop: 'S2-4',
   recursion_and_helpers: 'S2-1',
   refused_bool_dict_key: 'S2-3',
   refused_float_dict_key: 'S2-3',
@@ -163,9 +175,11 @@ const OWNER: Readonly<Record<string, Owner>> = {
   str_text_of_collections: 'S2-3',
   string_basics: 'S2-3',
   string_methods: 'S2-3',
+  sum_float_compensation: 'S2-4',
   true_div_is_float: 'S2-1',
   tuple_behaviour: 'S2-3',
   tuples_and_unpacking: 'S2-4',
+  zip_enumerate_reversed: 'S2-4',
 };
 
 /** CPython returns a value here, but the program uses something PyBot refuses on purpose, so the VM must fault. */
@@ -182,7 +196,7 @@ const REFUSED_ON_PURPOSE: Readonly<Record<string, ErrorKind>> = {
   refused_tuple_dict_key: 'NotYetSupported',
 };
 
-const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3'];
+const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3', 'S2-4'];
 
 /** A value in one comparable shape. Numbers are compared as numbers, so the golden's "2.0" and the VM's 2 agree. */
 interface Normal {
@@ -236,6 +250,12 @@ function normalizeValue(value: Value): Normal {
       return { type: 'function' };
     case 'builtin':
       return { type: 'builtin', value: value.name };
+    case 'range':
+      return { type: 'range' };
+    case 'iterator':
+      return { type: 'iterator' };
+    case 'module':
+      return { type: 'module', value: value.name };
   }
 }
 
@@ -322,6 +342,34 @@ describe('golden ownership (L2)', () => {
   });
 });
 
+describe('golden ownership: the S2-4 goldens', () => {
+  it('owns the builtins, print and the math functions that S2-4 runs', () => {
+    expect(ownedBy('S2-4').map((item) => item.name)).toEqual(
+      [
+        'enumerate_and_zip',
+        'error_after_print',
+        'error_min_empty',
+        'error_range_zero_step',
+        'error_reversed_int',
+        'error_sum_text',
+        'float_printing',
+        'loops_break_continue',
+        'math_domain_error',
+        'math_functions',
+        'min_max_any_all',
+        'print_and_console',
+        'print_survives_fault',
+        'range_forms',
+        'range_lazy_loop',
+        'sorted_and_builtins',
+        'sum_float_compensation',
+        'tuples_and_unpacking',
+        'zip_enumerate_reversed',
+      ].sort()
+    );
+  });
+});
+
 describe('golden: Check refuses what the VM must never see (L2, PB-138)', () => {
   it('rejects round_rules, which calls round with two arguments', () => {
     const diagnostics = assertRejected(sourceOf('round_rules'));
@@ -331,8 +379,9 @@ describe('golden: Check refuses what the VM must never see (L2, PB-138)', () => 
 
 describe('golden: the VM matches CPython 3.12 on the landed stories (L2, PB-040, PB-045)', () => {
   it.each(owned)('$name matches CPython', (item) => {
-    expect(item.outcome.printed).toBe('');
-    const outcome = evaluateMain(assertAccepted(sourceOf(item.name)));
+    const report = runWithConsole(assertAccepted(sourceOf(item.name)));
+    expect(printedText(report.console)).toBe(item.outcome.printed);
+    const outcome = report.outcome;
     const refused = lookup(REFUSED_ON_PURPOSE, item.name);
     if (refused !== undefined) {
       expect(item.outcome.status).toBe('returned');

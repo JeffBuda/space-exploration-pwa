@@ -1,10 +1,11 @@
 import type { FunctionDefNode, Span } from '../ast/nodes';
 import { PYBOT_LIMITS } from '../limits';
-import { buildsCollection, callBuiltin } from './builtins';
-import { chargeWork, settle } from './natives';
-import { spend } from './meter';
+import { buildsCollection, callBuiltin, isPrintBuiltin, readsItems } from './builtins';
+import { printCall } from './console';
 import { errorAt, type PyError } from './errors';
+import { spend } from './meter';
 import { enterFunction } from './scope';
+import { chargeWork, settle } from './natives';
 import { done, failure, type Step, type VmState } from './state';
 import { NONE, typeName, type Value } from './values';
 
@@ -21,16 +22,19 @@ export function callValue(
   if (callee.type === 'builtin') {
     return callNative(state, callee.name, args, span);
   }
-  return failure(errorAt('TypeError', `'${typeName(callee)}' object is not callable`, span));
+  return failure(state, errorAt('TypeError', `'${typeName(callee)}' object is not callable`, span));
 }
 
-/** Calls a builtin and charges what it read and built. */
+/** Calls a builtin and charges what it read and built. print writes to the console instead of returning a value. */
 function callNative(state: VmState, name: string, args: readonly Value[], span: Span): Step<Value> {
+  if (isPrintBuiltin(name)) {
+    return printCall(state, args, span);
+  }
   const outcome = callBuiltin(name, args, span);
   if (!outcome.ok) {
-    return failure(outcome.error);
+    return failure(state, outcome.error);
   }
-  const charged = chargeWork(state, args, false, span);
+  const charged = readsItems(name) ? chargeWork(state, args, false, span) : done(state, null);
   const settled = charged.ok
     ? settle(charged.state, [outcome.value], buildsCollection(name), span)
     : charged;
@@ -39,7 +43,7 @@ function callNative(state: VmState, name: string, args: readonly Value[], span: 
 
 /**
  * Calls a def with positional arguments (LANGUAGE.md section 4). The body runs in a new frame; the caller gets its
- * own frame back, with the instructions and allocations the body spent.
+ * own frame back, with the instructions, allocations and console lines the body spent.
  */
 export function callFunction(
   state: VmState,
@@ -49,10 +53,10 @@ export function callFunction(
 ): Step<Value> {
   const arity = checkArity(definition, args.length, span);
   if (arity !== undefined) {
-    return failure(arity);
+    return failure(state, arity);
   }
   if (state.depth + 1 > PYBOT_LIMITS.callDepth) {
-    return failure(errorAt('RecursionError', 'maximum recursion depth exceeded', span));
+    return failure(state, errorAt('RecursionError', 'maximum recursion depth exceeded', span));
   }
   const charged = spend(state, span);
   if (!charged.ok) {
@@ -60,19 +64,20 @@ export function callFunction(
   }
   const flow = state.runBlock(enterFunction(charged.state, definition, args), definition.body);
   if (flow.tag === 'fault') {
-    return failure(flow.error);
+    return failure(returnedFrom(state, flow.state), flow.error);
   }
   const caller = returnedFrom(state, flow.state);
   return done(caller, flow.tag === 'return' ? flow.value : NONE);
 }
 
-/** The caller's frame, with the counters of the callee: a call's cost stays on the run, its names do not leak. */
+/** The caller's frame, with the counters and console of the callee: a call's cost stays on the run, its names do not leak. */
 function returnedFrom(caller: VmState, callee: VmState): VmState {
   return {
     ...caller,
     instructions: callee.instructions,
     allocations: callee.allocations,
     copied: callee.copied,
+    console: callee.console,
   };
 }
 

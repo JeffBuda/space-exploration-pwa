@@ -2,6 +2,8 @@ import type {
   AssignNode,
   FunctionDefNode,
   IfNode,
+  ImportFromNode,
+  ImportNode,
   ReturnNode,
   Span,
   Statement,
@@ -9,10 +11,11 @@ import type {
 import { errorAt, type PyError } from './errors';
 import { evalExpr } from './expressions';
 import { execAugAssign } from './augment';
+import { execImport, execImportFrom } from './imports';
 import { execFor, execWhile } from './loops';
 import { spend } from './meter';
 import { bindName } from './scope';
-import { continueWith, done, type Flow, type Step, type VmState } from './state';
+import { continueWith, done, faulted, type Flow, type Step, type VmState } from './state';
 import { assignTarget } from './targets';
 import { NONE, truthy } from './values';
 
@@ -25,6 +28,8 @@ type BindingNode = Extract<
 type JumpNode = Extract<Statement, { readonly kind: 'Return' | 'Break' | 'Continue' | 'Pass' }>;
 /** Statements that hold blocks. */
 type CompoundNode = Extract<Statement, { readonly kind: 'If' | 'While' | 'For' }>;
+/** Statements that import a whitelisted module (LANGUAGE.md section 4). */
+type ImportStatement = ImportNode | ImportFromNode;
 
 const BINDING_KINDS: readonly Statement['kind'][] = Object.freeze([
   'Expr',
@@ -39,6 +44,7 @@ const JUMP_KINDS: readonly Statement['kind'][] = Object.freeze([
   'Pass',
 ]);
 const COMPOUND_KINDS: readonly Statement['kind'][] = Object.freeze(['If', 'While', 'For']);
+const IMPORT_KINDS: readonly Statement['kind'][] = Object.freeze(['Import', 'ImportFrom']);
 
 /** Runs a statement list from the top, stopping at the first break, continue, return or fault. */
 export function runBlock(state: VmState, body: readonly Statement[]): Flow {
@@ -50,9 +56,7 @@ export function runBlock(state: VmState, body: readonly Statement[]): Flow {
 
 function execStatement(state: VmState, statement: Statement): Flow {
   const charged = spend(state, statement.span);
-  return charged.ok
-    ? execCharged(charged.state, statement)
-    : { tag: 'fault', error: charged.error };
+  return charged.ok ? execCharged(charged.state, statement) : faulted(charged.state, charged.error);
 }
 
 function execCharged(state: VmState, statement: Statement): Flow {
@@ -65,7 +69,20 @@ function execCharged(state: VmState, statement: Statement): Flow {
   if (isCompound(statement)) {
     return execCompound(state, statement);
   }
-  return { tag: 'fault', error: notYetStatement(statement.span) };
+  if (isImport(statement)) {
+    return execImportStatement(state, statement);
+  }
+  return faulted(state, notYetStatement(statement.span));
+}
+
+function isImport(statement: Statement): statement is ImportStatement {
+  return IMPORT_KINDS.includes(statement.kind);
+}
+
+function execImportStatement(state: VmState, statement: ImportStatement): Flow {
+  const step =
+    statement.kind === 'Import' ? execImport(state, statement) : execImportFrom(state, statement);
+  return continueWith(step, (next): Flow => ({ tag: 'next', state: next }));
 }
 
 function isBinding(statement: Statement): statement is BindingNode {
@@ -150,6 +167,6 @@ function execAssign(state: VmState, node: AssignNode): Flow {
       (acc, target) => (acc.ok ? assignTarget(acc.state, target, value) : acc),
       done(next, null)
     );
-    return bound.ok ? { tag: 'next', state: bound.state } : { tag: 'fault', error: bound.error };
+    return bound.ok ? { tag: 'next', state: bound.state } : faulted(bound.state, bound.error);
   });
 }

@@ -20,6 +20,7 @@ const empty: VmState = {
   instructions: 0,
   allocations: 0,
   copied: 0,
+  console: [],
   depth: 0,
   scope: { values: new Map(), locals: null },
   module: new Map(),

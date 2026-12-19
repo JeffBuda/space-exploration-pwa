@@ -24,6 +24,10 @@ export const PYBOT_LIMITS = Object.freeze({
   maxStringChars: 64 * 1024,
   /** Items in one list, tuple or dict (LANGUAGE.md section 3). */
   maxItems: 10_000,
+  /** Lines `print` keeps per run; later lines are dropped (LANGUAGE.md section 5, PB-142). */
+  printLines: 20,
+  /** Characters kept of each printed line; the rest of the line is dropped. */
+  printLineChars: 200,
   /** Collections inside collections that comparing, ordering, sorting and printing will follow; deeper nests fault, so no device's stack decides a result. */
   maxNesting: 64,
 });

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { assertAccepted } from '../../../tests/pybot/support/checkAssert';
 import { evaluates, faultOf, raisedBy, runAccepted } from '../../../tests/pybot/support/runAssert';
-import { boolValue, intValue, listValue, strValue } from './values';
+import { runWithConsole } from './run';
+import { boolValue, floatValue, intValue, listValue, strValue } from './values';
+
+const lazyRangeSource =
+  'def main():\n    found = None\n    for i in range(10 ** 9):\n        if i > 2:\n            found = i\n            break\n    return found\n';
 
 /**
  * Charter for S2-2 to S2-6 (PLAN.md Phase 2). S2-1 delivers the evaluator, the value tags, metering and the error model;
@@ -67,19 +72,35 @@ describe('charter S2-3: strings, lists, tuples, dicts and their methods', () => 
 });
 
 describe('charter S2-4: builtins, math and the import whitelist', () => {
-  it('pins print as not yet a builtin, because a print before a fault must survive the fault', () => {
-    expect(raisedBy('def main():\n    print(1)\n')).toMatchObject({
-      kind: 'NameError',
-      message: "name 'print' is not defined",
+  it('prints a line to the console, and the line survives a fault that comes after it', () => {
+    const source = 'def main():\n    print("before", 1)\n    return [][0]\n';
+    const report = runWithConsole(assertAccepted(source));
+    expect(report.console).toEqual(['before 1']);
+    expect(report.outcome).toMatchObject({ status: 'raised', error: { kind: 'IndexError' } });
+  });
+
+  it('counts a range lazily, so a loop that breaks early over range(10**9) runs within the budget', () => {
+    expect(runAccepted(lazyRangeSource).status).toBe('returned');
+    expect(evaluates('len(range(10 ** 9))')).toEqual(intValue(10 ** 9));
+  });
+
+  it('binds the module name for import math, so math.sqrt(16) is 4.0', () => {
+    expect(runAccepted('import math\n\ndef main():\n    return math.sqrt(16)\n')).toEqual({
+      status: 'returned',
+      value: floatValue(4),
     });
   });
 
-  it('pins range as not yet a builtin', () => {
-    expect(raisedBy('def main():\n    return range(3)\n').kind).toBe('NameError');
+  it('pins import random as not yet run, until S2-5 runs it', () => {
+    expect(raisedBy('import random\n\ndef main():\n    return None\n').kind).toBe(
+      'NotYetSupported'
+    );
   });
 
-  it('pins import math as not yet run', () => {
-    expect(raisedBy('import math\n\ndef main():\n    return None\n').kind).toBe('NotYetSupported');
+  it('refuses the pybot helper library at run time until S3-4 provides it', () => {
+    expect(raisedBy('from pybot import *\n\ndef main():\n    return None\n').kind).toBe(
+      'NotYetSupported'
+    );
   });
 });
 

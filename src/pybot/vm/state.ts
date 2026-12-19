@@ -16,6 +16,8 @@ export interface VmState {
   readonly allocations: number;
   /** Elements copied by collection updates so far (PB-127). */
   readonly copied: number;
+  /** The printed lines kept so far (LANGUAGE.md section 5). They survive a fault: a print before an error is still shown. */
+  readonly console: readonly string[];
   readonly depth: number;
   readonly scope: Scope;
   /** The module's names, which every def reads as globals. Kept equal to `scope.values` at module level. */
@@ -30,10 +32,13 @@ export type ExprEvaluator = (state: VmState, node: Expression) => Step<Value>;
 
 export type BlockRunner = (state: VmState, body: readonly Statement[]) => Flow;
 
-/** An expression step: a value and the state after it, or a fault. Faults are values, never thrown (PB-115). */
+/**
+ * An expression step: a value and the state after it, or a fault and the state it stopped in. Faults are values, never
+ * thrown (PB-115). The state a fault carries is read only for the console, which a fault does not roll back.
+ */
 export type Step<T> =
   | { readonly ok: true; readonly value: T; readonly state: VmState }
-  | { readonly ok: false; readonly error: PyError };
+  | { readonly ok: false; readonly error: PyError; readonly state: VmState };
 
 /**
  * The outcome of a statement. `next`, `break` and `continue` keep running the enclosing block or loop; `return`
@@ -42,17 +47,22 @@ export type Step<T> =
 export type Flow =
   | { readonly tag: 'next' | 'break' | 'continue'; readonly state: VmState }
   | { readonly tag: 'return'; readonly value: Value; readonly state: VmState }
-  | { readonly tag: 'fault'; readonly error: PyError };
+  | { readonly tag: 'fault'; readonly error: PyError; readonly state: VmState };
 
 export function done<T>(state: VmState, value: T): Step<T> {
   return { ok: true, value, state };
 }
 
-export function failure(error: PyError): Step<never> {
-  return { ok: false, error };
+export function failure(state: VmState, error: PyError): Step<never> {
+  return { ok: false, error, state };
+}
+
+/** A fault flow: the error and the state it stopped in. */
+export function faulted(state: VmState, error: PyError): Flow {
+  return { tag: 'fault', error, state };
 }
 
 /** Carries a step into the next flow, or turns its fault into the flow's fault. */
 export function continueWith<T>(step: Step<T>, next: (state: VmState, value: T) => Flow): Flow {
-  return step.ok ? next(step.state, step.value) : { tag: 'fault', error: step.error };
+  return step.ok ? next(step.state, step.value) : faulted(step.state, step.error);
 }

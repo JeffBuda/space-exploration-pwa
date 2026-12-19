@@ -84,7 +84,7 @@ function evalCharged(state: VmState, node: Expression): Step<Value> {
   if (isOperator(node)) {
     return evalOperator(state, node);
   }
-  return failure(notYet(node.span));
+  return failure(state, notYet(node.span));
 }
 
 function evalPrimary(state: VmState, node: PrimaryNode): Step<Value> {
@@ -126,7 +126,7 @@ function evalOperator(state: VmState, node: OperatorNode): Step<Value> {
 }
 
 function fromOutcome<T>(state: VmState, outcome: Outcome<T>): Step<T> {
-  return outcome.ok ? done(state, outcome.value) : failure(outcome.error);
+  return outcome.ok ? done(state, outcome.value) : failure(state, outcome.error);
 }
 
 function notYet(span: Span): PyError {
@@ -174,7 +174,7 @@ function evalBinary(state: VmState, node: BinOpNode): Step<Value> {
   }
   const result = binaryOperation(node.op, left.value, right.value, node.span);
   if (!result.ok) {
-    return failure(result.error);
+    return failure(right.state, result.error);
   }
   const settled = settleSequence(right.state, result.value, node.span);
   return settled.ok ? done(settled.state, result.value) : settled;
@@ -223,7 +223,7 @@ function evalCompareLink(
   }
   const link = compareOperation(node.ops[index], left, right.value, node.span);
   if (!link.ok) {
-    return failure(link.error);
+    return failure(right.state, link.error);
   }
   const isLast = index === node.ops.length - 1;
   if (!link.value || isLast) {

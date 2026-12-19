@@ -6,6 +6,7 @@ import type {
   SubscriptNode,
 } from '../ast/nodes';
 import { errorAt } from './errors';
+import { moduleMember } from './mathModule';
 import { findMethod } from './methods';
 import { dictKeyOf } from './dicts';
 import { evalAll } from './evaluation';
@@ -51,7 +52,9 @@ export function evalDict(state: VmState, node: DictNode): Step<Value> {
       return name.ok ? ok([name.value, parts.value[2 * index + 1]] as const) : name;
     })
   );
-  return entries.ok ? done(parts.state, dictValue(new Map(entries.value))) : failure(entries.error);
+  return entries.ok
+    ? done(parts.state, dictValue(new Map(entries.value)))
+    : failure(parts.state, entries.error);
 }
 
 /** `container[index]`. */
@@ -65,19 +68,35 @@ export function evalSubscript(state: VmState, node: SubscriptNode): Step<Value> 
     return index;
   }
   const item = getItem(container.value, index.value, node.span);
-  return item.ok ? done(index.state, item.value) : failure(item.error);
+  return item.ok ? done(index.state, item.value) : failure(index.state, item.error);
 }
 
-/** `value.name` read without a call. PyBot holds no bound methods, so a real method is refused; any other name is Python's AttributeError. */
+/**
+ * `value.name` read without a call. A module's member is its value, a function or a constant. PyBot holds no bound
+ * methods, so a real method is refused; any other name is Python's AttributeError.
+ */
 export function evalAttribute(state: VmState, node: AttributeNode): Step<Value> {
   const target = state.evaluate(state, node.value);
   if (!target.ok) {
     return target;
   }
+  if (target.value.type === 'module') {
+    return moduleAttribute(target.state, target.value.name, node);
+  }
   const method = findMethod(target.value, node.attr, node.span);
   if (!method.ok) {
-    return failure(method.error);
+    return failure(target.state, method.error);
   }
   const message = `PyBot cannot hold the method '${node.attr}' in a name; call it directly`;
-  return failure(errorAt('NotYetSupported', message, node.span));
+  return failure(target.state, errorAt('NotYetSupported', message, node.span));
+}
+
+function moduleAttribute(state: VmState, module: string, node: AttributeNode): Step<Value> {
+  const member = moduleMember(module, node.attr);
+  return member === undefined
+    ? failure(
+        state,
+        errorAt('AttributeError', `module '${module}' has no attribute '${node.attr}'`, node.span)
+      )
+    : done(state, member);
 }

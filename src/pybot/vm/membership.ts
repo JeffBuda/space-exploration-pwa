@@ -3,7 +3,8 @@ import { matchesAny } from './comparison';
 import { dictKeyOf, viewItems } from './dicts';
 import { errorAt } from './errors';
 import { fail, ok, type Outcome } from './outcome';
-import { typeName, type DictEntries, type Value } from './values';
+import { rangeHolds } from './rangeMath';
+import { numericOf, typeName, type DictEntries, type Value } from './values';
 
 function inText(item: Value, text: string, span: Span): Outcome<boolean> {
   return item.type === 'str'
@@ -49,8 +50,23 @@ export function contains(container: Value, item: Value, span: Span): Outcome<boo
   if (container.type === 'view') {
     return inView(container, item, span);
   }
+  if (container.type === 'range') {
+    return ok(inRange(container, item));
+  }
   const message = `argument of type '${typeName(container)}' is not iterable`;
   return fail(errorAt('TypeError', message, span));
+}
+
+/**
+ * A range holds the integers of its arithmetic progression, and a float equal to one of them (CPython compares by ==).
+ * Any other value, nan included, is not in it.
+ */
+function inRange(range: Extract<Value, { readonly type: 'range' }>, item: Value): boolean {
+  const numeric = numericOf(item);
+  if (numeric === undefined || !Number.isInteger(numeric.value)) {
+    return false;
+  }
+  return rangeHolds(range, numeric.value);
 }
 
 function inView(

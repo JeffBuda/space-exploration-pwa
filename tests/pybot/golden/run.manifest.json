@@ -579,6 +579,58 @@
     {
       "name": "tuple_behaviour",
       "sha256": "84e824ffbccc5895fed09a6b7011b3d54d45bef57f6a94f85d663d33697402bf"
+    },
+    {
+      "name": "error_min_empty",
+      "sha256": "2d0deccac2714f070c858efede9c82256ee1087eab515a9425c0eab5c39fbbcb"
+    },
+    {
+      "name": "error_range_zero_step",
+      "sha256": "eed836ec1ff07e0472b629028f85bd3f258722a757f9f0261ee6279813751d08"
+    },
+    {
+      "name": "error_reversed_int",
+      "sha256": "26438ada3321190c880212d086a571a577eb989810802e0eae19e23dd371044b"
+    },
+    {
+      "name": "error_sum_text",
+      "sha256": "0e1fb4474f992f352a56c88834eeee1bfa0c6534645db8efdb1641496ffe71b1"
+    },
+    {
+      "name": "math_domain_error",
+      "sha256": "5600cbf756238c63a74bdf4ac673d7ff09167e755cddf2796bc6dd8b9f1bd119"
+    },
+    {
+      "name": "math_functions",
+      "sha256": "675d78277863ea4b975c0646665d7edecb5efb8e3c653ede5cdb8a2c7a45e31e"
+    },
+    {
+      "name": "min_max_any_all",
+      "sha256": "6f27925820c12c0d87175cca367ada3973cb2abcc217efb3ad97f4a8572b4ba8"
+    },
+    {
+      "name": "print_and_console",
+      "sha256": "849bcbca99b5373cf6dcb67502e4ca22b5089aa499a266de33beaf53af62f205"
+    },
+    {
+      "name": "print_survives_fault",
+      "sha256": "e07ccf3cc02a90b20612b281f56112c521e4b06c7e0d9d595ad6056a849e1480"
+    },
+    {
+      "name": "range_forms",
+      "sha256": "ab568a8a931bdddf85f62f98c652df98115f5b6c8c1b80130e00a54172178b31"
+    },
+    {
+      "name": "range_lazy_loop",
+      "sha256": "137eaef26e99c6859e2636e026e0cdb03df98b690b02843ac09822b5b22bbda8"
+    },
+    {
+      "name": "sum_float_compensation",
+      "sha256": "21361144c693c702b7aa54f11b3fd71e726d259432fc630b4c40ce4f51e8b74c"
+    },
+    {
+      "name": "zip_enumerate_reversed",
+      "sha256": "7eabcb9902fce4760a4b066b082f7c9877bfb18f181e066b0d454f21dd55144f"
     }
   ],
   "removed": []

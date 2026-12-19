@@ -18,6 +18,7 @@ export function assignTarget(state: VmState, target: Expression, value: Value): 
     return storePlace(state, target, value);
   }
   return failure(
+    state,
     errorAt(
       'NotYetSupported',
       'PyBot can only assign to names, items and unpacked names yet',
@@ -35,12 +36,13 @@ function unpack(
   const iterated = iterate(value, span);
   if (!iterated.ok) {
     return failure(
+      state,
       errorAt('TypeError', `cannot unpack non-iterable ${typeName(value)} object`, span)
     );
   }
   const items = iterated.value;
   if (items.length !== targets.length) {
-    return failure(errorAt('ValueError', unpackMessage(items.length, targets.length), span));
+    return failure(state, errorAt('ValueError', unpackMessage(items.length, targets.length), span));
   }
   return targets.reduce<Step<null>>(
     (acc, target, index) => (acc.ok ? assignTarget(acc.state, target, items[index]) : acc),

@@ -17,6 +17,7 @@ export function lookupName(state: VmState, name: string, span: Span): Step<Value
   }
   if (isLocal) {
     return failure(
+      state,
       errorAt(
         'UnboundLocalError',
         `cannot access local variable '${name}' where it is not associated with a value`,
@@ -26,7 +27,7 @@ export function lookupName(state: VmState, name: string, span: Span): Step<Value
   }
   const builtin = builtinValue(name);
   return builtin === undefined
-    ? failure(errorAt('NameError', `name '${name}' is not defined`, span))
+    ? failure(state, errorAt('NameError', `name '${name}' is not defined`, span))
     : done(state, builtin);
 }
 
