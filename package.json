@@ -28,7 +28,7 @@
     "nlu:review": "node scripts/nluReview.mjs",
     "new:minigame": "node scripts/newMinigame.mjs",
     "minigames:sync": "node scripts/minigameSync.mjs",
-    "pybot:parser": "node scripts/pybot/buildParser.mjs && prettier --write src/pybot/grammar/parser.generated.js src/pybot/grammar/parser.generated.d.ts",
+    "pybot:sync": "node scripts/pybot/sync.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",
