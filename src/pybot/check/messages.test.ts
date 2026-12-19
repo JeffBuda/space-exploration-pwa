@@ -591,6 +591,22 @@ const NAME_CASES: readonly MessageCase[] = [
     message: 'Dictionary keys must be str or int in PyBot. This key is a tuple.',
   },
   {
+    name: 'a list dictionary key (PB-136)',
+    source: inMain('return {[1]: 2}'),
+    code: 'dict.key_type',
+    at: '[1]',
+    ladder: null,
+    message: 'Dictionary keys must be str or int in PyBot. This key is a list.',
+  },
+  {
+    name: 'a dict dictionary key (PB-136)',
+    source: inMain('return {{}: 2}'),
+    code: 'dict.key_type',
+    at: '{}',
+    ladder: null,
+    message: 'Dictionary keys must be str or int in PyBot. This key is a dict.',
+  },
+  {
     name: 'a None dictionary key (PB-136)',
     source: inMain('return {None: 3}'),
     code: 'dict.key_type',
