@@ -222,6 +222,19 @@ OQ-29 from this section are listed in API-DOCS.md §7; they are not part of the 
 | OQ-28 | API.md lists `probes` in v1 telemetry, but PLAN puts probes in Phase 9. Proposal: remove it from v1 and add it back in S9-2.                | Open   |
 | OQ-29 | Material for MkDocs is in maintenance mode, and Zensical is its successor. Proposal: pin Material for v1 and evaluate Zensical before S7-4. | Open   |
 
+### Implementation sync (2026-12-19)
+
+Recorded while reconciling the plan with merged work. PB-156 is the owner's answer; PB-157 is verified from git and `gh`.
+
+| ID     | Decision                                                                                                                                                                                                                                                                                                                                                                                      | Tag      | Supersedes |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------- |
+| PB-156 | The four limits in `src/pybot/limits.ts` that no earlier decision covered are accepted: `maxBracketDepth` 32, `maxBlockDepth` 16, `maxRightNestedTokens` 32 and `maxChain` 64. The owner answered "fine, I guess"; revisit if a real script hits one.                                                                                                                                         | Owner    |            |
+| PB-157 | Phase 1 landed out of order. S1-1 (#345), S1-2 (#347) and S1-3 (#350) merged before S1-4 and before S0c-1, although PLAN gives Phase 1 "Depends on: 0c" and puts S1-4 first. S1-3 also came from a `t3/` branch and added a PyBot line to `package.json`, a shared-line file reserved for `pybot/` branches. Both are recorded here and not reverted. The scope guard (S0c-1) stops a repeat. | Verified |            |
+
+| ID    | Open question                                                                                                              | Status |
+| ----- | -------------------------------------------------------------------------------------------------------------------------- | ------ |
+| OQ-30 | Does Phase 2 wait for S0c-1 to merge, as PLAN's dependency says, or does the owner record a waiver? Proposal: S0c-1 first. | Open   |
+
 ## Open questions
 
 All 27 were reviewed with the owner on 2026-12-16 and **21 are answered or verified**. Six remain, and none needs an owner answer today: OQ-04 and OQ-27 are engineering details settled inside their stories, OQ-10 is an accepted registry detail, and OQ-14, OQ-20 and OQ-24 return at their phases. Where the owner chose differently from the proposal, the Status says so.
