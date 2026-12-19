@@ -146,9 +146,11 @@ interface LedgerInput {
 /** The ledger is capped, so its length repeats; a taken id gets a numeric suffix. */
 function uniqueLedgerEntryId(state: GameState, base: string): string {
   const taken = new Set(state.financialLedger.map((entry) => entry.id));
-  let id = base;
-  for (let suffix = 2; taken.has(id); suffix += 1) id = `${base}-${String(suffix)}`;
-  return id;
+  const nextId = (suffix: number): string => {
+    const id = `${base}-${String(suffix)}`;
+    return taken.has(id) ? nextId(suffix + 1) : id;
+  };
+  return taken.has(base) ? nextId(2) : base;
 }
 
 /**
@@ -329,52 +331,76 @@ export function advanceFinancialClock(
   const remainderSeconds = total - hoursBilled * MAINTENANCE_INTERVAL_SECONDS;
   const firstBillAfter = MAINTENANCE_INTERVAL_SECONDS - startElapsed;
 
-  let next: GameState = {
+  const initial: GameState = {
     ...state,
     maintenanceElapsedSeconds: remainderSeconds,
     pendingMaintenanceCredits: pendingMaintenanceFor(remainderSeconds),
   };
-  let loanPaidCredits = 0;
-  let billedHours = 0;
-  let agedSeconds = 0;
-  let segmentSeconds = Math.max(0, firstBillAfter);
-  // Hour by hour, in contract order: maintenance bill, due loan bills, then the
-  // bankruptcy check. Contract expiry runs afterwards in the callers (it moves
-  // no credits), and a bankruptcy mid-advance stops all further billing.
-  for (let hour = 0; hour < hoursBilled; hour += 1) {
-    next = ageLoans(next, segmentSeconds);
-    agedSeconds += segmentSeconds;
-    next = {
-      ...next,
+  const billHour = (
+    current: GameState,
+    hour: number,
+    loanPaidCredits: number,
+    agedSeconds: number
+  ): {
+    state: GameState;
+    loanPaidCredits: number;
+    agedSeconds: number;
+    /** Hours actually billed before the run ended (bankruptcy stops the count early). */
+    hoursBilled: number;
+  } => {
+    if (hour >= hoursBilled) {
+      return { state: current, loanPaidCredits, agedSeconds, hoursBilled: hour };
+    }
+    const segmentSeconds = hour === 0 ? Math.max(0, firstBillAfter) : MAINTENANCE_INTERVAL_SECONDS;
+    const billAtElapsedSeconds =
+      state.elapsedSeconds + firstBillAfter + hour * MAINTENANCE_INTERVAL_SECONDS;
+    const aged = ageLoans(current, segmentSeconds);
+    const billedMaintenance = {
+      ...aged,
       maintenanceElapsedSeconds: remainderSeconds,
       pendingMaintenanceCredits: pendingMaintenanceFor(remainderSeconds),
     };
-    const billAtElapsedSeconds =
-      state.elapsedSeconds + firstBillAfter + hour * MAINTENANCE_INTERVAL_SECONDS;
-    next = applyCreditDelta(next, {
+    const afterCredit = applyCreditDelta(billedMaintenance, {
       kind: 'MAINTENANCE_BILL',
       deltaCredits: -HOURLY_MAINTENANCE_COST_CR,
-      description: `Hourly maintenance at ${systemNameOf(next, next.currentLocationId)} (-${HOURLY_MAINTENANCE_COST_CR} CR)`,
+      description: `Hourly maintenance at ${systemNameOf(billedMaintenance, billedMaintenance.currentLocationId)} (-${HOURLY_MAINTENANCE_COST_CR} CR)`,
       timestampElapsedSeconds: billAtElapsedSeconds,
     });
-    billedHours += 1;
-    const loansBilled = billDueLoans(applyCreditDelta, next, billAtElapsedSeconds);
-    next = loansBilled.state;
-    loanPaidCredits += loansBilled.loanPaidCredits;
-    next = evaluateFinancialAlerts(next, billAtElapsedSeconds);
-    next = checkBankruptcy(next);
-    if (next.gamePhase === 'END_GAME') break;
-    segmentSeconds = MAINTENANCE_INTERVAL_SECONDS;
-  }
-  if (next.gamePhase !== 'END_GAME') {
-    next = ageLoans(next, Math.max(0, deltaSeconds - agedSeconds));
-    if (hoursBilled === 0) next = evaluateFinancialAlerts(next);
-  }
+    const loansBilled = billDueLoans(applyCreditDelta, afterCredit, billAtElapsedSeconds);
+    const paid = loanPaidCredits + loansBilled.loanPaidCredits;
+    const afterAlerts = evaluateFinancialAlerts(loansBilled.state, billAtElapsedSeconds);
+    const afterBankruptcy = checkBankruptcy(afterAlerts);
+    if (afterBankruptcy.gamePhase === 'END_GAME') {
+      return {
+        state: afterBankruptcy,
+        loanPaidCredits: paid,
+        agedSeconds: agedSeconds + segmentSeconds,
+        hoursBilled: hour + 1,
+      };
+    }
+    return billHour(afterBankruptcy, hour + 1, paid, agedSeconds + segmentSeconds);
+  };
+
+  const run =
+    hoursBilled === 0
+      ? {
+          // No full hour crossed: age loans once for the whole stretch and record
+          // nothing billed, so the final reconciliation below is a no-op.
+          state: evaluateFinancialAlerts(ageLoans(initial, deltaSeconds)),
+          loanPaidCredits: 0,
+          agedSeconds: deltaSeconds,
+          hoursBilled: 0,
+        }
+      : billHour(initial, 0, 0, 0);
+  const next =
+    run.state.gamePhase === 'END_GAME'
+      ? run.state
+      : ageLoans(run.state, Math.max(0, deltaSeconds - run.agedSeconds));
   return {
     state: next,
-    hoursBilled: billedHours,
-    maintenanceBilledCredits: billedHours * HOURLY_MAINTENANCE_COST_CR,
-    loanPaidCredits,
+    hoursBilled: run.hoursBilled,
+    maintenanceBilledCredits: run.hoursBilled * HOURLY_MAINTENANCE_COST_CR,
+    loanPaidCredits: run.loanPaidCredits,
   };
 }
 

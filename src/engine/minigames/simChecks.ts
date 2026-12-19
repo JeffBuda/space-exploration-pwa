@@ -78,9 +78,7 @@ const violation = (code: ViolationCode, detail: string): Violation => ({ code, d
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 function groupByStep(events: readonly MinigameInputEvent[]) {
-  const grouped = new Map<number, readonly number[]>();
-  for (const { step, input } of events) grouped.set(step, input);
-  return grouped;
+  return new Map(events.map((e) => [e.step, e.input]));
 }
 
 function run<C, S extends SimState, I>(

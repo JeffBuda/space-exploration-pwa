@@ -21,10 +21,10 @@ export function loadSavedCourse(state: GameState): GameState {
   // Auto-reverse when the ship is already at the saved course's destination so
   // loading it heads back the way it came.
   const anchor = routeAnchorId(state);
-  let route: readonly string[] = slot;
-  if (route.length > 0 && anchor === route[route.length - 1]) {
-    route = route.reduceRight<string[]>((acc, id) => [...acc, id], []);
-  }
+  const route: readonly string[] =
+    slot.length > 0 && anchor === slot[slot.length - 1]
+      ? slot.reduceRight<string[]>((acc, id) => [...acc, id], [])
+      : slot;
   // Drop a leading stop equal to the current system, then require the whole
   // chain to be contiguous over known hyperlanes (this also rejects unrevealed stops).
   const stops = sanitizeAnchoredRoute(anchor, route);

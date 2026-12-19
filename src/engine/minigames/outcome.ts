@@ -21,22 +21,20 @@ const changeEnergy = (state: GameState, delta: number): GameState => ({
 
 /** Adds whole units per element to the hold; empty symbols and non-positive quantities grant nothing. */
 function grantCargo(state: GameState, items: readonly CargoGrantItem[]): GameState {
-  let cargo = state.cargo;
-  for (const item of items) {
+  const cargo = items.reduce<Record<string, number>>((acc, item) => {
     const quantity = Math.trunc(item.quantity);
-    if (!Number.isFinite(quantity) || quantity <= 0 || item.symbol === '') continue;
-    cargo = { ...cargo, [item.symbol]: (lookup(cargo, item.symbol) ?? 0) + quantity };
-  }
+    if (!Number.isFinite(quantity) || quantity <= 0 || item.symbol === '') return acc;
+    return { ...acc, [item.symbol]: (lookup(acc, item.symbol) ?? 0) + quantity };
+  }, state.cargo);
   return cargo === state.cargo ? state : { ...state, cargo };
 }
 
 /** Discovers elements by symbol, as a market buy does; unknown symbols discover nothing. */
 function markDiscovered(state: GameState, symbols: readonly string[]): GameState {
-  const discovered = new Set(state.discoveredElementIds);
-  for (const symbol of symbols) {
+  const discovered = symbols.reduce<Set<number>>((acc, symbol) => {
     const element = ELEMENTS.find((candidate) => candidate.symbol === symbol);
-    if (element) discovered.add(element.atomicNumber);
-  }
+    return element ? new Set([...acc, element.atomicNumber]) : acc;
+  }, new Set(state.discoveredElementIds));
   return discovered.size === state.discoveredElementIds.length
     ? state
     : { ...state, discoveredElementIds: [...discovered] };

@@ -292,16 +292,25 @@ export function billDueLoans(
   state: GameState,
   timestampElapsedSeconds: number
 ): { readonly state: GameState; readonly loanPaidCredits: number } {
-  let next = state;
-  let loanPaidCredits = 0;
-  for (const original of state.activeLoans) {
-    for (;;) {
-      const loan = next.activeLoans.find((active) => active.id === original.id);
-      if (!loan || loan.secondsSinceLastBill < MAINTENANCE_INTERVAL_SECONDS) break;
-      const billed = billLoanHour(applyDelta, next, loan, timestampElapsedSeconds);
-      next = billed.state;
-      loanPaidCredits += billed.paidCredits;
+  const billLoanUntilCurrent = (
+    next: GameState,
+    loan: ActiveLoan,
+    loanPaidCredits: number
+  ): { state: GameState; loanPaidCredits: number } => {
+    const active = next.activeLoans.find((active) => active.id === loan.id);
+    if (!active || active.secondsSinceLastBill < MAINTENANCE_INTERVAL_SECONDS) {
+      return { state: next, loanPaidCredits };
     }
-  }
+    const billed = billLoanHour(applyDelta, next, active, timestampElapsedSeconds);
+    return billLoanUntilCurrent(billed.state, loan, loanPaidCredits + billed.paidCredits);
+  };
+
+  const { state: next, loanPaidCredits } = state.activeLoans.reduce<{
+    state: GameState;
+    loanPaidCredits: number;
+  }>((acc, original) => billLoanUntilCurrent(acc.state, original, acc.loanPaidCredits), {
+    state,
+    loanPaidCredits: 0,
+  });
   return { state: next, loanPaidCredits };
 }

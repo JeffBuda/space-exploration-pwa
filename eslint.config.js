@@ -18,6 +18,7 @@ import minigameUiBans from './eslint-rules/minigameUiBans.cjs';
 import portability from './eslint-rules/portableLayers.cjs';
 import noSyntheticClicks from './eslint-rules/no-synthetic-clicks.cjs';
 import pybotLint from './eslint-rules/pybot.cjs';
+import engineFunctionalLint from './eslint-rules/engineFunctional.cjs';
 
 /** The shell around the engine: persistence, hooks, components and their stories. */
 const SHELL_LAYERS = ['db', 'hooks', 'components', 'stories'];
@@ -697,6 +698,8 @@ export default tseslint.config(
   ...minigameDeterminism.blocks,
   // ---- A game's UI never owns a game timer ----
   ...minigameUiBans.blocks,
+  // ---- Engine functional purity (lighter subset than PyBot; see eslint-rules/engineFunctional.cjs) ----
+  ...engineFunctionalLint.blocks,
   // ---- React Native iOS portability: shared element primitives ----
   // After the minigame UI timer bans above, whose timer globals this block supersets:
   // primitives render from props/state only, with no DOM assumptions to unwind later.
