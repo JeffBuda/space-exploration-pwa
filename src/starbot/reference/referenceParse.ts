@@ -22,6 +22,7 @@ const SCENARIOS: readonly ReferenceScenario[] = [
   'base',
   'routed',
   'orbiting',
+  'colony',
   'landed',
   'market',
   'port',

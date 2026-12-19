@@ -3,14 +3,17 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
 import { lazy, Suspense } from 'react';
 import { describeBodyVisual, type BodyVisualSpec } from '@/engine/celestialAppearance';
+import type { MiningColony } from '@/engine/colony.types';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
+import { type PeriodicElement } from '@/lib/elements';
+import { noop } from '@/lib/noop';
+import { ArrowLeft } from 'lucide-react';
+import { ColonyEstablishPanel } from './ColonyEstablishPanel';
 
 /** Lazy so the planet painter stays out of the main bundle until a body is orbited. */
 const CelestialBodyArt = lazy(async () => ({
   default: (await import('@/components/celestial/CelestialBodyArt')).CelestialBodyArt,
 }));
-import { type PeriodicElement } from '@/lib/elements';
-import { ArrowLeft } from 'lucide-react';
 
 export interface OrbitingScreenProps {
   bodyName: string;
@@ -26,6 +29,18 @@ export interface OrbitingScreenProps {
   scanNotice?: string;
   /** Canonical appearance of this body; rendered full-width above the elements/hints. */
   visualSpec?: BodyVisualSpec;
+  /** Current earned profit-share tier of the establishment (0..25). */
+  establishmentTier: number;
+  /** Progress toward the next tier, 0..100. */
+  establishmentProgressPct: number;
+  /** Seconds until the establishment reaches the next tier. */
+  establishmentSecondsToNext: number;
+  /** Active colony on this body, if any (one per body at most). */
+  colony: MiningColony | null;
+  /** Fired per tap to accelerate the in-progress establishment. */
+  onAccelerateColonyBuild?: (comboTier: number) => void;
+  /** Fired to lock in the earned profit-share tier and activate the colony. */
+  onFinishColony?: () => void;
 }
 
 function MoonCountBadge({ moonCount }: { moonCount: number }) {
@@ -38,6 +53,14 @@ function MoonCountBadge({ moonCount }: { moonCount: number }) {
 }
 
 function LanderNotice({ text }: { text: string }) {
+  return (
+    <div role="status" className="w-full rounded-lg border border-danger bg-danger-bg p-3">
+      <p className="text-xs font-medium text-danger">{text}</p>
+    </div>
+  );
+}
+
+function ScanNotice({ text }: { text: string }) {
   return (
     <div role="status" className="w-full rounded-lg border border-danger bg-danger-bg p-3">
       <p className="text-xs font-medium text-danger">{text}</p>
@@ -89,14 +112,6 @@ function ScannedElementsPanel({ elements }: { elements: PeriodicElement[] }) {
   );
 }
 
-function ScanNotice({ text }: { text: string }) {
-  return (
-    <div role="status" className="w-full rounded-lg border border-danger bg-danger-bg p-3">
-      <p className="text-xs font-medium text-danger">{text}</p>
-    </div>
-  );
-}
-
 function PreScanPanel({ bodyName }: { bodyName: string }) {
   return (
     <div className="flex w-full flex-col items-center gap-2 rounded-lg border border-border/50 bg-background/20 p-3">
@@ -124,12 +139,23 @@ export function OrbitingScreen({
   landerNotice,
   scanNotice,
   visualSpec,
+  establishmentTier,
+  establishmentProgressPct,
+  establishmentSecondsToNext,
+  colony,
+  onAccelerateColonyBuild,
+  onFinishColony,
 }: OrbitingScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
       <div className="flex flex-wrap items-center justify-center gap-2 text-center">
         <h2 className="text-lg font-bold text-foreground">{bodyName}</h2>
         <MoonCountBadge moonCount={moonCount} />
+        {colony ? (
+          <StatusBadge tone="success" compact>
+            Colony active · {colony.profitSharePct}% profit share
+          </StatusBadge>
+        ) : null}
       </div>
 
       {landerNotice ? <LanderNotice text={landerNotice} /> : null}
@@ -152,6 +178,14 @@ export function OrbitingScreen({
 
       {!isScanned ? (
         <PreScanPanel bodyName={bodyName} />
+      ) : establishmentTier > 0 ? (
+        <ColonyEstablishPanel
+          tier={establishmentTier}
+          progressPct={establishmentProgressPct}
+          secondsToNext={establishmentSecondsToNext}
+          onAccelerate={onAccelerateColonyBuild ?? noop}
+          onFinish={onFinishColony ?? noop}
+        />
       ) : (
         <ScannedElementsPanel elements={minableElements} />
       )}
@@ -170,12 +204,15 @@ export interface OrbitingActionDockProps {
   onApproachLanding?: () => void;
   /** Fired when the player taps Back to System. */
   onBackToSystem?: () => void;
+  /** Whether an establishment is already in progress on this body. */
+  establishing: boolean;
 }
 
 /**
  * OrbitingActionDock — state-change action bar for orbiting body.
  * Renders:
  * - Scan <body> (pre-scan): accepts the offer and starts the scan minigame
+ * - Establish Colony (scanned, eligible, not establishing)
  * - Land (post-scan)
  * - Back to System (always)
  */
@@ -185,6 +222,7 @@ export function OrbitingActionDock({
   onScanBody,
   onApproachLanding,
   onBackToSystem,
+  establishing,
 }: OrbitingActionDockProps) {
   return (
     <ActionDockGrid>
@@ -193,7 +231,7 @@ export function OrbitingActionDock({
           <ArrowLeft className="mr-2 h-4 w-4" /> Back to System
         </ActionButton>
       </DockBack>
-      {!isScanned && onScanBody ? (
+      {!establishing && !isScanned && onScanBody ? (
         <ActionButton
           variant="default"
           className="min-h-[48px] w-full min-w-[44px]"
@@ -202,7 +240,20 @@ export function OrbitingActionDock({
           Scan {bodyName}
         </ActionButton>
       ) : null}
-      {isScanned && onApproachLanding ? (
+      {!establishing && isScanned ? (
+        <>
+          {onApproachLanding ? (
+            <ActionButton
+              variant="default"
+              className="min-h-[48px] w-full min-w-[44px]"
+              onClick={onApproachLanding}
+            >
+              Land
+            </ActionButton>
+          ) : null}
+        </>
+      ) : null}
+      {establishing && isScanned && onApproachLanding ? (
         <ActionButton
           variant="default"
           className="min-h-[48px] w-full min-w-[44px]"

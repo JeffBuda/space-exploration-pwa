@@ -45,6 +45,25 @@ import {
 import { renderShell } from '@/app/renderShell';
 import { minigameDebugProps } from '@/app/minigameDebug';
 
+function orbitingBodyDock(
+  state: GameState,
+  view: HubView,
+  bodyById: Record<string, CelestialBody>
+): React.ReactNode {
+  const bodyId = state.selectedBodyId ?? '';
+  const establishing = state.colonyEstablishment?.bodyId === bodyId;
+  return (
+    <OrbitingActionDock
+      isScanned={state.scannedBodyIds.includes(bodyId)}
+      bodyName={lookup(bodyById, bodyId)?.name ?? bodyId}
+      establishing={establishing}
+      onScanBody={() => view.dispatch({ type: 'START_OR_ADVANCE_SCAN', payload: { bodyId } })}
+      onApproachLanding={() => view.dispatch({ type: 'APPROACH_LANDING' })}
+      onBackToSystem={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
+    />
+  );
+}
+
 export function renderInstallGate(
   state: GameState,
   dispatch: GameDispatch,
@@ -263,20 +282,11 @@ export function renderShellScreen(
         renderSpaceportBank(state, view.dispatch),
         <SpaceportBankActionDock onLeave={() => view.dispatch({ type: 'LEAVE_BANK' })} />
       );
-    case 'ORBITING_BODY': {
-      const bodyId = state.selectedBodyId ?? '';
-      const scanned = state.scannedBodyIds.includes(bodyId);
+    case 'ORBITING_BODY':
       return shell(
         renderOrbitingBody(state, view.dispatch, bodyById, view.node.name),
-        <OrbitingActionDock
-          isScanned={scanned}
-          bodyName={lookup(bodyById, bodyId)?.name ?? bodyId}
-          onScanBody={() => view.dispatch({ type: 'START_OR_ADVANCE_SCAN', payload: { bodyId } })}
-          onApproachLanding={() => view.dispatch({ type: 'APPROACH_LANDING' })}
-          onBackToSystem={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
-        />
+        orbitingBodyDock(state, view, bodyById)
       );
-    }
     case 'MINIGAME':
       return renderMinigameStageShell(state, view.dispatch, bodyById, (content, dock) => (
         <div className="relative h-full w-full overflow-hidden bg-background">

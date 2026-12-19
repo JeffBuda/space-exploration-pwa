@@ -159,10 +159,20 @@ export const COMMANDS = {
     risk: 'navigate',
     args: ['hasSpaceport'],
   },
+  ESTABLISH_COLONY: {
+    callers: ['ui', 'starbot'],
+    risk: 'spend',
+    args: ['bodyId'],
+  },
   EXECUTE_TRADE: {
     callers: ['ui', 'starbot'],
     risk: 'spend',
     args: ['direction', 'symbol', 'quantity', 'price', 'atomicNumber'],
+  },
+  FINISH_COLONY: {
+    callers: ['ui', 'starbot'],
+    risk: 'navigate',
+    args: ['bodyId'],
   },
   LAUNCH_PROBE: {
     callers: ['ui', 'starbot'],

@@ -236,6 +236,7 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   }),
   SELECT_BODY: (c) => ({ type: 'SELECT_BODY', payload: { bodyId: bodyIdOf(c) } }),
   ENTER_SPACEPORT: ({ i }) => ({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: i.flag } }),
+  ESTABLISH_COLONY: (c) => ({ type: 'ESTABLISH_COLONY', payload: { bodyId: bodyIdOf(c) } }),
   ENGAGE_WARP: ({ i }) => ({
     type: 'ENGAGE_WARP',
     payload: { firstLegEnergyCost: i.junk ? -i.b : i.b % 120, firstLegSeconds: i.ms / 1000 },
@@ -300,6 +301,7 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
       atomicNumber: elementOf(c).atomicNumber,
     },
   }),
+  FINISH_COLONY: (c) => ({ type: 'FINISH_COLONY', payload: { bodyId: bodyIdOf(c) } }),
   TICK: ({ i }) => ({
     type: 'TICK',
     payload: {

@@ -4,6 +4,7 @@ export type ReferenceScenario =
   | 'base'
   | 'routed'
   | 'orbiting'
+  | 'colony'
   | 'landed'
   | 'market'
   | 'port'

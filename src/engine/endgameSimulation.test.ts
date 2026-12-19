@@ -301,7 +301,7 @@ function clockProblem(before: GameState, after: GameState, deltaSeconds: number)
   if (kept) return `contract ${kept.id} clock drifted`;
   // A tick may bill hourly maintenance, and charge the docking fee when it arrives at a port.
   const hoursBilled = Math.floor(
-    (before.maintenanceElapsedSeconds + deltaSeconds) / MAINTENANCE_INTERVAL_SECONDS
+    (before.hourlyRemainderSeconds + deltaSeconds) / MAINTENANCE_INTERVAL_SECONDS
   );
   const arrivedAtPort =
     before.gamePhase === 'IN_TRANSIT' &&

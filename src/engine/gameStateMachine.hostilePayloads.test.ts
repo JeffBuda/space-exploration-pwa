@@ -79,6 +79,7 @@ const PAYLOAD_ARBS: Readonly<Record<ActionType, fc.Arbitrary<unknown>>> = {
   COMPLETE_INSTALL: fc.record({ isStandalone: hostileAny, existingRun: hostileAny }),
   SELECT_BODY: fc.record({ bodyId: knownOr(BODY_IDS) }),
   ENTER_SPACEPORT: fc.record({ hasSpaceport: hostileAny }),
+  ESTABLISH_COLONY: fc.record({ bodyId: knownOr(BODY_IDS) }),
   ENGAGE_WARP: fc.record({ firstLegEnergyCost: hostileNumber, firstLegSeconds: hostileNumber }),
   ENTER_MARKET: noPayload,
   UNDOCK_TO_ORBIT: noPayload,
@@ -101,6 +102,7 @@ const PAYLOAD_ARBS: Readonly<Record<ActionType, fc.Arbitrary<unknown>>> = {
     price: hostileNumber,
     atomicNumber: fc.oneof(fc.integer({ min: 1, max: 118 }), hostileNumber),
   }),
+  FINISH_COLONY: fc.record({ bodyId: knownOr(BODY_IDS) }),
   TICK: fc.record({
     deltaMs: hostileNumber,
     deltaSeconds: hostileNumber,

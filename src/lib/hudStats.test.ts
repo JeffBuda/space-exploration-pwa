@@ -26,7 +26,7 @@ function make(overrides: Partial<HudStatsState> = {}): HudStatsState {
     currentEnergy: 58,
     maxEnergy: 100,
     pendingMaintenanceCredits: 0,
-    maintenanceElapsedSeconds: 0,
+    hourlyRemainderSeconds: 0,
     ...overrides,
   };
 }

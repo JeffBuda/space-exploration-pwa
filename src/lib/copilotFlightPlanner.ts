@@ -177,7 +177,7 @@ function planScanFrontier(state: GameState, systemId: string | undefined): Copil
 }
 
 /** Guidance for a body that is charted but lives in another system than the ship. */
-function bodyElsewhereText(state: GameState, bodyId: string): string {
+export function bodyElsewhereText(state: GameState, bodyId: string): string {
   const home = Object.values(state.universeBodies)
     .flat()
     .find((candidate) => candidate.id === bodyId);

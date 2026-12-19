@@ -18,6 +18,8 @@ export const INTENT_LEDGER: Record<GameAction['type'], LedgerEntry> = {
   MINIGAME_ACKNOWLEDGE_RESULT: 'internal',
   TOGGLE_SYSTEM_MENU: 'internal',
   TOGGLE_DEBUG_CONSOLE: 'internal',
+  ESTABLISH_COLONY: 'internal',
+  FINISH_COLONY: 'internal',
   DEBUG_SET_CREDITS: 'internal',
   DEBUG_SET_BANKRUPTCY_LIMIT: 'internal',
   DISMISS_FINANCIAL_ALERT: 'internal',

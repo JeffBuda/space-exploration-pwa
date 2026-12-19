@@ -6,6 +6,7 @@
  */
 import type { RouteEdge, StarNode } from './mapTypes';
 import type { ActiveProbe, ProbeDirection, ProbeTierId, RetiredProbeNotice } from './probe.types';
+import type { ColonyEstablishment, MiningColony } from './colony.types';
 import type {
   MinigameKind,
   MinigameLog,
@@ -85,6 +86,8 @@ export type FinancialLedgerKind =
   | 'LOAN_TAKEN'
   | 'LOAN_HOURLY_PAYMENT'
   | 'LOAN_PAID_OFF'
+  | 'COLONY_ESTABLISH'
+  | 'COLONY_PAYOUT'
   | 'OTHER';
 
 export interface FinancialLedgerEntry {
@@ -198,8 +201,8 @@ export interface GameState {
   elapsedSeconds: number;
 
   // ── Ship finances ──────────────────────────────────────────────────────────
-  /** Seconds accrued since the last hourly maintenance bill (always < 3600 after a bill). */
-  maintenanceElapsedSeconds: number;
+  /** Seconds accrued since the last hourly settlement boundary (always < 3600 after settlement). */
+  hourlyRemainderSeconds: number;
   /** Maintenance accrued since the last bill, in credits (may be fractional until billed). */
   pendingMaintenanceCredits: number;
   /** Every signed credit movement this run, newest last (capped; see `totalCreditsEarned`). */
@@ -226,6 +229,12 @@ export interface GameState {
   activeLoans: readonly ActiveLoan[];
   /** Cumulative principal ever borrowed this run, for the end-game summary. */
   totalLoanBorrowedCredits: number;
+
+  // ── Mining colonies ────────────────────────────────────────────────────────
+  /** Active colonies, one per body, earning hourly profit-share income. Default `[]`. */
+  colonies: readonly MiningColony[];
+  /** In-progress colony establishment on one body (null when none is being built). */
+  colonyEstablishment: ColonyEstablishment | null;
 
   // ── Arcade minigames ───────────────────────────────────────────────────────
   /** Arcade minigames: attempt counters, the active run's seeded key, the latest assist roll. */
@@ -405,6 +414,8 @@ export type GameAction =
   | { type: 'BACK_TO_SYSTEM' }
   | { type: 'ABORT_LANDING' }
   | { type: 'SELECT_MINING_ELEMENT'; payload: { elementSymbol: string } }
+  | { type: 'ESTABLISH_COLONY'; payload: { bodyId: string } }
+  | { type: 'FINISH_COLONY'; payload: { bodyId: string } }
   | { type: 'TAKE_OFF' }
   | { type: 'CONTINUE_ENDLESS_MODE' }
   | { type: 'RESET_NEW_RUN' }

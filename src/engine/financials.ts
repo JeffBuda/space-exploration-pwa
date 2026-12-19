@@ -32,7 +32,7 @@ import type {
 
 type FinancialFields = Pick<
   GameState,
-  | 'maintenanceElapsedSeconds'
+  | 'hourlyRemainderSeconds'
   | 'pendingMaintenanceCredits'
   | 'financialLedger'
   | 'triggeredFinancialAlertIds'
@@ -50,7 +50,7 @@ type FinancialFields = Pick<
 
 /** Fresh-run financial fields; older saves get the same shapes from the migration in `saveMigrations.ts`. */
 export const INITIAL_FINANCIALS: FinancialFields = {
-  maintenanceElapsedSeconds: 0,
+  hourlyRemainderSeconds: 0,
   pendingMaintenanceCredits: 0,
   financialLedger: [],
   triggeredFinancialAlertIds: [],
@@ -75,7 +75,7 @@ export function pendingMaintenanceFor(elapsedSecondsSinceBill: number): number {
 /** Seconds until the next hourly maintenance bill comes due. */
 export function secondsUntilNextBill(state: GameState): number {
   return (
-    MAINTENANCE_INTERVAL_SECONDS - (state.maintenanceElapsedSeconds % MAINTENANCE_INTERVAL_SECONDS)
+    MAINTENANCE_INTERVAL_SECONDS - (state.hourlyRemainderSeconds % MAINTENANCE_INTERVAL_SECONDS)
   );
 }
 
@@ -144,7 +144,7 @@ interface LedgerInput {
 }
 
 /** The ledger is capped, so its length repeats; a taken id gets a numeric suffix. */
-function uniqueLedgerEntryId(state: GameState, base: string): string {
+export function uniqueLedgerEntryId(state: GameState, base: string): string {
   const taken = new Set(state.financialLedger.map((entry) => entry.id));
   const nextId = (suffix: number): string => {
     const id = `${base}-${String(suffix)}`;
@@ -322,7 +322,7 @@ export function advanceFinancialClock(
   if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0 || state.gamePhase === 'END_GAME') {
     return { state, hoursBilled: 0, maintenanceBilledCredits: 0, loanPaidCredits: 0 };
   }
-  const startElapsed = state.maintenanceElapsedSeconds;
+  const startElapsed = state.hourlyRemainderSeconds;
   // Snap float residue at minute boundaries so a split tick bills exactly like one whole tick.
   const rawTotal = startElapsed + deltaSeconds;
   const nearestMinute = Math.round(rawTotal / 60) * 60;
@@ -333,7 +333,7 @@ export function advanceFinancialClock(
 
   const initial: GameState = {
     ...state,
-    maintenanceElapsedSeconds: remainderSeconds,
+    hourlyRemainderSeconds: remainderSeconds,
     pendingMaintenanceCredits: pendingMaintenanceFor(remainderSeconds),
   };
   const billHour = (
@@ -357,7 +357,7 @@ export function advanceFinancialClock(
     const aged = ageLoans(current, segmentSeconds);
     const billedMaintenance = {
       ...aged,
-      maintenanceElapsedSeconds: remainderSeconds,
+      hourlyRemainderSeconds: remainderSeconds,
       pendingMaintenanceCredits: pendingMaintenanceFor(remainderSeconds),
     };
     const afterCredit = applyCreditDelta(billedMaintenance, {

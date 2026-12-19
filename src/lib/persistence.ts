@@ -19,6 +19,7 @@ import {
 } from '@/lib/saveMigrations';
 import { migrateSave } from '@/lib/saveMigrationChain';
 import { isValidLoanState } from '@/lib/saveLoanState';
+import { isValidColonyState } from '@/lib/saveColonyState';
 
 const DB_NAME = 'space_idle_db';
 const STORE_NAME = 'gameState';
@@ -169,7 +170,7 @@ function isValidUniverseState(state: Partial<GameState>): boolean {
     isString(state.originalSeed) &&
     isPlainRecord(state.universeNodes) &&
     Array.isArray(state.universeEdges) &&
-    state.universeEdges.every((edge: unknown) =>
+    state.universeEdges.every((edge) =>
       isBoolean((edge as { hasPirates?: unknown } | null)?.hasPirates)
     ) &&
     isPlainRecord(state.universeBodies) &&
@@ -195,12 +196,16 @@ function isValidRunState(state: Partial<GameState>): boolean {
     isBoolean(state.systemMenuOpen) &&
     isBoolean(state.debugConsoleOpen) &&
     isValidContractState(state) &&
-    isValidLoanState(state) &&
+    isValidLoansAndColonies(state) &&
     isValidProbeState(state) &&
     isString(state.currentLocationId) &&
     isString(state.lastSpaceportSystemId) &&
     (state.activeHop === null || isActiveHop(state.activeHop))
   );
+}
+
+function isValidLoansAndColonies(state: Partial<GameState>): boolean {
+  return isValidLoanState(state) && isValidColonyState(state);
 }
 
 function isValidContractState(state: Partial<GameState>): boolean {

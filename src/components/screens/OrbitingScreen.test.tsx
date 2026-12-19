@@ -13,6 +13,12 @@ const preScan: OrbitingScreenProps = deepFreeze({
   moonCount: 0,
   isScanned: false,
   minableElements: [],
+  establishment: null,
+  establishmentTier: 0,
+  establishmentProgressPct: 0,
+  establishmentSecondsToNext: 0,
+  colony: null,
+  canEstablishColony: false,
 });
 
 describe('OrbitingScreen', () => {
@@ -102,6 +108,62 @@ describe('OrbitingScreen', () => {
   });
 });
 
+describe('colony establishment', () => {
+  const establishing: OrbitingScreenProps = deepFreeze({
+    ...preScan,
+    isScanned: true,
+    minableElements: deepFreeze([...minable]),
+    establishment: { bodyId: 'sol-earth', progressSeconds: 300, establishedAtElapsedSeconds: 0 },
+    establishmentTier: 0,
+    establishmentProgressPct: 50,
+    establishmentSecondsToNext: 300,
+    colony: null,
+    canEstablishColony: false,
+    onEstablishColony: vi.fn(),
+  });
+
+  it('shows the current tier, progress and time to the next tier', () => {
+    const onAccelerate = vi.fn();
+    const onFinish = vi.fn();
+    render(
+      <OrbitingScreen
+        {...establishing}
+        onAccelerateColonyBuild={onAccelerate}
+        onFinishColony={onFinish}
+      />
+    );
+    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(screen.getByText(/5m to the next tier/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tap to accelerate/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Finish Colony' })).toBeDisabled();
+  });
+
+  it('enables Finish Colony once the first tier is earned', () => {
+    render(<OrbitingScreen {...establishing} establishmentTier={1} onFinishColony={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Finish Colony' })).not.toBeDisabled();
+  });
+
+  it('taps accelerate the establishment', async () => {
+    const onAccelerate = vi.fn();
+    render(
+      <OrbitingScreen
+        {...establishing}
+        onAccelerateColonyBuild={onAccelerate}
+        onFinishColony={vi.fn()}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: /Tap to accelerate/ }));
+    expect(onAccelerate).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishing locks in the colony', async () => {
+    const onFinish = vi.fn();
+    render(<OrbitingScreen {...establishing} establishmentTier={1} onFinishColony={onFinish} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Finish Colony' }));
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('OrbitingActionDock', () => {
   it('unscanned: Scan <body> + Back to System, no Land', async () => {
     const onScanBody = vi.fn();
@@ -111,6 +173,7 @@ describe('OrbitingActionDock', () => {
       <OrbitingActionDock
         isScanned={false}
         bodyName="Mercury"
+        establishing={false}
         onScanBody={onScanBody}
         onApproachLanding={onApproachLanding}
         onBackToSystem={onBackToSystem}
@@ -130,6 +193,7 @@ describe('OrbitingActionDock', () => {
       <OrbitingActionDock
         isScanned
         bodyName="Mercury"
+        establishing={false}
         onScanBody={vi.fn()}
         onApproachLanding={onApproachLanding}
         onBackToSystem={vi.fn()}
@@ -138,5 +202,36 @@ describe('OrbitingActionDock', () => {
     expect(screen.queryByRole('button', { name: 'Scan Mercury' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Land' }));
     expect(onApproachLanding).toHaveBeenCalledTimes(1);
+  });
+
+  it('scanned and eligible: Establish Colony beside Land', async () => {
+    const onApproachLanding = vi.fn();
+    render(
+      <OrbitingActionDock
+        isScanned
+        bodyName="Earth"
+        establishing={false}
+        onApproachLanding={onApproachLanding}
+        onBackToSystem={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Establish Colony' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Establish Colony' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Land' }));
+    expect(onApproachLanding).toHaveBeenCalledTimes(1);
+  });
+
+  it('while establishing: Land remains, Establish Colony does not', () => {
+    render(
+      <OrbitingActionDock
+        isScanned
+        bodyName="Earth"
+        establishing
+        onApproachLanding={vi.fn()}
+        onBackToSystem={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Establish Colony' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Land' })).toBeInTheDocument();
   });
 });

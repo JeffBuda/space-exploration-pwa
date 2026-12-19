@@ -19,6 +19,7 @@ import {
   type GameState,
 } from './gameStateMachine';
 import {
+  COLONY_CONSTANTS,
   GAME_CONSTANTS,
   PIRATE_EMPTY_HOLD_ENERGY_PENALTY,
   SAVED_COURSE_SLOT_ID,
@@ -111,6 +112,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   },
   SELECT_BODY: { type: 'SELECT_BODY', payload: { bodyId: SAFE.body.id } },
   ENTER_SPACEPORT: { type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } },
+  ESTABLISH_COLONY: { type: 'ESTABLISH_COLONY', payload: { bodyId: SAFE.body.id } },
   ENGAGE_WARP: { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 } },
   ENTER_MARKET: { type: 'ENTER_MARKET' },
   UNDOCK_TO_ORBIT: { type: 'UNDOCK_TO_ORBIT' },
@@ -141,6 +143,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   },
   COMPLETE_CONTRACT: { type: 'COMPLETE_CONTRACT', payload: { contractId: 'job-sol-0' } },
   DISMISS_EXPIRED_CONTRACT_NOTICE: { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE' },
+  FINISH_COLONY: { type: 'FINISH_COLONY', payload: { bodyId: SAFE.body.id } },
   EXECUTE_TRADE: {
     type: 'EXECUTE_TRADE',
     payload: { direction: 'BUY', symbol: 'Fe', quantity: 1, price: 10, atomicNumber: 26 },
@@ -267,9 +270,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (62 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(62);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(62);
+  it('the action table covers the whole GameAction union (64 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(64);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(64);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -839,13 +842,13 @@ describe('TICK', () => {
       currentEnergy: 50,
       elapsedSeconds: state.elapsedSeconds,
       totalElapsedSeconds: state.totalElapsedSeconds,
-      maintenanceElapsedSeconds: state.maintenanceElapsedSeconds,
+      hourlyRemainderSeconds: state.hourlyRemainderSeconds,
       pendingMaintenanceCredits: state.pendingMaintenanceCredits,
     }).toEqual(state);
     expect(r.elapsedSeconds).toBe(30);
     // A finished run no longer accrues maintenance.
-    expect(r.maintenanceElapsedSeconds).toBe(
-      phase === 'END_GAME' ? state.maintenanceElapsedSeconds : state.maintenanceElapsedSeconds + 30
+    expect(r.hourlyRemainderSeconds).toBe(
+      phase === 'END_GAME' ? state.hourlyRemainderSeconds : state.hourlyRemainderSeconds + 30
     );
   });
 
@@ -1891,7 +1894,7 @@ describe('regression: TIME_SKIP_CLICK arrival parity with TICK', () => {
       currentEnergy: 0,
       elapsedSeconds: 0,
       totalElapsedSeconds: 0,
-      maintenanceElapsedSeconds: 0,
+      hourlyRemainderSeconds: 0,
       pendingMaintenanceCredits: 0,
     };
     expect({ ...viaSkip, ...ignoreRegenAndClock }).toEqual({ ...viaTick, ...ignoreRegenAndClock });
@@ -2436,6 +2439,43 @@ describe('tutorial actions', () => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
+describe('colony actions', () => {
+  const cost = COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR;
+  const ready = orbiting({ scannedBodyIds: [SAFE.body.id], credits: cost });
+
+  it('ESTABLISH_COLONY deducts the upfront cost and begins counting up', () => {
+    const r = run(ready, SAMPLE_ACTIONS.ESTABLISH_COLONY);
+    expect(r.gamePhase).toBe('ORBITING_BODY');
+    expect(r.credits).toBe(ready.credits - cost);
+    expect(r.colonyEstablishment?.bodyId).toBe(SAFE.body.id);
+    expect(r.colonyEstablishment?.progressSeconds).toBe(0);
+    expect(r.colonies).toEqual([]);
+    expect(r.financialLedger.at(-1)?.kind).toBe('COLONY_ESTABLISH');
+  });
+
+  it('ESTABLISH_COLONY is refused when unscanned or short on funds', () => {
+    const unscanned = run(orbiting({ credits: cost }), SAMPLE_ACTIONS.ESTABLISH_COLONY);
+    expect(unscanned.colonyEstablishment).toBeNull();
+    expect(unscanned.financialLedger).toHaveLength(0);
+    const broke = run(
+      orbiting({ scannedBodyIds: [SAFE.body.id], credits: 0 }),
+      SAMPLE_ACTIONS.ESTABLISH_COLONY
+    );
+    expect(broke.colonyEstablishment).toBeNull();
+    expect(broke.credits).toBe(0);
+  });
+
+  it('FINISH_COLONY locks in the earned tier and activates the colony', () => {
+    let state = run(ready, SAMPLE_ACTIONS.ESTABLISH_COLONY);
+    state = run(state, tick(COLONY_CONSTANTS.BASE_BUILD_SECONDS));
+    const finished = run(state, SAMPLE_ACTIONS.FINISH_COLONY);
+    expect(finished.colonies).toHaveLength(1);
+    expect(finished.colonies[0].profitSharePct).toBe(COLONY_CONSTANTS.MIN_SHARE_PCT);
+    expect(finished.colonyEstablishment).toBeNull();
+    expect(finished.financialLedger.at(-1)?.kind).toBe('COLONY_ESTABLISH');
+  });
+});
+
 // 10. Coverage ledger — runs last (vitest executes a file's tests in order)
 // ═════════════════════════════════════════════════════════════════════════════
 

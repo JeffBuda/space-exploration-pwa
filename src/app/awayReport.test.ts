@@ -35,6 +35,28 @@ const ready: ActiveContract = {
   remainingSeconds: 500,
 };
 
+describe('buildAwayReport: colony income', () => {
+  const withColony: GameState = {
+    ...base,
+    colonies: [{ bodyId: 'sol-earth', profitSharePct: 4, establishedAtElapsedSeconds: 0 }],
+  };
+
+  it('shows the offline profit share as a summary row when a colony paid out', () => {
+    const sections = buildAwayReport(
+      resolution({ colonyIncomeCredits: 42 }, withColony),
+      () => 'x'
+    );
+    const row = sections[0].rows.find((r) => r.id === 'summary-colonies');
+    expect(row?.text).toBe('Colony income +42 CR');
+    expect(row?.detail).toBe('Profit share from 1 mining colony');
+  });
+
+  it('omits the row when no colony income was earned', () => {
+    const sections = buildAwayReport(resolution({}, withColony), () => 'x');
+    expect(sections[0].rows.some((r) => r.id === 'summary-colonies')).toBe(false);
+  });
+});
+
 describe('buildAwayReport', () => {
   it('always reports the headline deltas, even when nothing moved', () => {
     const sections = buildAwayReport(resolution({}), () => 'x');

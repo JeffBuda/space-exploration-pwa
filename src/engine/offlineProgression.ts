@@ -19,7 +19,9 @@ import { advanceMiningTime } from './mining';
 import { advanceContractsBySeconds, newlyExpiredNotices } from './gameStateMachine.contracts';
 import { advanceProbesBySeconds } from './probeEngine';
 import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
-import { advanceFinancialClock, applyDockingFee, recordSystemVisit } from './financials';
+import { advanceColonyBuild } from './colony';
+import { advanceHourlyEconomy } from './hourlyEconomy';
+import { applyDockingFee, recordSystemVisit } from './financials';
 
 // ── Thresholds ────────────────────────────────────────────────────────────────
 
@@ -59,6 +61,8 @@ export interface OfflineSummary {
   hoursBilled?: number;
   /** Whole credits of scheduled loan payments deducted while away. */
   loanPaidCredits?: number;
+  /** Whole credits of colony profit-share income settled while away. */
+  colonyIncomeCredits?: number;
   /** Whether the run ended in bankruptcy while away. */
   bankruptcy?: boolean;
 }
@@ -269,18 +273,25 @@ export function resolveOfflineProgression(
   // Probes fly on through the whole offline stretch too, however many legs that is.
   next = advanceProbesBySeconds(next, elapsedSeconds);
 
+  // Colony establishment keeps accumulating while the app is closed.
+  next = advanceColonyBuild(next, elapsedSeconds);
+
   // Maintenance bills by the hour through the whole stretch, exactly like live play.
-  const billed = advanceFinancialClock(next, elapsedSeconds);
-  next = billed.state;
-  if (billed.hoursBilled > 0) {
+  const settled = advanceHourlyEconomy(next, elapsedSeconds);
+  next = settled.state;
+  if (settled.summary.hoursSettled > 0) {
     // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
-    summary.hoursBilled = billed.hoursBilled;
+    summary.hoursBilled = settled.summary.hoursSettled;
     // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
-    summary.maintenanceBilledCredits = billed.maintenanceBilledCredits;
+    summary.maintenanceBilledCredits = settled.summary.maintenanceExpenseCr;
   }
-  if (billed.loanPaidCredits > 0) {
+  if (settled.summary.colonyIncomeCr > 0) {
     // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
-    summary.loanPaidCredits = billed.loanPaidCredits;
+    summary.colonyIncomeCredits = settled.summary.colonyIncomeCr;
+  }
+  if (settled.summary.loanPaymentCr > 0) {
+    // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
+    summary.loanPaidCredits = settled.summary.loanPaymentCr;
   }
   if (next.gamePhase === 'END_GAME' && next.endGameOutcome?.outcome === 'BANKRUPTCY') {
     // eslint-disable-next-line functional/immutable-data -- OfflineSummary is a mutable accumulator
