@@ -152,7 +152,7 @@ workflows/**`) that runs on `main` push/schedule and opens or
 ### P-02 — StarBot PR13: finance-aware advisor (sell cargo to win by chat)
 
 > Prompt: Make the ten-seed chat-only win pass. Today
-> `src/lib/copilotChatOnlyWin.slow.test.ts:283,302` are
+> `src/lib/copilotChatOnlyWin.playthrough.test.ts:283,302` are
 > `it.fails(...)` because every seed ends in `BANKRUPTCY`: the advisor in
 > `src/starbot/advisor.ts` + `src/playkit/autopilot/` pursues discovery
 > and never sells cargo (test header, `:17-22`). Teach the solver/advisor
@@ -162,10 +162,10 @@ workflows/**`) that runs on `main` push/schedule and opens or
 > continue — using only engine actions dispatched through the existing
 > chat/session path, never UI. Keep the advisor deterministic and
 > seed-reproducible; fog-of-war rules unchanged. Acceptance:
-> `copilotChatOnlyWin.slow.test.ts` victory tests pass with `.fails` removed
+> `copilotChatOnlyWin.playthrough.test.ts` victory tests pass with `.fails` removed
 > (all ten seeds reach `CODEX_VICTORY`), transcript retained, and the
 > autopilot/endgame simulation tests still pass
-> (`RUN_SLOW_TESTS=1 npx vitest run src/lib/copilotChatOnlyWin.slow.test.ts src/engine/endgameSimulation.test.ts`).
+> (`RUN_PLAYTHROUGHS=1 npx vitest run src/lib/copilotChatOnlyWin.playthrough.test.ts src/engine/endgameSimulation.playthrough.test.ts`).
 > If a seed still bankrupts for a non-finance reason, stop and report the
 > seed's failure classification instead of special-casing it.
 
@@ -610,7 +610,7 @@ it for `eslint.config.js`/`eslint-rules/**`).
 > Prompt: Audit-only sweep: prove (or refute) that the
 > INSTALL_GATE → CODEX_VICTORY funnel has no manual-only blind spots.
 > Coverage exists at both ends — headless
-> `src/engine/endgameSimulation.test.ts` and browser
+> `src/engine/endgameSimulation.playthrough.test.ts` and browser
 > `tests/e2e/endgame.spec.ts` — but no gap-fill audit was ever produced.
 > Walk every phase transition and minigame hand-off in the funnel
 > against the e2e/unit coverage map; for each transition name the test

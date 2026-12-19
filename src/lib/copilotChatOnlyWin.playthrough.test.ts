@@ -18,8 +18,8 @@
  * constraint it travels to the nearest known port and sells the hold (contract reservations
  * kept back), then resumes discovery — so all ten seeds end in `CODEX_VICTORY`.
  *
- * Slow: runs only with RUN_SLOW_TESTS=1 (see vite.config.ts). A pull request plays `PR_SEED`;
- * a push to main plays every seed. Each seed is played at most once per file.
+ * Playthrough: runs only with RUN_PLAYTHROUGHS=1, which the nightly Playthroughs workflow sets
+ * (see vite.config.ts). It plays every seed, and each seed at most once per file.
  */
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
@@ -33,7 +33,7 @@ import {
 } from './copilotSession';
 import type { CopilotCard } from './copilotTypes';
 
-/** The ten documented endgame seeds (same basket as `endgameSimulation.test.ts`). */
+/** The ten documented endgame seeds (same basket as `endgameSimulation.playthrough.test.ts`). */
 const SEEDS = [
   'sol-prime-001', // app default start
   '53', // high hazard, one Sol lane, pirate-heavy
@@ -46,13 +46,6 @@ const SEEDS = [
   '301', // high hazard, 9 ports
   '187', // deep + hazardous
 ] as const;
-
-/** The seed a pull request plays: one full game through chat. */
-const PR_SEED = '53';
-/** GitHub sets GITHUB_REF to refs/heads/main on a push to main; there every seed is played. */
-const PLAYS_ALL_SEEDS =
-  process.env.GITHUB_REF === 'refs/heads/main' || process.env.CHAT_WIN_ALL_SEEDS === '1';
-const GATE_SEEDS: readonly string[] = PLAYS_ALL_SEEDS ? SEEDS : [PR_SEED];
 
 /** Chat turns are ~2× engine actions (command + confirm) plus advice/info asks. */
 const MAX_CHAT_TURNS = 20_000;
@@ -430,7 +423,7 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
   });
 
   it('wins seed 53 through chat, transcript retained', { timeout: 300_000 }, () => {
-    const first = playOnce(PR_SEED);
+    const first = playOnce('53');
     expect(first.won).toBe(true);
     expect(first.outcome).toBe('CODEX_VICTORY');
     for (const line of ['nav', 'lanes', 'planets in ', 'add ']) {
@@ -443,11 +436,11 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
   });
 });
 
-// The gate: every action a confirmed chat step, ending in a CODEX_VICTORY outcome. A pull request
-// checks PR_SEED; a push to main checks all ten. The 20,000-turn budget is the real constraint.
+// The gate: every action a confirmed chat step, ending in a CODEX_VICTORY outcome. The 20,000-turn
+// budget is the real constraint.
 describe('PR 13 — a complete game won through chat alone', { timeout: 900_000 }, () => {
   it('wins every gate seed using only StarBot chat', () => {
-    const outcomes = GATE_SEEDS.map(playOnce);
+    const outcomes = SEEDS.map(playOnce);
     for (const outcome of outcomes) {
       if (outcome.won) {
         console.info(
