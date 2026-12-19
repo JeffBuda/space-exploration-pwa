@@ -47,7 +47,21 @@ export function parseSource(source: string): ParseOutcome {
     return { ok: false, error: prepared.error };
   }
   const positions = createPositions(source);
-  const span = (start: number, end: number) =>
-    positions.span(prepared.toSource(start), prepared.toSource(end));
+  const span = (start: number, end: number) => {
+    const [from, to] = trimmedRange(source, prepared.toSource(start), prepared.toSource(end));
+    return positions.span(from, to);
+  };
   return toOutcome(parseText(prepared.text, { build: BUILD, span, keywords: KEYWORDS }));
+}
+
+/**
+ * A node's range without the whitespace it was given by the token stream. A block's first statement starts at its
+ * indent and a compound statement ends at the next line, so the trimmed range starts at the first character and
+ * ends after the last one, which is where the player sees the construct.
+ */
+function trimmedRange(source: string, start: number, end: number): readonly [number, number] {
+  const text = source.slice(start, end);
+  const from = start + (text.length - text.trimStart().length);
+  const to = start + text.trimEnd().length;
+  return to > from ? [from, to] : [start, end];
 }
