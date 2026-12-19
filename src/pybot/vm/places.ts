@@ -118,10 +118,11 @@ export function commitPlace(
 ): Step<null> {
   const tooBig = oversize(written.value, span);
   if (tooBig !== undefined) {
-    return failure(tooBig);
+    return failure(state, tooBig);
   }
   if (place.root.kind !== 'Name') {
     return failure(
+      state,
       errorAt('NotYetSupported', 'PyBot changes a list or dict only through a name', span)
     );
   }
@@ -131,7 +132,7 @@ export function commitPlace(
   }
   if (globalInDef(charged.state, place.root.id)) {
     const message = `PyBot cannot change the module-level collection '${place.root.id}' inside a def`;
-    return failure(errorAt('NotYetSupported', message, span));
+    return failure(charged.state, errorAt('NotYetSupported', message, span));
   }
   return done(bindName(charged.state, place.root.id, written.value), null);
 }
@@ -145,5 +146,5 @@ export function storePlace(state: VmState, target: Expression, value: Value): St
   const written = writePlace(place.value, value, target.span);
   return written.ok
     ? commitPlace(place.state, place.value, written.value, target.span)
-    : failure(written.error);
+    : failure(place.state, written.error);
 }

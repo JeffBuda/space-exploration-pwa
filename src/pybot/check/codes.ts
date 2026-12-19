@@ -52,6 +52,7 @@ export type StructureCode =
   | 'call.round_arity'
   | 'dict.key_type'
   | 'control.break_outside_loop'
-  | 'control.continue_outside_loop';
+  | 'control.continue_outside_loop'
+  | 'iterator.kept';
 
 export type DiagnosticCode = ParseCode | UnsupportedCode | NameCode | StructureCode;

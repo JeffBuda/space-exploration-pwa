@@ -195,6 +195,10 @@ The owner confirmed this list on 2026-12-16, including `enumerate` and `print` [
 | `print`                                                                                                                                     | Writes to the PyBot console, at most 20 lines of 200 characters per run, the rest dropped               |
 | `isinstance`, `type`, `getattr`, `eval`, `exec`, `open`, `input`, `__import__`, `globals`, `locals`, `vars`, `dir`, `id`, `hash`, `compile` | Not available. Using one is a Check error                                                               |
 
+One-time iterators [Proposed, S2-4]: `zip`, `enumerate` and `reversed` give an iterator that can be read once. Check accepts one only where it is read at once: in a `for` loop, or directly inside a consuming builtin (`list`, `tuple`, `dict`, `sorted`, `sum`, `min`, `max`, `any`, `all`, `zip`, `enumerate`, `reversed`). Holding one in a name, returning it, or passing it to any other call is the `iterator.kept` error.
+
+Cost [Proposed, S2-4]: `len` reads a size, not items, so it is not charged per item, and `len(range(10**9))` is `10**9`. Other builtins are charged by the items they read. A `range` longer than 10,000 items cannot become a list or be summed (MemoryLimit), but a `for` loop over it runs one item at a time, within the instruction budget.
+
 Methods [Owner, PB-050]:
 
 | Type   | Methods                                                                                             |

@@ -31,7 +31,7 @@ function notRunYet(message: string, span: Span): Outcome<never> {
 }
 
 /** The int a whole-valued float stands for. CPython refuses nan and infinity; PyBot also refuses past 2^53 - 1. */
-function wholeToInt(whole: number, span: Span): Outcome<Value> {
+export function wholeToInt(whole: number, span: Span): Outcome<Value> {
   if (Number.isNaN(whole)) {
     return fail(errorAt('ValueError', 'cannot convert float NaN to integer', span));
   }
@@ -139,8 +139,11 @@ export const toFloat: Conversion = (args, span) => {
 };
 
 /** The text `str(x)` gives: a str is itself, everything else is its repr; a function has none (its repr holds an address). */
-function textOf(value: Value): string | undefined {
-  return value.type === 'str' ? value.value : reprValue(value);
+export function textOfValue(value: Value, span: Span): Outcome<string> {
+  const text = value.type === 'str' ? value.value : reprValue(value);
+  return text === undefined
+    ? fail(errorAt('NotYetSupported', `PyBot cannot turn a ${typeName(value)} into text`, span))
+    : ok(text);
 }
 
 /** `str(x)`. Python's second and third arguments decode bytes, which PyBot does not have, so they are a TypeError. */
@@ -157,10 +160,8 @@ export const toStr: Conversion = (args, span) => {
       span
     );
   }
-  const text = textOf(value);
-  return text === undefined
-    ? notRunYet(`PyBot cannot turn a ${typeName(value)} into text`, span)
-    : ok(strValue(text));
+  const text = textOfValue(value, span);
+  return text.ok ? ok(strValue(text.value)) : text;
 };
 
 /** `bool(x)` is truthiness. */

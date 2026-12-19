@@ -3,8 +3,17 @@ import { dictKeyOf, withEntry } from './dicts';
 import { errorAt } from './errors';
 import { fail, ok, type Outcome } from './outcome';
 import { reprText } from './repr';
+import { rangeItemAt, rangeLength } from './rangeMath';
 import { charAt, textLength } from './text';
-import { dictValue, listValue, numericOf, strValue, typeName, type Value } from './values';
+import {
+  dictValue,
+  intValue,
+  listValue,
+  numericOf,
+  strValue,
+  typeName,
+  type Value,
+} from './values';
 
 type Indexed = Extract<Value, { readonly type: 'str' | 'list' | 'tuple' }>;
 
@@ -78,7 +87,27 @@ export function getItem(container: Value, index: Value, span: Span): Outcome<Val
         : container.items[at.value]
     );
   }
-  return fail(errorAt('TypeError', `'${typeName(container)}' object is not subscriptable`, span));
+  return container.type === 'range'
+    ? rangeItem(container, index, span)
+    : fail(errorAt('TypeError', `'${typeName(container)}' object is not subscriptable`, span));
+}
+
+/** `range[index]`: the int at that position, counted from the end for a negative index. */
+function rangeItem(
+  range: Extract<Value, { readonly type: 'range' }>,
+  index: Value,
+  span: Span
+): Outcome<Value> {
+  const whole = numericOf(index);
+  if (whole === undefined || whole.isFloat) {
+    const message = `range indices must be integers or slices, not ${typeName(index)}`;
+    return fail(errorAt('TypeError', message, span));
+  }
+  const length = rangeLength(range);
+  const at = whole.value < 0 ? whole.value + length : whole.value;
+  return at < 0 || at >= length
+    ? fail(errorAt('IndexError', 'range object index out of range', span))
+    : ok(intValue(rangeItemAt(range, at)));
 }
 
 /** The container with `container[index] = value` applied, as a new value; the old one is never changed. */

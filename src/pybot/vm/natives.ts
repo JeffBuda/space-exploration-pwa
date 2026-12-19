@@ -1,12 +1,20 @@
 import type { Span } from '../ast/nodes';
-import { allocate, copyElements, spend } from './meter';
+import { allocate, allocateCount, copyElements, spend } from './meter';
 import { done, failure, type Step, type VmState } from './state';
 import { itemCount, oversize } from './sizes';
 import { textLength } from './text';
 import type { Value } from './values';
+import { rangeLength } from './rangeMath';
 
+/** The items a builtin or method reads: a range counts its length, though it is never built as a list. */
 function sizeOf(value: Value): number {
-  return value.type === 'str' ? textLength(value.value) : itemCount(value);
+  if (value.type === 'str') {
+    return textLength(value.value);
+  }
+  if (value.type === 'range') {
+    return rangeLength(value);
+  }
+  return value.type === 'iterator' ? value.items.length : itemCount(value);
 }
 
 /**
@@ -24,6 +32,13 @@ export function chargeWork(
   return cost === 0 ? done(state, null) : spend(state, span, cost);
 }
 
+/** An enumerate or zip makes one tuple per item it yields, and each tuple is an allocation (LANGUAGE.md section 8). */
+function tupleAllocations(result: Value): number {
+  const makesTuples =
+    result.type === 'iterator' && (result.name === 'enumerate' || result.name === 'zip');
+  return makesTuples ? result.items.length : 0;
+}
+
 /** Checks a call's results against the size caps and counts a freshly built collection as an allocation. */
 export function settle(
   state: VmState,
@@ -35,9 +50,13 @@ export function settle(
     .map((result) => oversize(result, span))
     .find((fault) => fault !== undefined);
   if (tooBig !== undefined) {
-    return failure(tooBig);
+    return failure(state, tooBig);
   }
-  return allocates ? allocate(state, span) : done(state, null);
+  if (!allocates) {
+    return done(state, null);
+  }
+  const tuples = results.reduce((sum, result) => sum + tupleAllocations(result), 0);
+  return allocateCount(state, 1 + tuples, span);
 }
 
 /**
@@ -47,7 +66,7 @@ export function settle(
 export function settleSequence(state: VmState, result: Value, span: Span): Step<null> {
   const tooBig = oversize(result, span);
   if (tooBig !== undefined) {
-    return failure(tooBig);
+    return failure(state, tooBig);
   }
   if (result.type !== 'list' && result.type !== 'tuple') {
     return done(state, null);

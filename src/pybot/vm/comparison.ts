@@ -4,6 +4,7 @@ import { entryList } from './dicts';
 import { errorAt } from './errors';
 import { fail, ok, type Outcome } from './outcome';
 import { compareText } from './text';
+import { rangeLength } from './rangeMath';
 import { numericOf, typeName, type DictEntries, type Value } from './values';
 
 /**
@@ -70,6 +71,18 @@ const sameSequence: SameKind = (left, right, depth) =>
     ? sameItems(left.items, right.items, depth)
     : false;
 
+/** Two ranges are equal when they hold the same items: an empty range equals any empty one, a single item decides by value. */
+function sameRange(left: Value, right: Value): boolean {
+  if (left.type !== 'range' || right.type !== 'range') {
+    return false;
+  }
+  const length = rangeLength(left);
+  if (length !== rangeLength(right)) {
+    return false;
+  }
+  return length === 0 || (left.start === right.start && (length === 1 || left.step === right.step));
+}
+
 /** Equality of two values that are not both numbers, by the left value's type. */
 const SAME_KIND: Readonly<Record<Value['type'], SameKind>> = Object.freeze({
   None: (_left, right) => right.type === 'None',
@@ -88,6 +101,10 @@ const SAME_KIND: Readonly<Record<Value['type'], SameKind>> = Object.freeze({
     left.type === 'function' && right.type === 'function' && right.definition === left.definition,
   builtin: (left, right) =>
     left.type === 'builtin' && right.type === 'builtin' && right.name === left.name,
+  range: (left, right) => sameRange(left, right),
+  iterator: () => false,
+  module: (left, right) =>
+    left.type === 'module' && right.type === 'module' && right.name === left.name,
 });
 
 function numbersEqual(first: number, second: number, depth: number): Equality {

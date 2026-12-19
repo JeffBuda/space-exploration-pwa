@@ -2,6 +2,7 @@ import { lookup } from '../../lib/records';
 import { PYBOT_LIMITS } from '../limits';
 import { formatFloat } from './floatFormat';
 import { entryPairs, viewItems } from './dicts';
+import { rangeText } from './rangeMath';
 import { typeName, type DictEntries, type Value } from './values';
 import { textChars } from './text';
 
@@ -86,6 +87,9 @@ function reprScalar(value: Value): string | undefined {
   }
   if (value.type === 'float') {
     return formatFloat(value.value);
+  }
+  if (value.type === 'range') {
+    return rangeText(value);
   }
   return value.type === 'str' ? reprText(value.value) : undefined;
 }

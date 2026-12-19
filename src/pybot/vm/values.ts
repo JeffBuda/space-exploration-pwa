@@ -1,4 +1,5 @@
 import type { FunctionDefNode } from '../ast/nodes';
+import { rangeLength } from './rangeMath';
 
 /**
  * A PyBot value (LANGUAGE.md section 3). `int` and `float` are both JavaScript numbers, so the tag is what tells
@@ -15,7 +16,17 @@ export type Value =
   | { readonly type: 'dict'; readonly entries: DictEntries }
   | { readonly type: 'view'; readonly kind: ViewKind; readonly entries: DictEntries }
   | { readonly type: 'function'; readonly definition: FunctionDefNode }
-  | { readonly type: 'builtin'; readonly name: string };
+  | { readonly type: 'builtin'; readonly name: string }
+  | { readonly type: 'range'; readonly start: number; readonly stop: number; readonly step: number }
+  | { readonly type: 'iterator'; readonly name: IteratorName; readonly items: readonly Value[] }
+  | { readonly type: 'module'; readonly name: string };
+
+/**
+ * The one-time iterators (enumerate, zip, reversed). They hold their items up front, and Check lets them be used only
+ * where they are made, so no program can read one twice. `name` is the Python type name that error messages print.
+ */
+export type IteratorName =
+  'enumerate' | 'zip' | 'reversed' | 'list_reverseiterator' | 'range_iterator';
 
 /** A dict key is a str or an int (PB-136); JavaScript's Map keeps `1` and `"1"` apart and remembers insertion order. */
 export type DictKey = string | number;
@@ -58,6 +69,14 @@ export function viewValue(kind: ViewKind, entries: DictEntries): Value {
   return { type: 'view', kind, entries };
 }
 
+export function rangeValue(start: number, stop: number, step: number): Value {
+  return { type: 'range', start, stop, step };
+}
+
+export function iteratorValue(name: IteratorName, items: readonly Value[]): Value {
+  return { type: 'iterator', name, items };
+}
+
 export function keyValue(key: DictKey): Value {
   return typeof key === 'string' ? strValue(key) : intValue(key);
 }
@@ -67,7 +86,10 @@ export function typeName(value: Value): string {
   if (value.type === 'view') {
     return `dict_${value.kind}`;
   }
-  const names: Readonly<Record<Value['type'], string>> = {
+  if (value.type === 'iterator') {
+    return value.name;
+  }
+  const names: Readonly<Record<Exclude<Value['type'], 'iterator'>, string>> = {
     None: 'NoneType',
     bool: 'bool',
     int: 'int',
@@ -79,6 +101,8 @@ export function typeName(value: Value): string {
     view: 'dict_keys',
     function: 'function',
     builtin: 'builtin_function_or_method',
+    range: 'range',
+    module: 'module',
   };
   return names[value.type];
 }
@@ -101,6 +125,9 @@ function isFalsy(value: Value): boolean {
   }
   if (value.type === 'dict' || value.type === 'view') {
     return value.entries.size === 0;
+  }
+  if (value.type === 'range') {
+    return rangeLength(value) === 0;
   }
   return value.type === 'None';
 }

@@ -347,6 +347,14 @@
       "at": "from .",
       "ladder": null,
       "message": "Relative imports are not in PyBot v1."
+    },
+    {
+      "name": "a one-time iterator kept in a name (S2-4)",
+      "source": "def main():\n    pairs = zip([1], [2])\n    return None\n",
+      "code": "iterator.kept",
+      "at": "zip(",
+      "ladder": null,
+      "message": "zip() gives a one-time iterator. PyBot runs it only in a for loop, or directly inside list(), tuple(), dict(), sorted(), sum(), min(), max(), any(), all(), zip(), enumerate() or reversed()."
     }
   ],
   "program_shape": [
@@ -370,7 +378,10 @@
       "name": "a script with no main (PB-133)",
       "source": "LIMIT = 5\n",
       "code": "main.missing",
-      "at": { "line": 1, "col": 1 },
+      "at": {
+        "line": 1,
+        "col": 1
+      },
       "ladder": null,
       "message": "A script needs def main(): with no parameters. The game calls main() on every run."
     },

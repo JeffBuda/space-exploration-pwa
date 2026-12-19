@@ -1,5 +1,8 @@
 import type { AttributeNode, CallNode, Span } from '../ast/nodes';
+import { callValue } from './calls';
+import { errorAt } from './errors';
 import { evalAll } from './evaluation';
+import { moduleMember } from './mathModule';
 import { findMethod, type BoundMethod } from './methods';
 import { chargeWork, settle } from './natives';
 import { commitPlace, evalPlace, readPlace, writePlace, type Place } from './places';
@@ -17,7 +20,7 @@ interface MethodCall {
 /**
  * `receiver.name(args)`. The receiver is evaluated as a place, so a method that changes it in Python (`append`, `sort`)
  * can rebuild the collection and write it back to the name it came from (PB-125). Methods that do not change the
- * receiver never touch the place.
+ * receiver never touch the place. A module is not a receiver: `math.sqrt(x)` calls the module's function.
  */
 export function evalMethodCall(state: VmState, node: CallNode, method: AttributeNode): Step<Value> {
   const place = evalPlace(state, method.value);
@@ -26,11 +29,14 @@ export function evalMethodCall(state: VmState, node: CallNode, method: Attribute
   }
   const receiver = readPlace(place.value, node.span);
   if (!receiver.ok) {
-    return failure(receiver.error);
+    return failure(place.state, receiver.error);
+  }
+  if (receiver.value.type === 'module') {
+    return callModuleMember(place.state, receiver.value.name, method.attr, node);
   }
   const bound = findMethod(receiver.value, method.attr, node.span);
   if (!bound.ok) {
-    return failure(bound.error);
+    return failure(place.state, bound.error);
   }
   const args = evalAll(place.state, node.args);
   return args.ok
@@ -48,10 +54,26 @@ export function evalMethodCall(state: VmState, node: CallNode, method: Attribute
     : args;
 }
 
+/** `module.name(args)`: the member is found before the arguments are evaluated, as an attribute is. */
+function callModuleMember(
+  state: VmState,
+  module: string,
+  attr: string,
+  node: CallNode
+): Step<Value> {
+  const member = moduleMember(module, attr);
+  if (member === undefined) {
+    const message = `module '${module}' has no attribute '${attr}'`;
+    return failure(state, errorAt('AttributeError', message, node.span));
+  }
+  const args = evalAll(state, node.args);
+  return args.ok ? callValue(args.state, member, args.value, node.span) : args;
+}
+
 function runMethod(state: VmState, call: MethodCall, span: Span): Step<Value> {
   const result = call.bound(call.args, span);
   if (!result.ok) {
-    return failure(result.error);
+    return failure(state, result.error);
   }
   const charged = chargeWork(state, [call.receiver, ...call.args], call.name === 'sort', span);
   const settled = charged.ok
@@ -75,7 +97,7 @@ interface Update {
 function storeUpdate(state: VmState, place: Place, update: Update, span: Span): Step<Value> {
   const written = writePlace(place, update.updated, span);
   if (!written.ok) {
-    return failure(written.error);
+    return failure(state, written.error);
   }
   const stored = commitPlace(state, place, written.value, span);
   return stored.ok ? done(stored.state, update.value) : stored;

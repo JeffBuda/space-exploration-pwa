@@ -118,7 +118,7 @@ function forRule(statement: Statement, context: Context): readonly Diagnostic[] 
   }
   const header = [
     ...checkTarget(statement.target, context),
-    ...checkExpression(statement.iter, context),
+    ...checkExpression(statement.iter, context, 'consumed'),
   ];
   return loopDiagnostics(statement, context, header);
 }

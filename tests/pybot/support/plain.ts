@@ -39,6 +39,9 @@ export function plain(value: Value): Plain {
       };
     case 'function':
     case 'builtin':
+    case 'range':
+    case 'iterator':
+    case 'module':
       return { other: value.type };
   }
 }

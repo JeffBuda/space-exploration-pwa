@@ -78,6 +78,11 @@ const OTHER_MESSAGES: Readonly<Record<Exclude<DiagnosticCode, UnsupportedCode>, 
     },
     'control.break_outside_loop': fixed('break can only be used inside a for or while loop.'),
     'control.continue_outside_loop': fixed('continue can only be used inside a for or while loop.'),
+    'iterator.kept': {
+      text: ({ subject }: Detail) =>
+        `${subject}() gives a one-time iterator. PyBot runs it only in a for loop, or directly inside list(), tuple(), dict(), sorted(), sum(), min(), max(), any(), all(), zip(), enumerate() or reversed().`,
+      ladder: null,
+    },
   });
 
 /** Every diagnostic code has its text and ladder pointer here, so no refusal can lack a message. */
