@@ -1,18 +1,18 @@
 import type {
   BoolOpNode,
-  CallNode,
   CompareNode,
   ConstantNode,
   Expression,
   BinOpNode,
   Literal,
-  SequenceNode,
   Span,
   UnaryOpNode,
 } from '../ast/nodes';
 import { errorAt, type PyError } from './errors';
-import { callValue } from './calls';
-import { allocate, spend } from './meter';
+import { evalCall } from './callSites';
+import { evalAttribute, evalDict, evalSequence, evalSubscript } from './displays';
+import { settleSequence } from './natives';
+import { spend } from './meter';
 import { lookupName } from './scope';
 import { done, failure, type Step, type VmState } from './state';
 import { binaryOperation, compareOperation, unaryOperation } from './operators';
@@ -25,15 +25,15 @@ import {
   strValue,
   truthy,
   NONE,
-  listValue,
-  tupleValue,
   type Value,
 } from './values';
 
 /** Expressions that need no operator: literals, names, calls and the list and tuple displays. */
-type PrimaryNode = Extract<
+type PrimaryNode = Extract<Expression, { readonly kind: 'Constant' | 'Name' | 'Call' }>;
+/** Expressions that build or read collections. */
+type DisplayNode = Extract<
   Expression,
-  { readonly kind: 'Constant' | 'Name' | 'Call' | 'Tuple' | 'List' }
+  { readonly kind: 'Tuple' | 'List' | 'Dict' | 'Subscript' | 'Attribute' }
 >;
 /** Expressions that combine operands. */
 type OperatorNode = Extract<
@@ -41,12 +41,13 @@ type OperatorNode = Extract<
   { readonly kind: 'BinOp' | 'UnaryOp' | 'BoolOp' | 'Compare' }
 >;
 
-const PRIMARY_KINDS: readonly Expression['kind'][] = Object.freeze([
-  'Constant',
-  'Name',
-  'Call',
+const PRIMARY_KINDS: readonly Expression['kind'][] = Object.freeze(['Constant', 'Name', 'Call']);
+const DISPLAY_KINDS: readonly Expression['kind'][] = Object.freeze([
   'Tuple',
   'List',
+  'Dict',
+  'Subscript',
+  'Attribute',
 ]);
 const OPERATOR_KINDS: readonly Expression['kind'][] = Object.freeze([
   'BinOp',
@@ -57,6 +58,10 @@ const OPERATOR_KINDS: readonly Expression['kind'][] = Object.freeze([
 
 function isPrimary(node: Expression): node is PrimaryNode {
   return PRIMARY_KINDS.includes(node.kind);
+}
+
+function isDisplay(node: Expression): node is DisplayNode {
+  return DISPLAY_KINDS.includes(node.kind);
 }
 
 function isOperator(node: Expression): node is OperatorNode {
@@ -73,6 +78,9 @@ function evalCharged(state: VmState, node: Expression): Step<Value> {
   if (isPrimary(node)) {
     return evalPrimary(state, node);
   }
+  if (isDisplay(node)) {
+    return evalDisplay(state, node);
+  }
   if (isOperator(node)) {
     return evalOperator(state, node);
   }
@@ -87,9 +95,20 @@ function evalPrimary(state: VmState, node: PrimaryNode): Step<Value> {
       return lookupName(state, node.id, node.span);
     case 'Call':
       return evalCall(state, node);
+  }
+}
+
+function evalDisplay(state: VmState, node: DisplayNode): Step<Value> {
+  switch (node.kind) {
     case 'Tuple':
     case 'List':
       return evalSequence(state, node);
+    case 'Dict':
+      return evalDict(state, node);
+    case 'Subscript':
+      return evalSubscript(state, node);
+    case 'Attribute':
+      return evalAttribute(state, node);
   }
 }
 
@@ -153,7 +172,12 @@ function evalBinary(state: VmState, node: BinOpNode): Step<Value> {
   if (!right.ok) {
     return right;
   }
-  return fromOutcome(right.state, binaryOperation(node.op, left.value, right.value, node.span));
+  const result = binaryOperation(node.op, left.value, right.value, node.span);
+  if (!result.ok) {
+    return failure(result.error);
+  }
+  const settled = settleSequence(right.state, result.value, node.span);
+  return settled.ok ? done(settled.state, result.value) : settled;
 }
 
 function evalUnary(state: VmState, node: UnaryOpNode): Step<Value> {
@@ -206,43 +230,4 @@ function evalCompareLink(
     return done(right.state, boolValue(link.value));
   }
   return evalCompareLink(right.state, node, index + 1, right.value);
-}
-
-/** Evaluates expressions left to right, threading the state through. */
-function evalAll(state: VmState, nodes: readonly Expression[]): Step<readonly Value[]> {
-  return nodes.reduce<Step<readonly Value[]>>(
-    (acc, node) => {
-      if (!acc.ok) {
-        return acc;
-      }
-      const item = evalExpr(acc.state, node);
-      return item.ok ? done(item.state, [...acc.value, item.value]) : item;
-    },
-    done(state, [])
-  );
-}
-
-function evalSequence(state: VmState, node: SequenceNode): Step<Value> {
-  const allocated = allocate(state, node.span);
-  if (!allocated.ok) {
-    return allocated;
-  }
-  const items = evalAll(allocated.state, node.elts);
-  if (!items.ok) {
-    return items;
-  }
-  const build = node.kind === 'List' ? listValue : tupleValue;
-  return done(items.state, build(items.value));
-}
-
-function evalCall(state: VmState, node: CallNode): Step<Value> {
-  const callee = evalExpr(state, node.func);
-  if (!callee.ok) {
-    return callee;
-  }
-  const args = evalAll(callee.state, node.args);
-  if (!args.ok) {
-    return args;
-  }
-  return callValue(args.state, callee.value, args.value, node.span);
 }

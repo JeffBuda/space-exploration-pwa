@@ -1,0 +1,4 @@
+def main():
+    xs = [1]
+    xs += 5
+    return xs

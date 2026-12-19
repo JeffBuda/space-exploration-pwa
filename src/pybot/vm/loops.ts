@@ -1,11 +1,10 @@
-import type { ForNode, Span, Statement, WhileNode } from '../ast/nodes';
+import type { ForNode, Statement, WhileNode } from '../ast/nodes';
 import { PYBOT_LIMITS } from '../limits';
-import { errorAt } from './errors';
 import { evalExpr } from './expressions';
+import { iterate } from './iteration';
 import { continueWith, type Flow, type Step, type VmState } from './state';
 import { assignTarget } from './targets';
-import { strValue, truthy, typeName, type Value } from './values';
-import type { Outcome } from './outcome';
+import { truthy, type Value } from './values';
 
 /** Loop state between iterations. `exhausted` runs the else block; `broke` skips it; `stop` is a return or fault. */
 type Loop =
@@ -37,7 +36,7 @@ function whileIteration(state: VmState, node: WhileNode): Loop {
 
 export function execFor(state: VmState, node: ForNode): Flow {
   return continueWith(evalExpr(state, node.iter), (next, iterable) => {
-    const items = iterableItems(iterable, node.span);
+    const items = iterate(iterable, node.span);
     if (!items.ok) {
       return { tag: 'fault', error: items.error };
     }
@@ -87,17 +86,4 @@ function concludeLoop(loop: Loop, orelse: readonly Statement[]): Flow {
     case 'exhausted':
       return loop.state.runBlock(loop.state, orelse);
   }
-}
-
-function iterableItems(value: Value, span: Span): Outcome<readonly Value[]> {
-  if (value.type === 'list' || value.type === 'tuple') {
-    return { ok: true, value: value.items };
-  }
-  if (value.type === 'str') {
-    return { ok: true, value: Array.from(value.value, (character) => strValue(character)) };
-  }
-  return {
-    ok: false,
-    error: errorAt('TypeError', `'${typeName(value)}' object is not iterable`, span),
-  };
 }

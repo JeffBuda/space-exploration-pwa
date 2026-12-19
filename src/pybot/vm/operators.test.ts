@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Span } from '../ast/nodes';
-import { binaryOperation, compareOperation, equal, unaryOperation } from './operators';
+import { equalityOf } from './comparison';
+import { binaryOperation, compareOperation, unaryOperation } from './operators';
 import type { Outcome } from './outcome';
 import type { PyError } from './errors';
 import { boolValue, floatValue, intValue, listValue, NONE, strValue, tupleValue } from './values';
@@ -88,13 +89,20 @@ describe('strings and mixed types', () => {
     const fault = error(binaryOperation('Add', strValue('a'), intValue(1), span));
     expect(fault).toMatchObject({
       kind: 'TypeError',
-      message: "unsupported operand type(s) for +: 'str' and 'int'",
+      message: 'can only concatenate str (not "int") to str',
     });
   });
 
-  it('reports a sequence in arithmetic as not yet supported, so no answer is guessed', () => {
-    const fault = error(binaryOperation('Add', listValue([]), listValue([]), span));
-    expect(fault.kind).toBe('NotYetSupported');
+  it('raises TypeError with CPython text when a number meets a string', () => {
+    const fault = error(binaryOperation('Add', intValue(1), strValue('a'), span));
+    expect(fault.message).toBe("unsupported operand type(s) for +: 'int' and 'str'");
+  });
+
+  it('concatenates two lists into a new list', () => {
+    const joined = value(
+      binaryOperation('Add', listValue([intValue(1)]), listValue([intValue(2)]), span)
+    );
+    expect(joined).toEqual(listValue([intValue(1), intValue(2)]));
   });
 
   it('reports an operator not in v1 as not yet supported', () => {
@@ -130,8 +138,8 @@ describe('unary operators', () => {
 
 describe('comparisons', () => {
   it('compares ints and floats by value, so 1 == 1.0 and True == 1', () => {
-    expect(equal(intValue(1), floatValue(1))).toBe(true);
-    expect(equal(boolValue(true), intValue(1))).toBe(true);
+    expect(equalityOf(intValue(1), floatValue(1), 0)).toBe(true);
+    expect(equalityOf(boolValue(true), intValue(1), 0)).toBe(true);
   });
 
   it('is False for nan under every ordering and equality', () => {
@@ -162,8 +170,8 @@ describe('comparisons', () => {
   });
 
   it('compares a tuple with a tuple by its items and never equal to a list', () => {
-    expect(equal(tupleValue([intValue(1)]), tupleValue([intValue(1)]))).toBe(true);
-    expect(equal(tupleValue([intValue(1)]), listValue([intValue(1)]))).toBe(false);
+    expect(equalityOf(tupleValue([intValue(1)]), tupleValue([intValue(1)]), 0)).toBe(true);
+    expect(equalityOf(tupleValue([intValue(1)]), listValue([intValue(1)]), 0)).toBe(false);
   });
 
   it('answers is and is not only for None', () => {
@@ -174,9 +182,10 @@ describe('comparisons', () => {
     );
   });
 
-  it('reports membership as not yet supported', () => {
-    expect(error(compareOperation('In', intValue(1), listValue([]), span)).kind).toBe(
-      'NotYetSupported'
+  it('answers membership with in and not in', () => {
+    expect(value(compareOperation('In', intValue(1), listValue([intValue(1)]), span))).toBe(true);
+    expect(value(compareOperation('NotIn', intValue(1), listValue([intValue(1)]), span))).toBe(
+      false
     );
   });
 });

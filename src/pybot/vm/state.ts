@@ -1,4 +1,4 @@
-import type { Statement } from '../ast/nodes';
+import type { Expression, Statement } from '../ast/nodes';
 import type { PyError } from './errors';
 import type { Value } from './values';
 
@@ -14,13 +14,19 @@ export interface Scope {
 export interface VmState {
   readonly instructions: number;
   readonly allocations: number;
+  /** Elements copied by collection updates so far (PB-127). */
+  readonly copied: number;
   readonly depth: number;
   readonly scope: Scope;
   /** The module's names, which every def reads as globals. Kept equal to `scope.values` at module level. */
   readonly module: ReadonlyMap<string, Value>;
   /** Runs a statement list. Injected by the composition root so calls and statements do not import each other. */
   readonly runBlock: BlockRunner;
+  /** Evaluates an expression. Injected for the same reason, so the modules that evaluate parts of a call do not form a cycle. */
+  readonly evaluate: ExprEvaluator;
 }
+
+export type ExprEvaluator = (state: VmState, node: Expression) => Step<Value>;
 
 export type BlockRunner = (state: VmState, body: readonly Statement[]) => Flow;
 

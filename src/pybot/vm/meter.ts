@@ -35,3 +35,18 @@ export function allocate(state: VmState, span: Span): Step<null> {
   }
   return done({ ...state, allocations }, null);
 }
+
+/** Charges the elements copied by one collection update against the per-run copy budget (PB-127). */
+export function copyElements(state: VmState, count: number, span: Span): Step<null> {
+  const copied = state.copied + count;
+  if (copied > PYBOT_LIMITS.copiedElements) {
+    return failure(
+      errorAt(
+        'AllocationLimit',
+        `the script copied more than ${PYBOT_LIMITS.copiedElements} list or dict elements in one run`,
+        span
+      )
+    );
+  }
+  return done({ ...state, copied }, null);
+}

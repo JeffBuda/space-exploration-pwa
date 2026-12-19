@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { evaluates, faultOf, raisedBy } from '../../../tests/pybot/support/runAssert';
-import { intValue, strValue } from './values';
+import { evaluates, faultOf, raisedBy, runAccepted } from '../../../tests/pybot/support/runAssert';
+import { boolValue, intValue, listValue, strValue } from './values';
 
 /**
  * Charter for S2-2 to S2-6 (PLAN.md Phase 2). S2-1 delivers the evaluator, the value tags, metering and the error model;
@@ -33,24 +33,36 @@ describe('charter S2-2: numbers behave exactly like Python', () => {
 });
 
 describe('charter S2-3: strings, lists, tuples, dicts and their methods', () => {
-  it('pins indexing as not yet run, so an out-of-range index is not yet an IndexError', () => {
-    expect(raisedBy('def main():\n    return [1][0]\n').kind).toBe('NotYetSupported');
+  it('raises IndexError for an index past the end and counts negative indexes from the end', () => {
+    expect(raisedBy('def main():\n    return [1][1]\n')).toMatchObject({ kind: 'IndexError' });
+    expect(evaluates('[1, 2, 3][-1]')).toEqual(intValue(3));
   });
 
-  it('pins list methods as not yet run', () => {
-    expect(raisedBy('def main():\n    return [1].append(2)\n').kind).toBe('NotYetSupported');
+  it('changes a list through its name: append rebuilds the list and rebinds the name', () => {
+    const source = 'def main():\n    xs = [1]\n    xs.append(2)\n    return xs\n';
+    expect(runAccepted(source)).toEqual({
+      status: 'returned',
+      value: listValue([intValue(1), intValue(2)]),
+    });
   });
 
-  it('pins the text of a list as not yet run, so str([1]) is not guessed', () => {
-    expect(raisedBy('def main():\n    return str([1])\n').kind).toBe('NotYetSupported');
+  it('gives the text of a list as Python does, so str([1, "a"]) is [1, \'a\']', () => {
+    expect(evaluates('str([1, "a"])')).toEqual(strValue("[1, 'a']"));
   });
 
-  it('pins string repetition as not yet run, so a huge repeat cannot be allocated', () => {
-    expect(raisedBy('def main():\n    return "x" * 1000000000\n').kind).toBe('NotYetSupported');
+  it('refuses a repeat that would pass the string cap before allocating it', () => {
+    expect(faultOf('"x" * 1000000000').kind).toBe('MemoryLimit');
   });
 
-  it('pins membership with in as not yet run', () => {
-    expect(raisedBy('def main():\n    return 1 in [1]\n').kind).toBe('NotYetSupported');
+  it('answers membership with in for a list, a string and a dict key', () => {
+    expect(evaluates('[1 in [1], "b" in "abc", 2 in {1: 1}]')).toEqual(
+      listValue([boolValue(true), boolValue(true), boolValue(false)])
+    );
+  });
+
+  it('refuses to change a list reached through a call result, which Python would share', () => {
+    const source = 'def main():\n    d = {"k": [1]}\n    d.get("k").append(2)\n    return d\n';
+    expect(raisedBy(source).kind).toBe('NotYetSupported');
   });
 });
 

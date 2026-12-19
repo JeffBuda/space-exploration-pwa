@@ -1,6 +1,5 @@
 import type {
   AssignNode,
-  AugAssignNode,
   FunctionDefNode,
   IfNode,
   ReturnNode,
@@ -9,14 +8,13 @@ import type {
 } from '../ast/nodes';
 import { errorAt, type PyError } from './errors';
 import { evalExpr } from './expressions';
+import { execAugAssign } from './augment';
 import { execFor, execWhile } from './loops';
 import { spend } from './meter';
-import { binaryOperation } from './operators';
-import type { Outcome } from './outcome';
-import { bindName, lookupName } from './scope';
+import { bindName } from './scope';
 import { continueWith, done, type Flow, type Step, type VmState } from './state';
 import { assignTarget } from './targets';
-import { NONE, truthy, type Value } from './values';
+import { NONE, truthy } from './values';
 
 /** Statements that bind names and cost nothing else. */
 type BindingNode = Extract<
@@ -154,27 +152,4 @@ function execAssign(state: VmState, node: AssignNode): Flow {
     );
     return bound.ok ? { tag: 'next', state: bound.state } : { tag: 'fault', error: bound.error };
   });
-}
-
-function execAugAssign(state: VmState, node: AugAssignNode): Flow {
-  const target = node.target;
-  if (target.kind !== 'Name') {
-    return {
-      tag: 'fault',
-      error: errorAt('NotYetSupported', 'PyBot can only update a plain name yet', node.span),
-    };
-  }
-  const current = lookupName(state, target.id, target.span);
-  if (!current.ok) {
-    return { tag: 'fault', error: current.error };
-  }
-  return continueWith(evalExpr(current.state, node.value), (next, value) =>
-    combineAndBind(next, target.id, binaryOperation(node.op, current.value, value, node.span))
-  );
-}
-
-function combineAndBind(state: VmState, name: string, result: Outcome<Value>): Flow {
-  return result.ok
-    ? { tag: 'next', state: bindName(state, name, result.value) }
-    : { tag: 'fault', error: result.error };
 }

@@ -12,8 +12,15 @@ export type Value =
   | { readonly type: 'str'; readonly value: string }
   | { readonly type: 'list'; readonly items: readonly Value[] }
   | { readonly type: 'tuple'; readonly items: readonly Value[] }
+  | { readonly type: 'dict'; readonly entries: DictEntries }
+  | { readonly type: 'view'; readonly kind: ViewKind; readonly entries: DictEntries }
   | { readonly type: 'function'; readonly definition: FunctionDefNode }
   | { readonly type: 'builtin'; readonly name: string };
+
+/** A dict key is a str or an int (PB-136); JavaScript's Map keeps `1` and `"1"` apart and remembers insertion order. */
+export type DictKey = string | number;
+export type DictEntries = ReadonlyMap<DictKey, Value>;
+export type ViewKind = 'keys' | 'values' | 'items';
 
 export const NONE: Value = Object.freeze({ type: 'None' });
 
@@ -42,8 +49,24 @@ export function tupleValue(items: readonly Value[]): Value {
   return { type: 'tuple', items };
 }
 
+export function dictValue(entries: DictEntries): Value {
+  return { type: 'dict', entries };
+}
+
+/** A view is a snapshot of the dict it was made from: PyBot copies on update, so nothing can change it later. */
+export function viewValue(kind: ViewKind, entries: DictEntries): Value {
+  return { type: 'view', kind, entries };
+}
+
+export function keyValue(key: DictKey): Value {
+  return typeof key === 'string' ? strValue(key) : intValue(key);
+}
+
 /** The Python name of a value's type, as CPython's error messages print it. */
 export function typeName(value: Value): string {
+  if (value.type === 'view') {
+    return `dict_${value.kind}`;
+  }
   const names: Readonly<Record<Value['type'], string>> = {
     None: 'NoneType',
     bool: 'bool',
@@ -52,6 +75,8 @@ export function typeName(value: Value): string {
     str: 'str',
     list: 'list',
     tuple: 'tuple',
+    dict: 'dict',
+    view: 'dict_keys',
     function: 'function',
     builtin: 'builtin_function_or_method',
   };
@@ -73,6 +98,9 @@ function isFalsy(value: Value): boolean {
   }
   if (value.type === 'list' || value.type === 'tuple') {
     return value.items.length === 0;
+  }
+  if (value.type === 'dict' || value.type === 'view') {
+    return value.entries.size === 0;
   }
   return value.type === 'None';
 }

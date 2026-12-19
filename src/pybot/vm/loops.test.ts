@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ConstantNode, ForNode, NameNode, Span, Statement, WhileNode } from '../ast/nodes';
 import { execFor, execWhile } from './loops';
+import { evalExpr } from './expressions';
 import { runBlock } from './statements';
 import type { VmState } from './state';
 import { intValue } from './values';
@@ -17,10 +18,12 @@ const span: Span = { line: 1, col: 1, endLine: 1, endCol: 2 };
 const start: VmState = {
   instructions: 0,
   allocations: 0,
+  copied: 0,
   depth: 0,
   scope: { values: new Map(), locals: null },
   module: new Map(),
   runBlock,
+  evaluate: evalExpr,
 };
 
 const constant = (value: number): ConstantNode => ({
