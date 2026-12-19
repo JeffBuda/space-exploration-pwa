@@ -1,0 +1,51 @@
+import type { FunctionDefNode, Span } from '../ast/nodes';
+import { functionScope } from '../check/scope';
+import { errorAt } from './errors';
+import { done, failure, type Step, type VmState } from './state';
+import type { Value } from './values';
+
+/**
+ * Reads a name. Inside a def, a name the def binds is local and must already be assigned; every other name is a
+ * global, read from the module (LANGUAGE.md section 4, CPython's symtable rule).
+ */
+export function lookupName(state: VmState, name: string, span: Span): Step<Value> {
+  const isLocal = state.scope.locals?.has(name) === true;
+  const found = (isLocal ? state.scope.values : state.module).get(name);
+  if (found !== undefined) {
+    return done(state, found);
+  }
+  return failure(
+    isLocal
+      ? errorAt(
+          'UnboundLocalError',
+          `cannot access local variable '${name}' where it is not associated with a value`,
+          span
+        )
+      : errorAt('NameError', `name '${name}' is not defined`, span)
+  );
+}
+
+/** Binds a name in the current frame. Maps are copied on update, never mutated (PB-125). */
+export function bindName(state: VmState, name: string, value: Value): VmState {
+  const values = new Map([...state.scope.values, [name, value]]);
+  const scope = { ...state.scope, values };
+  return { ...state, scope, module: scope.locals === null ? values : state.module };
+}
+
+/**
+ * The state a def's body starts in: a new frame whose parameters are bound to the given arguments. The caller has
+ * already checked the argument count, so every parameter has an argument.
+ */
+export function enterFunction(
+  state: VmState,
+  definition: FunctionDefNode,
+  args: readonly Value[]
+): VmState {
+  const scope = functionScope(definition);
+  const bound = scope.params.map((param, index) => [param, args[index]] as const);
+  return {
+    ...state,
+    depth: state.depth + 1,
+    scope: { values: new Map(bound), locals: new Set(scope.locals) },
+  };
+}
