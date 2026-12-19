@@ -18,7 +18,8 @@ export function readCorpus(dir = CORPUS_DIR) {
     .map((file) => file.slice(0, -'.py'.length))
     .sort()
     .map((name) => {
-      const source = readFileSync(join(dir, `${name}.py`), 'utf8');
+      // .gitattributes checks corpus files out with CRLF; the digests are over LF text.
+      const source = readFileSync(join(dir, `${name}.py`), 'utf8').replace(/\r\n/g, '\n');
       return { name, source, sha256: sourceDigest(source) };
     });
 }
