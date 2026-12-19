@@ -8,6 +8,7 @@ import { resolveBaseRef } from '../baseRef.mjs';
 import { runRatchet } from './ratchet.mjs';
 import { runEffectBudget } from './effectBudget.mjs';
 import { runPybotRatchet } from './pybotRatchet.mjs';
+import { scopeProblems } from './pybotScopeGuard.mjs';
 import { git, report } from './shared.mjs';
 
 function option(name, fallback) {
@@ -42,6 +43,7 @@ const results = [
   report('docs name paths that exist', runDocPaths()),
   report(`game scope (${branch} vs ${base})`, runMinigameScopeGuard({ branch, base })),
   report(`protected config (${branch} vs ${base})`, runProtectedConfigGuard({ branch, base })),
+  report(`pybot scope (${branch} vs ${base})`, scopeProblems({ branch, base })),
   report(
     'minigame registry matches src/minigames (npm run minigames:sync)',
     await registryProblems()

@@ -15,6 +15,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { pybotBundleProblems, readDistTexts } from './guards/pybotBundleProof.mjs';
 
 const KB = 1024;
 
@@ -94,6 +95,13 @@ function main() {
   const worker = join(dist, 'sw.js');
   if (!existsSync(worker)) {
     console.log('Service worker not found: ' + worker);
+    return 1;
+  }
+  const proof = pybotBundleProblems(readDistTexts(dist));
+  if (proof.length > 0) {
+    proof.forEach((line) => {
+      console.log(`[FAIL] ${line}`);
+    });
     return 1;
   }
   const { passed, lines } = evaluateBudget(assets, precachedChunks(readFileSync(worker, 'utf8')));
