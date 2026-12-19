@@ -55,31 +55,36 @@ export function handleAdvanceMining(state: GameState, mined: MinedUnits): GameSt
   const { elementSymbol, units, atomicNumber } = mined;
   if (units <= 0) return state;
 
-  const next: GameState = { ...state };
-  const current = next.cargo[elementSymbol] ?? 0;
-  next.cargo = { ...next.cargo, [elementSymbol]: current + units };
-  const discovered = recordDiscovery(next, elementSymbol, atomicNumber, 'MINING');
-  next.discoveredElementIds = discovered.discoveredElementIds;
-  next.lastDiscovery = discovered.lastDiscovery;
-  const landed = recordLanding(next, next.selectedBodyId);
-  next.landedBodyIds = landed.landedBodyIds;
+  const current = state.cargo[elementSymbol] ?? 0;
+  const afterCargo: GameState = {
+    ...state,
+    cargo: { ...state.cargo, [elementSymbol]: current + units },
+  };
+  const discovered = recordDiscovery(afterCargo, elementSymbol, atomicNumber, 'MINING');
+  const afterDiscovery: GameState = {
+    ...afterCargo,
+    discoveredElementIds: discovered.discoveredElementIds,
+    lastDiscovery: discovered.lastDiscovery,
+  };
+  const landed = recordLanding(afterDiscovery, afterDiscovery.selectedBodyId);
+  const afterLanding: GameState = {
+    ...afterDiscovery,
+    landedBodyIds: landed.landedBodyIds,
+  };
 
   // Track mining of Rare or Exotic (epic/legendary) elements for the Exotic Prospector achievement.
   const element = getElementBySymbol(elementSymbol);
   const isRareOrExotic =
     element &&
     (element.rarity === 'rare' || element.rarity === 'epic' || element.rarity === 'legendary');
-  if (isRareOrExotic) {
-    next.milestones = {
-      ...next.milestones,
-      minedExoticOrRare: true,
-    };
-  }
+  const result: GameState = isRareOrExotic
+    ? { ...afterLanding, milestones: { ...afterLanding.milestones, minedExoticOrRare: true } }
+    : afterLanding;
 
-  if (!next.endlessMode && next.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
-    return enterEndGame(next, codexVictoryOutcome());
+  if (!result.endlessMode && result.discoveredElementIds.length >= TOTAL_CODEX_ELEMENTS) {
+    return enterEndGame(result, codexVictoryOutcome());
   }
-  return next;
+  return result;
 }
 
 export function handleTakeOff(state: GameState): GameState {

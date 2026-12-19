@@ -226,9 +226,8 @@ function assignMissingElements(
     const pool = preferDeep && deepSafeBodies.length > 0 ? deepSafeBodies : candidatePool;
     const targetBody = pool[(idx + Math.floor(rng() * pool.length)) % pool.length];
     const existing = acc.get(targetBody.id) ?? [];
-    const nextMap = new Map(acc);
-    nextMap.set(targetBody.id, dedupeStrings([...existing, missingEl.symbol]));
-    return nextMap;
+    const updated = dedupeStrings([...existing, missingEl.symbol]);
+    return new Map([...[...acc].filter(([k]) => k !== targetBody.id), [targetBody.id, updated]]);
   }, new Map());
 }
 

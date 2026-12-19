@@ -16,6 +16,7 @@
     "@typescript-eslint/visitor-keys",
     "balanced-match",
     "es-abstract",
+    "eslint-plugin-functional",
     "ms",
     "tailwindcss",
     "vite"

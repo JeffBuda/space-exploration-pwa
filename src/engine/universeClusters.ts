@@ -138,32 +138,47 @@ function placeClusterMember(
       ? minSpacing * 1.15
       : spreadRadius * (0.35 + 0.65 * Math.sqrt(radialFactor)) * jitter;
 
-  let bestCoord: Coord = { x: cluster.center.x, y: cluster.center.y };
-  let bestClearance = -Number.POSITIVE_INFINITY;
-  for (let attempt = 0; attempt < MAX_PLACEMENT_ATTEMPTS; attempt++) {
-    const angle = memberSlot * GOLDEN_ANGLE + attempt * 0.55 + rng() * 0.35;
-    const radius = slotRadius + attempt * minSpacing * 0.3;
-    const candidate: Coord = {
-      x: roundOneDecimal(cluster.center.x + Math.cos(angle) * radius),
-      y: roundOneDecimal(cluster.center.y + Math.sin(angle) * radius),
-    };
-    const clearance = placed.reduce<number>((minClearance, existing) => {
-      const required = existing.clusterId === cluster.id ? minSpacing : BASE_INTRA_SPACING_LY;
-      return Math.min(minClearance, distanceBetweenCoords(existing, candidate) - required);
-    }, Number.POSITIVE_INFINITY);
-    if (clearance > bestClearance) {
-      bestCoord = candidate;
-      bestClearance = clearance;
-    }
-    if (clearance >= 0) break;
-  }
+  const initialBest: Coord = { x: cluster.center.x, y: cluster.center.y };
+  const result = Array.from({ length: MAX_PLACEMENT_ATTEMPTS }).reduce(
+    (
+      {
+        bestCoord,
+        bestClearance,
+        done,
+      }: { bestCoord: Coord; bestClearance: number; done: boolean },
+      _,
+      attempt
+    ) => {
+      if (done) return { bestCoord, bestClearance, done: true };
+      const angle = memberSlot * GOLDEN_ANGLE + attempt * 0.55 + rng() * 0.35;
+      const radius = slotRadius + attempt * minSpacing * 0.3;
+      const candidate: Coord = {
+        x: roundOneDecimal(cluster.center.x + Math.cos(angle) * radius),
+        y: roundOneDecimal(cluster.center.y + Math.sin(angle) * radius),
+      };
+      const clearance = placed.reduce<number>((minClearance, existing) => {
+        const required = existing.clusterId === cluster.id ? minSpacing : BASE_INTRA_SPACING_LY;
+        return Math.min(minClearance, distanceBetweenCoords(existing, candidate) - required);
+      }, Number.POSITIVE_INFINITY);
+      if (clearance >= 0) {
+        return clearance > bestClearance
+          ? { bestCoord: candidate, bestClearance: clearance, done: true }
+          : { bestCoord, bestClearance, done: true };
+      }
+      if (clearance > bestClearance) {
+        return { bestCoord: candidate, bestClearance: clearance, done: false };
+      }
+      return { bestCoord, bestClearance, done: false };
+    },
+    { bestCoord: initialBest, bestClearance: -Number.POSITIVE_INFINITY, done: false }
+  );
 
   return {
     id: `sys-${String(nodeIndex).padStart(3, '0')}`,
-    x: bestCoord.x,
-    y: bestCoord.y,
+    x: result.bestCoord.x,
+    y: result.bestCoord.y,
     clusterId: cluster.id,
-    radialRing: radialRingForPosition(bestCoord),
+    radialRing: radialRingForPosition(result.bestCoord),
   };
 }
 

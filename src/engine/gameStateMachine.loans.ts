@@ -44,9 +44,11 @@ export function getLoanTakeBlocker(state: GameState, offerId: string): string | 
 function uniqueLoanId(state: GameState, offerId: string): string {
   const base = `${offerId}-${String(Math.floor(state.elapsedSeconds))}`;
   const taken = new Set(state.activeLoans.map((loan) => loan.id));
-  let id = base;
-  for (let suffix = 2; taken.has(id); suffix += 1) id = `${base}-${String(suffix)}`;
-  return id;
+  const nextId = (suffix: number): string => {
+    const id = `${base}-${String(suffix)}`;
+    return taken.has(id) ? nextId(suffix + 1) : id;
+  };
+  return taken.has(base) ? nextId(2) : base;
 }
 
 export function handleTakeLoan(state: GameState, action: GameAction): GameState {

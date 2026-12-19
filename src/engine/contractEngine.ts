@@ -119,12 +119,15 @@ const MAX_ELEMENT_QUANTITY = 25;
 // ── Graph helpers ────────────────────────────────────────────────────────────
 
 function buildAdjacency(edges: readonly RouteEdge[]): ReadonlyMap<string, readonly string[]> {
-  const adjacency = new Map<string, string[]>();
-  for (const edge of edges) {
-    adjacency.set(edge.sourceId, [...(adjacency.get(edge.sourceId) ?? []), edge.targetId]);
-    adjacency.set(edge.targetId, [...(adjacency.get(edge.targetId) ?? []), edge.sourceId]);
-  }
-  return adjacency;
+  const nodes = new Set(edges.flatMap((edge) => [edge.sourceId, edge.targetId]));
+  return new Map(
+    [...nodes].map((node) => [
+      node,
+      edges
+        .filter((edge) => edge.sourceId === node || edge.targetId === node)
+        .map((edge) => (edge.sourceId === node ? edge.targetId : edge.sourceId)),
+    ])
+  );
 }
 
 /** Breadth-first hop counts from `originId` across the full sector graph. */
@@ -133,17 +136,21 @@ function computeHopCounts(
   adjacency: ReadonlyMap<string, readonly string[]>
 ): ReadonlyMap<string, number> {
   const hops = new Map<string, number>([[originId, 0]]);
-  let frontier: readonly string[] = [originId];
-  while (frontier.length > 0) {
+  const walk = (frontier: readonly string[]): void => {
+    if (frontier.length === 0) return;
     const next = frontier.flatMap((id) =>
-      (adjacency.get(id) ?? []).filter((neighbor) => {
-        if (hops.has(neighbor)) return false;
-        hops.set(neighbor, (hops.get(id) ?? 0) + 1);
-        return true;
-      })
+      (adjacency.get(id) ?? [])
+        .filter((neighbor) => !hops.has(neighbor))
+        .map((neighbor) => {
+          // BFS: mark neighbor as visited; the map is returned read-only to callers.
+          // eslint-disable-next-line functional/immutable-data
+          hops.set(neighbor, (hops.get(id) ?? 0) + 1);
+          return neighbor;
+        })
     );
-    frontier = next;
-  }
+    walk(next);
+  };
+  walk([originId]);
   return hops;
 }
 
@@ -243,13 +250,18 @@ function fitsDeadline(slot: RouteSlot, profile: DeadlineProfile): boolean {
 function assignDeadlines(rng: SeededRng, slots: readonly RouteSlot[]): void {
   for (const profile of DEADLINE_PROFILES) {
     const open = slots.filter((slot) => !slot.deadline && fitsDeadline(slot, profile));
-    if (open.length > 0) pickOne(rng, open).deadline = profile;
+    if (open.length > 0) {
+      // assignDeadlines mutates slot deadlines in place by design (void return).
+      // eslint-disable-next-line functional/immutable-data
+      pickOne(rng, open).deadline = profile;
+    }
   }
   for (const slot of slots) {
     if (slot.deadline) continue;
     const fillers = FILLER_DEADLINE_SECONDS.map(deadlineProfileFor).filter((profile) =>
       fitsDeadline(slot, profile)
     );
+    // eslint-disable-next-line functional/immutable-data -- see assignDeadlines above
     slot.deadline = pickOne(rng, fillers);
   }
 }
@@ -439,10 +451,9 @@ export function getContractRoutes(
     state.scannedSystemIds,
     state.probeChartedEdgeIds
   );
-  const routes: Record<string, readonly string[]> = {};
-  for (const listing of listings) {
+  const routes = listings.reduce<Record<string, readonly string[]>>((acc, listing) => {
     const path = findShortestPath(knownEdges, listing.originSystemId, listing.destinationSystemId);
-    if (path) routes[listing.id] = path;
-  }
+    return path ? { ...acc, [listing.id]: path } : acc;
+  }, {});
   return routes;
 }

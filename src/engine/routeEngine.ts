@@ -199,19 +199,24 @@ export function findShortestPath(
   for (const e of edges) {
     const cost = getEdgeTravelMetrics(e.distanceLY).energyCost;
     const aList = [...(adj.get(e.sourceId) ?? []), { to: e.targetId, cost }];
+    // eslint-disable-next-line functional/immutable-data -- adjacency map built incrementally for Dijkstra
     adj.set(e.sourceId, aList);
     const bList = [...(adj.get(e.targetId) ?? []), { to: e.sourceId, cost }];
+    // eslint-disable-next-line functional/immutable-data -- adjacency map built incrementally for Dijkstra
     adj.set(e.targetId, bList);
   }
 
   const dist = new Map<string, number>();
   const prev = new Map<string, string>();
   const visited = new Set<string>();
+  // eslint-disable-next-line functional/immutable-data -- Dijkstra: seed the distance map
   dist.set(fromNodeId, 0);
 
   // Simple O(V^2) Dijkstra — graph is small (≤ 50 nodes)
   while (true) {
+    // eslint-disable-next-line functional/no-let -- Dijkstra: current best node and distance are mutable loop state
     let currentId: string | null = null;
+    // eslint-disable-next-line functional/no-let -- Dijkstra: current best node and distance are mutable loop state
     let best = Infinity;
     for (const [id, d] of dist) {
       if (!visited.has(id) && d < best) {
@@ -221,13 +226,16 @@ export function findShortestPath(
     }
     if (currentId === null) break;
     if (currentId === toNodeId) break;
+    // eslint-disable-next-line functional/immutable-data -- Dijkstra: mark node as visited
     visited.add(currentId);
     for (const { to, cost } of adj.get(currentId) ?? []) {
       if (visited.has(to)) continue;
       const next = best + cost;
       const known = dist.get(to);
       if (known === undefined || next < known) {
+        // eslint-disable-next-line functional/immutable-data -- Dijkstra: relax edge distance
         dist.set(to, next);
+        // eslint-disable-next-line functional/immutable-data -- Dijkstra: record predecessor
         prev.set(to, currentId);
       }
     }

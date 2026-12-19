@@ -66,9 +66,14 @@ interface Played<S extends SimState> {
 }
 
 function eventsByStep(events: readonly MinigameInputEvent[]) {
-  const grouped = new Map<number, readonly MinigameInputEvent[]>();
-  for (const event of events) grouped.set(event.step, [...(grouped.get(event.step) ?? []), event]);
-  return grouped;
+  const grouped = events.reduce<Record<number, MinigameInputEvent[]>>(
+    (acc, event) => ({
+      ...acc,
+      [event.step]: [...(acc[event.step] ?? []), event],
+    }),
+    {}
+  );
+  return new Map(Object.entries(grouped).map(([k, v]) => [Number(k), v]));
 }
 
 function playStep<C, S extends SimState, I>(
