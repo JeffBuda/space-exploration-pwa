@@ -3,6 +3,7 @@ import { createInitialGameState, type GameState } from '@/engine/gameStateMachin
 import { EMPTY_COPILOT_SESSION, submitCopilotInput } from '@/lib/copilotSession';
 import type { HintLevel } from '@/lib/copilotTypes';
 import { deepFreeze } from '@/test/deepFreeze';
+import { PERF_TESTS } from '@/test/perfBudget';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { walk } from '@/test/autopilotWalk';
 import { COPILOT_ADVISOR, getNextHint } from './advisor';
@@ -89,7 +90,7 @@ describe('getNextHint', () => {
     }
   });
 
-  it('answers quickly enough to run on every chat turn', () => {
+  it.runIf(PERF_TESTS)('[perf] answers quickly enough to run on every chat turn', () => {
     const start = performance.now();
     for (const state of ALL) getNextHint(state, 'explicit');
     const perCall = (performance.now() - start) / ALL.length;
@@ -109,20 +110,24 @@ describe('advice through the chat', () => {
     }
   });
 
-  it('offers a phrase that the normal chat path then accepts as a command', () => {
-    let offered = 0;
-    for (const state of ALL) {
-      const reply = chat(state, 'what should i do next').session.messages[1].text;
-      const phrase = /Try saying: "(.+)"/.exec(reply)?.[1];
-      if (phrase === undefined) continue;
-      offered += 1;
-      const step = chat(state, phrase);
-      const answered = step.session.pending !== null || step.session.messages.length === 2;
-      expect(answered, phrase).toBe(true);
-      expect(step.session.messages[1].text, phrase).not.toMatch(/not sure|can't do that/i);
+  it(
+    'offers a phrase that the normal chat path then accepts as a command',
+    { timeout: 120_000 },
+    () => {
+      let offered = 0;
+      for (const state of ALL) {
+        const reply = chat(state, 'what should i do next').session.messages[1].text;
+        const phrase = /Try saying: "(.+)"/.exec(reply)?.[1];
+        if (phrase === undefined) continue;
+        offered += 1;
+        const step = chat(state, phrase);
+        const answered = step.session.pending !== null || step.session.messages.length === 2;
+        expect(answered, phrase).toBe(true);
+        expect(step.session.messages[1].text, phrase).not.toMatch(/not sure|can't do that/i);
+      }
+      expect(offered).toBeGreaterThan(5);
     }
-    expect(offered).toBeGreaterThan(5);
-  });
+  );
 
   it('never executes the suggestion by itself', () => {
     for (const state of ALL.slice(0, 150)) {

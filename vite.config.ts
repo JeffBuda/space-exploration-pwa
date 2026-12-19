@@ -97,6 +97,7 @@ export default defineConfig({
         'src/vite-env.d.ts',
         'src/test/**',
       ],
+      reportOnFailure: true,
       thresholds: partialCoverageRun ? undefined : COVERAGE_FLOORS,
     },
     projects: [

@@ -37,10 +37,10 @@ import { AUTOBOT_MODES, AUTOBOT_OBJECTIVES } from './autobotCharter';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { gameReducer } from '@/game/gameReducer';
+import { PROPERTY_RUNS } from '@/test/propertyBudget';
 
 // ── Tunables ─────────────────────────────────────────────────────────────────
 
-const NUM_RUNS = 500;
 const MAX_STEPS = 40;
 const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20260101);
 
@@ -530,7 +530,7 @@ function play(seed: string, variant: StartVariant, steps: readonly Step[]): void
   });
 }
 
-const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
+const fcOptions = { numRuns: PROPERTY_RUNS, seed: FUZZ_SEED } as const;
 /** Each property runs hundreds of sequences; well above vitest's 5s default. */
 const FUZZ_TIMEOUT_MS = 120_000;
 
@@ -544,16 +544,16 @@ describe('gameReducer fuzz', { timeout: FUZZ_TIMEOUT_MS }, () => {
     ).toBeGreaterThanOrEqual(6);
   });
 
-  it(`keeps every invariant across ${NUM_RUNS} random action sequences`, () => {
+  it(`keeps every invariant across ${PROPERTY_RUNS} random action sequences`, () => {
     const before = playCount;
     fc.assert(
       fc.property(seedArb, startArb, fc.array(intentArb, { maxLength: MAX_STEPS }), play),
       fcOptions
     );
-    expect(playCount - before, 'every generated sequence actually played').toBe(NUM_RUNS);
+    expect(playCount - before, 'every generated sequence actually played').toBe(PROPERTY_RUNS);
   });
 
-  it(`keeps every invariant when sequences interleave offline jumps (${NUM_RUNS} runs)`, () => {
+  it(`keeps every invariant when sequences interleave offline jumps (${PROPERTY_RUNS} runs)`, () => {
     const stepArb = fc.oneof(
       { weight: 4, arbitrary: intentArb },
       { weight: 1, arbitrary: offlineArb }
@@ -563,7 +563,7 @@ describe('gameReducer fuzz', { timeout: FUZZ_TIMEOUT_MS }, () => {
       fc.property(seedArb, startArb, fc.array(stepArb, { maxLength: MAX_STEPS }), play),
       fcOptions
     );
-    expect(playCount - before, 'every generated sequence actually played').toBe(NUM_RUNS);
+    expect(playCount - before, 'every generated sequence actually played').toBe(PROPERTY_RUNS);
   });
 });
 

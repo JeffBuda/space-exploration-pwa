@@ -117,7 +117,7 @@ Write code that explains itself: names, types, and small functions first. Add a 
 Full gates, Playwright, Storybook builds, screenshots and the audit bundle are the most expensive steps in this repo, and in past sessions the agent re-ran them 5–14 times each. Run each one once per PR, in this order:
 
 1. **Iterate after every edit: run only `npx tsc --noEmit` and the test files you touched**, for example `npx vitest run src/engine/mining.test.ts`. Do not run `npm run verify`, the full Vitest suite, a repo-wide lint, a build or any browser test while iterating. Fix failures from the output you already have.
-2. **Verify once, when the change is ready to commit: run `npm run verify`.** It runs every checklist gate in one pass and prints one line per gate, plus the failing lines of each failed gate. Full logs are in `artifacts/verify/<gate>.log`; read them with Read or grep, and quote only the failing lines in chat.
+2. **Verify once, when the change is ready to commit: run `npm run verify`.** It runs the static gates first, then the tests, and prints one line per gate plus the failing lines of each failed gate. A gate that already passed on the same git tree prints `cached` and is not rerun. Full logs are in `artifacts/verify/<gate>.log`, and `artifacts/verify/summary.json` lists every gate and each failing test name; read them with Read or grep, and quote only the failing lines in chat.
    - Fix all FAILs as one batch, then run `npm run verify` once more. To check a fixed file first, use that gate's own command, such as `npx eslint <file>` or `npx prettier --check <file>`.
    - For a stacked PR, run `npm run verify -- --base=<base branch>`.
 3. **UI-only checks.** If the PR changes UI (`src/components/`, `src/app/`, `src/stories/`, `src/App*.tsx`, `src/index.css`, `tests/e2e/` or `.storybook/`), run `npm run test:e2e`, `npm run build-storybook` and `npm run test:e2e:storybook` once at PR creation, then capture screenshots (PR rule 5). Otherwise leave Playwright and Storybook builds to CI, and skip screenshots.
@@ -125,7 +125,9 @@ Full gates, Playwright, Storybook builds, screenshots and the audit bundle are t
 
 Expected cost per PR: one `npm run verify` (plus one re-run after a batch of fixes), one audit bundle, and screenshots only for UI PRs.
 
-**Fast pre-push gate (before every push):** `npm run check:fast` runs every sub-minute static/contract gate in one command — `typecheck`, `lint`, `format:check`, `knip`, `knip:prod`, `depcruise`, `minigames:check`. Run it, plus the relevant Vitest tests, before every `git push`, and fix failures locally instead of pushing a knowingly red branch for CI to reject. `check:fast` does not replace the once-per-PR `npm run verify`.
+**Fast pre-push gate (before every push):** `npm run check:fast` runs the static gates in one command — `typecheck`, `lint`, `format:check`, `knip`, `knip:prod`, `depcruise`. It shares `verify`'s memo, so a gate that already passed on the current tree is not rerun by `verify`. Run it, plus the relevant Vitest tests, before every `git push`, and fix failures locally instead of pushing a knowingly red branch for CI to reject. `check:fast` does not replace the once-per-PR `npm run verify`.
+
+**Test budgets:** property tests (fast-check) run `PROPERTY_RUNS` cases each, 25 by default and 1,000 in the nightly job (`src/test/propertyBudget.ts`). Wall-clock assertions are `[perf]` tests: they run only with `npm run test:perf` (`PERF_TESTS=1`), never in the default suites. The chat-only win file is a `*.slow.test.ts`: a pull request plays seed 53, and a push to `main` plays all ten.
 
 **Shared-file hygiene (`docs/CODEBASE_SNAPSHOT.md`):** regenerate the snapshot only when exported types/signatures in `src/engine/`, `src/types/`, or `src/lib/featureFlags.ts` actually changed. Never regenerate it on routine PRs: no-op timestamp/formatting churn in shared files causes needless merge conflicts and reruns across concurrent PRs. (The file is git-ignored and never committed; see `scripts/generate-snapshot.mjs`.)
 
@@ -151,7 +153,7 @@ One shared definition (`scripts/classify-changes.mjs`, the same classifier CI us
 - Note it is `npm run verify`, not `npx verify` (that would fetch an unrelated public package).
 
 - Fix all lint errors and formatting issues before finishing.
-- **Before pushing:** `npm run check:fast` passes (typecheck, lint, format:check, `knip`, `knip:prod`, `depcruise`, `minigames:check`), plus the Vitest tests relevant to the change.
+- **Before pushing:** `npm run check:fast` passes (typecheck, lint, format:check, `knip`, `knip:prod`, `depcruise`), plus the Vitest tests relevant to the change.
 - **Snapshot:** regenerate `docs/CODEBASE_SNAPSHOT.md` only when exported types/signatures in `src/engine/`, `src/types/`, or `src/lib/featureFlags.ts` actually changed; never churn it on routine PRs.
 - **Run `npm run format:check` LAST, after every step that writes files.**
 - **New/modified lines need >= 85% unit-test coverage.** CI's `Diff Coverage (>=85%)` check runs `scripts/diff-coverage.mjs` against `origin/main` using the lcov report; add tests for the uncovered lines it lists.

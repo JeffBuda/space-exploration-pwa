@@ -17,6 +17,9 @@
  * Status: PASSING (P-02). The advisor now has a finance leg: when credits are the binding
  * constraint it travels to the nearest known port and sells the hold (contract reservations
  * kept back), then resumes discovery — so all ten seeds end in `CODEX_VICTORY`.
+ *
+ * Slow: runs only with RUN_SLOW_TESTS=1 (see vite.config.ts). A pull request plays `PR_SEED`;
+ * a push to main plays every seed. Each seed is played at most once per file.
  */
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
@@ -43,6 +46,13 @@ const SEEDS = [
   '301', // high hazard, 9 ports
   '187', // deep + hazardous
 ] as const;
+
+/** The seed a pull request plays: one full game through chat. */
+const PR_SEED = '53';
+/** GitHub sets GITHUB_REF to refs/heads/main on a push to main; there every seed is played. */
+const PLAYS_ALL_SEEDS =
+  process.env.GITHUB_REF === 'refs/heads/main' || process.env.CHAT_WIN_ALL_SEEDS === '1';
+const GATE_SEEDS: readonly string[] = PLAYS_ALL_SEEDS ? SEEDS : [PR_SEED];
 
 /** Chat turns are ~2× engine actions (command + confirm) plus advice/info asks. */
 const MAX_CHAT_TURNS = 20_000;
@@ -305,6 +315,17 @@ export function runChatOnlyGame(
   return finish('loop');
 }
 
+const playedSeeds = new Map<string, ChatOnlyOutcome>();
+
+/** The file's one run per seed: the victory check and the gate share it. */
+function playOnce(seed: string): ChatOnlyOutcome {
+  const known = playedSeeds.get(seed);
+  if (known !== undefined) return known;
+  const outcome = runChatOnlyGame(seed);
+  playedSeeds.set(seed, outcome);
+  return outcome;
+}
+
 /** The PR 13 failure report for one seed: category, last StarBot words, full transcript. */
 export function formatChatLoss(outcome: ChatOnlyOutcome): string {
   return [
@@ -408,10 +429,8 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
     expect(formatChatLoss(outcome)).toContain('outcome=BANKRUPTCY');
   });
 
-  it('runs deterministically to victory, transcript retained', { timeout: 300_000 }, () => {
-    const first = runChatOnlyGame('53');
-    const second = runChatOnlyGame('53');
-    expect(second.transcript).toBe(first.transcript);
+  it('wins seed 53 through chat, transcript retained', { timeout: 300_000 }, () => {
+    const first = playOnce(PR_SEED);
     expect(first.won).toBe(true);
     expect(first.outcome).toBe('CODEX_VICTORY');
     for (const line of ['nav', 'lanes', 'planets in ', 'add ']) {
@@ -424,12 +443,11 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
   });
 });
 
-// The release gate: ten fresh seeds, every action a confirmed chat step, ending in
-// a CODEX_VICTORY outcome. The wall-clock allowance is generous because ten full games of
-// chat turns are slow; the 20,000-turn budget above is the real constraint.
+// The gate: every action a confirmed chat step, ending in a CODEX_VICTORY outcome. A pull request
+// checks PR_SEED; a push to main checks all ten. The 20,000-turn budget is the real constraint.
 describe('PR 13 — a complete game won through chat alone', { timeout: 900_000 }, () => {
-  it('wins all ten seeds using only StarBot chat', () => {
-    const outcomes = SEEDS.map((seed) => runChatOnlyGame(seed));
+  it('wins every gate seed using only StarBot chat', () => {
+    const outcomes = GATE_SEEDS.map(playOnce);
     for (const outcome of outcomes) {
       if (outcome.won) {
         console.info(

@@ -16,6 +16,7 @@ import {
   toPermille,
 } from './sim';
 import type { CoreIgnitionConfig, CoreIgnitionInput, CoreIgnitionSimState, Gauges } from './types';
+import { PROPERTY_RUNS } from '@/test/propertyBudget';
 
 const config: CoreIgnitionConfig = coreIgnitionConfigFor('sim-test');
 
@@ -145,7 +146,7 @@ describe('Core Ignition sim', () => {
           expect(state.burnSteps).toBeLessThanOrEqual(config.targetBurnSteps);
         });
       }),
-      { numRuns: 100 }
+      { numRuns: PROPERTY_RUNS }
     );
   });
 

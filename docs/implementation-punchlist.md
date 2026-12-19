@@ -152,7 +152,7 @@ workflows/**`) that runs on `main` push/schedule and opens or
 ### P-02 — StarBot PR13: finance-aware advisor (sell cargo to win by chat)
 
 > Prompt: Make the ten-seed chat-only win pass. Today
-> `src/lib/copilotChatOnlyWin.test.ts:283,302` are
+> `src/lib/copilotChatOnlyWin.slow.test.ts:283,302` are
 > `it.fails(...)` because every seed ends in `BANKRUPTCY`: the advisor in
 > `src/starbot/advisor.ts` + `src/playkit/autopilot/` pursues discovery
 > and never sells cargo (test header, `:17-22`). Teach the solver/advisor
@@ -162,10 +162,10 @@ workflows/**`) that runs on `main` push/schedule and opens or
 > continue — using only engine actions dispatched through the existing
 > chat/session path, never UI. Keep the advisor deterministic and
 > seed-reproducible; fog-of-war rules unchanged. Acceptance:
-> `copilotChatOnlyWin.test.ts` victory tests pass with `.fails` removed
+> `copilotChatOnlyWin.slow.test.ts` victory tests pass with `.fails` removed
 > (all ten seeds reach `CODEX_VICTORY`), transcript retained, and the
 > autopilot/endgame simulation tests still pass
-> (`npx vitest run src/lib/copilotChatOnlyWin.test.ts src/engine/endgameSimulation.test.ts`).
+> (`RUN_SLOW_TESTS=1 npx vitest run src/lib/copilotChatOnlyWin.slow.test.ts src/engine/endgameSimulation.test.ts`).
 > If a seed still bankrupts for a non-finance reason, stop and report the
 > seed's failure classification instead of special-casing it.
 

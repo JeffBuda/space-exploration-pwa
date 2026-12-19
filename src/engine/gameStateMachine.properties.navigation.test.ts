@@ -19,10 +19,10 @@ import { findLaneEdge } from './pirates';
 import { getDirectNeighborIds, DISCOVERY_CONSTANTS } from './starMapDiscovery';
 import { deepFreeze } from '@/test/deepFreeze';
 import { hub } from '@/test/gameFixtures';
+import { PROPERTY_RUNS } from '@/test/propertyBudget';
 
-const NUM_RUNS = 200;
 const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261209);
-const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
+const fcOptions = { numRuns: PROPERTY_RUNS, seed: FUZZ_SEED } as const;
 
 const HUB_STATE = hub();
 const SOL_NEIGHBORS = getDirectNeighborIds('sol', HUB_STATE.universeEdges);

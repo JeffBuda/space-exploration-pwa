@@ -19,10 +19,10 @@ import { planNextAutoBotDecision } from './autobotEngine';
 import { createInitialGameState, type GameState } from './gameStateMachine';
 import { gameReducer } from '@/game/gameReducer';
 import { deepFreeze } from '@/test/deepFreeze';
+import { PROPERTY_RUNS } from '@/test/propertyBudget';
 
-const NUM_RUNS = 200;
 const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261209);
-const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
+const fcOptions = { numRuns: PROPERTY_RUNS, seed: FUZZ_SEED } as const;
 
 const PHASES: readonly GameState['gamePhase'][] = [
   'STAR_SYSTEM_HUB',
