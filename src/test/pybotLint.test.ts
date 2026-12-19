@@ -125,28 +125,12 @@ interface Confined {
   readonly exempt: string;
 }
 
-/** Each confined file is exempt from one rule (PB-113, PB-115, PB-117 scope); the rule still applies elsewhere. */
+/** Each confined file is exempt from one rule (PB-115, PB-117 scope); the rule still applies elsewhere. */
 const CONFINED_CASES: readonly Confined[] = [
-  {
-    rule: 'functional/no-let',
-    file: 'src/pybot/vm/meter.ts',
-    exempt: 'export function f(): number { let n = 1; n = n + 1; return n; }',
-  },
-  {
-    rule: 'functional/immutable-data',
-    file: 'src/pybot/vm/meter.ts',
-    exempt: 'export function f(): number { const a = [1]; a.push(2); return a.length; }',
-  },
   {
     rule: 'functional/no-throw-statements',
     file: 'src/pybot/vm/fault.ts',
     exempt: "export function raise(): never { throw new Error('fault'); }",
-  },
-  {
-    rule: 'functional/no-try-statements',
-    file: 'src/pybot/vm/run.ts',
-    exempt:
-      'export function f(g: () => number): number { try { return g(); } catch { return 2; } }',
   },
   {
     rule: 'functional/no-loop-statements',

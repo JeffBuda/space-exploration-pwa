@@ -296,12 +296,7 @@ const blocks = [
       ],
     },
   },
-  {
-    files: ['src/pybot/vm/meter.ts'],
-    rules: { 'functional/no-let': 'off', 'functional/immutable-data': 'off' },
-  },
   { files: ['src/pybot/vm/fault.ts'], rules: { 'functional/no-throw-statements': 'off' } },
-  { files: ['src/pybot/vm/run.ts'], rules: { 'functional/no-try-statements': 'off' } },
   { files: VM_FILES, rules: { 'functional/no-loop-statements': 'off' } },
 ];
 
