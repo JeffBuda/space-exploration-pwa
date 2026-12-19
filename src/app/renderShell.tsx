@@ -61,8 +61,6 @@ export function renderShell(
   // Game tab gets the help bar toggle
   const gameTabProps: GameTabProps = {
     ...gameTabCallbacks,
-    loans: buildActiveLoanViews(state),
-    onPayoffLoan: (loanId) => dispatch?.({ type: 'PAYOFF_LOAN', payload: { loanId } }),
     seed: state.originalSeed,
     showHelpBar: view.drawer.helpBar.visible,
     onToggleShowHelpBar: view.drawer.helpBar.onToggle,
@@ -84,7 +82,17 @@ export function renderShell(
         credits={credits}
         energy={currentEnergy}
         hudStats={resolveHudStats(state, selectedBodyName)}
-        tabs={['nav', 'cargo', 'chat', 'log', 'financials', 'game', 'achievements', 'debug']}
+        tabs={[
+          'nav',
+          'cargo',
+          'chat',
+          'log',
+          'financials',
+          'loans',
+          'game',
+          'achievements',
+          'debug',
+        ]}
         drawerState={view.drawer.state}
         onDrawerStateChange={view.drawer.onStateChange}
         activeTab={view.drawer.activeTab}
@@ -110,6 +118,11 @@ export function renderShell(
           onDismissContractAlert: view.drawer.onDismissContractAlert,
           unreadLogAlerts: view.drawer.unreadLogAlerts,
           financials: buildFinancialsView(state),
+          // Loans tab (Comms ▸ Loans, after Financials): active loans and the payoff handler.
+          loans: {
+            loans: buildActiveLoanViews(state),
+            onPayoffLoan: (loanId) => dispatch?.({ type: 'PAYOFF_LOAN', payload: { loanId } }),
+          },
           financialLedger: state.financialLedger,
           financialAlerts: state.financialAlerts,
           onDismissFinancialAlert: (alertId) =>

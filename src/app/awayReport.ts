@@ -1,6 +1,5 @@
 import { lookup } from '@/lib/records';
 import type { OfflineResolution } from '@/engine/offlineProgression';
-import type { ObjectiveStripProps } from '@/components/elements/ObjectiveStrip';
 import type { AwayRow, AwaySection } from '@/components/screens/WelcomeBackModal';
 import {
   buildDeliveryItems,
@@ -150,31 +149,6 @@ export function buildAwayReport(
     { id: 'lost', title: 'Lost', rows: lostRows(resolution, nameOf) },
   ];
   return sections.filter((section) => section.rows.length > 0);
-}
-
-export interface AwayCta {
-  readonly label: string;
-  readonly onPress: () => void;
-}
-
-/**
- * The sheet's next-move action, shown beside Resume: whatever the Next strip says to do, or the
- * victory screen when the Codex was completed while away. Null when Resume alone is enough.
- */
-export function resolveAwayCta(
-  resolution: OfflineResolution,
-  strip: ObjectiveStripProps | undefined,
-  acknowledge: () => void
-): AwayCta | null {
-  if (resolution.summary.codexVictory) return { label: 'See your victory', onPress: acknowledge };
-  if (!strip) return null;
-  return {
-    label: strip.title,
-    onPress: () => {
-      acknowledge();
-      strip.onPress?.();
-    },
-  };
 }
 
 export function systemNameResolver(resolution: OfflineResolution): SystemNameResolver {

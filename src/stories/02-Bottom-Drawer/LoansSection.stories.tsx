@@ -30,7 +30,7 @@ const meta: Meta<typeof LoansSection> = {
     docs: {
       description: {
         component:
-          "Game tab ▸ Bank loans. Each loan is numbered the way StarBot numbers it (`payoff loan 2`). Pay Balance opens a confirmation sheet with the payoff, the cash left afterwards and a warning when that will not cover the next hour's bills; a payoff the engine refuses is disabled with its reason beside it.",
+          "Comms ▸ Loans (Loans tab, after Financials). Each loan is numbered the way StarBot numbers it (`payoff loan 2`). Pay Balance opens a confirmation sheet with the payoff, the cash left afterwards and a warning when that will not cover the next hour's bills; a payoff the engine refuses is disabled with its reason beside it.",
       },
     },
   },

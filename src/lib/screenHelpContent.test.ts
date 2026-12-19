@@ -101,6 +101,7 @@ describe('drawer sub-tab help', () => {
     ['chat', 'tab-starbot'],
     ['log', 'tab-log'],
     ['financials', 'tab-financials'],
+    ['loans', 'tab-loans'],
     ['game', 'tab-game'],
     ['debug', 'tab-developer'],
     ['achievements', 'tab-milestones'],
