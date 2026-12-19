@@ -1,0 +1,453 @@
+{
+  "python": "3.12",
+  "programs": [
+    {
+      "name": "empty_main",
+      "source": "def main():\n    return None\n",
+      "module": ["main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": []
+        }
+      ]
+    },
+    {
+      "name": "constant_read_in_function",
+      "source": "LIMIT = 5\ndef main():\n    return LIMIT\n",
+      "module": ["LIMIT", "main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": ["LIMIT"]
+        }
+      ]
+    },
+    {
+      "name": "local_shadows_module_name",
+      "source": "X = 1\ndef main():\n    X = 2\n    return X\n",
+      "module": ["X", "main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["X"],
+          "globals": []
+        }
+      ]
+    },
+    {
+      "name": "read_before_assign_is_local",
+      "source": "X = 1\ndef main():\n    total = X + 1\n    print(X)\n    X = 2\n    return total\n",
+      "module": ["X", "main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["X", "total"],
+          "globals": ["print"]
+        }
+      ]
+    },
+    {
+      "name": "augmented_assignment_binds_local",
+      "source": "def main():\n    total += 1\n    return total\n",
+      "module": ["main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["total"],
+          "globals": []
+        }
+      ]
+    },
+    {
+      "name": "augmented_assignment_after_global_read",
+      "source": "BASE = 3\ndef main():\n    count = BASE\n    count += 1\n    return count\n",
+      "module": ["BASE", "main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["count"],
+          "globals": ["BASE"]
+        }
+      ]
+    },
+    {
+      "name": "for_target_is_local",
+      "source": "def main():\n    for item in ship.cargo:\n        pass\n    return item\n",
+      "module": ["main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["item"],
+          "globals": ["ship"]
+        }
+      ]
+    },
+    {
+      "name": "tuple_unpacking_binds_locals",
+      "source": "def main():\n    a, b = 1, 2\n    a, b = b, a\n    return [a, b]\n",
+      "module": ["main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["a", "b"],
+          "globals": []
+        }
+      ]
+    },
+    {
+      "name": "parameters_are_locals",
+      "source": "def helper(a, b):\n    return a + b\ndef main():\n    return helper(1, 2)\n",
+      "module": ["helper", "main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "helper",
+          "params": ["a", "b"],
+          "locals": ["a", "b"],
+          "globals": []
+        },
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": ["helper"]
+        }
+      ]
+    },
+    {
+      "name": "subscript_store_does_not_bind",
+      "source": "CACHE = {}\ndef main():\n    CACHE[\"k\"] = 1\n    return CACHE[\"k\"]\n",
+      "module": ["CACHE", "main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": ["CACHE"]
+        }
+      ]
+    },
+    {
+      "name": "builtins_are_globals",
+      "source": "def main():\n    return len(ship.cargo) + abs(-1)\n",
+      "module": ["main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": ["abs", "len", "ship"]
+        }
+      ]
+    },
+    {
+      "name": "function_defined_later_is_global",
+      "source": "def main():\n    return helper()\ndef helper():\n    return 1\n",
+      "module": ["helper", "main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": ["helper"]
+        },
+        {
+          "name": "helper",
+          "params": [],
+          "locals": [],
+          "globals": []
+        }
+      ]
+    },
+    {
+      "name": "nested_branches_bind_locals",
+      "source": "def main():\n    if ship.energy > 0:\n        found = 1\n    else:\n        found = 0\n    while found < 3:\n        found += 1\n    return found\n",
+      "module": ["main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["found"],
+          "globals": ["ship"]
+        }
+      ]
+    },
+    {
+      "name": "star_import_helper_is_global",
+      "source": "from pybot import *\ndef main():\n    return trade_step(\"Fe\")\n",
+      "module": ["main"],
+      "star": true,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": ["trade_step"]
+        }
+      ]
+    },
+    {
+      "name": "explicit_module_import",
+      "source": "import math\ndef main():\n    return math.floor(2.5)\n",
+      "module": ["main", "math"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": ["math"]
+        }
+      ]
+    },
+    {
+      "name": "from_import_binds_module_names",
+      "source": "from math import sqrt, floor\ndef main():\n    return sqrt(floor(4.0))\n",
+      "module": ["floor", "main", "sqrt"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": ["floor", "sqrt"]
+        }
+      ]
+    },
+    {
+      "name": "local_name_same_as_function",
+      "source": "def helper():\n    return 1\ndef main():\n    helper = 2\n    return helper\n",
+      "module": ["helper", "main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "helper",
+          "params": [],
+          "locals": [],
+          "globals": []
+        },
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["helper"],
+          "globals": []
+        }
+      ]
+    },
+    {
+      "name": "recursion_reads_its_own_name",
+      "source": "def fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\ndef main():\n    return fact(5)\n",
+      "module": ["fact", "main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "fact",
+          "params": ["n"],
+          "locals": ["n"],
+          "globals": ["fact"]
+        },
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": ["fact"]
+        }
+      ]
+    },
+    {
+      "name": "loop_variable_then_reassigned",
+      "source": "def main():\n    for i in range(3):\n        pass\n    i = 9\n    return i\n",
+      "module": ["main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["i"],
+          "globals": ["range"]
+        }
+      ]
+    },
+    {
+      "name": "chained_comparison_locals",
+      "source": "def main():\n    x = 3\n    return 0 < x < 10\n",
+      "module": ["main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["x"],
+          "globals": []
+        }
+      ]
+    },
+    {
+      "name": "break_and_continue",
+      "source": "def main():\n    total = 0\n    for n in range(10):\n        if n == 5:\n            break\n        if n % 2:\n            continue\n        total += n\n    return total\n",
+      "module": ["main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["n", "total"],
+          "globals": ["range"]
+        }
+      ]
+    },
+    {
+      "name": "module_name_and_local_in_other_function",
+      "source": "t = 0\ndef first():\n    t = 1\n    return t\ndef second():\n    return t\ndef main():\n    return None\n",
+      "module": ["first", "main", "second", "t"],
+      "star": false,
+      "functions": [
+        {
+          "name": "first",
+          "params": [],
+          "locals": ["t"],
+          "globals": []
+        },
+        {
+          "name": "second",
+          "params": [],
+          "locals": [],
+          "globals": ["t"]
+        },
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": []
+        }
+      ]
+    },
+    {
+      "name": "module_import_attribute_is_global",
+      "source": "import random\ndef main():\n    return random.randint(1, 6)\n",
+      "module": ["main", "random"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": ["random"]
+        }
+      ]
+    },
+    {
+      "name": "pass_only_function",
+      "source": "def main():\n    pass\n",
+      "module": ["main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": []
+        }
+      ]
+    },
+    {
+      "name": "constant_tuple_at_top_level",
+      "source": "A, B = 1, 2\ndef main():\n    return A + B\n",
+      "module": ["A", "B", "main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": ["A", "B"]
+        }
+      ]
+    },
+    {
+      "name": "return_without_value",
+      "source": "def main():\n    return\n",
+      "module": ["main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": []
+        }
+      ]
+    },
+    {
+      "name": "while_reads_module_constant",
+      "source": "LIMIT = 3\ndef main():\n    n = 0\n    while n < LIMIT:\n        n += 1\n    return n\n",
+      "module": ["LIMIT", "main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["n"],
+          "globals": ["LIMIT"]
+        }
+      ]
+    },
+    {
+      "name": "helper_reads_parameter_and_global",
+      "source": "SCALE = 2\ndef scale(value):\n    return value * SCALE\ndef main():\n    return scale(4)\n",
+      "module": ["SCALE", "main", "scale"],
+      "star": false,
+      "functions": [
+        {
+          "name": "scale",
+          "params": ["value"],
+          "locals": ["value"],
+          "globals": ["SCALE"]
+        },
+        {
+          "name": "main",
+          "params": [],
+          "locals": [],
+          "globals": ["scale"]
+        }
+      ]
+    },
+    {
+      "name": "dict_literal_values_are_loads",
+      "source": "def main():\n    prices = {\"Fe\": ship.energy, \"Cu\": clock.elapsed_seconds}\n    return prices\n",
+      "module": ["main"],
+      "star": false,
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "locals": ["prices"],
+          "globals": ["clock", "ship"]
+        }
+      ]
+    }
+  ]
+}

@@ -475,7 +475,7 @@ Update this table in each PR. "Cost" is the actual share of a weekly allowance, 
 | S0c-5  | done        | #342 |      |                                                                                                                                                   |
 | S1-4   | not started |      |      | Not started. S1-1 wrote its golden with scripts/pybot/ast_oracle.py; this row’s golden.py and append-only manifest are still open.                |     |
 | S1-1   | in review   | #345 |      | Pre-pass, Peggy grammar, typed AST, golden vs CPython 3.12. Chain 64 and right-nested 32 are proposed, not in DECISIONS.                          |
-| S1-2   | not started |      |      |                                                                                                                                                   |
+| S1-2   | in review   | #347 |      | One plain-English message per refusal, with line and column; scope matches CPython symtable on 29 programs; spans fixed.                          |
 | S1-3   | not started |      |      |                                                                                                                                                   |
 | S2-1   | not started |      |      |                                                                                                                                                   |
 | S2-2   | not started |      |      |                                                                                                                                                   |
