@@ -26,6 +26,8 @@ describe('runDifferential: counts every program once (S2-7)', () => {
     expect(report.tally).toEqual({
       match: 40,
       permitted: 0,
+      aliasing: 0,
+      spared: 0,
       refused: 0,
       generator: 0,
       mismatch: 0,

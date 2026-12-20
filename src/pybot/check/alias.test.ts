@@ -290,6 +290,25 @@ describe('C4 sources that are not new', () => {
     assertAccepted(main('n = len(ship.cargo)', 'n += ship.energy', 'return n'));
   });
 
+  it.each(['f - 1', 'f / 2', 'f // 2', 'f ** 2', '-f', 'not f'])(
+    'knows %s is a number, so n += it cannot extend a list',
+    (value) => {
+      assertAccepted(main('n = ship.energy', 'f = ship.fuel', `n += ${value}`, 'return n'));
+    }
+  );
+
+  it('refuses n += f % 2, because % on text builds text that a list could be extended by', () => {
+    assertRefusedOnly(
+      main('n = ship.energy', 'f = ship.fuel', 'n += f % 2', 'return n'),
+      'alias.augment'
+    );
+  });
+
+  it('allows a += on a name set from a + or a *, which always builds a new value', () => {
+    assertAccepted(main('n = ship.energy + ship.fuel', 'f = ship.fuel', 'n += f', 'return n'));
+    assertAccepted(main('n = ship.energy * 2', 'f = ship.fuel', 'n += f', 'return n'));
+  });
+
   it('does not treat numbers and text as lists, so += on them is fine', () => {
     assertAccepted(
       main('total = 0', 'total += 1', 'name = "a"', 'name += "b"', 'return [total, name]')

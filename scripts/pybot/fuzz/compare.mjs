@@ -63,7 +63,21 @@ function mismatchReason(cpython, pybot) {
   return `CPython ${describeRun(cpython)}; PyBot ${describeRun(pybot)}`;
 }
 
-/** `{ kind, reason }`: kind is match, permitted, refused, generator or mismatch. */
+/**
+ * Check refuses the script for the aliasing rule (S2-8, PB-126), which is not a failure. `spared` marks a refusal where
+ * the VM, run anyway, still matches CPython (the rule was stricter than that program needed); `aliasing` marks one where
+ * the VM would have answered differently, so the refusal was necessary.
+ */
+function aliasingVerdict(cpython, pybot) {
+  return sameRun(cpython, pybot.ran)
+    ? { kind: 'spared', reason: `Check refuses ${pybot.code}, though PyBot would match CPython` }
+    : {
+        kind: 'aliasing',
+        reason: `Check refuses ${pybot.code}, and PyBot would differ from CPython`,
+      };
+}
+
+/** `{ kind, reason }`: kind is match, permitted, aliasing, spared, refused, generator or mismatch. */
 export function classify(cpython, pybot) {
   if (cpython.status === 'timeout') {
     return { kind: 'generator', reason: 'CPython does not finish the program in time' };
@@ -73,6 +87,9 @@ export function classify(cpython, pybot) {
       kind: 'generator',
       reason: `CPython cannot parse the program (line ${cpython.error.line})`,
     };
+  }
+  if (pybot.status === 'aliasing') {
+    return aliasingVerdict(cpython, pybot);
   }
   if (pybot.status === 'refused') {
     return {

@@ -13,8 +13,9 @@ export function caseNameFor(source) {
 }
 
 /** A sample program is named by its seed and index, so a re-run regenerates the same names. */
-export function sampleCaseName(seed, index) {
-  return `fuzz_s${seed}_${String(index).padStart(3, '0')}`;
+export function sampleCaseName(seed, index, shapes = 'general') {
+  const prefix = shapes === 'general' ? 'fuzz_s' : `fuzz_${shapes}_s`;
+  return `${prefix}${seed}_${String(index).padStart(3, '0')}`;
 }
 
 export function writeCorpusCase({ corpusDir, name, source }) {

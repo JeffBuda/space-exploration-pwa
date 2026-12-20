@@ -176,11 +176,13 @@ Every refusal names the binding or path and offers a fix that Check accepts (for
 order of statements, so it also refuses `grid.append(row)` after `row` was changed, and a helper that only reads its
 argument still counts as keeping it. Copy with `list(...)` or `dict(...)` in those places. A `+=` on a name that Check
 cannot prove holds a number, text or tuple (`e = ship.energy`, then `e += f`) is refused too, because a list would
-be extended in place: write `e = e + f`, which is always legal and gives the same answer.
+be extended in place: write `e = e + f`, which is always legal and gives the same answer. Check does accept the `+=` when the right side is a number it can see
+(a literal, `len(...)`, or a `-`, `/`, `//`, `**` or unary expression).
 
-Proof: the hand-written charter and hostile tests (`src/pybot/check/alias*.test.ts`) and a property test that compares
-every accepted random script with a model of Python's shared references. The differential fuzzer of S2-7 re-runs the
-same shapes against CPython (L4).
+Proof: the hand-written charter and hostile tests (`src/pybot/check/alias*.test.ts`), a property test that compares
+every accepted random script with a model of Python's shared references, and the differential fuzzer
+(`npm run pybot:fuzz:diff -- --shapes aliasing`), which runs random sharing programs under CPython 3.12 and found
+no accepted program that differs.
 
 Cost: a copy of `n` elements is charged to the `copiedElements` budget (200,000 per run, [Proposed, PB-127]),
 not to instructions, so ordinary scripts (hundreds of items) never notice it and a hostile one stops quickly.

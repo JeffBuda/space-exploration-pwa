@@ -71,15 +71,9 @@ function constantKind(node: Expression): Kind | undefined {
   return node.literal.type === 'None' ? 'immutable' : 'numeric';
 }
 
-function unaryKind(node: Expression, scope: DefScope): Kind | undefined {
-  if (node.kind !== 'UnaryOp') {
-    return undefined;
-  }
-  if (node.op === 'Not') {
-    return 'numeric';
-  }
-  const operand = exprKind(node.operand, scope);
-  return operand === 'numeric' || operand === 'bottom' ? operand : 'other';
+/** `-x`, `+x` and `not x` give a number, or fault on a list, a dict or text, so they never hold a collection. */
+function unaryKind(node: Expression): Kind | undefined {
+  return node.kind === 'UnaryOp' ? 'numeric' : undefined;
 }
 
 /** `bottom` stands for the other operand, so a loop such as `i = i + 1` can settle on `numeric`. */
@@ -108,11 +102,22 @@ function arithmeticKind(left: Kind, right: Kind, isAdd: boolean): Kind {
   return combineImmutable(first, second, isAdd);
 }
 
+/** Operators that give a number or fault: no list, dict, tuple or text supports them. */
+const NUMBER_ONLY_OPERATORS: readonly string[] = Object.freeze(['Sub', 'Div', 'FloorDiv', 'Pow']);
+
 function binaryKind(node: Expression, scope: DefScope): Kind | undefined {
   if (node.kind !== 'BinOp') {
     return undefined;
   }
-  return arithmeticKind(exprKind(node.left, scope), exprKind(node.right, scope), node.op === 'Add');
+  if (NUMBER_ONLY_OPERATORS.includes(node.op)) {
+    return 'numeric';
+  }
+  const kind = arithmeticKind(
+    exprKind(node.left, scope),
+    exprKind(node.right, scope),
+    node.op === 'Add'
+  );
+  return node.op === 'Mod' && kind === 'other' ? 'immutable' : kind;
 }
 
 function logicKind(node: Expression, scope: DefScope): Kind | undefined {

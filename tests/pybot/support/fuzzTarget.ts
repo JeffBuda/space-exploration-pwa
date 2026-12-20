@@ -1,9 +1,11 @@
-import { checkSource } from '../../../src/pybot/check/check';
+import { checkSource, type CheckedProgram } from '../../../src/pybot/check/check';
+import type { Diagnostic } from '../../../src/pybot/check/diagnostic';
 import { printedText } from '../../../src/pybot/vm/console';
 import { formatFloat } from '../../../src/pybot/vm/floatFormat';
 import { seededRandom } from '../../../src/pybot/vm/random/mersenne';
 import { runWithConsole } from '../../../src/pybot/vm/run';
 import { keyValue, type Value } from '../../../src/pybot/vm/values';
+import { programBeyondAliasing } from './beyondAliasing';
 
 /**
  * The PyBot side of the differential fuzzer (S2-7). It runs one script through Check and the VM and encodes the result
@@ -23,7 +25,7 @@ export type Encoded =
   | { readonly type: 'dict'; readonly items: readonly (readonly [Encoded, Encoded])[] }
   | { readonly type: string };
 
-export type PyBotOutcome =
+export type RanOutcome =
   | {
       readonly status: 'returned';
       readonly value: Encoded;
@@ -35,6 +37,20 @@ export type PyBotOutcome =
       readonly value: null;
       readonly printed: string;
       readonly error: { readonly type: string; readonly line: number };
+    };
+
+export type PyBotOutcome =
+  | RanOutcome
+  | {
+      /** Check refuses the script only for the aliasing rule (S2-8); `ran` is what the VM answers when it runs anyway. */
+      readonly status: 'aliasing';
+      readonly value: null;
+      readonly printed: '';
+      readonly error: null;
+      readonly code: string;
+      readonly message: string;
+      readonly line: number;
+      readonly ran: RanOutcome;
     }
   | {
       readonly status: 'refused';
@@ -77,20 +93,8 @@ export function encodeValue(value: Value): Encoded {
   }
 }
 
-export function runPyBot(source: string): PyBotOutcome {
-  const checked = checkSource(source);
-  if (!checked.ok) {
-    const first = checked.diagnostics[0];
-    return {
-      status: 'refused',
-      value: null,
-      printed: '',
-      error: null,
-      message: first?.message ?? 'refused',
-      line: first?.span.line ?? 0,
-    };
-  }
-  const report = runWithConsole(checked.program, seededRandom(GOLDEN_RANDOM_SEED));
+function runChecked(program: CheckedProgram): RanOutcome {
+  const report = runWithConsole(program, seededRandom(GOLDEN_RANDOM_SEED));
   const printed = printedText(report.console);
   const { outcome } = report;
   return outcome.status === 'returned'
@@ -101,4 +105,30 @@ export function runPyBot(source: string): PyBotOutcome {
         printed,
         error: { type: outcome.error.kind, line: outcome.error.span.line },
       };
+}
+
+function refusalOf(source: string, diagnostics: readonly Diagnostic[]): PyBotOutcome {
+  const first = diagnostics[0];
+  const message = first?.message ?? 'refused';
+  const line = first?.span.line ?? 0;
+  const program = diagnostics.every((item) => item.code.startsWith('alias.'))
+    ? programBeyondAliasing(source)
+    : undefined;
+  return program === undefined || first === undefined
+    ? { status: 'refused', value: null, printed: '', error: null, message, line }
+    : {
+        status: 'aliasing',
+        value: null,
+        printed: '',
+        error: null,
+        code: first.code,
+        message,
+        line,
+        ran: runChecked(program),
+      };
+}
+
+export function runPyBot(source: string): PyBotOutcome {
+  const checked = checkSource(source);
+  return checked.ok ? runChecked(checked.program) : refusalOf(source, checked.diagnostics);
 }

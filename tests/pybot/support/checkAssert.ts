@@ -1,8 +1,7 @@
 import { expect } from 'vitest';
 import type { Diagnostic } from '../../../src/pybot/check/diagnostic';
 import { checkSource, type CheckedProgram } from '../../../src/pybot/check/check';
-import { functionScope, moduleBindings } from '../../../src/pybot/check/scope';
-import { parseSource } from '../../../src/pybot/grammar/parse';
+import { programBeyondAliasing } from './beyondAliasing';
 import { nth } from './astAssert';
 
 /** The checked program of a script Check accepts; fails the test with every diagnostic otherwise. */
@@ -24,23 +23,16 @@ export function assertAccepted(source: string): CheckedProgram {
  */
 export function assertAcceptedBeyondAliasing(source: string): CheckedProgram {
   const outcome = checkSource(source);
-  if (outcome.ok) {
-    return outcome.program;
+  if (!outcome.ok) {
+    const others = outcome.diagnostics.filter((item) => !item.code.startsWith('alias.'));
+    expect(others.map((item) => item.message)).toEqual([]);
   }
-  const others = outcome.diagnostics.filter((item) => !item.code.startsWith('alias.'));
-  expect(others.map((item) => item.message)).toEqual([]);
-  const parsed = parseSource(source);
-  if (!parsed.ok) {
-    throw new Error('unreachable: Check parsed this script');
+  const program = programBeyondAliasing(source);
+  expect(program, 'Check parsed this script').toBeDefined();
+  if (program === undefined) {
+    throw new Error('unreachable: the assertion above failed');
   }
-  const body = parsed.module.body;
-  return {
-    module: parsed.module,
-    functions: body.flatMap((statement) =>
-      statement.kind === 'FunctionDef' ? [functionScope(statement)] : []
-    ),
-    bindings: moduleBindings(body),
-  };
+  return program;
 }
 
 /** Every diagnostic of a script Check rejects; fails the test when the script is accepted. */

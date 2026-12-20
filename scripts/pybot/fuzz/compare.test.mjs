@@ -139,3 +139,38 @@ describe('classify: a refusal of a valid program is a failure, a CPython syntax 
     expect(['match', 'permitted'].some(isFailure)).toBe(false);
   });
 });
+
+describe('classify: an aliasing refusal is not a failure, and says whether the VM would have been wrong (S2-8, PB-126)', () => {
+  const aliasing = (ran) => ({
+    status: 'aliasing',
+    value: null,
+    printed: '',
+    error: null,
+    code: 'alias.shared',
+    message: 'shared',
+    line: 3,
+    ran,
+  });
+
+  it('calls it aliasing when the VM, run anyway, answers differently from CPython', () => {
+    const verdict = classify(returned(int(3)), aliasing(returned(int(4))));
+    expect(verdict.kind).toBe('aliasing');
+    expect(verdict.reason).toContain('alias.shared');
+    expect(isFailure(verdict.kind)).toBe(false);
+  });
+
+  it('calls it spared when the VM, run anyway, matches CPython', () => {
+    const verdict = classify(returned(int(3)), aliasing(returned(int(3))));
+    expect(verdict.kind).toBe('spared');
+    expect(isFailure(verdict.kind)).toBe(false);
+  });
+
+  it('calls it spared when both sides raise the same error on the same line', () => {
+    expect(classify(raised('TypeError', 4), aliasing(raised('TypeError', 4))).kind).toBe('spared');
+  });
+
+  it('still reports a program CPython cannot run as a generator problem first', () => {
+    const timeout = { status: 'timeout', value: null, printed: '', error: null };
+    expect(classify(timeout, aliasing(returned(int(3)))).kind).toBe('generator');
+  });
+});

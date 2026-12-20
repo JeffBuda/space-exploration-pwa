@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import golden from '../../../tests/pybot/golden/run.json';
 import {
+  assertAccepted,
   assertAcceptedBeyondAliasing,
   assertRejected,
 } from '../../../tests/pybot/support/checkAssert';
@@ -445,6 +446,7 @@ const REFUSED_BY_ALIASING: Readonly<Record<string, readonly string[]>> = {
     'alias.nested@15',
   ],
   refused_list_changed_through_result: ['alias.unnamed@3'],
+  fuzz_s7_066: ['alias.augment@27'],
 };
 
 const aliasingFindings = (name: string): readonly string[] => {
@@ -484,6 +486,15 @@ describe('golden: Check refuses the programs whose lists PyBot would copy where 
 
   it.each(Object.entries(REFUSED_BY_ALIASING))('rejects %s with %j', (name, findings) => {
     expect(aliasingFindings(name)).toEqual(findings);
+  });
+
+  it('refuses fuzz_s7_066 although the VM matches CPython on it, and accepts it once n0 = n0 + t0[1] replaces +=', () => {
+    const original = sourceOf('fuzz_s7_066');
+    const fixed = original.replace('n0 += t0[1]', 'n0 = n0 + t0[1]');
+    expect(fixed).not.toBe(original);
+    const answer = (program: ReturnType<typeof assertAccepted>) =>
+      runWithConsole(program, seededRandom(golden.randomSeed)).outcome;
+    expect(answer(assertAccepted(fixed))).toEqual(answer(assertAcceptedBeyondAliasing(original)));
   });
 
   it('refuses no other golden program, so every program Check accepts is one the VM matches CPython on', () => {
