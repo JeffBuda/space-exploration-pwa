@@ -4,6 +4,7 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { gameReducer } from '@/game/gameReducer';
 import { observe } from '@/playkit/observe';
 import { REGISTRY } from '@/test/oracles';
+import { programWithoutCheck } from '../../../tests/pybot/support/bypassCheck';
 import { assertAccepted } from '../../../tests/pybot/support/checkAssert';
 import { emptyMemory } from '../vm/memory';
 import { seededRandom } from '../vm/random/mersenne';
@@ -30,6 +31,11 @@ function started(): GameState {
 function runWithHost(source: string, state: GameState = started()): RunReport {
   const input: HostInput = { observation: observe(state, REGISTRY), runner: RUNNER };
   return runProgram(assertAccepted(source), seededRandom(0), emptyMemory(), hostScope(input));
+}
+
+function runWithoutCheck(source: string): RunReport {
+  const input: HostInput = { observation: observe(started(), REGISTRY), runner: RUNNER };
+  return runProgram(programWithoutCheck(source), seededRandom(0), emptyMemory(), hostScope(input));
 }
 
 function entry(report: RunReport, key: DictKey): Value | undefined {
@@ -89,8 +95,8 @@ describe('charter S3-1: a script reads the projection', () => {
 });
 
 describe('charter S3-1: a script cannot change the projection', () => {
-  it('refuses an assignment into a record at run time, and the run leaves memory untouched', () => {
-    const report = runWithHost(inMain('    ship.credits = 999'));
+  it('refuses an assignment into a record at run time when Check is bypassed, and memory stays untouched', () => {
+    const report = runWithoutCheck(inMain('    ship.credits = 999'));
     expect(raisedKind(report)).toBe('NotYetSupported');
     expect(entry(report, 'credits')).toBeUndefined();
   });

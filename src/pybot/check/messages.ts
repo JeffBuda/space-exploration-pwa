@@ -7,6 +7,11 @@ import { UNSUPPORTED_MESSAGES } from './unsupportedMessages';
 const OTHER_MESSAGES: Readonly<
   Record<Exclude<DiagnosticCode, UnsupportedCode | AliasCode>, MessageSpec>
 > = Object.freeze({
+  'assign.attribute': {
+    text: ({ subject }: Detail) =>
+      `You cannot assign to .${subject}. Game records are read-only, so store the value in a name or in memory instead.`,
+    ladder: null,
+  },
   too_large: fixed('This script is over 32 KB. Make it shorter.'),
   too_many_lines: fixed('This script is over 2,000 lines. Make it shorter.'),
   line_too_long: fixed('This line is over 200 characters. Break it into shorter lines.'),
