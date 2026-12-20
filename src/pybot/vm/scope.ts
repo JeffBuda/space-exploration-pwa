@@ -2,6 +2,7 @@ import type { FunctionDefNode, Span } from '../ast/nodes';
 import { functionScope } from '../check/scope';
 import { builtinValue } from './builtins';
 import { errorAt } from './errors';
+import { lookupHosted } from './hostGlobals';
 import { done, failure, type Step, type VmState } from './state';
 import type { Value } from './values';
 
@@ -24,6 +25,10 @@ export function lookupName(state: VmState, name: string, span: Span): Step<Value
         span
       )
     );
+  }
+  const hosted = lookupHosted(state, name, span);
+  if (hosted !== undefined) {
+    return hosted;
   }
   const builtin = builtinValue(name);
   return builtin === undefined

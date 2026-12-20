@@ -105,6 +105,10 @@ const SAME_KIND: Readonly<Record<Value['type'], SameKind>> = Object.freeze({
   iterator: () => false,
   module: (left, right) =>
     left.type === 'module' && right.type === 'module' && right.name === left.name,
+  record: (left, right, depth) =>
+    left.type === 'record' && right.type === 'record' && right.name === left.name
+      ? sameEntries(left.fields, right.fields, depth)
+      : false,
 });
 
 function numbersEqual(first: number, second: number, depth: number): Equality {

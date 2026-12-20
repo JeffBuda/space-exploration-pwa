@@ -13,7 +13,18 @@ export interface Scope {
   readonly locals: ReadonlySet<string> | null;
 }
 
+/** A host global by name: its value, or undefined when the host has no global of that name (S3-1). */
+export type HostScope = (name: string) => Value | undefined;
+
+/** The host globals of one run: the scope, and the names already built this run, each charged once (SPEC.md section 9). */
+export interface HostedGlobals {
+  readonly scope: HostScope;
+  readonly built: ReadonlySet<string>;
+}
+
 export interface VmState {
+  /** The host's globals. Absent in a run that has no host, such as the VM's own tests. */
+  readonly hosted?: HostedGlobals;
   readonly instructions: number;
   readonly allocations: number;
   /** Elements copied by collection updates so far (PB-127). */

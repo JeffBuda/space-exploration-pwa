@@ -124,6 +124,18 @@ Rules [Proposed]:
 - Records are frozen copies. A script that stores a record in a variable cannot change the game, and
   storing one in `memory` is a `MemoryTypeError` (convert with `list`/`dict` of the fields you want).
 - Names are snake_case and stable across language versions; additions only.
+- **Sub-record fields [Proposed, S3-1].** The records inside a list or a global are built by `src/pybot/host`:
+  `market.prices` items have `symbol`, `atomic_number`, `bid`, `ask`; `contracts.offers` and `contracts.active` items
+  have `id`, `kind`, `origin`, `destination`, `hop_count`, `bid_credits`, `element_symbol`, `element_quantity`, and an
+  active contract adds `remaining_seconds`; `contracts.expired_notices` items have `id`, `kind`, `title`, `origin`,
+  `destination`, `expired_at`; `probes.active` items have `id`, `tier`, `direction`, `current_system`, `destination`;
+  `probes.retired_notice` has `id`, `tier`, `direction`, `systems_revealed`, `last_system`, `reason`.
+- **Not built yet (S3-1).** Each waits for an engine read model that `observe()` lacks, or for a later story:
+  `ship.hop.first_leg` (API.md lists it under the hop, but it describes the plotted route, so its place is open);
+  `universe.neighbours` and `universe.lanes_from` (S3-3, they need the map's edges); `loans` terms (the loan
+  fields are not in `Observation`); `minigame.result_pending` and `minigame.attempt`; the whole `finances` global;
+  `legal` (S3-2). `clock.offline_seconds` and `clock.run_count` are built from the runner's own counters, which the
+  S4 runner passes in; until then the host is given zeros.
 
 ### Native queries
 

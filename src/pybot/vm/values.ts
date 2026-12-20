@@ -19,7 +19,8 @@ export type Value =
   | { readonly type: 'builtin'; readonly name: string }
   | { readonly type: 'range'; readonly start: number; readonly stop: number; readonly step: number }
   | { readonly type: 'iterator'; readonly name: IteratorName; readonly items: readonly Value[] }
-  | { readonly type: 'module'; readonly name: string };
+  | { readonly type: 'module'; readonly name: string }
+  | { readonly type: 'record'; readonly name: string; readonly fields: RecordFields };
 
 /**
  * The one-time iterators (enumerate, zip, reversed). They hold their items up front, and Check lets them be used only
@@ -33,7 +34,19 @@ export type DictKey = string | number;
 export type DictEntries = ReadonlyMap<DictKey, Value>;
 export type ViewKind = 'keys' | 'values' | 'items';
 
+/**
+ * A host record's fields (SPEC.md section 2). Read-only: the VM has no store into a record, and only the host builds one
+ * (S3-1). Its fields are keyed by snake_case name, so `ship.energy` is a plain map lookup.
+ */
+export type RecordFields = ReadonlyMap<string, Value>;
+export type RecordValue = Extract<Value, { readonly type: 'record' }>;
+
 export const NONE: Value = Object.freeze({ type: 'None' });
+
+/** A host record: frozen, with read-only fields. Built only by src/pybot/host from an observation. */
+export function recordValue(name: string, fields: RecordFields): Value {
+  return Object.freeze({ type: 'record', name, fields });
+}
 
 export function boolValue(value: boolean): Value {
   return { type: 'bool', value };
@@ -89,7 +102,10 @@ export function typeName(value: Value): string {
   if (value.type === 'iterator') {
     return value.name;
   }
-  const names: Readonly<Record<Exclude<Value['type'], 'iterator'>, string>> = {
+  if (value.type === 'record') {
+    return value.name;
+  }
+  const names: Readonly<Record<Exclude<Value['type'], 'iterator' | 'record'>, string>> = {
     None: 'NoneType',
     bool: 'bool',
     int: 'int',
