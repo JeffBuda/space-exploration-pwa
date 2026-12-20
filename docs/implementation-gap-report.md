@@ -141,9 +141,9 @@ is a static list, not phase-filtered `getSuggestedActions`),
 **PR8** help (≤8-line phase overview done; "What can I say?" aliases absent).
 
 Not implemented: **PR13 chat-only win on ten seeds** — the harness exists
-but both victory tests are `it.fails` (`copilotChatOnlyWin.test.ts:283,302`);
+but both victory tests are `it.fails` (`copilotChatOnlyWin.playthrough.test.ts:283,302`);
 every seed ends in `BANKRUPTCY` because the advisor never sells cargo
-(`copilotChatOnlyWin.test.ts:17-22`). **PR14 Arc Welder** — no such game
+(`copilotChatOnlyWin.playthrough.test.ts:17-22`). **PR14 Arc Welder** — no such game
 exists in `src/minigames/` (7 games, none of them Arc Welder); premise
 obsolete.
 
@@ -265,7 +265,7 @@ Not implemented: **P3** — Vitest still runs three times per PR (`--project=nod
 `--project=jsdom`, then full `test:coverage`). Partial: P4 (`check:fast`
 exists as command + instruction; no husky pre-push hook; the named conflict
 sources `CODEBASE_SNAPSHOT.md`/`DECISIONS.md` no longer exist in-tree),
-P5 (funnel covered at both ends — `endgameSimulation.test.ts` headless and
+P5 (funnel covered at both ends — `endgameSimulation.playthrough.test.ts` headless and
 `tests/e2e/endgame.spec.ts` — but no gap-fill audit artifact). Its timings
 and red-check screenshot describe a superseded CI.
 
@@ -299,7 +299,7 @@ agreement, not obligation.
 2. **StarBot PR13: finance-aware advisor** (G8). Teach the solver/advisor
    to sell cargo so chat-only runs stop ending in `BANKRUPTCY`; the harness
    and `it.fails` victory tests already exist
-   (`copilotChatOnlyWin.test.ts:283,302`) — this turns red tests green and
+   (`copilotChatOnlyWin.playthrough.test.ts:283,302`) — this turns red tests green and
    completes the "win by chat alone" goal.
 3. **Minigame results/call-to-action copy bundle** (UX-04/06/07): contextual
    result headline instead of `You won`/`You lost` (`MinigameResults.tsx:30`),
@@ -372,7 +372,7 @@ that must be fixed in the same PR, found by grepping for the doc's path.
 | File                                                                                           | Why                                                                                   | Referrers to fix in the same PR                                                                                                                                                               |
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `docs/starbot/ARCHITECTURE_UX_IMPROVEMENT_PLAN.md`                                             | US-CP-01…06 all implemented; ids survive in tests                                     | none found outside itself                                                                                                                                                                     |
-| `docs/starbot/chat-only-win-gaps-handoff.md`                                                   | G1–G7 fixed; move the one G8 sentence into the shrunken plan (below)                  | comment in `src/lib/copilotChatOnlyWin.test.ts:22`                                                                                                                                            |
+| `docs/starbot/chat-only-win-gaps-handoff.md`                                                   | G1–G7 fixed; move the one G8 sentence into the shrunken plan (below)                  | comment in `src/lib/copilotChatOnlyWin.playthrough.test.ts:22`                                                                                                                                |
 | `docs/starbot/handoff/starbot-v3-pr2…pr6-handoff.md` (×5)                                      | Outcomes verified in code; pr6 has no outcome; chain stops at PR6                     | none found outside themselves                                                                                                                                                                 |
 | `docs/ci-speedup-muse-prompts.md`                                                              | P1/P2 done, P4 half-obsolete, premises stale; extract P3/P5 into §2 above first       | none found                                                                                                                                                                                    |
 | `docs/storybook-requirements.md`                                                               | 2 of 4 claims wrong (absolute `/`, Vaul/snaps); deploy item already current behaviour | `README.md:215` link                                                                                                                                                                          |

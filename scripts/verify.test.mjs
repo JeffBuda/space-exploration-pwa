@@ -4,28 +4,34 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   baseFromArgs,
+  buildSummary,
   COVERAGE_GATE,
   DOCS_ONLY_GATES,
   excerptOf,
+  FAST_GATES,
   formatLine,
   fullFromArgs,
   GATES,
   gateArgs,
   isDocsOnly,
+  runGate,
   runLogged,
   runPool,
   selectGates,
   skipped,
   slowTestEnv,
+  STATIC_GATES,
   summarize,
+  TEST_GATE,
 } from './verify.mjs';
+import { createMemo, memoKey } from './gateMemo.mjs';
+import { failingTests } from './vitestReport.mjs';
 
 const guardsGate = GATES.find((gate) => gate.name === 'guards');
 
 describe('verify gate list', () => {
   it('runs every Pre-Completion Checklist gate, with diff-coverage after the tests', () => {
     expect(GATES.map((gate) => gate.name)).toEqual([
-      'test',
       'lint',
       'format',
       'typecheck',
@@ -33,6 +39,7 @@ describe('verify gate list', () => {
       'knip:prod',
       'depcruise',
       'guards',
+      'test',
     ]);
     expect(COVERAGE_GATE.name).toBe('diff-coverage');
   });
@@ -107,7 +114,7 @@ describe('verify output', () => {
     ];
     expect(summarize(results, 12.4)).toEqual({
       failed: 0,
-      text: 'verify PASS: 1 passed, 0 failed, 1 skipped in 12s',
+      text: 'verify PASS: 1 passed (0 cached), 0 failed, 1 skipped in 12s',
     });
   });
 
@@ -116,7 +123,9 @@ describe('verify output', () => {
       { name: 'lint', status: 'fail' },
       { name: 'knip', status: 'pass' },
     ];
-    expect(summarize(results, 90).text).toBe('verify FAIL: 1 passed, 1 failed, 0 skipped in 90s');
+    expect(summarize(results, 90).text).toBe(
+      'verify FAIL: 1 passed (0 cached), 1 failed, 0 skipped in 90s'
+    );
     expect(summarize(results, 90).failed).toBe(1);
   });
 });
@@ -215,5 +224,124 @@ describe('slowTestEnv', () => {
 
   it('leaves the slow tests off for an engine test alone', () => {
     expect(slowTestEnv(['src/engine/mining.test.ts'])).toEqual({ RUN_SLOW_TESTS: '' });
+  });
+});
+
+describe('check:fast and the static gates', () => {
+  it('runs the static gates without guards, the tests or diff-coverage', () => {
+    expect(FAST_GATES.map((gate) => gate.name)).toEqual([
+      'lint',
+      'format',
+      'typecheck',
+      'knip',
+      'knip:prod',
+      'depcruise',
+    ]);
+    expect(STATIC_GATES).toContain(FAST_GATES[0]);
+    expect(TEST_GATE.name).toBe('test');
+  });
+
+  it('selects the static set for --fast, whatever the change', () => {
+    expect(selectGates(['src/App.tsx'], { fast: true })).toBe(FAST_GATES);
+    expect(selectGates(['docs/a.md'], { fast: true })).toBe(FAST_GATES);
+  });
+});
+
+describe('gate memo', () => {
+  const tree = 'abc123';
+
+  it('keys a gate by its tree, so the same tree gives the same key and a new tree a new key', () => {
+    const lint = GATES[0];
+    const key = memoKey(lint, { tree, base: 'origin/main', branch: 'b', env: {} });
+    expect(memoKey(lint, { tree, base: 'origin/dev', branch: 'c', env: {} })).toBe(key);
+    expect(memoKey(lint, { tree: 'def456', base: 'origin/main', branch: 'b', env: {} })).not.toBe(
+      key
+    );
+  });
+
+  it('keys guards and diff-coverage by the base and branch they read', () => {
+    const guards = GATES.find((gate) => gate.name === 'guards');
+    const onMain = memoKey(guards, { tree, base: 'origin/main', branch: 'b', env: {} });
+    expect(memoKey(guards, { tree, base: 'origin/dev', branch: 'b', env: {} })).not.toBe(onMain);
+    expect(memoKey(COVERAGE_GATE, { tree, base: 'origin/main', branch: 'b', env: {} })).not.toBe(
+      memoKey(COVERAGE_GATE, { tree, base: 'origin/dev', branch: 'b', env: {} })
+    );
+  });
+
+  it('keys the test gate by the slow-test setting, which changes what it runs', () => {
+    const on = memoKey(TEST_GATE, { tree, base: 'origin/main', env: { RUN_SLOW_TESTS: '1' } });
+    const off = memoKey(TEST_GATE, { tree, base: 'origin/main', env: { RUN_SLOW_TESTS: '' } });
+    expect(on).not.toBe(off);
+  });
+
+  it('runs a gate once, then reports it cached on the same tree without running it', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'verify-memo-'));
+    try {
+      const memo = createMemo(dir);
+      const options = { base: 'origin/main', logDir: dir, env: {}, memo, context: { tree } };
+      const gate = { name: 'memo-probe', script: 'typecheck' };
+      const key = memoKey(gate, { tree, base: 'origin/main', env: {} });
+      memo.store(gate, key, { gate: gate.name, tree });
+      const again = await runGate(gate, options);
+      expect(again.status).toBe('cached');
+      expect(formatLine(again)).toMatch(/^PASS\s+memo-probe\s+cached: passed on this tree$/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('verify summary', () => {
+  it('lists every gate and the failing tests, with the verdict', () => {
+    const summary = buildSummary({
+      results: [
+        { name: 'lint', status: 'pass', seconds: 1.234, logPath: 'artifacts/verify/lint.log' },
+        { name: 'test', status: 'fail', seconds: 60, logPath: 'artifacts/verify/test.log' },
+        { name: 'diff-coverage', status: 'skip', reason: 'needs a passing test gate' },
+      ],
+      base: 'origin/main',
+      branch: 'feature',
+      tree: 'abc',
+      seconds: 61.26,
+      failingTests: [{ file: 'src/a.test.ts', name: 'a > fails' }],
+    });
+    expect(summary.verdict).toBe('FAIL');
+    expect(summary.seconds).toBe(61.3);
+    expect(summary.gates[0]).toEqual({
+      name: 'lint',
+      status: 'pass',
+      seconds: 1.2,
+      log: 'artifacts/verify/lint.log',
+      reason: null,
+    });
+    expect(summary.gates[2].reason).toBe('needs a passing test gate');
+    expect(summary.failingTests).toEqual([{ file: 'src/a.test.ts', name: 'a > fails' }]);
+  });
+
+  it('reads the failing tests out of a Vitest JSON report', () => {
+    const root = '/repo';
+    const report = {
+      testResults: [
+        {
+          name: '/repo/src/a.test.ts',
+          status: 'failed',
+          message: '',
+          assertionResults: [
+            { fullName: 'a > passes', status: 'passed' },
+            { fullName: 'a > fails', status: 'failed' },
+          ],
+        },
+        {
+          name: '/repo/src/b.test.ts',
+          status: 'failed',
+          message: 'Cannot find module x\nat b.ts:1',
+          assertionResults: [],
+        },
+      ],
+    };
+    expect(failingTests(report, root)).toEqual([
+      { file: 'src/a.test.ts', name: 'a > fails' },
+      { file: 'src/b.test.ts', name: '(suite did not load) Cannot find module x' },
+    ]);
   });
 });

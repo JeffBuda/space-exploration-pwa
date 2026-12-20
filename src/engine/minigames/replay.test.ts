@@ -5,6 +5,7 @@ import { EMPTY_LOG, normalizeLog, replay, replayTo } from './replay';
 import { inputRun, runLog, startRun, stepRun, type MinigameRun } from './run';
 import { SIGNAL_JAMMER_SIM as sim } from '@/minigames/signal-jammer/sim';
 import type { JammerConfig, JammerSimState } from '@/minigames/signal-jammer/types';
+import { PROPERTY_RUNS } from '@/test/propertyBudget';
 
 const config: JammerConfig = {
   wave: { frequencyTenths: 30, amplitudePercent: 60 },
@@ -163,7 +164,7 @@ describe('run vs replay parity', () => {
           expect(verdict.won).toBe(sim.isWin(direct.state));
         }
       ),
-      { numRuns: 200 }
+      { numRuns: PROPERTY_RUNS }
     );
   });
 

@@ -3,6 +3,7 @@ import { createInitialGameState, type GameState } from '@/engine/gameStateMachin
 import { EMPTY_COPILOT_SESSION, submitCopilotInput } from '@/lib/copilotSession';
 import type { HintLevel } from '@/lib/copilotTypes';
 import { deepFreeze } from '@/test/deepFreeze';
+import { PERF_TESTS } from '@/test/perfBudget';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { walk } from '@/test/autopilotWalk';
 import { COPILOT_ADVISOR, getNextHint } from './advisor';
@@ -89,7 +90,7 @@ describe('getNextHint', () => {
     }
   });
 
-  it('answers quickly enough to run on every chat turn', () => {
+  it.runIf(PERF_TESTS)('[perf] answers quickly enough to run on every chat turn', () => {
     const start = performance.now();
     for (const state of ALL) getNextHint(state, 'explicit');
     const perCall = (performance.now() - start) / ALL.length;

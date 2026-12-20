@@ -7,13 +7,16 @@
  * inside the game logic. Everything is deterministic: the same seed + adversity
  * profile always produces the same action trail.
  *
+ * Playthrough: runs only with RUN_PLAYTHROUGHS=1, which the nightly Playthroughs workflow sets
+ * (see vite.config.ts).
+ *
  * Layout of this file:
  *   1. Solver      — `playkit/autopilot`; a pure heuristic agent with explicit memory.
  *   2. World       — a seeded adversity injector (pirate ambushes, breaches,
  *                    unsafe touchdowns) that exercises the hazard branches.
- *   3. Harness     — `runSimulation`: loop, logging, stop-loss, SLA timing.
+ *   3. Harness     — `runSimulation`: loop, logging, stop-loss (step cap).
  *   4. Black box   — `formatFailureDump`: the full decision trail + state deltas.
- *   5. Suite       — the seed basket, SLA/step-cap assertions, and self-tests of
+ *   5. Suite       — the seed basket, step-budget assertions, and self-tests of
  *                    the failure-reporting machinery.
  *
  * Modelling notes (the reducer is deliberately thin, so the "world" supplies
@@ -64,16 +67,13 @@ import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { FREE_FALL_LOG } from '@/test/lander';
 import { gameReducer } from '@/game/gameReducer';
+import { PERF_TESTS } from '@/test/perfBudget';
 
 // ── Budgets & tunables ───────────────────────────────────────────────────────
 
 const MAX_ACTIONS = 10_000;
-/**
- * Wall-clock budget for the whole basket. The bot also plans and audits contract tours, and CI
- * runs this file next to the rest of the node suite, which can slow it well past its ~7 s
- * standalone time, so the budget is generous enough for a loaded runner.
- */
-const SLA_MS = 120_000;
+/** Ceiling on the basket's total actions. A step count, so it does not move with machine load. */
+const BASKET_STEP_BUDGET = 20_000;
 const STALL_LIMIT = 3;
 
 /** A solver that owns its memory, so each run starts with a fresh one. */
@@ -146,14 +146,12 @@ function createWorld(seed: string, profile: AdversityProfile): World {
 
 type FailureKind =
   | 'STEP_CAP'
-  | 'TIMEOUT'
   | 'RUNTIME_ERROR'
   | 'SOLVER_ERROR'
   | 'STALLED'
   | 'INVARIANT'
   | 'INCOMPLETE_CODEX'
-  | 'WRONG_OUTCOME'
-  | 'SLA_EXCEEDED';
+  | 'WRONG_OUTCOME';
 
 interface TrailRecord {
   readonly step: number;
@@ -194,7 +192,6 @@ interface SimOptions {
   readonly seed: string;
   readonly adversity: AdversityProfile;
   readonly maxActions?: number;
-  readonly slaMs?: number;
   readonly solver?: (state: GameState) => Decision;
   /** The terminal outcome a "successful" run must reach. Defaults to the codex win. */
   readonly expectedOutcome?: ExpectedOutcome;
@@ -444,7 +441,7 @@ function describeError(error: unknown): string {
 
 /** Runs one seed to completion (or failure). Never throws: failures are returned. */
 export function runSimulation(options: SimOptions): SimOutcome {
-  const { seed, adversity, maxActions = MAX_ACTIONS, slaMs = SLA_MS } = options;
+  const { seed, adversity, maxActions = MAX_ACTIONS } = options;
   const solver = options.solver ?? createBot();
   const label = `endgame-sim:${seed}`;
   const transitions: StateTransitionLogEntry[] = [];
@@ -466,10 +463,6 @@ export function runSimulation(options: SimOptions): SimOutcome {
   while (state.gamePhase !== 'END_GAME' && failure === null) {
     if (steps >= maxActions) {
       failure = { kind: 'STEP_CAP', detail: `exceeded ${maxActions} actions without victory` };
-      break;
-    }
-    if (performance.now() - startedAt > slaMs) {
-      failure = { kind: 'TIMEOUT', detail: `wall clock exceeded ${slaMs}ms mid-run` };
       break;
     }
     const event = world.next(state);
@@ -499,7 +492,7 @@ export function runSimulation(options: SimOptions): SimOutcome {
 
   const elapsedMs = performance.now() - startedAt;
   console.timeEnd(label);
-  failure ??= finalVerdict(state, elapsedMs, slaMs, options.expectedOutcome);
+  failure ??= finalVerdict(state, options.expectedOutcome);
   return {
     seed,
     ok: failure === null,
@@ -545,8 +538,6 @@ function invariantFailure(state: GameState): Failure | null {
 
 function finalVerdict(
   state: GameState,
-  elapsedMs: number,
-  slaMs: number,
   expectedOutcome: ExpectedOutcome = 'CODEX_VICTORY'
 ): Failure | null {
   const met = expectedOutcome === 'BANKRUPTCY' ? isBankruptEndGame(state) : isCompleteCodex(state);
@@ -564,9 +555,6 @@ function finalVerdict(
       kind: 'INCOMPLETE_CODEX',
       detail: `phase ${state.gamePhase}, ${missing.length} missing: ${missing.join(' ')}`,
     };
-  }
-  if (elapsedMs >= slaMs) {
-    return { kind: 'SLA_EXCEEDED', detail: `${elapsedMs.toFixed(1)}ms ≥ ${slaMs}ms` };
   }
   return null;
 }
@@ -700,7 +688,6 @@ describe('QA-003 endgame playthrough bot', () => {
     expect(outcome.finalState.endGameOutcome?.outcome).toBe('CODEX_VICTORY');
     expect(outcome.finalState.discoveredElementIds).toHaveLength(TOTAL_CODEX_ELEMENTS);
     expect(outcome.steps).toBeLessThanOrEqual(MAX_ACTIONS);
-    expect(outcome.elapsedMs).toBeLessThan(SLA_MS);
 
     // Core loops (warp + arbitrage) and the hazard branches the profile enables must have run.
     const { pirateEncounters, pirateLosses, landerCrashes, trades, warps } = outcome.stats;
@@ -736,17 +723,15 @@ describe('QA-003 endgame playthrough bot', () => {
     expect(sum((c) => c.netCredits)).toBeGreaterThan(0);
   });
 
-  test('entire basket finishes inside a single SLA window', () => {
+  test('entire basket fits the action budget', () => {
     // Runs after the per-seed cases (declaration order); skipped if they were filtered out.
     if (completed.length < BASKET.length) return;
-    const total = completed.reduce((sum, o) => sum + o.elapsedMs, 0);
     const totalSteps = completed.reduce((sum, o) => sum + o.steps, 0);
     const hours = completed.reduce((sum, o) => sum + o.stats.gameSeconds, 0) / 3600;
     console.info(
-      `endgame-sim basket: ${totalSteps} actions, ${hours.toFixed(0)} simulated game-hours, ` +
-        `${total.toFixed(1)}ms wall clock`
+      `endgame-sim basket: ${totalSteps} actions, ${hours.toFixed(0)} simulated game-hours`
     );
-    expect(total).toBeLessThan(SLA_MS);
+    expect(totalSteps).toBeLessThanOrEqual(BASKET_STEP_BUDGET);
   });
 
   test('simulation is deterministic: same seed → identical action trail', () => {
@@ -874,8 +859,8 @@ describe('QA-003 financial endgame', () => {
         narrative: 'won',
       },
     };
-    expect(finalVerdict(won, 1, SLA_MS, 'BANKRUPTCY')?.kind).toBe('WRONG_OUTCOME');
-    expect(finalVerdict(won, 1, SLA_MS)).toBeNull();
+    expect(finalVerdict(won, 'BANKRUPTCY')?.kind).toBe('WRONG_OUTCOME');
+    expect(finalVerdict(won)).toBeNull();
   });
 });
 
@@ -923,10 +908,17 @@ describe('QA-003 stop-loss and black-box reporting', () => {
     expect(outcome.failure?.kind).toBe('SOLVER_ERROR');
     expect(formatFailureDump(outcome)).toContain('boom');
   });
+});
 
-  test('exceeding the SLA is a hard failure', () => {
-    const outcome = runSimulation({ seed: entry.seed, adversity: entry.adversity, slaMs: 0 });
-    expect(outcome.ok).toBe(false);
-    expect(['TIMEOUT', 'SLA_EXCEEDED']).toContain(outcome.failure?.kind);
+describe('endgame wall clock', () => {
+  const PERF_BASKET_BUDGET_MS = 120_000;
+
+  test.runIf(PERF_TESTS)('[perf] the basket finishes inside its wall-clock budget', () => {
+    const elapsedMs = BASKET.reduce(
+      (sum, entry) =>
+        sum + runSimulation({ seed: entry.seed, adversity: entry.adversity }).elapsedMs,
+      0
+    );
+    expect(elapsedMs).toBeLessThan(PERF_BASKET_BUDGET_MS);
   });
 });

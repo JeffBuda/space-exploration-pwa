@@ -52,6 +52,10 @@ const COVERAGE_FLOORS = {
 /** Slow suites run only when a change touches engine code (scripts/classify-changes.mjs). */
 const SLOW_TEST_EXCLUDE = process.env.RUN_SLOW_TESTS === '1' ? [] : ['src/**/*.slow.test.ts'];
 
+/** Full-game playthroughs (the endgame bot, the chat-only win) run only in the nightly Playthroughs workflow. */
+const PLAYTHROUGH_EXCLUDE =
+  process.env.RUN_PLAYTHROUGHS === '1' ? [] : ['src/**/*.playthrough.test.ts'];
+
 export default defineConfig({
   plugins: [
     react(),
@@ -97,6 +101,7 @@ export default defineConfig({
         'src/vite-env.d.ts',
         'src/test/**',
       ],
+      reportOnFailure: true,
       thresholds: partialCoverageRun ? undefined : COVERAGE_FLOORS,
     },
     projects: [
@@ -116,6 +121,7 @@ export default defineConfig({
             'src/stories/**/*.test.tsx',
             'src/pybot-ide/**/*.test.tsx',
             ...SLOW_TEST_EXCLUDE,
+            ...PLAYTHROUGH_EXCLUDE,
           ],
           // Coverage runs on a shared runner stretch fast-check and game suites past 30 s.
           testTimeout: 60_000,

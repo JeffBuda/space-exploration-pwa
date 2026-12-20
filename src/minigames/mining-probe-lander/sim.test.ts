@@ -6,6 +6,7 @@ import { landerConfigFor } from './config';
 import { LANDER_MAX_STEPS, LANDER_SIM, landerAltitudeMeters, terrainYAt } from './sim';
 import type { LanderConfig, LanderSimState } from './types';
 import { replay } from '@/engine/minigames/replay';
+import { PROPERTY_RUNS } from '@/test/propertyBudget';
 
 const sim = LANDER_SIM;
 const FLAT = LANDER.WORLD_HEIGHT * 0.8;
@@ -192,7 +193,7 @@ describe('Lander sim: purity and totality', () => {
           expect(Number.isFinite(verdict.steps)).toBe(true);
         }
       ),
-      { numRuns: 100 }
+      { numRuns: PROPERTY_RUNS }
     );
   });
 

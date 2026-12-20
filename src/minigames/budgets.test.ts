@@ -3,6 +3,7 @@ import { createInitialGameState } from '@/engine/gameStateMachine';
 import { MINIGAME } from '@/engine/constants';
 import { exportSave } from '@/lib/persistence';
 import { MINIGAME_DEFS } from '@/minigames';
+import { PERF_TESTS } from '@/test/perfBudget';
 
 /** Milliseconds for one key's `solve` plus `judge`; v8 coverage instruments every line, so it gets room. */
 const REPLAY_BUDGET_MS = process.env.COVERAGE_RUN ? 250 : 50;
@@ -16,14 +17,17 @@ const COUNTERS_BUDGET_BYTES = 24_000;
 describe.each(Object.values(MINIGAME_DEFS).map((binding) => [binding.kind, binding] as const))(
   'replay cost of %s',
   (_kind, binding) => {
-    it(`stays under ${String(REPLAY_BUDGET_MS)} ms per key for solve plus judge`, () => {
-      const started = performance.now();
-      for (let i = 0; i < REPLAY_KEYS; i += 1) {
-        const key = `budget::${String(i)}`;
-        expect(binding.judge(key, binding.solve(key)).won).toBe(true);
+    it.runIf(PERF_TESTS)(
+      `[perf] stays under ${String(REPLAY_BUDGET_MS)} ms per key for solve plus judge`,
+      () => {
+        const started = performance.now();
+        for (let i = 0; i < REPLAY_KEYS; i += 1) {
+          const key = `budget::${String(i)}`;
+          expect(binding.judge(key, binding.solve(key)).won).toBe(true);
+        }
+        expect((performance.now() - started) / REPLAY_KEYS).toBeLessThan(REPLAY_BUDGET_MS);
       }
-      expect((performance.now() - started) / REPLAY_KEYS).toBeLessThan(REPLAY_BUDGET_MS);
-    });
+    );
   }
 );
 

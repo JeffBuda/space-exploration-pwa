@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { MINIGAME } from '@/engine/constants';
 import type { MinigameBinding } from '@/engine/minigames/bind';
 import { ASSIST_THRESHOLD_PARAM_ID } from '@/engine/minigames/minigame.types';
+import { PROPERTY_RUNS } from './propertyBudget';
 
 const keyOf = (index: number, attempt = 1): string =>
   `contract::${String(index)}::${String(attempt)}`;
@@ -80,7 +81,7 @@ export function describeMinigameContract(binding: MinigameBinding): void {
         fc.property(fc.anything(), fc.nat(50), (junk, index) => {
           expect(binding.judge(keyOf(index), junk).won).toBe(false);
         }),
-        { numRuns: 300 }
+        { numRuns: PROPERTY_RUNS }
       );
     });
 
