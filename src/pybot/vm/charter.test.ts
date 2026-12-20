@@ -97,9 +97,9 @@ describe('charter S2-4: builtins, math and the import whitelist', () => {
     });
   });
 
-  it('refuses the pybot helper library at run time until S3-4 provides it', () => {
-    expect(raisedBy('from pybot import *\n\ndef main():\n    return None\n').kind).toBe(
-      'NotYetSupported'
+  it('runs the pybot helper library at run time, from S3-4 on', () => {
+    expect(runAccepted('from pybot import *\n\ndef main():\n    return None\n').status).toBe(
+      'returned'
     );
   });
 });

@@ -16,7 +16,7 @@ export type Value =
   | { readonly type: 'tuple'; readonly items: readonly Value[] }
   | { readonly type: 'dict'; readonly entries: DictEntries }
   | { readonly type: 'view'; readonly kind: ViewKind; readonly entries: DictEntries }
-  | { readonly type: 'function'; readonly definition: FunctionDefNode }
+  | FunctionValue
   | { readonly type: 'builtin'; readonly name: string }
   | { readonly type: 'range'; readonly start: number; readonly stop: number; readonly step: number }
   | { readonly type: 'iterator'; readonly name: IteratorName; readonly items: readonly Value[] }
@@ -47,6 +47,16 @@ export type ViewKind = 'keys' | 'values' | 'items';
  */
 export type RecordFields = ReadonlyMap<string, Value>;
 export type RecordValue = Extract<Value, { readonly type: 'record' }>;
+
+/**
+ * A def. `home` is set for the helper library (S3-4): its body reads the library's own names, not the script's, so a
+ * script's global of the same name cannot change what a helper does (PB-144).
+ */
+export interface FunctionValue {
+  readonly type: 'function';
+  readonly definition: FunctionDefNode;
+  readonly home?: 'pybot';
+}
 
 export const NONE: Value = Object.freeze({ type: 'None' });
 

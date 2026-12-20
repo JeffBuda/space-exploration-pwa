@@ -14,10 +14,15 @@ const QUERY_SPECS: Readonly<Record<string, QuerySpec>> = Object.freeze({
   best_sell: { params: ['symbol'], cost: 10 },
   cargo_value: { params: [], cost: 5 },
   energy_for: { params: ['system_id'], cost: 10 },
+  next_hop: { params: ['system_id'], cost: 10 },
 });
 
 export function findQuery(name: string): QuerySpec | undefined {
   return lookup(QUERY_SPECS, name);
+}
+
+export function queryNames(): readonly string[] {
+  return Object.keys(QUERY_SPECS);
 }
 
 export function isQueryName(name: string): boolean {

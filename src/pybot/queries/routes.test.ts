@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { KnownLane, KnownMap, KnownSystem } from './knownMap';
-import { cheapestRoutes, type Route } from './routes';
+import { cheapestRoutes, firstHopTo, type Route } from './routes';
 
 /**
  * Charter S3-3, cheapest known routes (API.md section 3, "route_cost"): the route to a system is the one with the
@@ -166,5 +166,34 @@ describe('charter S3-3: the cheapest-route search agrees with an exhaustive sear
       }),
       { seed: SEED, numRuns: RUNS }
     );
+  });
+});
+
+describe('charter S3-4: the first hop of the cheapest route (next_hop)', () => {
+  // A diamond: A to D costs 2 energy through B and 4 through C, so the first hop is B whichever way D is reached.
+  const diamond = mapOf(
+    [system('A'), system('B'), system('C'), system('D')],
+    [
+      lane('ab', 'A', 'B', 1, 600),
+      lane('bd', 'B', 'D', 1, 600),
+      lane('ac', 'A', 'C', 2, 60),
+      lane('cd', 'C', 'D', 2, 60),
+    ]
+  );
+
+  it('names the system after the start on the cheapest route', () => {
+    expect(firstHopTo(diamond, 'A', 'D')).toBe('B');
+    expect(firstHopTo(diamond, 'D', 'A')).toBe('B');
+  });
+
+  it('gives a direct neighbour as its own first hop', () => {
+    expect(firstHopTo(diamond, 'A', 'C')).toBe('C');
+  });
+
+  it('gives no first hop to the start itself, a hidden start, or an unreachable system', () => {
+    const islanded = mapOf([system('A'), system('Z')], []);
+    expect(firstHopTo(diamond, 'A', 'A')).toBeUndefined();
+    expect(firstHopTo(islanded, 'A', 'Z')).toBeUndefined();
+    expect(firstHopTo(diamond, 'NOPE', 'D')).toBeUndefined();
   });
 });

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { assertAccepted } from '../../../tests/pybot/support/checkAssert';
 import { evaluateMain } from './run';
-import { floatValue, intValue } from './values';
+import { floatValue, intValue, NONE } from './values';
 
 /**
  * Charter S2-4, imports at run time (L1, L2, L5, L6; LANGUAGE.md section 4). Check accepts `import` of the whitelisted
- * modules; the VM runs `math` and `random` (S2-5). `pybot` is refused at run time until S3-4.
+ * modules; the VM runs `math`, `random` (S2-5) and `pybot`, the helper library (S3-4).
  * Behaviours: `import math` binds the module so math.sqrt can be read; `from math import` binds each named member.
- * Hostile: `from pybot import *` raises NotYetSupported; a name that math does not have is refused.
+ * Hostile: a module the VM does not run raises NotYetSupported; a name that math does not have is refused.
  * Oracle: the messages in imports.ts, which the golden corpus math_functions and charter S2-4 record.
  */
 
@@ -33,14 +33,8 @@ describe('the modules PyBot does not run yet raise NotYetSupported', () => {
     expect(outcome).toMatchObject({ status: 'returned' });
   });
 
-  it('refuses the pybot helper library until S3-4', () => {
+  it('runs the pybot helper library from S3-4 on, so its star import is accepted and runs', () => {
     const outcome = outcomeOf('from pybot import *\n\ndef main():\n    return None\n');
-    expect(outcome).toMatchObject({
-      status: 'raised',
-      error: {
-        kind: 'NotYetSupported',
-        message: 'PyBot does not run the pybot helper library yet',
-      },
-    });
+    expect(outcome).toEqual({ status: 'returned', value: NONE });
   });
 });

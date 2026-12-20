@@ -151,8 +151,13 @@ Heavy read-only work is implemented in TypeScript and costs few instructions [Ow
 | `best_sell(symbol)`        | `(system_id, bid)` among ports the ship has seen, or `None` | 10   |
 | `cargo_value()`            | credits the current hold would fetch here                   | 5    |
 | `energy_for(system_id)`    | energy needed to reach it                                   | 10   |
+| `next_hop(system_id)`      | the first system on that route, or `None`                   | 10   |
 
 All queries obey fog (only revealed systems and seen prices).
+
+`next_hop` [Proposed, S3-4] is the step that `travel_step` plots: the first system after the ship's own on the cheapest
+route (the same route `route_cost` prices). It is `None` for the ship's own system, a hidden or missing system, and an
+unreachable one.
 
 Rules [Proposed, S3-3]:
 
@@ -183,8 +188,14 @@ language is exercised by real code.
 | `travel_step(system_id)`                 | The next command towards `system_id`: plot, warp, handle toll and discovery      |
 | `minigame_step()`                        | `assist()` or `acknowledge_result()`, or `None` when no minigame is open         |
 
-Step helpers return a command or `None`, one at a time, and keep their progress in `memory` under a
-`_helper_` prefix, which the Reset memory button also clears.
+Step helpers return a command or `None`, one at a time. They read the game, not their own history, so a helper keeps
+progress in `memory` under a `_helper_` prefix only where the game cannot say what happened. Today that is one key:
+`minigame_step` remembers the minigame it assisted, so it waits while the result is held instead of assisting again
+(assisting a held result is refused, and a refusal halts PyBot). The Reset memory button clears these keys.
+
+S3-4 limits, until the owner decides them ([PLAN.md](PLAN.md#to-do-unfinished-work-items)): `minigame_step` cannot
+acknowledge a held result, so the player does; no verb undocks from a spaceport, so a script that docks waits there;
+`trade_step` buys at most the hold's room, which is the engine's `HOLD_LIMIT_UNITS`.
 
 ## 4. Example scripts
 

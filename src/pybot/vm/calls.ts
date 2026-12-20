@@ -13,7 +13,7 @@ import { callQuery } from './queries';
 import { isQueryName } from '../queries/spec';
 import { chargeWork, settle } from './natives';
 import { done, failure, type Step, type VmState } from './state';
-import { NONE, typeName, type Value } from './values';
+import { NONE, typeName, type FunctionValue, type Value } from './values';
 
 /** Calls a function value or a builtin with evaluated arguments; any other value is not callable. */
 export function callValue(
@@ -23,7 +23,7 @@ export function callValue(
   span: Span
 ): Step<Value> {
   if (callee.type === 'function') {
-    return callFunction(state, callee.definition, args, span);
+    return callFunction(state, callee, args, span);
   }
   if (callee.type === 'builtin') {
     return callNative(state, callee.name, args, span);
@@ -72,11 +72,11 @@ function callPlainBuiltin(
  */
 export function callFunction(
   state: VmState,
-  definition: FunctionDefNode,
+  fn: FunctionValue,
   args: readonly Value[],
   span: Span
 ): Step<Value> {
-  const arity = checkArity(definition, args.length, span);
+  const arity = checkArity(fn.definition, args.length, span);
   if (arity !== undefined) {
     return failure(state, arity);
   }
@@ -88,19 +88,39 @@ export function callFunction(
   if (!charged.ok) {
     return charged;
   }
-  const flow = state.runBlock(enterFunction(charged.state, definition, args), definition.body);
+  const flow = state.runBlock(enterFunction(charged.state, fn, args, span), fn.definition.body);
   if (flow.tag === 'fault') {
-    return failure(returnedFrom(caller, flow.state), flow.error);
+    return failure(returnedFrom(caller, flow.state), reportedFault(flow.state, flow.error, span));
   }
   const returned = returnedFrom(caller, flow.state);
   return done(returned, flow.tag === 'return' ? flow.value : NONE);
 }
 
-/** The caller is at the call it is making, so a fault inside the callee reports that line for the caller. */
+/**
+ * A fault raised in a helper-library frame is reported at the script's call of the helper, since the helper's own
+ * lines are not in the script (S3-4). A fault raised deeper, in a script def the helper called, keeps its own line.
+ */
+function reportedFault(faulted: VmState, error: PyError, span: Span): PyError {
+  if (faulted.frames.at(-1)?.home !== 'pybot') {
+    return error;
+  }
+  const trace = error.trace.map((line, index, all) =>
+    index === all.length - 1 ? { ...line, span } : line
+  );
+  return { ...error, span, trace };
+}
+
+/**
+ * The caller is at the call it is making, so a fault inside the callee reports that line for the caller. A helper-library
+ * frame keeps the script's call site, not a line of the library (S3-4).
+ */
 function withCallSite(state: VmState, span: Span): VmState {
   const outer = state.frames.slice(0, -1);
   const current = state.frames.at(-1);
-  return current === undefined ? state : { ...state, frames: [...outer, { ...current, at: span }] };
+  if (current === undefined || current.home === 'pybot') {
+    return state;
+  }
+  return { ...state, frames: [...outer, { ...current, at: span }] };
 }
 
 /**

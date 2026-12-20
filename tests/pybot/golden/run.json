@@ -13602,6 +13602,125 @@
       "sha256": "d186bfc9f664ca1b5e58308021e5f72f7656a9d4bd6ea0d91e4312f987b249f2"
     },
     {
+      "name": "prelude_import_forms",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "int",
+              "value": "9"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "5"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "5d13aa3a95f4b9c69c29cddb79c3d6a76014febd2393be42018e3bb1a69db7e9"
+    },
+    {
+      "name": "prelude_max_min_by",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "str",
+              "value": "ab"
+            },
+            {
+              "type": "str",
+              "value": "d"
+            },
+            {
+              "type": "None"
+            },
+            {
+              "type": "None"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "0b276824fcd372a23a6d32a77ad472bdc3a5d8f63b4443e079b28ea63e63848a"
+    },
+    {
+      "name": "prelude_sort_by",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "a"
+                },
+                {
+                  "type": "str",
+                  "value": "d"
+                },
+                {
+                  "type": "str",
+                  "value": "bb"
+                },
+                {
+                  "type": "str",
+                  "value": "cc"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "4465c28b4619a42eaf6ec718370569928d5b700667c5362d440d2780ff4a3c74"
+    },
+    {
       "name": "print_and_console",
       "outcome": {
         "error": null,
@@ -16328,7 +16447,7 @@
       "sha256": "7eabcb9902fce4760a4b066b082f7c9877bfb18f181e066b0d454f21dd55144f"
     }
   ],
-  "corpusSha256": "e6bb758fe71037eeeee7a9a6ba05b878962f9bf8141836b13d26b84c6e5adb1c",
+  "corpusSha256": "6e0c23383fc18b6fdda43a6c9b05c0ba71dd0d0b06952666761810ebdf4875ae",
   "python": "3.12.3",
   "randomSeed": 1
 }

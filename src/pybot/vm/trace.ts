@@ -5,6 +5,8 @@ import type { PyError, TraceLine } from './errors';
 export interface Frame {
   readonly name: string;
   readonly at: Span;
+  /** Set for a helper-library frame, whose `at` is the script's call site, not a line of the library (S3-4). */
+  readonly home?: 'pybot';
 }
 
 /**

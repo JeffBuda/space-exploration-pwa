@@ -2,12 +2,10 @@ import type { Span } from '../ast/nodes';
 import { PYBOT_LIMITS } from '../limits';
 import { errorAt, type ErrorKind, type PyError } from './errors';
 import { formatFloat } from './floatFormat';
+import { MEMORY_NAME } from './names';
 import { bindGlobal } from './scope';
 import { done, failure, type Step, type VmState } from './state';
 import { dictValue, typeName, type DictEntries, type DictKey, type Value } from './values';
-
-/** The one global a script may write (LANGUAGE.md section 7). A store rebinds it; a bare `memory = ...` is a Check error. */
-export const MEMORY_NAME = 'memory';
 
 /** A memory no run has written yet. A function, so no module-level mutable value exists. */
 export function emptyMemory(): Value {

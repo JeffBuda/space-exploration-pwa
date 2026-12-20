@@ -35,7 +35,7 @@ function apiQueries(): readonly ApiQuery[] {
 }
 
 describe('charter S3-3: the query table matches API.md section 3', () => {
-  it('reads seven queries from the API reference, so the test is not comparing nothing', () => {
+  it('reads eight queries from the API reference, so the test is not comparing nothing', () => {
     expect(apiQueries().map((query) => query.name)).toEqual([
       'route_cost',
       'route_seconds',
@@ -44,6 +44,7 @@ describe('charter S3-3: the query table matches API.md section 3', () => {
       'best_sell',
       'cargo_value',
       'energy_for',
+      'next_hop',
     ]);
   });
 
