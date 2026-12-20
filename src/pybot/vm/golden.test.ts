@@ -19,7 +19,7 @@ import { keyValue, type Value } from './values';
  * Oracle: tests/pybot/golden/run.json, written by scripts/pybot/golden.py from real CPython 3.12.
  */
 
-type Owner = 'S2-1' | 'S2-2' | 'S2-3' | 'S2-4' | 'S2-5' | 'S2-6' | 'S2-8' | 'Check';
+type Owner = 'S2-1' | 'S2-2' | 'S2-3' | 'S2-4' | 'S2-5' | 'S2-6' | 'S2-7' | 'S2-8' | 'Check';
 
 /** The story that makes each golden pass; `Check` means the refusal is Check's (S1-2), not the VM's. */
 const OWNER: Readonly<Record<string, Owner>> = {
@@ -204,7 +204,13 @@ const REFUSED_ON_PURPOSE: Readonly<Record<string, ErrorKind>> = {
   refused_tuple_dict_key: 'NotYetSupported',
 };
 
-const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3', 'S2-4', 'S2-5'];
+const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3', 'S2-4', 'S2-5', 'S2-7'];
+
+/** Cases the differential fuzzer wrote (S2-7): a sample of its programs and every minimised difference. */
+const FUZZ_PREFIX = 'fuzz_';
+
+const ownerOf = (name: string): Owner =>
+  name.startsWith(FUZZ_PREFIX) ? 'S2-7' : (lookup(OWNER, name) ?? 'Check');
 
 /** A value in one comparable shape. Numbers are compared as numbers, so the golden's "2.0" and the VM's 2 agree. */
 interface Normal {
@@ -284,12 +290,13 @@ function sourceOf(name: string): string {
 
 const cases = golden.cases;
 const ownedBy = (story: Owner): typeof cases =>
-  cases.filter((item) => lookup(OWNER, item.name) === story);
-const owned = cases.filter((item) => LANDED.includes(lookup(OWNER, item.name) ?? 'Check'));
+  cases.filter((item) => ownerOf(item.name) === story);
+const owned = cases.filter((item) => LANDED.includes(ownerOf(item.name)));
 
 describe('golden ownership (L2)', () => {
   it('gives every committed run golden exactly one owner, so none can be skipped', () => {
-    expect(Object.keys(OWNER).sort()).toEqual(cases.map((item) => item.name).sort());
+    const hand = cases.map((item) => item.name).filter((name) => !name.startsWith(FUZZ_PREFIX));
+    expect(Object.keys(OWNER).sort()).toEqual(hand.sort());
   });
 
   it('owns the S2-1 goldens that S2-1 can already run', () => {
@@ -393,6 +400,14 @@ describe('golden ownership: the S2-5 goldens', () => {
 
   it('records the host seed that the VM run uses, so the CPython and VM draws are the same', () => {
     expect(golden.randomSeed).toBe(1);
+  });
+});
+
+describe('golden ownership: the S2-7 fuzzer cases', () => {
+  it('owns every fuzzer case, so CI replays the differential sample and each minimised difference', () => {
+    const names = ownedBy('S2-7').map((item) => item.name);
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.every((name) => name.startsWith(FUZZ_PREFIX))).toBe(true);
   });
 });
 
