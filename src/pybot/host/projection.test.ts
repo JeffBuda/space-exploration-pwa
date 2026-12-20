@@ -31,6 +31,7 @@ const HOST_NAMES = [
 const inputOf = (state: GameState): HostInput => ({
   observation: observe(state, REGISTRY),
   runner: RUNNER,
+  map: { systems: [], lanes: [] },
 });
 
 function started(): GameState {

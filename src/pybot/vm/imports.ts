@@ -5,7 +5,10 @@ import { done, failure, type Step, type VmState } from './state';
 import { bindName } from './scope';
 import type { Value } from './values';
 
-/** The modules the VM runs. Check allows `pybot` too (PB-048, PB-144); its runtime arrives in S3-4. */
+/**
+ * The modules the VM runs whole, by `import`. Check allows `pybot` too (PB-048, PB-144). The VM runs only its native
+ * queries, by `from pybot import` (S3-3); the helper library arrives in S3-4.
+ */
 const RUNNABLE: readonly string[] = Object.freeze(['math', 'random']);
 
 function notRunYet(module: string, span: Span): PyError {
@@ -16,10 +19,19 @@ function notRunYet(module: string, span: Span): PyError {
   return errorAt('NotYetSupported', message, span);
 }
 
-/** The first module in the list that the VM does not run, as the fault it raises. */
+/** The first module in the list that the VM does not run whole, as the fault it raises. */
 function unrunnable(modules: readonly string[], span: Span): PyError | undefined {
   const module = modules.find((name) => !RUNNABLE.includes(name));
   return module === undefined ? undefined : notRunYet(module, span);
+}
+
+/** `from pybot import *` is the helper library, which does not run yet; its named queries do. */
+function fromRefusal(module: string, node: ImportFromNode): PyError | undefined {
+  if (module !== 'pybot') {
+    return unrunnable([module], node.span);
+  }
+  const star = node.names.some((alias) => alias.name === '*');
+  return star ? notRunYet(module, node.span) : undefined;
 }
 
 interface ImportedMember {
@@ -45,10 +57,13 @@ export function execImport(state: VmState, node: ImportNode): Step<null> {
   return done(bindAll(state, bindings), null);
 }
 
-/** `from math import sqrt, pi`: binds each named member directly, with no module name in between. */
+/**
+ * `from math import sqrt, pi`: binds each named member directly, with no module name in between. `from pybot import`
+ * binds native queries; a star import or a helper is the helper library, which the VM does not run yet.
+ */
 export function execImportFrom(state: VmState, node: ImportFromNode): Step<null> {
   const module = node.module ?? '';
-  const refused = unrunnable([module], node.span);
+  const refused = fromRefusal(module, node);
   if (refused !== undefined) {
     return failure(state, refused);
   }
@@ -59,7 +74,11 @@ export function execImportFrom(state: VmState, node: ImportFromNode): Step<null>
   const missing = members.find((entry) => entry.member === undefined);
   if (missing !== undefined) {
     const message = `PyBot cannot import ${missing.name} from ${module}`;
-    return failure(state, errorAt('NotYetSupported', message, node.span));
+    const fault =
+      module === 'pybot'
+        ? notRunYet(module, node.span)
+        : errorAt('NotYetSupported', message, node.span);
+    return failure(state, fault);
   }
   const bindings = members.flatMap((entry): readonly (readonly [string, Value])[] =>
     entry.member === undefined ? [] : [[entry.name, entry.member] as const]

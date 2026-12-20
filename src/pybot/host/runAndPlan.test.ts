@@ -27,6 +27,7 @@ function inputFor(
 ): PlannedRunInput {
   return {
     runner: RUNNER,
+    map: { systems: [], lanes: [] },
     observation: observe(state, REGISTRY),
     changesGame: shadowCheckOf(state, gameReducer),
     callable,

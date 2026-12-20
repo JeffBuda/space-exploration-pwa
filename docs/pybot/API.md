@@ -133,7 +133,7 @@ Rules [Proposed]:
   `probes.retired_notice` has `id`, `tier`, `direction`, `systems_revealed`, `last_system`, `reason`.
 - **Not built yet (S3-1).** Each waits for an engine read model that `observe()` lacks, or for a later story:
   `ship.hop.first_leg` (API.md lists it under the hop, but it describes the plotted route, so its place is open);
-  `universe.neighbours` and `universe.lanes_from` (S3-3, they need the map's edges); `loans` terms (the loan
+  `universe.neighbours` and `universe.lanes_from` (the map is in place since S3-3, but a record has no methods yet); `loans` terms (the loan
   fields are not in `Observation`); `minigame.result_pending` and `minigame.attempt`; the whole `finances` global;
   `legal` (S3-2). `clock.offline_seconds` and `clock.run_count` are built from the runner's own counters, which the
   S4 runner passes in; until then the host is given zeros.
@@ -153,6 +153,19 @@ Heavy read-only work is implemented in TypeScript and costs few instructions [Ow
 | `energy_for(system_id)`    | energy needed to reach it                                   | 10   |
 
 All queries obey fog (only revealed systems and seen prices).
+
+Rules [Proposed, S3-3]:
+
+- A hidden system answers exactly as a nonexistent one: None, or False for `reachable`. A start the map does not
+  know has no routes at all.
+- `route_cost`, `route_seconds`, `energy_for` and `reachable` use the cheapest known route: least energy, and on an
+  energy tie, fewer travel seconds. `route_cost` answers `(energy, seconds)` as floats, and is one allocation.
+- `nearest_port()` is the spaceport with the cheapest route from the ship's system. A tie goes to fewer seconds, then to
+  the smaller system id. A spaceport the ship is in counts at zero.
+- `best_sell` and `cargo_value` read only the port the ship is in. The engine keeps no price memory for other ports, so
+  "ports the ship has seen" is that one port until a memory exists (to-do list in PLAN.md). `cargo_value` is 0 outside a
+  market.
+- The map is what the caller gives the host: the known subgraph with each lane's energy and seconds (src/pybot/queries).
 
 ## 3. Helper library
 

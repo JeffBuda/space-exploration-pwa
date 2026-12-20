@@ -9,6 +9,8 @@ import { spend } from './meter';
 import { enterFunction } from './scope';
 import { isVerbName } from '../verbs/table';
 import { callVerb } from './verbs';
+import { callQuery } from './queries';
+import { isQueryName } from '../queries/spec';
 import { chargeWork, settle } from './natives';
 import { done, failure, type Step, type VmState } from './state';
 import { NONE, typeName, type Value } from './values';
@@ -29,17 +31,30 @@ export function callValue(
   return failure(state, errorAt('TypeError', `'${typeName(callee)}' object is not callable`, span));
 }
 
+/** The natives that are not ordinary builtins: player verbs, native queries, print and the random functions. */
+function callSpecialNative(
+  state: VmState,
+  name: string,
+  args: readonly Value[],
+  span: Span
+): Step<Value> | undefined {
+  if (isVerbName(name)) return callVerb(state, name, args, span);
+  if (isQueryName(name)) return callQuery(state, name, args, span);
+  if (isPrintBuiltin(name)) return printCall(state, args, span);
+  return isRandomFunction(name) ? callRandom(state, name, args, span) : undefined;
+}
+
 /** Calls a builtin and charges what it read and built. print writes to the console instead of returning a value. */
 function callNative(state: VmState, name: string, args: readonly Value[], span: Span): Step<Value> {
-  if (isVerbName(name)) {
-    return callVerb(state, name, args, span);
-  }
-  if (isPrintBuiltin(name)) {
-    return printCall(state, args, span);
-  }
-  if (isRandomFunction(name)) {
-    return callRandom(state, name, args, span);
-  }
+  return callSpecialNative(state, name, args, span) ?? callPlainBuiltin(state, name, args, span);
+}
+
+function callPlainBuiltin(
+  state: VmState,
+  name: string,
+  args: readonly Value[],
+  span: Span
+): Step<Value> {
   const outcome = callBuiltin(name, args, span);
   if (!outcome.ok) {
     return failure(state, outcome.error);

@@ -21,7 +21,7 @@ export function lookupHosted(state: VmState, name: string, span: Span): Step<Val
   if (!charged.ok) {
     return charged;
   }
-  const built = { scope: hosted.scope, built: new Set([...hosted.built, name]) };
+  const built = { ...hosted, built: new Set([...hosted.built, name]) };
   return done({ ...charged.state, hosted: built }, value);
 }
 

@@ -1,0 +1,87 @@
+import type { KnownLane, KnownMap } from './knownMap';
+
+/** The total energy and travel seconds of one route (API.md section 3). */
+export interface Route {
+  readonly energy: number;
+  readonly seconds: number;
+}
+
+const START: Route = Object.freeze({ energy: 0, seconds: 0 });
+
+/** The cheaper route: less energy, and on a tie, fewer seconds. Each leg adds to both, so the order survives the sums. */
+export function isCheaper(candidate: Route, current: Route): boolean {
+  return (
+    candidate.energy < current.energy ||
+    (candidate.energy === current.energy && candidate.seconds < current.seconds)
+  );
+}
+
+type Frontier = ReadonlyMap<string, Route>;
+type Leg = readonly [to: string, lane: KnownLane];
+
+function legsFrom(map: KnownMap, id: string): readonly Leg[] {
+  return map.lanes.flatMap((lane): readonly Leg[] => {
+    if (lane.sourceId === id) return [[lane.targetId, lane]];
+    return lane.targetId === id ? [[lane.sourceId, lane]] : [];
+  });
+}
+
+function cheapestOpen(frontier: Frontier): readonly [string, Route] | undefined {
+  return [...frontier].reduce<readonly [string, Route] | undefined>(
+    (best, [id, route]: readonly [string, Route]) =>
+      best === undefined || isCheaper(route, best[1]) ? [id, route] : best,
+    undefined
+  );
+}
+
+function offer(frontier: Frontier, to: string, candidate: Route): Frontier {
+  const known = frontier.get(to);
+  return known === undefined || isCheaper(candidate, known)
+    ? new Map([...frontier, [to, candidate]])
+    : frontier;
+}
+
+function relaxLeg(
+  open: Frontier,
+  settledNow: ReadonlyMap<string, Route>,
+  route: Route,
+  [to, lane]: Leg
+): Frontier {
+  return settledNow.has(to) ? open : offer(open, to, extend(route, lane));
+}
+
+function extend(route: Route, lane: KnownLane): Route {
+  return { energy: route.energy + lane.energyCost, seconds: route.seconds + lane.durationSeconds };
+}
+
+/**
+ * Dijkstra's search over the known lanes, ordered by (energy, seconds). It is written as recursion over immutable maps,
+ * so PyBot's core keeps no loop and no mutation (QUALITY.md). A system is settled once its cheapest route is known.
+ */
+function settle(
+  map: KnownMap,
+  frontier: Frontier,
+  settled: ReadonlyMap<string, Route>
+): ReadonlyMap<string, Route> {
+  const next = cheapestOpen(frontier);
+  if (next === undefined) return settled;
+  const [id, route] = next;
+  const nowSettled: ReadonlyMap<string, Route> = new Map([...settled, [id, route]]);
+  const open: Frontier = new Map(
+    [...frontier].filter(([key]: readonly [string, Route]) => key !== id)
+  );
+  const relaxed = legsFrom(map, id).reduce(
+    (acc: Frontier, leg: Leg) => relaxLeg(acc, nowSettled, route, leg),
+    open
+  );
+  return settle(map, relaxed, nowSettled);
+}
+
+/**
+ * The cheapest route from `from` to every system it reaches over the known lanes. A start system the map does not know
+ * has no routes at all, so a hidden start gives the same answer as a missing one.
+ */
+export function cheapestRoutes(map: KnownMap, from: string): ReadonlyMap<string, Route> {
+  const known = map.systems.some((system) => system.id === from);
+  return known ? settle(map, new Map([[from, START]]), new Map()) : new Map();
+}

@@ -73,7 +73,7 @@ const FIXTURES: readonly (readonly [string, GameState])[] = (() => {
 })();
 
 function inputOf(state: GameState): HostInput {
-  return { observation: observe(state, REGISTRY), runner: RUNNER };
+  return { observation: observe(state, REGISTRY), runner: RUNNER, map: { systems: [], lanes: [] } };
 }
 
 /** Every object reachable from a root: arrays, plain objects, maps and sets, each once. */
