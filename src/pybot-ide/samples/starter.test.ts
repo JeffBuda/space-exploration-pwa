@@ -10,4 +10,9 @@ describe('starter script', () => {
   it('is the repository sample file, unchanged by the bundler', () => {
     expect(STARTER_SOURCE.startsWith('def main():')).toBe(true);
   });
+
+  it('passes Check with CRLF line endings, so a Windows checkout of the sample does not fail Check', () => {
+    const crlf = STARTER_SOURCE.replace(/\n/g, '\r\n');
+    expect(checkSource(crlf).ok).toBe(true);
+  });
 });

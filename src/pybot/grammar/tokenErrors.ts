@@ -14,7 +14,16 @@ function errorAt(
 
 /** Tab, carriage return and the other control characters; a newline is a token of its own. */
 function isTabOrControl(code: number): boolean {
-  return code === 0x09 || code <= 0x08 || (code >= 0x0b && code <= 0x1f) || code === 0x7f;
+  // Carriage return (0x0d) is a line ending, not a control character: CRLF and lone CR are
+  // accepted line endings (Python-compatible), so Check tolerates Windows line endings.
+  return (
+    code === 0x09 ||
+    code <= 0x08 ||
+    code === 0x0b ||
+    code === 0x0c ||
+    (code >= 0x0e && code <= 0x1f) ||
+    code === 0x7f
+  );
 }
 
 function isNonAscii(code: number): boolean {

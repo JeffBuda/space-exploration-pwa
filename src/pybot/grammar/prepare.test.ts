@@ -56,10 +56,14 @@ describe('pre-pass characters (PB-052, PB-142)', () => {
     expect(errorOf('# a\tb\nx = 1\n').code).toBe('tab');
   });
 
-  it('rejects a carriage return and other control characters with control_character', () => {
-    expect(errorOf('x = 1\r\n').code).toBe('control_character');
+  it('rejects control characters other than carriage return with control_character', () => {
     expect(errorOf('x = 1\u0001\n').code).toBe('control_character');
     expect(errorOf('x = 1\u007f\n').code).toBe('control_character');
+  });
+
+  it('accepts carriage-return line endings (CRLF and lone CR) as line breaks', () => {
+    expect(prepareSource('x = 1\r\ny = 2\r\n').ok).toBe(true);
+    expect(prepareSource('x = 1\ry = 2\n').ok).toBe(true);
   });
 
   it('rejects non-ASCII in code but accepts it inside strings and comments', () => {
