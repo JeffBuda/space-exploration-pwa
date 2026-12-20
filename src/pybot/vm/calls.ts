@@ -7,6 +7,8 @@ import { callRandom } from './randomCalls';
 import { errorAt, type PyError } from './errors';
 import { spend } from './meter';
 import { enterFunction } from './scope';
+import { isVerbName } from '../verbs/table';
+import { callVerb } from './verbs';
 import { chargeWork, settle } from './natives';
 import { done, failure, type Step, type VmState } from './state';
 import { NONE, typeName, type Value } from './values';
@@ -29,6 +31,9 @@ export function callValue(
 
 /** Calls a builtin and charges what it read and built. print writes to the console instead of returning a value. */
 function callNative(state: VmState, name: string, args: readonly Value[], span: Span): Step<Value> {
+  if (isVerbName(name)) {
+    return callVerb(state, name, args, span);
+  }
   if (isPrintBuiltin(name)) {
     return printCall(state, args, span);
   }

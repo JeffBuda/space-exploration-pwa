@@ -1,12 +1,13 @@
 import type { Observation } from '@/playkit/types';
 import { lookup } from '../../lib/records';
 import type { HostScope } from '../vm/state';
-import type { Value } from '../vm/values';
+import { listValue, strValue, type Value } from '../vm/values';
 import { codexRecord, universeRecord } from './worldRecords';
 import { clockRecord, minigameRecord, type RunnerClock } from './clockRecords';
 import { contractsRecord, loansRecord, marketRecord, probesRecord } from './economyRecords';
 import { shipRecord } from './shipRecords';
 import { systemRecord } from './systemRecords';
+import { legalVerbNames } from './intents';
 
 /** What a run is given: the observation from `observe()` and the runner's own clock (SPEC.md section 2). */
 export interface HostInput {
@@ -22,8 +23,8 @@ const observed =
     build(observation);
 
 /**
- * The host globals (API.md section 2). A name not listed here is not a host global: `finances` and `legal` are not built
- * yet, so a script that reads them gets a NameError, and `memory` belongs to the VM.
+ * The host globals (API.md section 2). A name not listed here is not a host global: `finances` is not built yet, so a
+ * script that reads it gets a NameError, and `memory` belongs to the VM.
  */
 const BUILDERS: Readonly<Record<string, Builder>> = Object.freeze({
   ship: observed(shipRecord),
@@ -36,6 +37,7 @@ const BUILDERS: Readonly<Record<string, Builder>> = Object.freeze({
   codex: observed(codexRecord),
   minigame: observed(minigameRecord),
   clock: ({ observation, runner }) => clockRecord(observation, runner),
+  legal: observed((observation) => listValue(legalVerbNames(observation).map(strValue))),
 });
 
 /**

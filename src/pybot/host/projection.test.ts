@@ -196,8 +196,11 @@ describe('charter S3-1: the field list equals API.md section 2', () => {
 
   it('builds no global that is deferred or owned by the VM', () => {
     expect(host('finances')).toBeUndefined();
-    expect(host('legal')).toBeUndefined();
     expect(host('memory')).toBeUndefined();
+  });
+
+  it('builds legal, the list of verbs the game accepts now (S3-2)', () => {
+    expect(host('legal')?.type).toBe('list');
   });
 });
 

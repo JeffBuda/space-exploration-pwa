@@ -1,4 +1,5 @@
 import { lookup } from '../../lib/records';
+import { verbNames } from '../verbs/table';
 
 /**
  * The names Check resolves. Host globals and verbs are always in scope and cannot be assigned; helpers and native
@@ -22,43 +23,8 @@ export const HOST_GLOBALS: readonly string[] = Object.freeze([
   'memory',
 ]);
 
-/** The player verbs (API.md section 1). Each is a host name, so a script cannot assign it. */
-export const VERBS: readonly string[] = Object.freeze([
-  'plot_route',
-  'clear_route',
-  'save_route',
-  'load_route',
-  'warp',
-  'scan_system',
-  'chart_edge',
-  'close_discovery',
-  'orbit',
-  'scan_body',
-  'land',
-  'mine',
-  'take_off',
-  'skip_time',
-  'back_to_system',
-  'dock',
-  'enter_market',
-  'leave_market',
-  'buy',
-  'sell',
-  'enter_job_board',
-  'leave_job_board',
-  'accept_contract',
-  'complete_contract',
-  'enter_bank',
-  'leave_bank',
-  'take_loan',
-  'payoff_loan',
-  'buy_probe',
-  'launch_probe',
-  'dismiss_notice',
-  'assist',
-  'acknowledge_result',
-  'acknowledge_toll',
-]);
+/** The player verbs (API.md section 1), from the verb table. Each is a host name, so a script cannot assign it. */
+export const VERBS: readonly string[] = Object.freeze(verbNames());
 
 export const ALLOWED_BUILTINS: readonly string[] = Object.freeze([
   'len',

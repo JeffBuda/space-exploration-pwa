@@ -103,6 +103,7 @@ const SAME_KIND: Readonly<Record<Value['type'], SameKind>> = Object.freeze({
     left.type === 'builtin' && right.type === 'builtin' && right.name === left.name,
   range: (left, right) => sameRange(left, right),
   iterator: () => false,
+  command: () => false,
   module: (left, right) =>
     left.type === 'module' && right.type === 'module' && right.name === left.name,
   record: (left, right, depth) =>

@@ -2,8 +2,8 @@ import type { Span } from '../ast/nodes';
 
 /**
  * Error kinds. The Python names match CPython 3.12 so the future `try/except` behaves the same (LANGUAGE.md section 9).
- * The last five are PyBot's own: resource limits and memory rules (SPEC.md section 6) and the honest "the VM does not run
- * this yet".
+ * The kinds after ReturnTypeError are PyBot's own: resource limits, memory rules and rejected commands (SPEC.md section
+ * 6), and the honest "the VM does not run this yet".
  */
 export type ErrorKind =
   | 'NameError'
@@ -21,6 +21,7 @@ export type ErrorKind =
   | 'AllocationLimit'
   | 'MemoryLimit'
   | 'MemoryTypeError'
+  | 'CommandRejected'
   | 'NotYetSupported';
 
 /** One line of a fault's call stack: the function, and the line it was at (its call site, or the fault for the innermost). */

@@ -36,8 +36,9 @@ export interface RunReport {
 }
 
 /**
- * The host's run contract (SPEC.md section 2): the top level once, then `main()` with no arguments. Until commands exist
- * (S3), `main()` may return only None; any other value is a ReturnTypeError, and that rolls the run back like any fault.
+ * The host's run contract (SPEC.md section 2): the top level once, then `main()` with no arguments. `main()` may return
+ * None or a command value; the host plans a command after the run (src/pybot/host). Any other value is a
+ * ReturnTypeError, and that rolls the run back like any fault.
  */
 export function runProgram(
   program: CheckedProgram,
@@ -46,9 +47,10 @@ export function runProgram(
   host?: HostScope
 ): RunReport {
   const report = runWithConsole(program, random, memory, host);
-  const returnsNothing =
-    report.outcome.status === 'returned' && report.outcome.value.type === 'None';
-  return report.outcome.status === 'returned' && !returnsNothing
+  const returnsNothingOrCommand =
+    report.outcome.status === 'returned' &&
+    (report.outcome.value.type === 'None' || report.outcome.value.type === 'command');
+  return report.outcome.status === 'returned' && !returnsNothingOrCommand
     ? faultedReport(
         report,
         errorAt('ReturnTypeError', 'main() must return a command or None', program.module.span),
