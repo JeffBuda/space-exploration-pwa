@@ -228,7 +228,7 @@ describe('slowTestEnv', () => {
 });
 
 describe('check:fast and the static gates', () => {
-  it('runs the static gates without guards, the tests or diff-coverage', () => {
+  it('runs every static gate including guards, but not the tests or diff-coverage', () => {
     expect(FAST_GATES.map((gate) => gate.name)).toEqual([
       'lint',
       'format',
@@ -236,6 +236,7 @@ describe('check:fast and the static gates', () => {
       'knip',
       'knip:prod',
       'depcruise',
+      'guards',
     ]);
     expect(STATIC_GATES).toContain(FAST_GATES[0]);
     expect(TEST_GATE.name).toBe('test');

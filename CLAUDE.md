@@ -125,7 +125,7 @@ Full gates, Playwright, Storybook builds, screenshots and the audit bundle are t
 
 Expected cost per PR: one `npm run verify` (plus one re-run after a batch of fixes), one audit bundle, and screenshots only for UI PRs.
 
-**Fast pre-push gate (before every push):** `npm run check:fast` runs the static gates in one command — `typecheck`, `lint`, `format:check`, `knip`, `knip:prod`, `depcruise`. It shares `verify`'s memo, so a gate that already passed on the current tree is not rerun by `verify`. Run it, plus the relevant Vitest tests, before every `git push`, and fix failures locally instead of pushing a knowingly red branch for CI to reject. `check:fast` does not replace the once-per-PR `npm run verify`.
+**Fast pre-push gate (before every push):** `npm run check:fast` runs the static gates in one command — `typecheck`, `lint`, `format:check`, `knip`, `knip:prod`, `depcruise`, `guards`. It shares `verify`'s memo, so a gate that already passed on the current tree is not rerun by `verify`. Run it, plus the relevant Vitest tests, before every `git push`, and fix failures locally instead of pushing a knowingly red branch for CI to reject. `check:fast` does not replace the once-per-PR `npm run verify`.
 
 **Test budgets:** property tests (fast-check) run `PROPERTY_RUNS` cases each, 25 by default and 1,000 in the nightly job (`src/test/propertyBudget.ts`). Wall-clock assertions are `[perf]` tests: they run only with `npm run test:perf` (`PERF_TESTS=1`), never in the default suites. Full-game playthroughs (`*.playthrough.test.ts`: the endgame bot and the chat-only win) are not in pull request or push CI. The nightly Playthroughs workflow runs them with `RUN_PLAYTHROUGHS=1`; run one locally with `RUN_PLAYTHROUGHS=1 npx vitest run <file>`.
 

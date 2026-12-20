@@ -66,8 +66,9 @@ export const COVERAGE_GATE = {
 /** Every gate of `verify`, static gates first. */
 export const GATES = [...STATIC_GATES, TEST_GATE];
 
-/** The gates of `check:fast`, the fast pre-push loop: every static gate except guards. */
-export const FAST_GATES = STATIC_GATES.filter((gate) => gate.name !== 'guards');
+/** The gates of `check:fast`, the fast pre-push loop: every static gate, including guards, so
+ * minigame registry drift and other scope violations are caught before every push. */
+export const FAST_GATES = STATIC_GATES;
 
 /** Gate names in the documentation-only minimum suite (CLAUDE.md § Docs-Only Changes). */
 export const DOCS_ONLY_GATES = ['format', 'guards'];
