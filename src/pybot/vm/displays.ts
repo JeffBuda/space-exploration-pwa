@@ -14,7 +14,7 @@ import { getItem } from './indexing';
 import { allocate } from './meter';
 import { done, failure, type Step, type VmState } from './state';
 import { collect, ok } from './outcome';
-import { dictValue, listValue, tupleValue, type Value } from './values';
+import { dictValue, listValue, tupleValue, type RecordValue, type Value } from './values';
 
 /** A list or tuple display: `[a, b]` and `(a, b)`. It costs one allocation. */
 export function evalSequence(state: VmState, node: SequenceNode): Step<Value> {
@@ -83,12 +83,30 @@ export function evalAttribute(state: VmState, node: AttributeNode): Step<Value> 
   if (target.value.type === 'module') {
     return moduleAttribute(target.state, target.value.name, node);
   }
+  if (target.value.type === 'record') {
+    return recordField(target.state, target.value, node);
+  }
   const method = findMethod(target.value, node.attr, node.span);
   if (!method.ok) {
     return failure(target.state, method.error);
   }
   const message = `PyBot cannot hold the method '${node.attr}' in a name; call it directly`;
   return failure(target.state, errorAt('NotYetSupported', message, node.span));
+}
+
+/** A host record's field: read-only, and any other name is an AttributeError (PB-147: only real fields exist). */
+function recordField(state: VmState, record: RecordValue, node: AttributeNode): Step<Value> {
+  const field = record.fields.get(node.attr);
+  return field === undefined
+    ? failure(
+        state,
+        errorAt(
+          'AttributeError',
+          `'${record.name}' object has no attribute '${node.attr}'`,
+          node.span
+        )
+      )
+    : done(state, field);
 }
 
 function moduleAttribute(state: VmState, module: string, node: AttributeNode): Step<Value> {

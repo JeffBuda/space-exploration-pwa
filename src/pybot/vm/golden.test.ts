@@ -273,6 +273,8 @@ function normalizeValue(value: Value): Normal {
       return { type: 'range' };
     case 'iterator':
       return { type: 'iterator' };
+    case 'record':
+      return { type: 'record' };
     case 'module':
       return { type: 'module', value: value.name };
   }

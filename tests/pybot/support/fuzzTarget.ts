@@ -89,6 +89,7 @@ export function encodeValue(value: Value): Encoded {
     case 'range':
     case 'iterator':
     case 'module':
+    case 'record':
       return { type: value.type };
   }
 }

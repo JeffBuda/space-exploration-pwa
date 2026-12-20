@@ -43,6 +43,8 @@ export function plain(value: Value): Plain {
     case 'iterator':
     case 'module':
       return { other: value.type };
+    case 'record':
+      return { other: value.name };
   }
 }
 
