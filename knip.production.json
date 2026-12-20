@@ -4,7 +4,8 @@
     "src/stories/**/*.stories.tsx",
     "tests/e2e/**/*.ts",
     "src/playkit/index.ts",
-    "src/starbot/index.ts"
+    "src/starbot/index.ts",
+    "src/pybot-ide/io/main.tsx"
   ],
   "project": ["src/**/*.{ts,tsx}", "tests/e2e/**/*.ts", "!src/**/*.test.{ts,tsx}", "!src/test/**"],
   "vitest": false,
