@@ -100,7 +100,7 @@ Imports only point downward. This is not a convention. ESLint `boundaries` and `
 ### What that buys
 
 - **Deterministic by construction.** The whole sector (systems, lanes, pirated lanes, bodies, element hints, contracts) comes from one seed. The same seed and the same actions always give the same game.
-- **A bot that can win the game.** `endgameSimulation.playthrough.test.ts` drives the pure reducer from a fresh install to `CODEX_VICTORY` on a basket of seeds, with pirate breaches and crashed landings injected. If the engine ever becomes unwinnable, a test fails.
+- **A bot that can win the game.** `endgameSimulation.nightly.test.ts` drives the pure reducer from a fresh install to `CODEX_VICTORY` on a basket of seeds, with pirate breaches and crashed landings injected. If the engine ever becomes unwinnable, a test fails.
 - **Replay instead of trust.** A minigame submits its input log, and the reducer replays it to decide the outcome. A golden hash fails when any verdict changes.
 - **Tick-size invariance.** Live ticks, `TIME_SKIP_CLICK`, and offline catch-up all go through the same engine paths, so they cannot disagree.
 - **A design system, not a pile of divs.** Screens are composed from elemental components in `src/components/elements/` (`ActionButton`, `StatusBadge`, `ProgressMeter`, `ModalSheet`, `TradeRow`, …). Raw `<button>` and ad-hoc badge markup are not allowed, and every primitive has a Storybook story.

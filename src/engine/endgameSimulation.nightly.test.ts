@@ -7,7 +7,7 @@
  * inside the game logic. Everything is deterministic: the same seed + adversity
  * profile always produces the same action trail.
  *
- * Playthrough: runs only with RUN_PLAYTHROUGHS=1, which the nightly Playthroughs workflow sets
+ * Nightly suite: runs only with RUN_NIGHTLY=1, which the nightly suites workflow sets
  * (see vite.config.ts).
  *
  * Layout of this file:

@@ -18,7 +18,7 @@
  * constraint it travels to the nearest known port and sells the hold (contract reservations
  * kept back), then resumes discovery — so all ten seeds end in `CODEX_VICTORY`.
  *
- * Playthrough: runs only with RUN_PLAYTHROUGHS=1, which the nightly Playthroughs workflow sets
+ * Nightly suite: runs only with RUN_NIGHTLY=1, which the nightly suites workflow sets
  * (see vite.config.ts). It plays every seed, and each seed at most once per file.
  */
 import { describe, expect, it } from 'vitest';
@@ -33,7 +33,7 @@ import {
 } from './copilotSession';
 import type { CopilotCard } from './copilotTypes';
 
-/** The ten documented endgame seeds (same basket as `endgameSimulation.playthrough.test.ts`). */
+/** The ten documented endgame seeds (same basket as `endgameSimulation.nightly.test.ts`). */
 const SEEDS = [
   'sol-prime-001', // app default start
   '53', // high hazard, one Sol lane, pirate-heavy

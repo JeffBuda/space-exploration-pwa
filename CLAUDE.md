@@ -6,7 +6,7 @@ All code MUST adhere to these principles:
 
 ### Engine-First Architecture
 
-**All game logic lives in `src/engine/`; UIs are thin.** More UIs will follow, so anything that decides game outcomes (timers, mining cycles, pirate ambushes and tolls, discovery, economy, victory) is pure engine code driven by actions (`TICK`, `TIME_SKIP_CLICK`, …) and reproducible from the seed. Components and hooks only render engine state and dispatch actions; they never own game-affecting timers or randomness. The engine is game-blind: it never imports a minigame. Each game is a slice in `src/minigames/<game>/` that the composition root `src/game/gameReducer.ts` injects into `createGameReducer`. The headless endgame bot (`src/engine/endgameSimulation.playthrough.test.ts`) must be able to play the whole game using only the engine, `src/playkit/autopilot` and the injected games, with no UI.
+**All game logic lives in `src/engine/`; UIs are thin.** More UIs will follow, so anything that decides game outcomes (timers, mining cycles, pirate ambushes and tolls, discovery, economy, victory) is pure engine code driven by actions (`TICK`, `TIME_SKIP_CLICK`, …) and reproducible from the seed. Components and hooks only render engine state and dispatch actions; they never own game-affecting timers or randomness. The engine is game-blind: it never imports a minigame. Each game is a slice in `src/minigames/<game>/` that the composition root `src/game/gameReducer.ts` injects into `createGameReducer`. The headless endgame bot (`src/engine/endgameSimulation.nightly.test.ts`) must be able to play the whole game using only the engine, `src/playkit/autopilot` and the injected games, with no UI.
 
 ### SOLID
 
@@ -127,7 +127,7 @@ Expected cost per PR: one `npm run verify` (plus one re-run after a batch of fix
 
 **Fast pre-push gate (before every push):** `npm run check:fast` runs the static gates in one command — `typecheck`, `lint`, `format:check`, `knip`, `knip:prod`, `depcruise`. It shares `verify`'s memo, so a gate that already passed on the current tree is not rerun by `verify`. Run it, plus the relevant Vitest tests, before every `git push`, and fix failures locally instead of pushing a knowingly red branch for CI to reject. `check:fast` does not replace the once-per-PR `npm run verify`.
 
-**Test budgets:** property tests (fast-check) run `PROPERTY_RUNS` cases each, 25 by default and 1,000 in the nightly job (`src/test/propertyBudget.ts`). Wall-clock assertions are `[perf]` tests: they run only with `npm run test:perf` (`PERF_TESTS=1`), never in the default suites. Full-game playthroughs (`*.playthrough.test.ts`: the endgame bot and the chat-only win) are not in pull request or push CI. The nightly Playthroughs workflow runs them with `RUN_PLAYTHROUGHS=1`; run one locally with `RUN_PLAYTHROUGHS=1 npx vitest run <file>`.
+**Test budgets:** property tests (fast-check) run `PROPERTY_RUNS` cases each, 25 by default and 1,000 in the nightly job (`src/test/propertyBudget.ts`). Wall-clock assertions are `[perf]` tests: they run only with `npm run test:perf` (`PERF_TESTS=1`), never in the default suites. Nightly suites (`*.nightly.test.ts`: the full-game playthroughs, the endgame bot and the chat-only win, plus the autopilot and StarBot advisor tests) are not in pull request or push CI. The `Nightly suites` workflow runs them with `RUN_NIGHTLY=1`; run one locally with `RUN_NIGHTLY=1 npx vitest run <file>`.
 
 **Shared-file hygiene (`docs/CODEBASE_SNAPSHOT.md`):** regenerate the snapshot only when exported types/signatures in `src/engine/`, `src/types/`, or `src/lib/featureFlags.ts` actually changed. Never regenerate it on routine PRs: no-op timestamp/formatting churn in shared files causes needless merge conflicts and reruns across concurrent PRs. (The file is git-ignored and never committed; see `scripts/generate-snapshot.mjs`.)
 
@@ -172,7 +172,7 @@ src/
 │   ├── mining.ts / pirates.ts # Extraction timer; pirate lane + toll rules
 │   ├── minigames/    # The game-blind minigame port: bind, run, replay, sim and log types (see the new-minigame skill)
 │   ├── routeEngine.ts, starMapDiscovery.ts, offlineProgression.ts, stateLogger.ts, …
-│   └── *.test.ts     # Engine tests, incl. endgameSimulation.playthrough.test.ts (headless full playthrough)
+│   └── *.test.ts     # Engine tests, incl. endgameSimulation.nightly.test.ts (headless full playthrough, nightly)
 ├── minigames/        # One slice per game: types, sim, def, constants, ui/; index.ts lists the games (see the new-minigame skill)
 ├── game/             # Composition root: builds the reducer from the engine and the games
 ├── playkit/          # Framework-free read models and the autopilot
