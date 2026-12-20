@@ -4798,6 +4798,3854 @@
       "sha256": "5f87348538eaef890a043bf581202ddc84ae4c2a1df56b2c3559f5bf3b793c34"
     },
     {
+      "name": "fuzz_s7_000",
+      "outcome": {
+        "error": null,
+        "printed": "True\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "str",
+              "value": "28"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "21"
+                },
+                {
+                  "type": "int",
+                  "value": "27"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "35aed63731581d26bd241c17c2063ec30b8f5e88b17f0aa1ebc9c312bba50af5"
+    },
+    {
+      "name": "fuzz_s7_001",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "4"
+            },
+            {
+              "type": "float",
+              "value": "1.5555555555555556"
+            },
+            {
+              "type": "str",
+              "value": " x "
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-4"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "5110debd0d05133854a8cd05475046f6ecbf2b74ec38d942192dc0b36f2237f9"
+    },
+    {
+      "name": "fuzz_s7_002",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "float",
+              "value": "3.605551275463989"
+            },
+            {
+              "type": "str",
+              "value": "bca"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-9"
+                },
+                {
+                  "type": "int",
+                  "value": "13"
+                },
+                {
+                  "type": "int",
+                  "value": "35"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "f993f1300cb9fbdce2ee3de92e3987b64ab61636e7f9dcbad8fd9a6d6bd9e5d9"
+    },
+    {
+      "name": "fuzz_s7_003",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "10"
+            },
+            {
+              "type": "float",
+              "value": "3.75"
+            },
+            {
+              "type": "str",
+              "value": "a-b"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "13"
+                },
+                {
+                  "type": "int",
+                  "value": "19"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "dd4a9194233e27c65babe69e9b1a7180eb3f086ba87fa747d7d635ad3e76f100"
+    },
+    {
+      "name": "fuzz_s7_004",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "15"
+            },
+            {
+              "type": "float",
+              "value": "3.2857142857142856"
+            },
+            {
+              "type": "str",
+              "value": "3"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "31"
+                },
+                {
+                  "type": "int",
+                  "value": "37"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "27c26d47e04fa8ca22d626a7a7c2204c04e65fde9c00ebb55418167ac6b1a74e"
+    },
+    {
+      "name": "fuzz_s7_005",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "33"
+            },
+            {
+              "type": "float",
+              "value": "3.85"
+            },
+            {
+              "type": "str",
+              "value": "bc"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-8"
+                },
+                {
+                  "type": "int",
+                  "value": "8"
+                },
+                {
+                  "type": "int",
+                  "value": "18"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "51e044cd8244d8de9b29c3adbb6d7932605ce23d119d63e16f7cfd246a91cf44"
+    },
+    {
+      "name": "fuzz_s7_006",
+      "outcome": {
+        "error": null,
+        "printed": "{'a': 15, 'b': 32} -4.75\n{'a': 15, 'b': 32} -4.75\n{'a': 15, 'b': 32} -4.75\n{'a': 15, 'b': 32} -4.75\n{'a': 15, 'b': 32} -4.75\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "float",
+              "value": "1.4142135623730951"
+            },
+            {
+              "type": "str",
+              "value": "HiHi"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "11"
+                },
+                {
+                  "type": "int",
+                  "value": "24"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "c339b494dc5e854285f3312575f0913fbba0c21b5d7278e3f6d13319f4e2e603"
+    },
+    {
+      "name": "fuzz_s7_007",
+      "outcome": {
+        "error": {
+          "line": 32,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "77919cf86719a29c34fb9a06d23f57747fb0ec22d5da196551e1792a0ed2011f"
+    },
+    {
+      "name": "fuzz_s7_008",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "126"
+            },
+            {
+              "type": "float",
+              "value": "1.5"
+            },
+            {
+              "type": "str",
+              "value": "HiHi"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "30"
+                },
+                {
+                  "type": "int",
+                  "value": "40"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "d4b5a7b7f081c7124eff324ce8224f8c0c00cec6050c467abe8e1fefc7e337a7"
+    },
+    {
+      "name": "fuzz_s7_009",
+      "outcome": {
+        "error": {
+          "line": 19,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "905cc0416f483770e4206ab14e1d31283344de4d7e43a1a3844d69e5f350e8dc"
+    },
+    {
+      "name": "fuzz_s7_010",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "float",
+              "value": "5.196152422706632"
+            },
+            {
+              "type": "str",
+              "value": "5"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "18"
+                },
+                {
+                  "type": "int",
+                  "value": "28"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "186b9718b38aa72b92eda24c40b180959c244899f79af95b476cad96180b20bc"
+    },
+    {
+      "name": "fuzz_s7_011",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "6"
+            },
+            {
+              "type": "float",
+              "value": "3.141592653589793"
+            },
+            {
+              "type": "str",
+              "value": "aa- x "
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "5"
+                },
+                {
+                  "type": "int",
+                  "value": "17"
+                },
+                {
+                  "type": "int",
+                  "value": "23"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "da861d3ffe7229142fa2775e34c4d1f31d1682ab4aa01995ec287535d5dc9cff"
+    },
+    {
+      "name": "fuzz_s7_012",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "56"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "str",
+              "value": "Hi"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "22"
+                },
+                {
+                  "type": "int",
+                  "value": "34"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "9657a2c97b61088553d023afda8235aca996672c5366b0948d4c11834f6a26d2"
+    },
+    {
+      "name": "fuzz_s7_013",
+      "outcome": {
+        "error": null,
+        "printed": "[20, 35]\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "9"
+            },
+            {
+              "type": "float",
+              "value": "1.0"
+            },
+            {
+              "type": "str",
+              "value": "0"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "20"
+                },
+                {
+                  "type": "int",
+                  "value": "35"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "6367cbec751530c775c7e73ebc6238d20020c1b91547306fee4a193ca0090c0b"
+    },
+    {
+      "name": "fuzz_s7_014",
+      "outcome": {
+        "error": null,
+        "printed": "[7, 10, 34] 0\n[7, 10, 34] 0\n-1.0 {'a': -7, 'b': -7}\n-1.0 {'a': -7, 'b': -7}\n-1.0 {'a': -7, 'b': -7}\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "7"
+            },
+            {
+              "type": "float",
+              "value": "6.0"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "10"
+                },
+                {
+                  "type": "int",
+                  "value": "34"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "36eb1a2cbfa5025a18d818f99717c84c638501f83191cf71bc71c386cbd05eec"
+    },
+    {
+      "name": "fuzz_s7_015",
+      "outcome": {
+        "error": null,
+        "printed": "[20, 25, 5] 3.75\n1.4142135623730951 {'a': 38, 'b': 15}\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "float",
+              "value": "-0.0"
+            },
+            {
+              "type": "str",
+              "value": "3.1415926535897933.1415926535897933.141592653589793"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "5"
+                },
+                {
+                  "type": "int",
+                  "value": "20"
+                },
+                {
+                  "type": "int",
+                  "value": "25"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "fdf42fb0764236b746c2ae7fbae35f015921c4f4c5ca0a2d5924af643816a564"
+    },
+    {
+      "name": "fuzz_s7_016",
+      "outcome": {
+        "error": {
+          "line": 37,
+          "type": "ValueError"
+        },
+        "printed": "[22, 33] {'a': 29, 'b': 4}\n[22, 33] {'a': 29, 'b': 4}\n",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "1637cadb512b2c2b9ab2e80ba4c2df0b5a0d337d924e08362fd1804dc6d4bdb8"
+    },
+    {
+      "name": "fuzz_s7_017",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "5"
+            },
+            {
+              "type": "float",
+              "value": "0.5"
+            },
+            {
+              "type": "str",
+              "value": "Hi"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "10"
+                },
+                {
+                  "type": "int",
+                  "value": "31"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "ffa171ced77f404f63fdb8f74be2f8ba372dcdf3c88ee3cb589ba8f4ced6a4c6"
+    },
+    {
+      "name": "fuzz_s7_018",
+      "outcome": {
+        "error": {
+          "line": 44,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "{'a': -8, 'b': -6}\n{'a': -8, 'b': -6}\n{'a': -8, 'b': -6}\n{'a': -8, 'b': -6}\n{'a': -8, 'b': -6}\n{'a': -8, 'b': -6}\n",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "dd296cd9e8cde855bde7c7868c5ad13dc85563eabb443aed49e0c11d253ea2df"
+    },
+    {
+      "name": "fuzz_s7_019",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "26"
+            },
+            {
+              "type": "float",
+              "value": "0.5555555555555556"
+            },
+            {
+              "type": "str",
+              "value": "Hi"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "8"
+                },
+                {
+                  "type": "int",
+                  "value": "10"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "327dec816d0f18dc7e75d55dbba0cdd79add80fa366f28dd1af187410e022041"
+    },
+    {
+      "name": "fuzz_s7_020",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "33"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "str",
+              "value": "Hi"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "14"
+                },
+                {
+                  "type": "int",
+                  "value": "19"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "072a2d08d4da23cd1472de23640e80c5696df77738f6fe67fc66e7edf4a2f2d0"
+    },
+    {
+      "name": "fuzz_s7_021",
+      "outcome": {
+        "error": {
+          "line": 40,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "9d41b890a1f5a52be4038b6a1b2c1e89d4427e15a29ee58c8beedb1a81cb8222"
+    },
+    {
+      "name": "fuzz_s7_022",
+      "outcome": {
+        "error": null,
+        "printed": "{'a': 35, 'b': -3} 1\n0\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "26"
+            },
+            {
+              "type": "float",
+              "value": "-8.0"
+            },
+            {
+              "type": "str",
+              "value": "1,2"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-6"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "29"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "b490c77e8b99f1b6a6a13c93eb64b9dc44fe614ff079b1f3a35aeb7aa94e4ff7"
+    },
+    {
+      "name": "fuzz_s7_023",
+      "outcome": {
+        "error": null,
+        "printed": "{'a': -5, 'b': -3}\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "57"
+            },
+            {
+              "type": "float",
+              "value": "1.25"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "22"
+                },
+                {
+                  "type": "int",
+                  "value": "33"
+                },
+                {
+                  "type": "int",
+                  "value": "36"
+                },
+                {
+                  "type": "int",
+                  "value": "37"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "11d23fa874a8725a4cf20c2068cd4764d1cf37c8418dda09c85f8c2171591d2d"
+    },
+    {
+      "name": "fuzz_s7_024",
+      "outcome": {
+        "error": null,
+        "printed": "17 {'a': 18, 'b': 25}\nTrue False\nTrue False\nTrue False\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "18"
+            },
+            {
+              "type": "float",
+              "value": "2.449489742783178"
+            },
+            {
+              "type": "str",
+              "value": "bc"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-9"
+                },
+                {
+                  "type": "int",
+                  "value": "26"
+                },
+                {
+                  "type": "int",
+                  "value": "26"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "03190c35b9fd85343c0d832735192574e47b7dacb479c98ed117eef20f45e575"
+    },
+    {
+      "name": "fuzz_s7_025",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "15"
+            },
+            {
+              "type": "float",
+              "value": "0.5"
+            },
+            {
+              "type": "str",
+              "value": "Hibc"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "19"
+                },
+                {
+                  "type": "int",
+                  "value": "22"
+                },
+                {
+                  "type": "int",
+                  "value": "38"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "3b8c2b027d5800ebbba4b2a1bcc0b262e7d091bc6b536d8f80eb28aea4956400"
+    },
+    {
+      "name": "fuzz_s7_026",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "48"
+            },
+            {
+              "type": "float",
+              "value": "2.2857142857142856"
+            },
+            {
+              "type": "str",
+              "value": "2.2857142857142856"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-4"
+                },
+                {
+                  "type": "int",
+                  "value": "28"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "cbccef98331c058b56f0e23f160670267c0e7dfcca0acdbe128437a952eee91f"
+    },
+    {
+      "name": "fuzz_s7_027",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "float",
+              "value": "-3.5"
+            },
+            {
+              "type": "str",
+              "value": "Hi"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "-2"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "4af84fd4631151ff1818256e18ec814855db3654abdba52f63142971fbafb042"
+    },
+    {
+      "name": "fuzz_s7_028",
+      "outcome": {
+        "error": null,
+        "printed": "[15, -1] \n 1,2 7\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "31"
+            },
+            {
+              "type": "float",
+              "value": "4.25"
+            },
+            {
+              "type": "str",
+              "value": "1,2"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-1"
+                },
+                {
+                  "type": "int",
+                  "value": "15"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "04d501f2c13baeb47c1d7fa49d4bb0fd403d803c71711255193e05086c441caf"
+    },
+    {
+      "name": "fuzz_s7_029",
+      "outcome": {
+        "error": {
+          "line": 34,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "4d97ab71b0a55f7c48f89977bf82454849ed27538480c0a8e7c8eedb12cf5608"
+    },
+    {
+      "name": "fuzz_s7_030",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "-4"
+            },
+            {
+              "type": "float",
+              "value": "31.0"
+            },
+            {
+              "type": "str",
+              "value": "a"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "9"
+                },
+                {
+                  "type": "int",
+                  "value": "10"
+                },
+                {
+                  "type": "int",
+                  "value": "29"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "a79957c3bc145dc676d284f10aab5044a905892dfb89ae9f729beb7dc9303e42"
+    },
+    {
+      "name": "fuzz_s7_031",
+      "outcome": {
+        "error": {
+          "line": 19,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "cfeb92a5833110319c2f71ad4a9b16a7f107590db7cf7bbfd63db9a28d89d6a4"
+    },
+    {
+      "name": "fuzz_s7_032",
+      "outcome": {
+        "error": null,
+        "printed": "7 3\n7 3\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "float",
+              "value": "-3.0"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "30"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "7fb52bc29f3359c74514f15d320fcaada7ee69d8e7a785d4e10cfe21ad9b4cf1"
+    },
+    {
+      "name": "fuzz_s7_033",
+      "outcome": {
+        "error": null,
+        "printed": "True 100.0\n[11, 2, 29]\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "-7"
+            },
+            {
+              "type": "float",
+              "value": "-4.857142857142857"
+            },
+            {
+              "type": "str",
+              "value": "0"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "13"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "74b47004eec2236762ee4d280f5398f88ab24b191d4a0349046b2e061f79b7df"
+    },
+    {
+      "name": "fuzz_s7_034",
+      "outcome": {
+        "error": null,
+        "printed": "[-6, 17]\n[-6, 17] -2.0\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "-97"
+            },
+            {
+              "type": "float",
+              "value": "-2.0"
+            },
+            {
+              "type": "str",
+              "value": "a-b"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "5"
+                },
+                {
+                  "type": "int",
+                  "value": "38"
+                },
+                {
+                  "type": "int",
+                  "value": "41"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "cc22e0f203411ee9db7e41b1e755fc819a38da4be9a04a1d39679a224530e305"
+    },
+    {
+      "name": "fuzz_s7_035",
+      "outcome": {
+        "error": null,
+        "printed": "-2.7142857142857144 -5\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "-1"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "21"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "4368702762f0c0c4ca9f14af504c84eb7c697f16452810c5a5d5dbf56589cd4e"
+    },
+    {
+      "name": "fuzz_s7_036",
+      "outcome": {
+        "error": {
+          "line": 28,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "2ebe40a48c766dd6b793a9c6ce7746527ed652ec3aa4f93e3b8425a94720dfbe"
+    },
+    {
+      "name": "fuzz_s7_037",
+      "outcome": {
+        "error": null,
+        "printed": "[8, 16]\n[8, 16]\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "float",
+              "value": "7.0"
+            },
+            {
+              "type": "str",
+              "value": " x "
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "8"
+                },
+                {
+                  "type": "int",
+                  "value": "16"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "f973cd05fe1fb4a60fd7ade48f9fea14b3ffbeee46625a8d131bf207f871c06d"
+    },
+    {
+      "name": "fuzz_s7_038",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "3"
+            },
+            {
+              "type": "float",
+              "value": "2.5"
+            },
+            {
+              "type": "str",
+              "value": "1,2"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "948bc296b8be18debe396e83c7c95da74192e838b082e4658747a459a750f5e8"
+    },
+    {
+      "name": "fuzz_s7_039",
+      "outcome": {
+        "error": {
+          "line": 49,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "0.5\n0.5\n0.5\n",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "d73e783bc7b130478c770ee7a5c200157e55d84d09d05e5665824cb5498d3edd"
+    },
+    {
+      "name": "fuzz_s7_040",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "46"
+            },
+            {
+              "type": "float",
+              "value": "-0.0"
+            },
+            {
+              "type": "str",
+              "value": " x 1,2"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-2"
+                },
+                {
+                  "type": "int",
+                  "value": "34"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "136ece6f83bc0b74ff5fbf64addec9196dcceacf63ea09812c4afb6da905892f"
+    },
+    {
+      "name": "fuzz_s7_041",
+      "outcome": {
+        "error": {
+          "line": 37,
+          "type": "IndexError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "2228494fcabbb2effcd33c0866e17f76f72e3ecd1c567e0b0465714a9aef2f19"
+    },
+    {
+      "name": "fuzz_s7_042",
+      "outcome": {
+        "error": null,
+        "printed": "2\n24 True\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "22"
+            },
+            {
+              "type": "float",
+              "value": "4.25"
+            },
+            {
+              "type": "str",
+              "value": "3.75"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "20"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "c87a268ab1e09cd6be961cf765a62f14a8c5865c532517d948150e94b18a979e"
+    },
+    {
+      "name": "fuzz_s7_043",
+      "outcome": {
+        "error": null,
+        "printed": "0.0 {'a': -8, 'b': 7}\nbc 0\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "24"
+            },
+            {
+              "type": "float",
+              "value": "-1.0"
+            },
+            {
+              "type": "str",
+              "value": "a-b"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "20"
+                },
+                {
+                  "type": "int",
+                  "value": "30"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "f8af8f8e18cd2a85b935fdcc9f25df98f70cb093fecb7d8cd80f43004372a3de"
+    },
+    {
+      "name": "fuzz_s7_044",
+      "outcome": {
+        "error": {
+          "line": 36,
+          "type": "IndexError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "0eb7857c01e6ee61058328ab8351dc5206778e3cce0d59b2e420f979a5e9de7e"
+    },
+    {
+      "name": "fuzz_s7_045",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "float",
+              "value": "0.5"
+            },
+            {
+              "type": "str",
+              "value": "Hi Hi"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "5"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                },
+                {
+                  "type": "int",
+                  "value": "29"
+                },
+                {
+                  "type": "int",
+                  "value": "29"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "4cac55cd931074c99057eda5833322592a4c0bc38f640395a6fa70df9fc46fe8"
+    },
+    {
+      "name": "fuzz_s7_046",
+      "outcome": {
+        "error": null,
+        "printed": "0\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "float",
+              "value": "31.0"
+            },
+            {
+              "type": "str",
+              "value": "abc"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "11"
+                },
+                {
+                  "type": "int",
+                  "value": "15"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "ca978512a44b38251d9346f2faee33faabc317da148814ccbe792183e7ae49ce"
+    },
+    {
+      "name": "fuzz_s7_047",
+      "outcome": {
+        "error": null,
+        "printed": "False  x \nFalse  x \n{'a': 33, 'b': 28}\nFalse  x \nFalse  x \n{'a': 33, 'b': 28}\nFalse  x \nFalse  x \n{'a': 33, 'b': 28}\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "-59"
+            },
+            {
+              "type": "float",
+              "value": "-2.4285714285714284"
+            },
+            {
+              "type": "str",
+              "value": " x "
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "5"
+                },
+                {
+                  "type": "int",
+                  "value": "19"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "4b80fa71271c991d43ed586cbc302af22067e6600cb427b20ba7830635c972ea"
+    },
+    {
+      "name": "fuzz_s7_048",
+      "outcome": {
+        "error": null,
+        "printed": "[25, 35, 27] True\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "-1"
+            },
+            {
+              "type": "float",
+              "value": "-3.25"
+            },
+            {
+              "type": "str",
+              "value": "1,2"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "16"
+                },
+                {
+                  "type": "int",
+                  "value": "21"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "d36d23b6ff678bea76150a1ed1687ca0d718f6add4dfab6ea2e67e83752e7849"
+    },
+    {
+      "name": "fuzz_s7_049",
+      "outcome": {
+        "error": null,
+        "printed": "True\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "float",
+              "value": "30.0"
+            },
+            {
+              "type": "str",
+              "value": "bc"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "6"
+                },
+                {
+                  "type": "int",
+                  "value": "16"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "38b273000f29db33f660c77c2a6f5ba03e9a12c209995907e4d98cc98ff8b55d"
+    },
+    {
+      "name": "fuzz_s7_050",
+      "outcome": {
+        "error": {
+          "line": 19,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "3e11c158aa5a2bb9744128d09d7c51507e19bcba2e079c49ef0b1a5aaefae675"
+    },
+    {
+      "name": "fuzz_s7_051",
+      "outcome": {
+        "error": {
+          "line": 39,
+          "type": "IndexError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "7265860f118a8c17c8d2e9ecf97593a611b05078cfa803073ae4d2bd85452482"
+    },
+    {
+      "name": "fuzz_s7_052",
+      "outcome": {
+        "error": null,
+        "printed": "29 22\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "6"
+            },
+            {
+              "type": "float",
+              "value": "0.5"
+            },
+            {
+              "type": "str",
+              "value": "Hi"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "15"
+                },
+                {
+                  "type": "int",
+                  "value": "19"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "e40de973911767d6b1c36bec55b4ca3999607f287bc5a9cec52b66f82a8f9735"
+    },
+    {
+      "name": "fuzz_s7_053",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "3"
+            },
+            {
+              "type": "float",
+              "value": "3.141592653589793"
+            },
+            {
+              "type": "str",
+              "value": " x "
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-9"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "20"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "37ea6c044cea402998eaddd92c4be2d0a5cff7a5e19da2a2018ee0352da7868a"
+    },
+    {
+      "name": "fuzz_s7_054",
+      "outcome": {
+        "error": {
+          "line": 29,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "4028120c9b140a0c370b2b9b426288731050b5ae970e20e13439d4012704603c"
+    },
+    {
+      "name": "fuzz_s7_055",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "11"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "str",
+              "value": " x "
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "20"
+                },
+                {
+                  "type": "int",
+                  "value": "39"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "6ae32388fe18d13751d6ae1a704ca8c6c2f6920bbfd54693ecce20c59d96f95a"
+    },
+    {
+      "name": "fuzz_s7_056",
+      "outcome": {
+        "error": {
+          "line": 35,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "2b9d9d0d02b49a20c2b7788d961f70d8c8f3528cdd6515bfb4cc17bdef4e15ca"
+    },
+    {
+      "name": "fuzz_s7_057",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "11"
+            },
+            {
+              "type": "float",
+              "value": "-20.0"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "28"
+                },
+                {
+                  "type": "int",
+                  "value": "29"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "9fd7271d6556740b89f87283ae1676cb37d5b1b5f9008887a8cc800eb2f8d111"
+    },
+    {
+      "name": "fuzz_s7_058",
+      "outcome": {
+        "error": null,
+        "printed": "3.141592653589793 [21, 33]\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "float",
+              "value": "1.0"
+            },
+            {
+              "type": "str",
+              "value": "Hi"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-6"
+                },
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "21"
+                },
+                {
+                  "type": "int",
+                  "value": "24"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "5196b3ccebfb33e8204356307a88f6d9980a3427f76851155ae59ac2f11d6666"
+    },
+    {
+      "name": "fuzz_s7_059",
+      "outcome": {
+        "error": {
+          "line": 21,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "f9438843189a798ecd2dc5c9e88d1ac7f3e4520d9a8d36d19c13bf8aaa9f266f"
+    },
+    {
+      "name": "fuzz_s7_060",
+      "outcome": {
+        "error": null,
+        "printed": "[36, 2, -4] 2\n[36, 2, -4] 2\n[36, 2, -4] 2\n[36, 2, -4] 2\n[36, 2, -4] 2\n[36, 2, -4] 2\n[36, 2, -4] 2\n[36, 2, -4] 2\n[36, 2, -4] 2\n[36, 2, -4] 2\n[36, 2, -4] 2\n[36, 2, -4] 2\nFalse\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "5"
+            },
+            {
+              "type": "float",
+              "value": "0.14285714285714285"
+            },
+            {
+              "type": "str",
+              "value": "a-ba-b"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "36"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "fca20619f6d7afebc08f691300c4c78e3aae8f6e0712e7678f97b70ca0a055ab"
+    },
+    {
+      "name": "fuzz_s7_061",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "-1"
+            },
+            {
+              "type": "float",
+              "value": "0.14285714285714285"
+            },
+            {
+              "type": "str",
+              "value": "a-b"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-9"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "6ed1df04a8b552874455b983e0d653bdeea6ad5cedd2e112f648e9b8bd35559b"
+    },
+    {
+      "name": "fuzz_s7_062",
+      "outcome": {
+        "error": {
+          "line": 11,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "1133518bc37def0746da364353a29a13680882f7435745cc704a07e8979126ff"
+    },
+    {
+      "name": "fuzz_s7_063",
+      "outcome": {
+        "error": null,
+        "printed": "False {'a': 32, 'b': -8}\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "3"
+            },
+            {
+              "type": "float",
+              "value": "1.0"
+            },
+            {
+              "type": "str",
+              "value": "-3"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "30"
+                },
+                {
+                  "type": "int",
+                  "value": "39"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "4b13c3fc04510f722c6e089f33e16aedcf47eb34e8d29c2b16ac135c52f415b1"
+    },
+    {
+      "name": "fuzz_s7_064",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "82"
+            },
+            {
+              "type": "float",
+              "value": "1.25"
+            },
+            {
+              "type": "str",
+              "value": "Hi"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "14"
+                },
+                {
+                  "type": "int",
+                  "value": "29"
+                },
+                {
+                  "type": "int",
+                  "value": "39"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "f5f4ba2b045a347d019e37a90a37aca235cd7ff5933243355615a0468f0f4ed4"
+    },
+    {
+      "name": "fuzz_s7_065",
+      "outcome": {
+        "error": {
+          "line": 24,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "4e18fe3e8110870f28f4f2605f42fa68497ac40e37613844e6168d9c3d8ca3d9"
+    },
+    {
+      "name": "fuzz_s7_066",
+      "outcome": {
+        "error": null,
+        "printed": "7 [15, 38]\n32 {'a': 28, 'b': 16, 'c': 16}\n32 {'a': 28, 'b': 16, 'c': 16}\n32 {'a': 28, 'b': 16, 'c': 16}\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "float",
+              "value": "98.0"
+            },
+            {
+              "type": "str",
+              "value": "10007"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "15"
+                },
+                {
+                  "type": "int",
+                  "value": "38"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "b1c79fd87ffef97ec352c43f1b08b0d8f645430d0f54e825d8c827a9a672b7bf"
+    },
+    {
+      "name": "fuzz_s7_067",
+      "outcome": {
+        "error": null,
+        "printed": "-11  x \n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "32"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "str",
+              "value": "Hi"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "14"
+                },
+                {
+                  "type": "int",
+                  "value": "35"
+                },
+                {
+                  "type": "int",
+                  "value": "38"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "8d15bed53591165d7b215c83cd046b61d7fd19fd79da021d8cf748cf0acffdd1"
+    },
+    {
+      "name": "fuzz_s7_068",
+      "outcome": {
+        "error": null,
+        "printed": "{'a': 25, 'b': 0}\n{'a': 25, 'b': 0}\n{'a': 25, 'b': 0}\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "37"
+            },
+            {
+              "type": "float",
+              "value": "-2.25"
+            },
+            {
+              "type": "str",
+              "value": "Hi"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "12"
+                },
+                {
+                  "type": "int",
+                  "value": "30"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "fb2cb1f835ecc0195565762712d0c66975280e55a0261008bb2d6cb6d6baa31b"
+    },
+    {
+      "name": "fuzz_s7_069",
+      "outcome": {
+        "error": {
+          "line": 43,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "a5a1813a0301d9bc5c41f972f6ebae24098d20ca301f97e60b06d2f88aa550a9"
+    },
+    {
+      "name": "fuzz_s7_070",
+      "outcome": {
+        "error": null,
+        "printed": "a-b\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "6"
+            },
+            {
+              "type": "float",
+              "value": "-3.5"
+            },
+            {
+              "type": "str",
+              "value": " x "
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "0ab0de031b737f368dbf534f462cc1e2329271cd77937a086287eae7fa5b39db"
+    },
+    {
+      "name": "fuzz_s7_071",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "float",
+              "value": "0.4"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-9"
+                },
+                {
+                  "type": "int",
+                  "value": "12"
+                },
+                {
+                  "type": "int",
+                  "value": "29"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "fedfbdc4f3c438ac799b16c75eb3b706dac0934ae1b34411f6185c0ca4b72989"
+    },
+    {
+      "name": "fuzz_s7_072",
+      "outcome": {
+        "error": {
+          "line": 19,
+          "type": "ZeroDivisionError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "27e89c4e9636285d813ef47fea81be868afc3c5113c5a2ad7e10fcebe0f38107"
+    },
+    {
+      "name": "fuzz_s7_073",
+      "outcome": {
+        "error": null,
+        "printed": "True\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "float",
+              "value": "-0.75"
+            },
+            {
+              "type": "str",
+              "value": "-5"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-6"
+                },
+                {
+                  "type": "int",
+                  "value": "25"
+                },
+                {
+                  "type": "int",
+                  "value": "27"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "b723f986baa7f9e5f4ac0e3d5e6f7378aea3f89ad030ab3628b7ef1cd862bc3a"
+    },
+    {
+      "name": "fuzz_s7_074",
+      "outcome": {
+        "error": {
+          "line": 34,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "35d4dfd27feedfd6a43716cb3285bdec8c9122a83167389ccc9dcc9841cc776d"
+    },
+    {
+      "name": "fuzz_s7_075",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "25"
+            },
+            {
+              "type": "float",
+              "value": "-2.0"
+            },
+            {
+              "type": "str",
+              "value": " x 1,2"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-9"
+                },
+                {
+                  "type": "int",
+                  "value": "-6"
+                },
+                {
+                  "type": "int",
+                  "value": "12"
+                },
+                {
+                  "type": "int",
+                  "value": "25"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "151784ded16edcde0807da9b7b071a7c22a2903b3119e84f8725eb065570bd79"
+    },
+    {
+      "name": "fuzz_s7_076",
+      "outcome": {
+        "error": null,
+        "printed": "bc 44\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "str",
+              "value": "bc bc"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "8"
+                },
+                {
+                  "type": "int",
+                  "value": "9"
+                },
+                {
+                  "type": "int",
+                  "value": "40"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "8f3ae1eee11e88cfdf56600adf2ca9010c2e793e89f685dfe50cbfa288a4eac9"
+    },
+    {
+      "name": "fuzz_s7_077",
+      "outcome": {
+        "error": {
+          "line": 20,
+          "type": "ValueError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "3b32ca6dd3e312632d16ec5ffc9ff6ffb154bdcb058ac029060eb46de02f33af"
+    },
+    {
+      "name": "fuzz_s7_078",
+      "outcome": {
+        "error": null,
+        "printed": "3.141592653589793\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "float",
+              "value": "3.141592653589793"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-5"
+                },
+                {
+                  "type": "int",
+                  "value": "21"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "13308514a8c398e9bec5c3d90fd293ca53fe9a18aff06ccade526655efe4b863"
+    },
+    {
+      "name": "fuzz_s7_079",
+      "outcome": {
+        "error": null,
+        "printed": "1 [40, -1, 17]\n1 [40, -1, 17]\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "-2"
+            },
+            {
+              "type": "float",
+              "value": "-0.0"
+            },
+            {
+              "type": "str",
+              "value": "bc"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                },
+                {
+                  "type": "int",
+                  "value": "20"
+                },
+                {
+                  "type": "int",
+                  "value": "26"
+                },
+                {
+                  "type": "int",
+                  "value": "35"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "78d9a46d74e7f8de5c5952b986b1baf428a0bab84bb33c4c50ee3776f7cdb72a"
+    },
+    {
+      "name": "fuzz_s7_080",
+      "outcome": {
+        "error": null,
+        "printed": "1,2\n1,2\n1,2\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "float",
+              "value": "4.714285714285714"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "24"
+                },
+                {
+                  "type": "int",
+                  "value": "32"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "f178d959a3fcd038ad8a627a061be41e63765c16fbdbc76af6aa9440bcf9e69d"
+    },
+    {
+      "name": "fuzz_s7_081",
+      "outcome": {
+        "error": null,
+        "printed": "True -2.0\n-20\n-20\n-20\n-20\n-20\n-20\n-20\n-20\n-20\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "13"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "str",
+              "value": "b-b"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "474ae5db7bb1654945ac53d34e401f3e6b1e5816199382aaec41a955ceaed76e"
+    },
+    {
+      "name": "fuzz_s7_082",
+      "outcome": {
+        "error": {
+          "line": 36,
+          "type": "IndexError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "de645c616a3c94067ea021a92cd448fd0aaa829538a8706c11dd7833562a0adf"
+    },
+    {
+      "name": "fuzz_s7_083",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "-6"
+            },
+            {
+              "type": "float",
+              "value": "-1.4"
+            },
+            {
+              "type": "str",
+              "value": " x "
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "6"
+                },
+                {
+                  "type": "int",
+                  "value": "33"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "29e8463486ff0b286d97acae3c7dc5681704f81bf549aa9f81169ec8a28a309c"
+    },
+    {
+      "name": "fuzz_s7_084",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "33"
+            },
+            {
+              "type": "float",
+              "value": "1.6666666666666667"
+            },
+            {
+              "type": "str",
+              "value": "Hi x "
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "27"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "5657ff6659cc9df5eabe6a715ad37e26d7cf44c6b6010cbad1eac0ca06794e85"
+    },
+    {
+      "name": "fuzz_s7_085",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "float",
+              "value": "100.5"
+            },
+            {
+              "type": "str",
+              "value": "2"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-9"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "a06a7d5c50a8173530ce9b2c51f98227d128732bb5977901f6db3e6cf1f91194"
+    },
+    {
+      "name": "fuzz_s7_086",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "17"
+            },
+            {
+              "type": "float",
+              "value": "4.666666666666667"
+            },
+            {
+              "type": "str",
+              "value": " x  a"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "21"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "b639578dbc77a87207ce82ec3279d300523173c9e8d9e6d3a2698c11904412b6"
+    },
+    {
+      "name": "fuzz_s7_087",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "0"
+            },
+            {
+              "type": "float",
+              "value": "-9.5"
+            },
+            {
+              "type": "str",
+              "value": " x "
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-4"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "23"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "cab5c89ed0d9bd21feda015286c00105144f4efabe1127c7764911cab629ce8e"
+    },
+    {
+      "name": "fuzz_s7_088",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "7"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "str",
+              "value": " x "
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "20"
+                },
+                {
+                  "type": "int",
+                  "value": "26"
+                },
+                {
+                  "type": "int",
+                  "value": "36"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "13576766e5d1b0b7805ad53847a8636ca8232fb2bee28903b30fdbe39a2bde48"
+    },
+    {
+      "name": "fuzz_s7_089",
+      "outcome": {
+        "error": null,
+        "printed": "0\n0\n0\n0.0\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "30"
+            },
+            {
+              "type": "float",
+              "value": "30.0"
+            },
+            {
+              "type": "str",
+              "value": "bc"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-3"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "cc777b55a37aa4aabc9394c9e958960cbf7326738aea60eab29ac4812c6edf35"
+    },
+    {
+      "name": "fuzz_s7_090",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "2"
+            },
+            {
+              "type": "float",
+              "value": "5.0990195135927845"
+            },
+            {
+              "type": "str",
+              "value": "bc"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-9"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "12"
+                },
+                {
+                  "type": "int",
+                  "value": "37"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "694216dc7061b90b7c542009db230419d7000afa1c8e325ac4fc0860ff1701aa"
+    },
+    {
+      "name": "fuzz_s7_091",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "18"
+            },
+            {
+              "type": "float",
+              "value": "0.0"
+            },
+            {
+              "type": "str",
+              "value": "1,2 a-b"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "3"
+                },
+                {
+                  "type": "int",
+                  "value": "34"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "7ca5c1b33c1f70a977a0f175053869bd9680877a59631280faec753f3963d8b5"
+    },
+    {
+      "name": "fuzz_s7_092",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "12"
+            },
+            {
+              "type": "float",
+              "value": "5.656854249492381"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-5"
+                },
+                {
+                  "type": "int",
+                  "value": "14"
+                },
+                {
+                  "type": "int",
+                  "value": "37"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "e94a3cc62fa29e8a4c7ac9a4828a4ffa38bee40fa1c9c7cc44b7f240cc790217"
+    },
+    {
+      "name": "fuzz_s7_093",
+      "outcome": {
+        "error": {
+          "line": 25,
+          "type": "IndexError"
+        },
+        "printed": "",
+        "status": "raised",
+        "value": null
+      },
+      "sha256": "700a4e203b78b732412fccdfb370af5c5b338cf9f5850bbfad915b159e411181"
+    },
+    {
+      "name": "fuzz_s7_094",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "5"
+            },
+            {
+              "type": "float",
+              "value": "1.0"
+            },
+            {
+              "type": "str",
+              "value": "a-b"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-6"
+                },
+                {
+                  "type": "int",
+                  "value": "4"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "55bcbc38e33e329f00685f9da474e291dfbe979df4416aa1cb9f30c42566bc58"
+    },
+    {
+      "name": "fuzz_s7_095",
+      "outcome": {
+        "error": null,
+        "printed": "0\n0\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "31"
+            },
+            {
+              "type": "float",
+              "value": "16.0"
+            },
+            {
+              "type": "str",
+              "value": ""
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "24"
+                },
+                {
+                  "type": "int",
+                  "value": "37"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "f74b600d445d778e8934ae065a5f55eff644b0183846d49ec9f91aa78bc30827"
+    },
+    {
+      "name": "fuzz_s7_096",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "17"
+            },
+            {
+              "type": "float",
+              "value": "-2.0"
+            },
+            {
+              "type": "str",
+              "value": "a-b"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "9"
+                },
+                {
+                  "type": "int",
+                  "value": "11"
+                },
+                {
+                  "type": "int",
+                  "value": "33"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "a74dc2d1e712d1a47c730b1765685b888da30119713c98f3a158d5fda4acd8db"
+    },
+    {
+      "name": "fuzz_s7_097",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "5"
+            },
+            {
+              "type": "float",
+              "value": "-1.25"
+            },
+            {
+              "type": "str",
+              "value": " x  x "
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "16"
+                },
+                {
+                  "type": "int",
+                  "value": "17"
+                },
+                {
+                  "type": "int",
+                  "value": "17"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "d2fecc4238d2d8e9fafbdcf5de2dd78871918a1e952af3c38bbe295d490fad9f"
+    },
+    {
+      "name": "fuzz_s7_098",
+      "outcome": {
+        "error": null,
+        "printed": "False\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "1"
+            },
+            {
+              "type": "float",
+              "value": "3.75"
+            },
+            {
+              "type": "str",
+              "value": "1.25"
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-7"
+                },
+                {
+                  "type": "int",
+                  "value": "4"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "fb2c1b84edc6edfad8eb612834edcb56a1fd70a71b052b2aedffdc1d9ca08f06"
+    },
+    {
+      "name": "fuzz_s7_099",
+      "outcome": {
+        "error": null,
+        "printed": "False\nFalse\nFalse\n[-5, 29, 37, 61, 122, 244]\n14 False\n[-5, 29, 37, 61, 122, 244]\n14 False\n[-5, 29, 37, 61, 122, 244]\n14 False\n",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "13"
+            },
+            {
+              "type": "float",
+              "value": "-6.0"
+            },
+            {
+              "type": "str",
+              "value": "bc"
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "-5"
+                },
+                {
+                  "type": "int",
+                  "value": "29"
+                },
+                {
+                  "type": "int",
+                  "value": "37"
+                },
+                {
+                  "type": "int",
+                  "value": "61"
+                },
+                {
+                  "type": "int",
+                  "value": "122"
+                },
+                {
+                  "type": "int",
+                  "value": "244"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "tuple"
+        }
+      },
+      "sha256": "f10588f294be1ed050d7cc40190cece7c0f5cd4af9febd6f14b6b3c2bdfe6284"
+    },
+    {
       "name": "int_float_conversions",
       "outcome": {
         "error": null,
@@ -10210,7 +14058,7 @@
       "sha256": "7eabcb9902fce4760a4b066b082f7c9877bfb18f181e066b0d454f21dd55144f"
     }
   ],
-  "corpusSha256": "17fc7858761d248aaef32107c3ab0082073a5c075e8612fc8b5b0be61ebfba10",
-  "python": "3.12.10",
+  "corpusSha256": "3099a1e5b8a60887e009b71a15bb2933e87cbee03c15277f09bee8b04cc0bd8e",
+  "python": "3.12.3",
   "randomSeed": 1
 }
