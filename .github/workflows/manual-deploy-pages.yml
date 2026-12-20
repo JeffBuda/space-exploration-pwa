@@ -45,6 +45,9 @@ jobs:
           mkdir -p dist/storybook
           cp -r storybook-static/. dist/storybook/
 
+      - name: Build PyBotIDE into dist/pybot-ide/
+        run: npm run pybot-ide:build
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
