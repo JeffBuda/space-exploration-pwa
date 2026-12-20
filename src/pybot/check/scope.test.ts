@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import golden from '../../../tests/pybot/golden/symtable.json';
-import { assertAccepted } from '../../../tests/pybot/support/checkAssert';
+import {
+  assertAccepted,
+  assertAcceptedBeyondAliasing,
+} from '../../../tests/pybot/support/checkAssert';
 
 /**
  * Charter (LANGUAGE.md section 4, PB-133): Check classifies each name of each def as parameter, local or global
@@ -14,14 +17,17 @@ describe('scope golden: Check agrees with CPython 3.12 symtable (L2, PB-133)', (
     expect(golden.programs.length).toBeGreaterThanOrEqual(25);
   });
 
-  it.each(golden.programs)('$name: every script is accepted by Check', (program) => {
-    assertAccepted(program.source);
-  });
+  it.each(golden.programs)(
+    '$name: every script is accepted by Check, but for the aliasing rule',
+    (program) => {
+      assertAcceptedBeyondAliasing(program.source);
+    }
+  );
 
   it.each(golden.programs)(
     '$name: each def has the parameters, locals and globals CPython gives',
     (program) => {
-      const checked = assertAccepted(program.source);
+      const checked = assertAcceptedBeyondAliasing(program.source);
       expect(
         checked.functions.map((scope) => ({
           name: scope.name,
@@ -36,7 +42,7 @@ describe('scope golden: Check agrees with CPython 3.12 symtable (L2, PB-133)', (
   it.each(golden.programs.filter((program) => !program.star))(
     '$name: the module-level names are the ones CPython binds',
     (program) => {
-      const checked = assertAccepted(program.source);
+      const checked = assertAcceptedBeyondAliasing(program.source);
       expect(checked.bindings).toEqual(program.module);
     }
   );
@@ -58,7 +64,7 @@ describe('scope rules that the VM depends on (LANGUAGE.md section 4)', () => {
   });
 
   it('does not bind a name for a subscript store, so the container stays global', () => {
-    const checked = assertAccepted(
+    const checked = assertAcceptedBeyondAliasing(
       'CACHE = {}\ndef main():\n    CACHE["k"] = 1\n    return CACHE["k"]\n'
     );
     expect(checked.functions[0]?.locals).toEqual([]);

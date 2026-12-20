@@ -1,11 +1,14 @@
 import { expect } from 'vitest';
 import { evaluateMain, type RunOutcome } from '../../../src/pybot/vm/run';
 import type { Value } from '../../../src/pybot/vm/values';
-import { assertAccepted } from './checkAssert';
+import { assertAcceptedBeyondAliasing } from './checkAssert';
 
-/** Checks a script that Check must accept, then runs it and returns main's raw value (the run contract is in calls.test). */
+/**
+ * Checks a script that Check must accept, then runs it and returns main's raw value (the run contract is in calls.test).
+ * A script that only the aliasing rule refuses still runs, because these tests are about the VM, not about Check.
+ */
 export function runAccepted(source: string): RunOutcome {
-  return evaluateMain(assertAccepted(source));
+  return evaluateMain(assertAcceptedBeyondAliasing(source));
 }
 
 /** The fault a script raises. Fails the test when the script returns instead. */

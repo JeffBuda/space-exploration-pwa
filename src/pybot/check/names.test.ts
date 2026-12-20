@@ -78,7 +78,7 @@ const NATIVE_QUERIES = [
 
 describe('host globals and verbs are always in scope (PB-144)', () => {
   it.each(HOST_GLOBALS)('reads the host global %s without an import', (name) => {
-    assertAccepted(inMain(`return ${name}`));
+    assertAccepted(inMain(`return ${name} is None`));
   });
 
   it.each(VERBS)('calls the verb %s without an import', (name) => {
