@@ -20,9 +20,10 @@ import { generateUniverseFromSeed } from './universeGenerator';
 import { FULL_PERIODIC_ELEMENTS } from './universeElements';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
+import { fuzzRuns, fuzzSeed } from '@/test/fuzzBudget';
 
-const NUM_RUNS = 200;
-const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261209);
+const NUM_RUNS = fuzzRuns(200);
+const FUZZ_SEED = fuzzSeed(20261209);
 const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
 
 const VALID_SYMBOLS = new Set(ELEMENTS.map((element) => element.symbol));

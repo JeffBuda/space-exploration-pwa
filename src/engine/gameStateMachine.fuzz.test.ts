@@ -37,12 +37,13 @@ import { AUTOBOT_MODES, AUTOBOT_OBJECTIVES } from './autobotCharter';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { gameReducer } from '@/game/gameReducer';
+import { fuzzRuns, fuzzSeed, fuzzTimeout } from '@/test/fuzzBudget';
 
 // ── Tunables ─────────────────────────────────────────────────────────────────
 
-const NUM_RUNS = 500;
+const NUM_RUNS = fuzzRuns(500);
 const MAX_STEPS = 40;
-const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20260101);
+const FUZZ_SEED = fuzzSeed(20260101);
 
 // ── Universe cache (generation is the expensive part) ───────────────────────
 
@@ -532,7 +533,7 @@ function play(seed: string, variant: StartVariant, steps: readonly Step[]): void
 
 const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
 /** Each property runs hundreds of sequences; well above vitest's 5s default. */
-const FUZZ_TIMEOUT_MS = 120_000;
+const FUZZ_TIMEOUT_MS = fuzzTimeout(120_000);
 
 // ── Properties ───────────────────────────────────────────────────────────────
 

@@ -1,5 +1,7 @@
 import type { Expression, Statement } from '../ast/nodes';
 import type { PyError } from './errors';
+import type { RandomState } from './random/mersenne';
+import { attachTrace, type Frame } from './trace';
 import type { Value } from './values';
 
 /**
@@ -16,9 +18,12 @@ export interface VmState {
   readonly allocations: number;
   /** Elements copied by collection updates so far (PB-127). */
   readonly copied: number;
+  /** The generator's state (S2-5): drawn from by the random functions, kept on return and restored on a fault. */
+  readonly random: RandomState;
   /** The printed lines kept so far (LANGUAGE.md section 5). They survive a fault: a print before an error is still shown. */
   readonly console: readonly string[];
-  readonly depth: number;
+  /** The active def calls, outermost first. Its length is the call depth (LANGUAGE.md section 4). */
+  readonly frames: readonly Frame[];
   readonly scope: Scope;
   /** The module's names, which every def reads as globals. Kept equal to `scope.values` at module level. */
   readonly module: ReadonlyMap<string, Value>;
@@ -54,12 +59,12 @@ export function done<T>(state: VmState, value: T): Step<T> {
 }
 
 export function failure(state: VmState, error: PyError): Step<never> {
-  return { ok: false, error, state };
+  return { ok: false, error: attachTrace(state.frames, error), state };
 }
 
 /** A fault flow: the error and the state it stopped in. */
 export function faulted(state: VmState, error: PyError): Flow {
-  return { tag: 'fault', error, state };
+  return { tag: 'fault', error: attachTrace(state.frames, error), state };
 }
 
 /** Carries a step into the next flow, or turns its fault into the flow's fault. */

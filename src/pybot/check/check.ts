@@ -1,5 +1,6 @@
 import type { ModuleNode } from '../ast/nodes';
 import { parseSource } from '../grammar/parse';
+import { aliasDiagnostics } from './alias';
 import { moduleContext } from './context';
 import { sortDiagnostics, type Diagnostic } from './diagnostic';
 import { parseDiagnostic } from './parseErrors';
@@ -21,7 +22,8 @@ export type CheckOutcome =
 /**
  * Checks PyBot source before it runs (LANGUAGE.md section 2). A parse failure is reported alone, because the tree
  * after it is not trustworthy. Otherwise every outermost refusal is reported in source order. The main-shape rules
- * only apply to a script that has no other refusal, so the player sees the real problem first.
+ * only apply to a script that has no other refusal, and the aliasing rule (LANGUAGE.md section 3) only to a script
+ * that has none of those, so the player sees the real problem first.
  */
 export function checkSource(source: string): CheckOutcome {
   const parsed = parseSource(source);
@@ -37,7 +39,11 @@ export function checkSource(source: string): CheckOutcome {
 
 function checkModule(module: ModuleNode): readonly Diagnostic[] {
   const content = checkStatements(module.body, moduleContext(module.body));
-  return content.length > 0 ? content : mainShape(module.body);
+  if (content.length > 0) {
+    return content;
+  }
+  const shape = mainShape(module.body);
+  return shape.length > 0 ? shape : aliasDiagnostics(module);
 }
 
 function programOf(module: ModuleNode): CheckedProgram {

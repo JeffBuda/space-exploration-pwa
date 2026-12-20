@@ -51,7 +51,15 @@ export function enterFunction(
   const bound = scope.params.map((param, index) => [param, args[index]] as const);
   return {
     ...state,
-    depth: state.depth + 1,
+    frames: [...state.frames, { name: definition.name, at: definition.span }],
     scope: { values: new Map(bound), locals: new Set(scope.locals) },
   };
+}
+
+/** Binds a global name from any frame: memory is the one global a def may change (PB-051, PB-125). */
+export function bindGlobal(state: VmState, name: string, value: Value): VmState {
+  const module = new Map([...state.module, [name, value]]);
+  return state.scope.locals === null
+    ? { ...state, module, scope: { ...state.scope, values: module } }
+    : { ...state, module };
 }

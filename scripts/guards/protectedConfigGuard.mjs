@@ -22,6 +22,15 @@ export const normalizePath = (file) => (file ?? '').replace(/\\/g, '/').trim().r
 
 export const normalizeBranch = (branch) => (branch ?? '').trim().replace(/^refs\/heads\//, '');
 
+// The T3 harness names each branch `t3/<name>`, so the kind prefixes apply to `<name>`.
+const HARNESS_PREFIX = 't3/';
+
+/** The name the branch-kind prefixes (`lint/`, `pybot/`, `game/`, ...) are matched against. */
+export const branchKindName = (branch) => {
+  const name = normalizeBranch(branch);
+  return name.startsWith(HARNESS_PREFIX) ? name.slice(HARNESS_PREFIX.length) : name;
+};
+
 /** `--branch` first, then the PR head ref GitHub Actions exports, else the checked-out branch. */
 export function resolveBranchName(explicit, env = process.env) {
   const fromEnv = env.GITHUB_HEAD_REF?.trim();
@@ -30,7 +39,7 @@ export function resolveBranchName(explicit, env = process.env) {
 }
 
 export function hasApprovedPrefix(branch) {
-  const name = normalizeBranch(branch);
+  const name = branchKindName(branch);
   return APPROVED_PREFIXES.some((prefix) => name.startsWith(prefix));
 }
 

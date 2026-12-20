@@ -16,6 +16,7 @@ the same rules and the committed golden without Python, and scripts/pybot/golden
 import hashlib
 import io
 import json
+import random
 import re
 import sys
 import traceback
@@ -28,6 +29,9 @@ GOLDEN_PATH = ROOT / "tests" / "pybot" / "golden" / "run.json"
 MANIFEST_PATH = ROOT / "tests" / "pybot" / "golden" / "run.manifest.json"
 PROGRAM_FILENAME = "<pybot>"
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
+# The host seed of every run (S2-5, PB-049): scripts cannot seed, so the runner seeds CPython before each program,
+# and the VM test seeds its generator with the same value, recorded in the golden as "randomSeed".
+GOLDEN_RANDOM_SEED = 1
 
 
 def sha256_hex(data: bytes) -> str:
@@ -116,6 +120,7 @@ def error_line(error: BaseException) -> int | None:
 def run_case(source: str) -> dict[str, object]:
     namespace: dict[str, object] = {"__name__": "__pybot__"}
     printed = io.StringIO()
+    random.seed(GOLDEN_RANDOM_SEED)
     try:
         code = compile(source, PROGRAM_FILENAME, "exec")
         with redirect_stdout(printed):
@@ -135,6 +140,7 @@ def run_case(source: str) -> dict[str, object]:
 def golden_document(cases: list[dict[str, str]]) -> dict[str, object]:
     return {
         "python": ".".join(str(part) for part in sys.version_info[:3]),
+        "randomSeed": GOLDEN_RANDOM_SEED,
         "corpusSha256": corpus_digest(cases),
         "cases": [
             {"name": case["name"], "sha256": case["sha256"], "outcome": run_case(case["source"])}

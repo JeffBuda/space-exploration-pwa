@@ -18,11 +18,12 @@ import { type ActiveContract } from './gameStateMachine';
 import { advanceContractsBySeconds, newlyExpiredNotices } from './gameStateMachine.contracts';
 import { deepFreeze } from '@/test/deepFreeze';
 import { CONTRACT_CATALOG, jobBoard } from '@/test/gameFixtures';
+import { fuzzRuns, fuzzSeed } from '@/test/fuzzBudget';
 
 const PORT_ID = 'sol';
 const LISTINGS = CONTRACT_CATALOG.filter((listing) => listing.originSystemId === PORT_ID);
-const NUM_RUNS = 200;
-const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261209);
+const NUM_RUNS = fuzzRuns(200);
+const FUZZ_SEED = fuzzSeed(20261209);
 const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
 
 describe('contract listings', () => {

@@ -4,6 +4,7 @@ import { PYBOT_LIMITS } from '../limits';
 import { allocate, spend } from './meter';
 import type { VmState } from './state';
 import { NONE } from './values';
+import { seededRandom } from './random/mersenne';
 
 /**
  * Charter (LANGUAGE.md section 8, SPEC.md section 6): every node costs one instruction unless told otherwise; the run
@@ -20,8 +21,9 @@ const empty: VmState = {
   instructions: 0,
   allocations: 0,
   copied: 0,
+  random: seededRandom(0),
   console: [],
-  depth: 0,
+  frames: [],
   scope: { values: new Map(), locals: null },
   module: new Map(),
   runBlock: () => ({ tag: 'next', state: empty }),
