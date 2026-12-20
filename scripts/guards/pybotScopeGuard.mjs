@@ -34,6 +34,13 @@ const ALLOWED_NEW_DEPENDENCIES = [
   /^@codemirror\//,
   /^@lezer\/python$/,
   /^fake-indexeddb$/,
+  /^@lezer/common$/,
+  /^@lezer/highlight$/,
+  /^@lezer/lr$/,
+  /^@marijn/find-cluster-break$/,
+  /^crelt$/,
+  /^style-mod$/,
+  /^w3c-keyname$/,
 ];
 
 const MENTIONS_PYBOT = /pybot/i;
