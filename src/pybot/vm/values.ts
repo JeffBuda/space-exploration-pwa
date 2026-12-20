@@ -1,4 +1,5 @@
-import type { FunctionDefNode } from '../ast/nodes';
+import type { FunctionDefNode, Span } from '../ast/nodes';
+import type { CommandArg } from '../verbs/table';
 import { rangeLength } from './rangeMath';
 
 /**
@@ -20,7 +21,13 @@ export type Value =
   | { readonly type: 'range'; readonly start: number; readonly stop: number; readonly step: number }
   | { readonly type: 'iterator'; readonly name: IteratorName; readonly items: readonly Value[] }
   | { readonly type: 'module'; readonly name: string }
-  | { readonly type: 'record'; readonly name: string; readonly fields: RecordFields };
+  | { readonly type: 'record'; readonly name: string; readonly fields: RecordFields }
+  | {
+      readonly type: 'command';
+      readonly verb: string;
+      readonly args: readonly CommandArg[];
+      readonly span: Span;
+    };
 
 /**
  * The one-time iterators (enumerate, zip, reversed). They hold their items up front, and Check lets them be used only
@@ -46,6 +53,11 @@ export const NONE: Value = Object.freeze({ type: 'None' });
 /** A host record: frozen, with read-only fields. Built only by src/pybot/host from an observation. */
 export function recordValue(name: string, fields: RecordFields): Value {
   return Object.freeze({ type: 'record', name, fields });
+}
+
+/** A player verb called in a script: data only. The planner in src/pybot/host turns it into engine actions after the run. */
+export function commandValue(verb: string, args: readonly CommandArg[], span: Span): Value {
+  return Object.freeze({ type: 'command', verb, args, span });
 }
 
 export function boolValue(value: boolean): Value {
@@ -119,6 +131,7 @@ export function typeName(value: Value): string {
     builtin: 'builtin_function_or_method',
     range: 'range',
     module: 'module',
+    command: 'Command',
   };
   return names[value.type];
 }

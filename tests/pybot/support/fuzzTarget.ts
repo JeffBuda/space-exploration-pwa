@@ -90,6 +90,7 @@ export function encodeValue(value: Value): Encoded {
     case 'iterator':
     case 'module':
     case 'record':
+    case 'command':
       return { type: value.type };
   }
 }

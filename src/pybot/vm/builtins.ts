@@ -10,6 +10,7 @@ import { errorAt } from './errors';
 import { toBool, toFloat, toInt, toRound, toStr, type Conversion } from './conversions';
 import { toDict, toLen, toList, toSorted, toTuple } from './collectionBuiltins';
 import { fail, type Outcome } from './outcome';
+import { isVerbName } from '../verbs/table';
 import type { Value } from './values';
 
 /**
@@ -65,9 +66,11 @@ const FUNCTIONS: Readonly<Record<string, Builtin>> = Object.freeze({
   ),
 });
 
-/** The value a global name stands for when no local or module name hides it, or undefined if it is no builtin. */
+/** The value a global name stands for when no local or module name hides it, or undefined if it is neither a builtin nor a verb. */
 export function builtinValue(name: string): Value | undefined {
-  return lookup(BUILTINS, name) === undefined ? undefined : { type: 'builtin', name };
+  return lookup(BUILTINS, name) === undefined && !isVerbName(name)
+    ? undefined
+    : { type: 'builtin', name };
 }
 
 /** True for print, which the call runs against the console rather than through `callBuiltin`. */

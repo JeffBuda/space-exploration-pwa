@@ -275,6 +275,8 @@ function normalizeValue(value: Value): Normal {
       return { type: 'iterator' };
     case 'record':
       return { type: 'record' };
+    case 'command':
+      return { type: 'command' };
     case 'module':
       return { type: 'module', value: value.name };
   }

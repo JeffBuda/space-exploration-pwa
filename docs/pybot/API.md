@@ -15,15 +15,15 @@ A command is a value. Returning it from `main()` asks the host to run it. Buildi
 
 ### Navigation and the map
 
-| Python                                 | Engine action(s)                                | Legal when (via the playkit ledger)              |
-| -------------------------------------- | ----------------------------------------------- | ------------------------------------------------ |
-| `plot_route(system_id)`                | `PLOT_ROUTE_NODE` (one step per command)        | In a system with the node revealed               |
-| `clear_route()`                        | `CLEAR_ROUTE`                                   | A route is plotted                               |
-| `save_route(slot)`, `load_route(slot)` | `SAVE_ROUTE_SLOT`, `LOAD_ROUTE_SLOT`            | A valid slot number                              |
-| `warp()`                               | `ENGAGE_WARP` (the host fills in the first leg) | Route plotted, enough energy, a warp-ready phase |
-| `scan_system()`                        | `SCAN_CURRENT_SYSTEM`, `START_OR_ADVANCE_SCAN`  | In the system hub, not yet scanned               |
-| `chart_edge(system_id)`                | `CHART_FRONTIER_EDGE`                           | A frontier edge exists                           |
-| `close_discovery()`                    | `ACK_DISCOVERY`                                 | `legal` contains it when a discovery is pending  |
+| Python                         | Engine action(s)                                | Legal when (via the playkit ledger)                   |
+| ------------------------------ | ----------------------------------------------- | ----------------------------------------------------- |
+| `plot_route(system_id)`        | `PLOT_ROUTE_NODE` (one step per command)        | In a system with the node revealed                    |
+| `clear_route()`                | `CLEAR_ROUTE`                                   | A route is plotted                                    |
+| `save_route()`, `load_route()` | `SAVE_ROUTE_SLOT`, `LOAD_ROUTE_SLOT`            | Save: a route is plotted. Load: a saved course exists |
+| `warp()`                       | `ENGAGE_WARP` (the host fills in the first leg) | Route plotted, enough energy, a warp-ready phase      |
+| `scan_system()`                | `SCAN_CURRENT_SYSTEM`, `START_OR_ADVANCE_SCAN`  | In the system hub, not yet scanned                    |
+| `chart_edge(system_id)`        | `CHART_FRONTIER_EDGE`                           | A frontier edge exists                                |
+| `close_discovery()`            | `ACK_DISCOVERY`                                 | `legal` contains it when a discovery is pending       |
 
 ### Bodies, mining and flight
 
@@ -52,7 +52,8 @@ is internal and unreachable ([SAFETY.md](SAFETY.md#phase-0-reducer-audit)).
 | `complete_contract(id)`                  | `COMPLETE_CONTRACT`                                       | The contract is deliverable here   |
 | `enter_bank()`, `leave_bank()`           | `ENTER_BANK`, `LEAVE_BANK`                                | In the port                        |
 | `take_loan(offer_id)`, `payoff_loan(id)` | `TAKE_LOAN`, `PAYOFF_LOAN`                                | In the bank                        |
-| `buy_probe(tier)`, `launch_probe(tier)`  | `BUY_PROBE`, `LAUNCH_PROBE`                               | Port or system, with money         |
+| `buy_probe(tier)`                        | `BUY_PROBE`                                               | In the market, with money          |
+| `launch_probe(tier, direction)`          | `LAUNCH_PROBE`                                            | Free flight, with a probe owned    |
 | `dismiss_notice()`                       | `DISMISS_EXPIRED_CONTRACT_NOTICE`, `DISMISS_PROBE_NOTICE` | A notice is showing                |
 
 ### Minigames and hazards
@@ -113,7 +114,7 @@ collection, and cannot be assigned to.
 | `finances`  | `maintenance_due`, `loan_payment_due`, `bankruptcy_limit`                                                                                                                                                       |
 | `clock`     | `elapsed_seconds`, `offline_seconds` (0 except on the wake run), `run_count`                                                                                                                                    |
 | `minigame`  | `active` (kind or `None`), `result_pending` (bool), `attempt`                                                                                                                                                   |
-| `legal`     | list of command names that would be accepted right now                                                                                                                                                          |
+| `legal`     | list of verb names whose game condition holds now (arguments are checked when the command is planned)                                                                                                           |
 | `memory`    | the one writable dict ([LANGUAGE.md](LANGUAGE.md#7-memory))                                                                                                                                                     |
 
 Rules [Proposed]:

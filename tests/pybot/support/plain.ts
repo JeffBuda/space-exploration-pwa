@@ -45,6 +45,8 @@ export function plain(value: Value): Plain {
       return { other: value.type };
     case 'record':
       return { other: value.name };
+    case 'command':
+      return { other: value.verb };
   }
 }
 
