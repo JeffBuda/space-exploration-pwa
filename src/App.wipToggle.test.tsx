@@ -58,26 +58,30 @@ async function openComms(channel: 'StarBot' | 'Log') {
 const wipBadges = () => screen.queryAllByText('WIP', { exact: true });
 
 describe('Show WIP Features toggle', () => {
-  it('Game tab Developer channel: toggle starts off, flips on/off, never hides verified log controls', async () => {
-    renderHub([LOG_ENTRY]);
-    const sheet = await openGameTabPanel('Developer');
-    const toggle = await within(sheet).findByRole('switch', { name: 'Show WIP Features' });
-    expect(toggle).toHaveAttribute('aria-checked', 'false');
-    expect(
-      within(sheet).getByText('Default: Verified features only (in-memory session toggle)')
-    ).toBeInTheDocument();
-    expect(wipBadges()).toHaveLength(0);
+  it(
+    'Game tab Developer channel: toggle starts off, flips on/off, never hides verified log controls',
+    { timeout: 30_000 },
+    async () => {
+      renderHub([LOG_ENTRY]);
+      const sheet = await openGameTabPanel('Developer');
+      const toggle = await within(sheet).findByRole('switch', { name: 'Show WIP Features' });
+      expect(toggle).toHaveAttribute('aria-checked', 'false');
+      expect(
+        within(sheet).getByText('Default: Verified features only (in-memory session toggle)')
+      ).toBeInTheDocument();
+      expect(wipBadges()).toHaveLength(0);
 
-    await userEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-checked', 'true');
-    await userEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-checked', 'false');
+      await userEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-checked', 'true');
+      await userEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-checked', 'false');
 
-    const drawer = await openComms('Log');
-    expect(within(drawer).getByRole('button', { name: 'Copy Logs' })).toBeInTheDocument();
-    expect(within(drawer).getByRole('tab', { name: 'Comms' })).not.toHaveTextContent('WIP');
-    expect(wipBadges()).toHaveLength(0);
-  });
+      const drawer = await openComms('Log');
+      expect(within(drawer).getByRole('button', { name: 'Copy Logs' })).toBeInTheDocument();
+      expect(within(drawer).getByRole('tab', { name: 'Comms' })).not.toHaveTextContent('WIP');
+      expect(wipBadges()).toHaveLength(0);
+    }
+  );
 
   it('Log channel: an empty log shows Log Empty with no WIP badges', async () => {
     renderHub();

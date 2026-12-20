@@ -18,11 +18,12 @@ import { deepFreeze } from '@/test/deepFreeze';
 import { CONTRACT_CATALOG } from '@/test/gameFixtures';
 import { ALL_PHASES, assertGameInvariants } from '@/test/stateInvariants';
 import { BASE, LANDER_STATE, NODE_IDS, PHASE_STATES } from '@/test/phaseStates';
+import { fuzzRuns } from '@/test/fuzzBudget';
 
 type ActionType = GameAction['type'];
 
-const RUNS_PER_CASE = 40;
-const LEGAL_CHECK_RUNS = 10;
+const RUNS_PER_CASE = fuzzRuns(40);
+const LEGAL_CHECK_RUNS = fuzzRuns(10);
 
 // ── Hostile values ───────────────────────────────────────────────────────────
 

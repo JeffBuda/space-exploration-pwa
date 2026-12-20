@@ -16,10 +16,11 @@ import { deepFreeze } from '@/test/deepFreeze';
 import { marketState } from '@/test/gameFixtures';
 import { generatePortMarkets, marketAt } from '@/engine/portMarkets';
 import { generateUniverseFromSeed } from '@/engine/universeGenerator';
+import { fuzzRuns, fuzzSeed } from '@/test/fuzzBudget';
 
 const PORT_ID = 'sol';
-const NUM_RUNS = 200;
-const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261209);
+const NUM_RUNS = fuzzRuns(200);
+const FUZZ_SEED = fuzzSeed(20261209);
 const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
 
 interface Quote {
@@ -74,7 +75,7 @@ describe('market quotes', () => {
           }
         }
       }),
-      { numRuns: 25, seed: FUZZ_SEED }
+      { numRuns: fuzzRuns(25), seed: FUZZ_SEED }
     );
   });
 });

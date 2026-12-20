@@ -307,7 +307,12 @@ describe('pybot scope guard: branch kinds', () => {
     ['lint/rules', 'guardrail'],
     ['guards/x', 'guardrail'],
     ['slop-guard/x', 'guardrail'],
-    ['t3/pybot/s1-3-parser-sync-check', 'other'],
+    ['t3/pybot/s1-3-parser-sync-check', 'pybot'],
+    ['t3/pybot-deploy/ide', 'deploy'],
+    ['t3/lint/rules', 'guardrail'],
+    ['refs/heads/t3/guards/x', 'guardrail'],
+    ['t3/tweak', 'other'],
+    ['t3/pybotty/x', 'other'],
     ['pybotty/x', 'other'],
     ['refs/heads/pybot/refs', 'pybot'],
   ])('%s is a %s branch', (branch, kind) => {

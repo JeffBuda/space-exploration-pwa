@@ -1,6 +1,6 @@
 import { git } from './shared.mjs';
 import { parseDiff } from './minigameScopeGuard.mjs';
-import { isProtectedPath, normalizeBranch, normalizePath } from './protectedConfigGuard.mjs';
+import { branchKindName, isProtectedPath, normalizePath } from './protectedConfigGuard.mjs';
 
 // PyBot scope guard (docs/pybot/SAFETY.md, Scope guard). PyBot work and mobile-game work never share a PR.
 export const GATES_FILE = 'docs/pybot/GATES.md';
@@ -50,7 +50,7 @@ const isAllowedDependency = (name) =>
 const changedLines = (diff) => [...diff.added, ...diff.removed];
 
 export function classifyBranch(branch) {
-  const name = normalizeBranch(branch);
+  const name = branchKindName(branch);
   if (name.startsWith('pybot-deploy/')) return 'deploy';
   if (name.startsWith('pybot-integration/')) return 'integration';
   if (name.startsWith('pybot/')) return 'pybot';

@@ -9,10 +9,11 @@ import { MAX_TICK_SECONDS } from './constants';
 import { createInitialGameState } from './gameStateMachine';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import { getDirectNeighborIds } from './starMapDiscovery';
+import { fuzzRuns, fuzzSeed } from '@/test/fuzzBudget';
 
 const SEEDS = ['hardening-a', 'hardening-b', 'sol-prime-001', 'test-seed'] as const;
-const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261216);
-const fcOptions = { numRuns: 200, seed: FUZZ_SEED } as const;
+const FUZZ_SEED = fuzzSeed(20261216);
+const fcOptions = { numRuns: fuzzRuns(200), seed: FUZZ_SEED } as const;
 
 function must<T>(value: T | undefined, what: string): T {
   if (value === undefined) throw new Error(`test setup: missing ${what}`);
