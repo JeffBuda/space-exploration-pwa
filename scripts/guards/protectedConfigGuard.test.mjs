@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   APPROVED_PREFIXES,
+  branchKindName,
   hasApprovedPrefix,
   isProtectedPath,
   normalizeBranch,
@@ -62,6 +63,27 @@ describe('branch prefixes', () => {
   it('strips refs/heads/ from a full ref', () => {
     expect(normalizeBranch('refs/heads/lint/tighten-rules')).toBe('lint/tighten-rules');
     expect(hasApprovedPrefix('refs/heads/guards/add-prefix-check')).toBe(true);
+  });
+
+  it.each(APPROVED_PREFIXES)('approves the %s prefix behind the T3 harness t3/ name', (prefix) => {
+    expect(hasApprovedPrefix(`t3/${prefix}tighten-rules`)).toBe(true);
+    expect(hasApprovedPrefix(`refs/heads/t3/${prefix}tighten-rules`)).toBe(true);
+  });
+
+  it.each(['t3/feat/my-feature', 't3/pybot/s2-3-strings', 't3/', 't3/t3/lint/x'])(
+    'rejects the harness-named %j when no approved prefix follows it',
+    (branch) => {
+      expect(hasApprovedPrefix(branch)).toBe(false);
+    }
+  );
+
+  it.each([
+    ['t3/pybot/s2-3-strings', 'pybot/s2-3-strings'],
+    ['refs/heads/t3/lint/rules', 'lint/rules'],
+    ['t3/tweak', 'tweak'],
+    ['feat/x', 'feat/x'],
+  ])('names the kind prefixes apply to: %s -> %s', (branch, name) => {
+    expect(branchKindName(branch)).toBe(name);
   });
 
   it('resolves --branch before GITHUB_HEAD_REF', () => {

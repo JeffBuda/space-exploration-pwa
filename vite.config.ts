@@ -116,7 +116,8 @@ export default defineConfig({
             'src/stories/**/*.test.tsx',
             ...SLOW_TEST_EXCLUDE,
           ],
-          testTimeout: 30_000,
+          // Coverage runs on a shared runner stretch fast-check and game suites past 30 s.
+          testTimeout: 60_000,
         },
       },
       {
@@ -134,6 +135,8 @@ export default defineConfig({
             'src/stories/**/*.test.tsx',
           ],
           setupFiles: ['src/test/setupDom.ts'],
+          // The jsdom default (5 s) is too tight for UI flows under coverage load.
+          testTimeout: 15_000,
         },
       },
     ],

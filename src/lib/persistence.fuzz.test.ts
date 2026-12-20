@@ -21,9 +21,10 @@ import { exportSave, importSave, type PersistedRun } from './persistence';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
 import { gameReducer } from '@/game/gameReducer';
 import { deepFreeze } from '@/test/deepFreeze';
+import { fuzzRuns, fuzzSeed } from '@/test/fuzzBudget';
 
-const NUM_RUNS = 200;
-const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261209);
+const NUM_RUNS = fuzzRuns(200);
+const FUZZ_SEED = fuzzSeed(20261209);
 const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
 
 function hub(seed: string): GameState {

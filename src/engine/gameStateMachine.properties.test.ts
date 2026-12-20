@@ -48,12 +48,13 @@ import { ELEMENTS } from '@/lib/elements';
 import { getElementBySymbol } from '@/lib/game';
 import { marketAt } from './portMarkets';
 import { deepFreeze } from '@/test/deepFreeze';
+import { fuzzRuns, fuzzSeed, fuzzTimeout } from '@/test/fuzzBudget';
 
 // ── Tunables ────────────────────────────────────────────────────────────────
 
 const SEED = 'properties-seed-2026';
-const NUM_RUNS = 200;
-const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261209);
+const NUM_RUNS = fuzzRuns(200);
+const FUZZ_SEED = fuzzSeed(20261209);
 const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
 const PORT_ID = 'sol';
 
@@ -224,7 +225,7 @@ function reduceAll(seed: string, actions: readonly GameAction[]): GameState {
   );
 }
 
-describe('deterministic replay', { timeout: 120_000 }, () => {
+describe('deterministic replay', { timeout: fuzzTimeout(120_000) }, () => {
   it('same seed + same bounded action sequence => identical final state', () => {
     fc.assert(
       fc.property(
@@ -241,7 +242,7 @@ describe('deterministic replay', { timeout: 120_000 }, () => {
 
 // ── Property 2: pirate toll exactness ───────────────────────────────────────
 
-describe('pirate toll exactness', { timeout: 120_000 }, () => {
+describe('pirate toll exactness', { timeout: fuzzTimeout(120_000) }, () => {
   it('ACKNOWLEDGE_PIRATE_LOSS applies exactly computePirateToll(pre.cargo); empty hold => energy penalty', () => {
     fc.assert(
       fc.property(cargoArb, fc.integer({ min: 0, max: 100 }), (cargo, energy) => {
@@ -274,7 +275,7 @@ describe('pirate toll exactness', { timeout: 120_000 }, () => {
 
 // ── Property 3: trade bookkeeping ───────────────────────────────────────────
 
-describe('trade bookkeeping', { timeout: 120_000 }, () => {
+describe('trade bookkeeping', { timeout: fuzzTimeout(120_000) }, () => {
   it('a trade at the port quote applies exact credit/cargo deltas; insufficient funds/cargo leaves state unchanged', () => {
     fc.assert(
       fc.property(tradeArb, (trade) => {
@@ -339,7 +340,7 @@ describe('trade bookkeeping', { timeout: 120_000 }, () => {
 
 // ── Property 4: contract bookkeeping ────────────────────────────────────────
 
-describe('contract bookkeeping', { timeout: 120_000 }, () => {
+describe('contract bookkeeping', { timeout: fuzzTimeout(120_000) }, () => {
   it('the job board fixture exposes port contracts', () => {
     expect(CONTRACT_CATALOG.length).toBeGreaterThan(0);
     expect(generatePortContractCatalog(jobBoard, PORT_ID).length).toBeGreaterThan(0);
@@ -446,7 +447,7 @@ describe('contract bookkeeping', { timeout: 120_000 }, () => {
 
 // ── Property 5: offline elapsed formula ─────────────────────────────────────
 
-describe('offline elapsed formula', { timeout: 120_000 }, () => {
+describe('offline elapsed formula', { timeout: fuzzTimeout(120_000) }, () => {
   it('elapsedMs = max(0, nowMs - lastSavedMs) when lastSavedMs > 0 else 0', () => {
     fc.assert(
       fc.property(timestampArb, ({ nowMs, lastSavedMs }) => {
@@ -474,7 +475,7 @@ describe('offline elapsed formula', { timeout: 120_000 }, () => {
 
 // ── Property 6: mining exactness ────────────────────────────────────────────
 
-describe('mining exactness', { timeout: 120_000 }, () => {
+describe('mining exactness', { timeout: fuzzTimeout(120_000) }, () => {
   it('mined units add exactly `units` and discovers the element; non-positive units rejected', () => {
     fc.assert(
       fc.property(

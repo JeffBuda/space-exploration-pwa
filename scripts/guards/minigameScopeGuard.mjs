@@ -1,4 +1,5 @@
 import { git, report } from './shared.mjs';
+import { branchKindName } from './protectedConfigGuard.mjs';
 
 const SLICES_DIR = 'src/minigames/';
 const SHELL_FOLDERS = new Set(['kit', 'host']);
@@ -109,8 +110,9 @@ function fileProblems(change, names, { diffOf, headFileOf }) {
 
 /** Which game a PR is about, or why it cannot be judged; `null` means the guard does not apply. */
 export function targetOf(branch, slugs) {
-  if (EXEMPT_BRANCH.test(branch)) return null;
-  const named = GAME_BRANCH.exec(branch)?.[1];
+  const name = branchKindName(branch);
+  if (EXEMPT_BRANCH.test(name)) return null;
+  const named = GAME_BRANCH.exec(name)?.[1];
   if (named !== undefined) return { slug: named };
   if (slugs.length === 0) return null;
   if (slugs.length > 1)
