@@ -2,7 +2,12 @@
   "useEffect": {},
   "useLayoutEffect": {},
   "useInsertionEffect": {},
-  "refCallback": {},
+  "refCallback": {
+    "src/pybot-ide/editor/CodeEditor.tsx": {
+      "count": 1,
+      "reason": "the one counted ref callback that mounts CodeMirror (PB-161, QUALITY.md first exception)"
+    }
+  },
   "hookNotOnAllowlist": {},
   "contextOrMemo": {},
   "throwSite": {

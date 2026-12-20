@@ -34,6 +34,7 @@
     "pybot-ide:build": "vite build --config vite.pybot-ide.config.ts && node scripts/pybot/check-ide-budget.mjs dist/pybot-ide",
     "pybot-ide:preview": "vite preview --config vite.pybot-ide.config.ts --port 0 --host",
     "pybot-ide:typecheck": "tsc -p pybot-ide/tsconfig.json --noEmit",
+    "pybot:fuzz:diff": "node scripts/pybot/fuzz/cli.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",
