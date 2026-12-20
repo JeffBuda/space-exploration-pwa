@@ -31,7 +31,7 @@
     "pybot:sync": "node scripts/pybot/sync.mjs",
     "pybot:golden": "node scripts/pybot/golden.mjs",
     "pybot-ide:dev": "vite --config vite.pybot-ide.config.ts --port 0 --host",
-    "pybot-ide:build": "vite build --config vite.pybot-ide.config.ts && node scripts/pybot/check-ide-budget.mjs dist/pybot-ide",
+    "pybot-ide:build": "vite build --config vite.pybot-ide.config.ts && node scripts/pybot/check-ide-budget.mjs",
     "pybot-ide:preview": "vite preview --config vite.pybot-ide.config.ts --port 0 --host",
     "pybot-ide:typecheck": "tsc -p pybot-ide/tsconfig.json --noEmit",
     "pybot:fuzz:diff": "node scripts/pybot/fuzz/cli.mjs",

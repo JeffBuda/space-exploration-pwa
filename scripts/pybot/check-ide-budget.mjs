@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib';
 
 /** Soft budget for the PyBotIDE JavaScript and CSS, gzipped (IDE.md). KB here is 1024 bytes. */
 export const SOFT_BUDGET_BYTES = 400 * 1024;
+const IDE_BUILD_DIR = 'dist/pybot-ide';
 const COUNTED_FILE = /\.(js|css)$/;
 
 /** Totals the gzipped JS and CSS entries; HTML, maps and images are not counted. */
@@ -42,5 +43,5 @@ function main(dir) {
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main(process.argv[2] ?? 'dist/pybot-ide');
+  main(IDE_BUILD_DIR);
 }
