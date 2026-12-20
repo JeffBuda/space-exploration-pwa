@@ -9,7 +9,7 @@ export interface IdeState {
 export type IdeAction =
   { readonly type: 'edited'; readonly source: string } | { readonly type: 'reset' };
 
-export const initialIdeState: IdeState = { source: STARTER_SOURCE, revision: 0 };
+export const initialIdeState: IdeState = Object.freeze({ source: STARTER_SOURCE, revision: 0 });
 
 export function ideReducer(state: IdeState, action: IdeAction): IdeState {
   switch (action.type) {

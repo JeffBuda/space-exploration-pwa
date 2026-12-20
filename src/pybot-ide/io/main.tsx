@@ -2,11 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PyBotIde } from '../App';
 
-const container =
-  document.getElementById('root') ?? document.body.appendChild(document.createElement('div'));
+function mountIde(): void {
+  const container =
+    document.getElementById('root') ?? document.body.appendChild(document.createElement('div'));
+  createRoot(container).render(
+    <StrictMode>
+      <PyBotIde />
+    </StrictMode>
+  );
+}
 
-createRoot(container).render(
-  <StrictMode>
-    <PyBotIde />
-  </StrictMode>
-);
+mountIde();
