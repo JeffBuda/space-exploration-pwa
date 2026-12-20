@@ -4,6 +4,7 @@ import { getItem, setItem } from './indexing';
 import { spend, copyElements } from './meter';
 import { ok, type Outcome } from './outcome';
 import { bindName } from './scope';
+import { MEMORY_NAME, storeMemory } from './memory';
 import { done, failure, type Step, type VmState } from './state';
 import { itemCount, oversize } from './sizes';
 import type { Value } from './values';
@@ -129,6 +130,9 @@ export function commitPlace(
   const charged = copyElements(state, written.copied, span);
   if (!charged.ok) {
     return charged;
+  }
+  if (place.root.id === MEMORY_NAME) {
+    return storeMemory(charged.state, written.value, span);
   }
   if (globalInDef(charged.state, place.root.id)) {
     const message = `PyBot cannot change the module-level collection '${place.root.id}' inside a def`;

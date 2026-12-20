@@ -1,8 +1,10 @@
 import type { CheckedProgram } from '../check/check';
 import type { Span } from '../ast/nodes';
 import { callFunction } from './calls';
+import { attachTrace } from './trace';
 import { errorAt, type PyError } from './errors';
 import { evalExpr } from './expressions';
+import { emptyMemory, MEMORY_NAME } from './memory';
 import { seededRandom, type RandomState } from './random/mersenne';
 import { runBlock } from './statements';
 import type { VmState } from './state';
@@ -13,81 +15,128 @@ export type RunOutcome =
   | { readonly status: 'returned'; readonly value: Value }
   | { readonly status: 'raised'; readonly error: PyError };
 
+/** What a run spent, from its own counters (LANGUAGE.md section 8). Each only grows during a run. */
+export interface Usage {
+  readonly instructions: number;
+  readonly allocations: number;
+  readonly copied: number;
+}
+
 /**
- * A run's outcome with the console lines it printed. The lines are kept whether the run returned or raised. `random` is
- * the generator to keep: advanced by a run that returned, and the one the run started with after a fault (PB-049).
+ * A run's outcome with what it left behind. The console lines are kept whether the run returned or raised. `random` and
+ * `memory` are the ones to keep: after a return they hold the run's writes; after a fault they are the ones the run
+ * started with, so a fault leaves no trace in either (PB-031).
  */
 export interface RunReport {
   readonly outcome: RunOutcome;
   readonly console: readonly string[];
   readonly random: RandomState;
+  readonly memory: Value;
+  readonly usage: Usage;
 }
 
 /**
- * Runs a checked script (SPEC.md section 2): its top level once, then `main()` with no arguments. Until commands exist
- * (S3), `main()` may return only None; any other value is a ReturnTypeError.
+ * The host's run contract (SPEC.md section 2): the top level once, then `main()` with no arguments. Until commands exist
+ * (S3), `main()` may return only None; any other value is a ReturnTypeError, and that rolls the run back like any fault.
  */
-export function runProgram(program: CheckedProgram): RunOutcome {
-  const outcome = evaluateMain(program);
-  return outcome.status === 'returned' && outcome.value.type !== 'None'
-    ? raised(
-        errorAt('ReturnTypeError', 'main() must return a command or None', program.module.span)
+export function runProgram(
+  program: CheckedProgram,
+  random: RandomState = seededRandom(0),
+  memory: Value = emptyMemory()
+): RunReport {
+  const report = runWithConsole(program, random, memory);
+  const returnsNothing =
+    report.outcome.status === 'returned' && report.outcome.value.type === 'None';
+  return report.outcome.status === 'returned' && !returnsNothing
+    ? faultedReport(
+        report,
+        errorAt('ReturnTypeError', 'main() must return a command or None', program.module.span),
+        random,
+        memory
       )
-    : outcome;
+    : report;
 }
 
-/** Runs the top level and then `main()`, returning its raw value; `runProgram` adds the return contract on top. */
+/** The raw outcome of a run, with no return contract; the tests and goldens read values through it. */
 export function evaluateMain(program: CheckedProgram): RunOutcome {
   return runWithConsole(program).outcome;
 }
 
 /**
- * The same run as `evaluateMain`, with the printed lines a fault would otherwise drop (S2-4, the console survives a fault).
- * A run given no generator starts from seed 0; the host passes the saved state of a run instead (SPEC.md section 7).
+ * The raw run, with no return contract. The console is kept whatever happens; the generator and memory are kept only
+ * if the run returns (SPEC.md section 6). A run given no generator starts from seed 0.
  */
 export function runWithConsole(
   program: CheckedProgram,
-  random: RandomState = seededRandom(0)
+  random: RandomState = seededRandom(0),
+  memory: Value = emptyMemory()
 ): RunReport {
+  const globals = new Map<string, Value>([[MEMORY_NAME, memory]]);
   const start: VmState = {
     instructions: 0,
     allocations: 0,
     copied: 0,
     console: [],
     random,
-    depth: 0,
-    scope: { values: new Map(), locals: null },
-    module: new Map(),
+    frames: [],
+    scope: { values: globals, locals: null },
+    module: globals,
     runBlock,
     evaluate: evalExpr,
   };
   const top = runBlock(start, program.module.body);
   return top.tag === 'fault'
-    ? report(raised(top.error), top.state, random)
-    : callMain(top.state, program.module.span, random);
+    ? reportOf(raised(top.error), top.state, random, memory)
+    : callMain(top.state, program.module.span, random, memory);
 }
 
-function callMain(state: VmState, span: Span, random: RandomState): RunReport {
+function callMain(state: VmState, span: Span, random: RandomState, memory: Value): RunReport {
   const main = state.module.get('main');
   if (main?.type !== 'function') {
-    return report(raised(errorAt('NameError', "name 'main' is not defined", span)), state, random);
+    return reportOf(
+      raised(errorAt('NameError', "name 'main' is not defined", span)),
+      state,
+      random,
+      memory
+    );
   }
   const called = callFunction(state, main.definition, [], main.definition.span);
   const outcome: RunOutcome = called.ok
     ? { status: 'returned', value: called.value }
     : raised(called.error);
-  return report(outcome, called.state, random);
+  return reportOf(outcome, called.state, random, memory);
 }
 
-/** A fault rolls the generator back to where the run started; a return keeps the draws it made. */
-function report(outcome: RunOutcome, state: VmState, started: RandomState): RunReport {
+/** Keeps the run's writes after a return, and the starting state after a fault (PB-031). */
+function reportOf(
+  outcome: RunOutcome,
+  state: VmState,
+  started: RandomState,
+  startMemory: Value
+): RunReport {
+  const returned = outcome.status === 'returned';
   return {
     outcome,
     console: state.console,
-    random: outcome.status === 'returned' ? state.random : started,
+    random: returned ? state.random : started,
+    memory: returned ? (state.module.get(MEMORY_NAME) ?? startMemory) : startMemory,
+    usage: {
+      instructions: state.instructions,
+      allocations: state.allocations,
+      copied: state.copied,
+    },
   };
 }
 
+function faultedReport(
+  report: RunReport,
+  error: PyError,
+  started: RandomState,
+  startMemory: Value
+): RunReport {
+  return { ...report, outcome: raised(error), random: started, memory: startMemory };
+}
+
 function raised(error: PyError): RunOutcome {
-  return { status: 'raised', error };
+  return { status: 'raised', error: attachTrace([], error) };
 }

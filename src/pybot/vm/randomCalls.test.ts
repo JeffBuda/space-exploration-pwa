@@ -111,7 +111,7 @@ const emptyState = (random: RandomState): VmState => ({
   allocations: 0,
   copied: 0,
   console: [],
-  depth: 0,
+  frames: [],
   scope: { values: new Map(), locals: null },
   module: new Map(),
   random,
