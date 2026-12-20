@@ -30,7 +30,7 @@ function tokenSource(): string {
     String.raw`(?<unclosed>"(?:[^"\\\n]|\\[\s\S])*|'(?:[^'\\\n]|\\[\s\S])*)`,
     String.raw`(?<comment>#[^\n]*)`,
     String.raw`(?<continuation>\\\n)`,
-    String.raw`(?<newline>\n)`,
+    String.raw`(?<newline>\r?\n|\r)`,
     String.raw`(?<spaces> +)`,
     String.raw`(?<power>\*\*)`,
     String.raw`(?<word>\w+)`,
