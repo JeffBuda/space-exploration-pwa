@@ -119,6 +119,7 @@ export default defineConfig({
             'src/hooks/**/*.test.tsx',
             'src/minigames/**/*.test.tsx',
             'src/stories/**/*.test.tsx',
+            'src/pybot-ide/**/*.test.tsx',
             ...SLOW_TEST_EXCLUDE,
             ...PLAYTHROUGH_EXCLUDE,
           ],
@@ -139,6 +140,7 @@ export default defineConfig({
             'src/hooks/**/*.test.tsx',
             'src/minigames/**/*.test.tsx',
             'src/stories/**/*.test.tsx',
+            'src/pybot-ide/**/*.test.tsx',
           ],
           setupFiles: ['src/test/setupDom.ts'],
           // The jsdom default (5 s) is too tight for UI flows under coverage load.
