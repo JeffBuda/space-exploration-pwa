@@ -102,6 +102,7 @@ const IMPORT_AND_NAME_ROWS: readonly MessageCase[] = [
   ...refusalMessages.imports,
   ...refusalMessages.names,
 ];
+const ALIASING_ROWS: readonly MessageCase[] = refusalMessages.aliasing;
 const UNAVAILABLE_CASES: readonly MessageCase[] = UNAVAILABLE_BUILTINS.map((name) => ({
   name: `the unavailable builtin ${name}`,
   source: inMain(`return ${name}`),
@@ -138,6 +139,12 @@ describe('LANGUAGE.md section 2: the program shape and main (PB-133)', () => {
 
 describe('LANGUAGE.md section 4: imports, names and helpers (PB-048, PB-144)', () => {
   it.each(IMPORT_AND_NAME_ROWS)('reports $name with its plain-English message', (row) =>
+    expectMessage(row)
+  );
+});
+
+describe('LANGUAGE.md section 3: a list or dict that could be reached two ways (PB-125, PB-126)', () => {
+  it.each(ALIASING_ROWS)('reports $name with its plain-English message', (row) =>
     expectMessage(row)
   );
 });

@@ -573,5 +573,150 @@
       "ladder": null,
       "message": "The parameter a is used twice in this def."
     }
+  ],
+  "aliasing": [
+    {
+      "name": "changing a parameter in place",
+      "source": "def add(items):\n    items.append(1)\n\ndef main():\n    return None\n",
+      "code": "alias.parameter",
+      "at": {
+        "line": 2,
+        "col": 5
+      },
+      "ladder": null,
+      "message": "items is a parameter, so changing it in place would also change the list or dict the caller passed in. PyBot copies a list or dict on every change, so it cannot match that. Copy it first, for example items_copy = list(items) (or dict(items)), and change the copy."
+    },
+    {
+      "name": "changing a module-level list in a def",
+      "source": "ITEMS = [1]\n\ndef main():\n    ITEMS.append(2)\n    return ITEMS\n",
+      "code": "alias.module_level",
+      "at": {
+        "line": 4,
+        "col": 5
+      },
+      "ladder": null,
+      "message": "ITEMS is defined outside this def, so other code may read the same list or dict. PyBot copies a list or dict on every change, so it cannot match that. Copy it first, for example ITEMS_copy = list(ITEMS) (or dict(ITEMS)), and change the copy."
+    },
+    {
+      "name": "changing a list that has a second name",
+      "source": "def main():\n    first = [1]\n    second = first\n    second.append(2)\n    return first\n",
+      "code": "alias.shared",
+      "at": {
+        "line": 4,
+        "col": 5
+      },
+      "ladder": null,
+      "message": "second could be the same list or dict as first (line 3), so Python would show a change through second there too. PyBot copies a list or dict on every change, so it cannot match that. Copy it first, for example second_copy = list(second) (or dict(second)), and change the copy."
+    },
+    {
+      "name": "adding to a name that may hold a shared list with +=",
+      "source": "def main():\n    e = ship.energy\n    f = ship.fuel\n    e += f\n    return e\n",
+      "code": "alias.augment",
+      "at": {
+        "line": 4,
+        "col": 5
+      },
+      "ladder": null,
+      "message": "e += ... changes e in place if it holds a list, and e could be the same list or dict as ship.energy (line 2). PyBot copies a list or dict on every change, so it cannot match that. Write e = e + ... instead: it gives the same answer for a number, text or tuple, and builds a new list for a list."
+    },
+    {
+      "name": "keeping a second reference to a list that is changed",
+      "source": "def main():\n    a = [1]\n    b = a\n    a.append(2)\n    return b\n",
+      "code": "alias.escapes",
+      "at": {
+        "line": 3,
+        "col": 9
+      },
+      "ladder": null,
+      "message": "a is kept a second time here (stored, passed on or returned inside a bigger value), but it is changed in place on line 4. Python would show that change through both. PyBot copies a list or dict on every change, so it cannot match that. Keep a copy instead, for example list(a) (or dict(a))."
+    },
+    {
+      "name": "changing a list stored inside another",
+      "source": "def main():\n    xs = [[1]]\n    xs[0].append(2)\n    return xs\n",
+      "code": "alias.nested",
+      "at": {
+        "line": 3,
+        "col": 5
+      },
+      "ladder": null,
+      "message": "xs[0] is stored inside xs, so changing it in place would also change what xs holds. PyBot copies a list or dict on every change, so it cannot match that. Write the whole new value back instead, for example xs[i] = xs[i] + [value]."
+    },
+    {
+      "name": "changing a list inside a loop that is reading it",
+      "source": "def main():\n    xs = [1]\n    for x in xs:\n        xs.append(x)\n    return xs\n",
+      "code": "alias.loop",
+      "at": {
+        "line": 4,
+        "col": 9
+      },
+      "ladder": null,
+      "message": "xs is changed inside the for loop on line 3 that is still reading it. Python's loop would see the change and PyBot's would not. Loop over a copy instead, for example for item in list(xs):."
+    },
+    {
+      "name": "reading a list in the same statement that changes it",
+      "source": "def main():\n    xs = [1]\n    v = xs + [xs.pop()]\n    return v\n",
+      "code": "alias.order",
+      "at": {
+        "line": 3,
+        "col": 15
+      },
+      "ladder": null,
+      "message": "xs is read and changed in the same statement, so the answer could depend on the order Python evaluates it in. Put the change on a line of its own."
+    },
+    {
+      "name": "changing a list that has no name",
+      "source": "def main():\n    d = {\"k\": [1]}\n    d.get(\"k\").append(2)\n    return d\n",
+      "code": "alias.unnamed",
+      "at": {
+        "line": 3,
+        "col": 5
+      },
+      "ladder": null,
+      "message": "PyBot changes a list or dict in place only through a plain name, as in items.append(1), or through memory. To update one inside another value, write the whole new value back, for example d[key] = d[key] + [value]."
+    },
+    {
+      "name": "storing a shared value under a memory key that is changed in place",
+      "source": "def main():\n    memory['route'].append(1)\n    path = [1]\n    memory['route'] = path\n    return None\n",
+      "code": "alias.memory_value",
+      "at": {
+        "line": 4,
+        "col": 5
+      },
+      "ladder": null,
+      "message": "memory['route'] is also changed in place elsewhere in this script, so the value stored here must be a new one, not a name or item that something else could share. Store a copy, for example memory['route'] = list(value)."
+    },
+    {
+      "name": "reading a memory list into another name",
+      "source": "def main():\n    memory['route'].append(1)\n    x = memory['route']\n    return None\n",
+      "code": "alias.memory_read",
+      "at": {
+        "line": 3,
+        "col": 9
+      },
+      "ladder": null,
+      "message": "memory['route'] is changed in place elsewhere in this script, so reading it into another name or value here would keep a second reference to it. Use a copy instead, for example list(memory['route']) (or dict(memory['route']))."
+    },
+    {
+      "name": "using the whole of memory as a value",
+      "source": "def main():\n    x = memory\n    return None\n",
+      "code": "alias.memory_bare",
+      "at": {
+        "line": 2,
+        "col": 9
+      },
+      "ladder": null,
+      "message": "memory cannot be assigned, passed or returned as a whole, because that would keep a second reference to everything in it. Read and write one key at a time, as in memory[\"count\"]."
+    },
+    {
+      "name": "a bulk memory method while a list in memory is changed in place",
+      "source": "def main():\n    memory['route'].append(1)\n    memory.update({'a': 1})\n    return None\n",
+      "code": "alias.memory_method",
+      "at": {
+        "line": 3,
+        "col": 5
+      },
+      "ladder": null,
+      "message": "memory.update(...) cannot be used while this script changes a list or dict stored in memory in place, because it would keep a second reference to it. Read and write one key at a time instead, as in memory[\"count\"] = value."
+    }
   ]
 }

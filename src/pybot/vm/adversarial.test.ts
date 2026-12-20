@@ -204,6 +204,6 @@ describe('charter S2-6: rows Check refuses are refused by name, before any run',
   });
 
   it('accepts a script that only reads the host name memory', () => {
-    expect(checkSource(inMain('    return memory')).ok).toBe(true);
+    expect(checkSource(inMain('    return len(memory)')).ok).toBe(true);
   });
 });

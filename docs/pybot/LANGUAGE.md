@@ -139,23 +139,55 @@ is ever mutated in place. To keep PyBot's answer identical to Python's, the **Ch
 difference could show**, with a plain message such as "`b` and `a` would share one list; PyBot copies lists, so
 this program could give a different answer than Python".
 
-The rule, in everyday terms (the exact form is designed in story S2-8 and proved by the differential fuzzer):
+The rule (story S2-8, `src/pybot/check/alias/`). A list or dict is **changed in place** by a method that changes it
+(`append`, `extend`, `pop`, `sort`, `update`, ...), an item store (`x[i] = v`), `x += ...` on a list, and
+`random.shuffle(x)`. Check refuses a program unless every in-place change meets **all** of these:
 
-- A name whose collection is changed in place must be the **only way** to reach that collection. Reading it
-  with `x[i]`, `x.get(k)`, `len(x)`, `k in x`, `for item in x`, `sorted(x)`, `list(x)`, `sum(x)` and the like is fine.
-- Using the bare name anywhere that could keep a second reference is rejected: `y = x`, passing `x` to your own
-  function, putting `x` in another list or dict, `return x` of a parameter, or binding a `keys()`, `values()` or
-  `items()` view to a name.
-- A function may not change a collection that was passed in as an argument, and may not change a module-level
-  collection. It may build and return a new one.
-- `memory` is special but safe: `memory[key] = value` and `memory[key].append(...)` are allowed, and the bare
-  name `memory` may not be assigned, passed or returned.
-- A collection may not be changed inside a `for` loop over that same name.
+- **Fresh, and only one way to reach it.** The change goes through a plain local name, and every value that
+  name is ever set to is _new_: a display (`[]`, `{}`, `(...)`), `list(...)`, `dict(...)`, `tuple(...)`,
+  `sorted(...)`, `x.copy()`, a `+` or `*` expression, a number, a string, or `None`. A name set from another name
+  (`y = x`), an item (`y = x[0]`), a loop variable, a call result, a host value (`ship.cargo`), a parameter, `a or b`
+  or a module-level constant is not fresh, so changing it in place is refused. The rule is flow-insensitive: one
+  non-fresh binding anywhere in the def is enough, even if the name is later set to a fresh list.
+- **Never kept a second time.** A name that is changed in place may not be stored in a list, tuple or dict display,
+  appended or assigned into another container, passed to a function of the script, held as a `keys()`, `values()` or
+  `items()` view, or stored into `memory`. Reading it is fine: `x[i]`, `x.get(k)`, `len(x)`, `k in x`,
+  `for item in x`, `sorted(x)`, `list(x)`, `sum(x)`, `print(x)`. Returning it is fine when the return is the last thing
+  the def does and does not also change it. Keep a copy instead: `list(x)`.
+- **One level only.** A list or dict that sits inside another (`xs[0].append(v)`, `d["a"][0] = v`) is never
+  changed in place, because another name could be holding it. Write the whole new value back:
+  `xs[0] = xs[0] + [v]`.
+- **Not while a loop is reading it.** A list or dict is not changed inside a `for` loop over that name, its
+  `keys()`, `values()` or `items()`, or `enumerate`, `zip` or `reversed` of it. Loop over `list(x)`.
+- **Not in the same statement as another use.** `v = xs + [xs.pop()]` reads `xs` before the change and Python and
+  PyBot would add the two at different moments, so the change needs a line of its own.
+- **Not a parameter or a module-level value, and not a temporary.** A def may build and return a new collection
+  but may not change one that was passed in or defined outside it, and `d.get(k).append(v)` (a change that is not behind a
+  plain name) is refused.
+- **`memory` is special but safe.** `memory[key] = value` and `memory[key].append(...)`, `memory[key][i] = v` are
+  allowed (one level, through the host's name), and the bare name `memory` may not be assigned, passed or returned.
+  While a script changes `memory[key]` in place, no other line may keep a second reference to that item
+  (`x = memory[key]`, `[memory[key]]`, `return memory[key]`) or store a value that something else could share
+  (`memory[key] = path`); copy with `list(memory[key])` or store a new value. `memory.update(...)`, `dict(memory)`
+  and `memory.values()` are refused for the same reason. A computed key (`memory[k]`) counts as any key.
+
+Every refusal names the binding or path and offers a fix that Check accepts (for example `row_copy = list(row)` or
+`for item in list(xs):`). The cost of the rule is some safe scripts that are refused: the rule does not follow the
+order of statements, so it also refuses `grid.append(row)` after `row` was changed, and a helper that only reads its
+argument still counts as keeping it. Copy with `list(...)` or `dict(...)` in those places. A `+=` on a name that Check
+cannot prove holds a number, text or tuple (`e = ship.energy`, then `e += f`) is refused too, because a list would
+be extended in place: write `e = e + f`, which is always legal and gives the same answer. Check does accept the `+=` when the right side is a number it can see
+(a literal, `len(...)`, or a `-`, `/`, `//`, `**` or unary expression).
+
+Proof: the hand-written charter and hostile tests (`src/pybot/check/alias*.test.ts`), a property test that compares
+every accepted random script with a model of Python's shared references, and the differential fuzzer
+(`npm run pybot:fuzz:diff -- --shapes aliasing`), which runs random sharing programs under CPython 3.12 and found
+no accepted program that differs.
 
 Cost: a copy of `n` elements is charged to the `copiedElements` budget (200,000 per run, [Proposed, PB-127]),
 not to instructions, so ordinary scripts (hundreds of items) never notice it and a hostile one stops quickly.
-If the rule proves impossible to make sound, v1 falls back to "no in-place changes": `xs = xs + [x]` and
-`memory[key] = value` only (PB-126).
+If the fuzzer finds a hole in the rule that cannot be closed, v1 falls back to "no in-place changes": `xs = xs + [x]`
+and `memory[key] = value` only (PB-126).
 
 ## 4. Names, scope and calls
 
