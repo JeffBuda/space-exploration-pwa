@@ -10,7 +10,7 @@ import { emptyMemory } from '../vm/memory';
 import { seededRandom } from '../vm/random/mersenne';
 import { runProgram, type RunReport } from '../vm/run';
 import { intValue, type DictKey, type Value } from '../vm/values';
-import { hostScope, type HostInput } from './hostScope';
+import { hostOf, type HostInput } from './hostScope';
 
 /**
  * Charter S3-1, scripts side (SPEC.md section 2, LANGUAGE.md section 7): a script reads host globals and cannot change
@@ -20,6 +20,7 @@ import { hostScope, type HostInput } from './hostScope';
  */
 
 const RUNNER = { offlineSeconds: 0, runCount: 0 };
+const NO_MAP = { systems: [], lanes: [] };
 
 function started(): GameState {
   return gameReducer(createInitialGameState('sol-prime-001'), {
@@ -29,13 +30,17 @@ function started(): GameState {
 }
 
 function runWithHost(source: string, state: GameState = started()): RunReport {
-  const input: HostInput = { observation: observe(state, REGISTRY), runner: RUNNER };
-  return runProgram(assertAccepted(source), seededRandom(0), emptyMemory(), hostScope(input));
+  const input: HostInput = { observation: observe(state, REGISTRY), runner: RUNNER, map: NO_MAP };
+  return runProgram(assertAccepted(source), seededRandom(0), emptyMemory(), hostOf(input));
 }
 
 function runWithoutCheck(source: string): RunReport {
-  const input: HostInput = { observation: observe(started(), REGISTRY), runner: RUNNER };
-  return runProgram(programWithoutCheck(source), seededRandom(0), emptyMemory(), hostScope(input));
+  const input: HostInput = {
+    observation: observe(started(), REGISTRY),
+    runner: RUNNER,
+    map: NO_MAP,
+  };
+  return runProgram(programWithoutCheck(source), seededRandom(0), emptyMemory(), hostOf(input));
 }
 
 function entry(report: RunReport, key: DictKey): Value | undefined {

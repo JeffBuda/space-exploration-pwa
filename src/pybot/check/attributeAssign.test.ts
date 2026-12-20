@@ -6,7 +6,7 @@ import { observe } from '@/playkit/observe';
 import { REGISTRY } from '@/test/oracles';
 import { programWithoutCheck } from '../../../tests/pybot/support/bypassCheck';
 import { assertRejected } from '../../../tests/pybot/support/checkAssert';
-import { hostScope, type HostInput } from '../host/hostScope';
+import { hostOf, type HostInput } from '../host/hostScope';
 import { emptyMemory } from '../vm/memory';
 import { seededRandom } from '../vm/random/mersenne';
 import { runProgram, type RunReport } from '../vm/run';
@@ -38,8 +38,12 @@ function started(): GameState {
 }
 
 function runBypassed(source: string): RunReport {
-  const input: HostInput = { observation: observe(started(), REGISTRY), runner: RUNNER };
-  return runProgram(programWithoutCheck(source), seededRandom(0), emptyMemory(), hostScope(input));
+  const input: HostInput = {
+    observation: observe(started(), REGISTRY),
+    runner: RUNNER,
+    map: { systems: [], lanes: [] },
+  };
+  return runProgram(programWithoutCheck(source), seededRandom(0), emptyMemory(), hostOf(input));
 }
 
 describe('charter S3-1 task 1: Check refuses an assignment to an attribute', () => {

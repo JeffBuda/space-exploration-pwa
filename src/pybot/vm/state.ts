@@ -16,10 +16,20 @@ export interface Scope {
 /** A host global by name: its value, or undefined when the host has no global of that name (S3-1). */
 export type HostScope = (name: string) => Value | undefined;
 
+/** A native query's answer (S3-3). The VM has checked the name and the arguments, which are all str. */
+export type QueryRunner = (name: string, args: readonly string[]) => Value;
+
+/** What the host gives one run: its globals and its native queries (SPEC.md section 2). */
+export interface Host {
+  readonly global: HostScope;
+  readonly query: QueryRunner;
+}
+
 /** The host globals of one run: the scope, and the names already built this run, each charged once (SPEC.md section 9). */
 export interface HostedGlobals {
   readonly scope: HostScope;
   readonly built: ReadonlySet<string>;
+  readonly query: QueryRunner;
 }
 
 export interface VmState {

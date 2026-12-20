@@ -35,7 +35,8 @@ export function callVerb(
     : failure(state, checked.error);
 }
 
-function arityFault(
+/** The TypeError for a call with the wrong number of positional arguments, in CPython's wording. */
+export function arityFault(
   name: string,
   expected: number,
   given: number,

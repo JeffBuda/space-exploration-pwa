@@ -3,7 +3,7 @@ import type { RandomState } from '../vm/random/mersenne';
 import { errorAt, type PyError } from '../vm/errors';
 import { runProgram, type RunReport } from '../vm/run';
 import type { Value } from '../vm/values';
-import { hostScope, type HostInput } from './hostScope';
+import { hostOf, type HostInput } from './hostScope';
 import { planCommand, type PlanContext } from './planCommand';
 import type { PlannedAction } from './plannedAction';
 
@@ -28,7 +28,7 @@ export function runAndPlan(
   memory: Value,
   random: RandomState
 ): PlannedRun {
-  const report = runProgram(program, random, memory, hostScope(input));
+  const report = runProgram(program, random, memory, hostOf(input));
   const { outcome } = report;
   if (outcome.status !== 'returned' || outcome.value.type !== 'command') {
     return { report, actions: [] };

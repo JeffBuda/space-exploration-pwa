@@ -6,7 +6,7 @@ import { seededRandom } from './random/mersenne';
 import type { VmState } from './state';
 import { evalExpr } from './expressions';
 import { runBlock } from './statements';
-import { intValue, listValue, recordValue, type Value } from './values';
+import { intValue, listValue, NONE, recordValue, type Value } from './values';
 
 /**
  * Charter S3-1, the host hook of the VM (SPEC.md section 9, PB-053): a host global is charged once, on its first read in
@@ -17,6 +17,8 @@ import { intValue, listValue, recordValue, type Value } from './values';
 const span: Span = { line: 1, col: 1, endLine: 1, endCol: 2 };
 
 const shipLike: Value = recordValue('ship', new Map([['route', listValue([intValue(1)])]]));
+
+const noQuery = (): Value => NONE;
 
 function stateWith(overrides: Partial<VmState>): VmState {
   return {
@@ -39,6 +41,7 @@ describe('charter S3-1: a host global is charged once, on its first read', () =>
     const hosted = {
       scope: (name: string) => (name === 'ship' ? shipLike : undefined),
       built: new Set<string>(),
+      query: noQuery,
     };
     const first = lookupHosted(stateWith({ hosted }), 'ship', span);
     expect(first?.ok).toBe(true);
@@ -52,7 +55,7 @@ describe('charter S3-1: a host global is charged once, on its first read', () =>
   });
 
   it('returns nothing for a name the host does not have, and charges nothing', () => {
-    const hosted = { scope: () => undefined, built: new Set<string>() };
+    const hosted = { scope: () => undefined, built: new Set<string>(), query: noQuery };
     expect(lookupHosted(stateWith({ hosted }), 'finances', span)).toBeUndefined();
   });
 
@@ -61,7 +64,7 @@ describe('charter S3-1: a host global is charged once, on its first read', () =>
   });
 
   it('faults with AllocationLimit when the global would take the run past its budget', () => {
-    const hosted = { scope: () => shipLike, built: new Set<string>() };
+    const hosted = { scope: () => shipLike, built: new Set<string>(), query: noQuery };
     const near = stateWith({ hosted, allocations: PYBOT_LIMITS.allocations });
     const step = lookupHosted(near, 'ship', span);
     expect(step?.ok).toBe(false);

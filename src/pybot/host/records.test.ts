@@ -20,6 +20,7 @@ import { NONE, intValue, type RecordValue, type Value } from '../vm/values';
  */
 
 const RUNNER = { offlineSeconds: 0, runCount: 0 };
+const NO_MAP = { systems: [], lanes: [] };
 
 function started(): Observation {
   const state = gameReducer(createInitialGameState('sol-prime-001'), {
@@ -120,7 +121,7 @@ function filled(): Observation {
 }
 
 function built(observation: Observation, name: string): Value {
-  return hostScope({ observation, runner: RUNNER })(name) ?? NONE;
+  return hostScope({ observation, runner: RUNNER, map: NO_MAP })(name) ?? NONE;
 }
 
 function fieldsOf(value: Value): RecordValue['fields'] {
@@ -264,7 +265,7 @@ describe('charter S3-1: system, universe, codex, minigame and clock', () => {
   it('takes the runner clock from the input, not from the game', () => {
     const observation = started();
     const runner = { offlineSeconds: 90, runCount: 4 };
-    const clock = hostScope({ observation, runner })('clock') ?? NONE;
+    const clock = hostScope({ observation, runner, map: NO_MAP })('clock') ?? NONE;
     expect(field(clock, 'offline_seconds')).toEqual({ type: 'float', value: 90 });
     expect(field(clock, 'run_count')).toEqual(intValue(4));
   });

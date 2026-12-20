@@ -7,7 +7,7 @@ import { evalExpr } from './expressions';
 import { emptyMemory, MEMORY_NAME } from './memory';
 import { seededRandom, type RandomState } from './random/mersenne';
 import { runBlock } from './statements';
-import type { HostScope, VmState } from './state';
+import type { Host, VmState } from './state';
 import type { Value } from './values';
 
 /** How one run ended: the value `main()` returned, or the fault that stopped it (SPEC.md section 2). */
@@ -44,7 +44,7 @@ export function runProgram(
   program: CheckedProgram,
   random: RandomState = seededRandom(0),
   memory: Value = emptyMemory(),
-  host?: HostScope
+  host?: Host
 ): RunReport {
   const report = runWithConsole(program, random, memory, host);
   const returnsNothingOrCommand =
@@ -73,11 +73,14 @@ export function runWithConsole(
   program: CheckedProgram,
   random: RandomState = seededRandom(0),
   memory: Value = emptyMemory(),
-  host?: HostScope
+  host?: Host
 ): RunReport {
   const globals = new Map<string, Value>([[MEMORY_NAME, memory]]);
   const start: VmState = {
-    hosted: host === undefined ? undefined : { scope: host, built: new Set<string>() },
+    hosted:
+      host === undefined
+        ? undefined
+        : { scope: host.global, built: new Set<string>(), query: host.query },
     instructions: 0,
     allocations: 0,
     copied: 0,

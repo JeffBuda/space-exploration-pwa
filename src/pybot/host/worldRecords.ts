@@ -2,7 +2,7 @@ import type { Observation } from '@/playkit/types';
 import { flag, intsOf, recordOf, stringsOf } from './fields';
 import type { Value } from '../vm/values';
 
-/** `universe` (API.md section 2). The neighbour and lane queries need the map's edges, so they wait for S3-3. */
+/** `universe` (API.md section 2). `neighbours(id)` and `lanes_from(id)` need methods on a record, which the VM does not have yet. */
 export function universeRecord(observation: Observation): Value {
   return recordOf('universe', {
     revealed: stringsOf(observation.revealedNodeIds),
