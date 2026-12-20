@@ -22,7 +22,7 @@ const start: VmState = {
   copied: 0,
   random: seededRandom(0),
   console: [],
-  depth: 0,
+  frames: [],
   scope: { values: new Map(), locals: null },
   module: new Map(),
   runBlock,
