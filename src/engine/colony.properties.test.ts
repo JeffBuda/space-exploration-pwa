@@ -4,7 +4,7 @@ import { createInitialGameState } from './gameStateMachine';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import { gameReducer } from '@/game/gameReducer';
 import { COLONY_CONSTANTS, MAINTENANCE_INTERVAL_SECONDS } from './constants';
-import { PROPERTY_RUNS } from '@/test/propertyBudget';
+import { fuzzRuns } from '@/test/fuzzBudget';
 
 const SEED = 'colony-properties-seed';
 
@@ -68,7 +68,7 @@ describe('mining colony properties', () => {
           }
         }
       }),
-      { numRuns: PROPERTY_RUNS }
+      { numRuns: fuzzRuns(60) }
     );
   });
 
@@ -85,7 +85,7 @@ describe('mining colony properties', () => {
         }
         expect(end.colonies.length).toBeLessThanOrEqual(1);
       }),
-      { numRuns: PROPERTY_RUNS }
+      { numRuns: fuzzRuns(60) }
     );
   });
 });

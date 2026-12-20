@@ -5,6 +5,7 @@ import { evalExpr } from './expressions';
 import { runBlock } from './statements';
 import type { VmState } from './state';
 import { intValue } from './values';
+import { seededRandom } from './random/mersenne';
 
 /**
  * Charter (LANGUAGE.md section 2 and the ladder, section 10): the VM runs the else block of a loop only when the loop
@@ -19,8 +20,9 @@ const start: VmState = {
   instructions: 0,
   allocations: 0,
   copied: 0,
+  random: seededRandom(0),
   console: [],
-  depth: 0,
+  frames: [],
   scope: { values: new Map(), locals: null },
   module: new Map(),
   runBlock,

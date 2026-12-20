@@ -31,6 +31,7 @@
     "minigames:sync": "node scripts/minigameSync.mjs",
     "pybot:sync": "node scripts/pybot/sync.mjs",
     "pybot:golden": "node scripts/pybot/golden.mjs",
+    "pybot:fuzz:diff": "node scripts/pybot/fuzz/cli.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",

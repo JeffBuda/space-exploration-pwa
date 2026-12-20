@@ -20,6 +20,8 @@ export const PYBOT_LIMITS = Object.freeze({
   allocations: 10_000,
   /** Elements copied by collection updates per run (PB-127). */
   copiedElements: 200_000,
+  /** Serialised size of all of memory, and of any one value stored in it, in bytes (LANGUAGE.md section 7, PB-142). */
+  memoryBytes: 64 * 1024,
   /** Characters in one string (LANGUAGE.md section 3). */
   maxStringChars: 64 * 1024,
   /** Items in one list, tuple or dict (LANGUAGE.md section 3). */

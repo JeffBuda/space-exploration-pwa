@@ -13,14 +13,14 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { createInitialGameState, type GameState } from './gameStateMachine';
-import { PROPERTY_RUNS } from '@/test/propertyBudget';
+import { fuzzRuns, fuzzSeed, fuzzTimeout } from '@/test/fuzzBudget';
 
-const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261209);
+const FUZZ_SEED = fuzzSeed(20261209);
 // Universe generation is the expensive part; fewer runs keep each test under
 // the per-test timeout, especially under v8 coverage instrumentation.
 // Alone these take about 20 s; under verify's parallel coverage run they exceed 120 s.
-const SLOW_TEST_TIMEOUT_MS = 300_000;
-const seedFcOptions = { numRuns: PROPERTY_RUNS, seed: FUZZ_SEED } as const;
+const SLOW_TEST_TIMEOUT_MS = fuzzTimeout(300_000);
+const seedFcOptions = { numRuns: fuzzRuns(80), seed: FUZZ_SEED } as const;
 
 function universeFingerprint(state: GameState): string {
   return JSON.stringify({
@@ -72,7 +72,7 @@ describe('seed determinism', () => {
           expect(different / compared).toBeGreaterThanOrEqual(0.9);
         }
       ),
-      { numRuns: PROPERTY_RUNS, seed: FUZZ_SEED } as const
+      { numRuns: fuzzRuns(50), seed: FUZZ_SEED } as const
     );
   });
 });

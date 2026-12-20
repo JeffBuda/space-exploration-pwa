@@ -269,6 +269,8 @@ const blocks = [
     ignores: TEST_GLOBS,
     rules: {
       ...importBans(IDE_IMPORT_PATTERNS),
+      // CodeMirror and React types are mutable; the PyBot core keeps this rule (PB-165).
+      'functional/prefer-immutable-types': 'off',
       'react/no-array-index-key': 'error',
       'react/no-danger': 'error',
       'react/jsx-no-useless-fragment': 'error',

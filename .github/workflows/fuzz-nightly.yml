@@ -1,0 +1,75 @@
+name: Fuzz (nightly)
+
+# Deep property-based runs. Every fast-check suite runs FUZZ_RUNS_MULTIPLIER times its pull-request
+# run count, with a seed that changes each day, and the slow suites run too. Not a required check:
+# a failure opens (or comments on) an open `fuzz-nightly` issue with the seed and the replay command.
+
+on:
+  schedule:
+    - cron: '15 4 * * *' # nightly, after the Storybook audit and the minigame soak
+  workflow_dispatch:
+    inputs:
+      multiplier:
+        description: 'Run-count multiplier for every fast-check suite'
+        required: false
+        default: '5'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-nightly
+  cancel-in-progress: false
+
+jobs:
+  fuzz:
+    name: Deep fuzz and property runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      issues: write
+    env:
+      FUZZ_RUNS_MULTIPLIER: ${{ inputs.multiplier || '5' }}
+      RUN_SLOW_TESTS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+      - name: Pick tonight's seed
+        id: seed
+        run: echo "seed=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      - name: Deep fuzz and property runs
+        env:
+          FUZZ_SEED: ${{ steps.seed.outputs.seed }}
+        run: >
+          npx vitest run --project node --testTimeout=600000
+          fuzz properties hostilePayloads hardening ChatOnlyWin
+      - name: Open or update the failure issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEED: ${{ steps.seed.outputs.seed }}
+          MULTIPLIER: ${{ env.FUZZ_RUNS_MULTIPLIER }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create fuzz-nightly --color D93F0B --description "Nightly deep fuzz run failed" 2>/dev/null || true
+          body=$(cat <<EOF
+          The nightly deep fuzz run failed.
+
+          - Run: $RUN_URL
+          - Seed (FUZZ_SEED): \`$SEED\`
+          - Runs multiplier (FUZZ_RUNS_MULTIPLIER): \`$MULTIPLIER\`
+
+          The failure output prints the fast-check counterexample and path. Replay the failing file with the same seed:
+
+          \`\`\`
+          FUZZ_SEED=$SEED FUZZ_RUNS_MULTIPLIER=$MULTIPLIER RUN_SLOW_TESTS=1 npx vitest run --project node <file>
+          \`\`\`
+          EOF
+          )
+          existing=$(gh issue list --label fuzz-nightly --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "Nightly fuzz failure (seed $SEED)" --label fuzz-nightly --body "$body"
+          fi

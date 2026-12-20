@@ -55,4 +55,20 @@ export type StructureCode =
   | 'control.continue_outside_loop'
   | 'iterator.kept';
 
-export type DiagnosticCode = ParseCode | UnsupportedCode | NameCode | StructureCode;
+/** A list or dict that Python would change in place while something else could still see it (PB-125, PB-126). */
+export type AliasCode =
+  | 'alias.parameter'
+  | 'alias.module_level'
+  | 'alias.shared'
+  | 'alias.augment'
+  | 'alias.escapes'
+  | 'alias.nested'
+  | 'alias.loop'
+  | 'alias.order'
+  | 'alias.unnamed'
+  | 'alias.memory_value'
+  | 'alias.memory_read'
+  | 'alias.memory_bare'
+  | 'alias.memory_method';
+
+export type DiagnosticCode = ParseCode | UnsupportedCode | NameCode | StructureCode | AliasCode;

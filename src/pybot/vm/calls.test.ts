@@ -98,7 +98,7 @@ describe('the run contract', () => {
   });
 
   it('raises ReturnTypeError when main returns a value that is not None', () => {
-    const outcome = runProgram(assertAccepted('def main():\n    return 1\n'));
+    const outcome = runProgram(assertAccepted('def main():\n    return 1\n')).outcome;
     expect(outcome).toMatchObject({
       status: 'raised',
       error: { kind: 'ReturnTypeError', message: 'main() must return a command or None' },

@@ -18,9 +18,12 @@ import { deepFreeze } from '@/test/deepFreeze';
 import { CONTRACT_CATALOG } from '@/test/gameFixtures';
 import { ALL_PHASES, assertGameInvariants } from '@/test/stateInvariants';
 import { BASE, LANDER_STATE, NODE_IDS, PHASE_STATES } from '@/test/phaseStates';
-import { PROPERTY_RUNS } from '@/test/propertyBudget';
+import { fuzzRuns } from '@/test/fuzzBudget';
 
 type ActionType = GameAction['type'];
+
+const RUNS_PER_CASE = fuzzRuns(40);
+const LEGAL_CHECK_RUNS = fuzzRuns(10);
 
 // ── Hostile values ───────────────────────────────────────────────────────────
 
@@ -254,7 +257,7 @@ describe('hostile payloads never break the reducer contract (every action, every
     ({ type, state }) => {
       fc.assert(
         fc.property(hostileActionArb(type), (action) => assertHostileStep(state, action)),
-        { numRuns: PROPERTY_RUNS }
+        { numRuns: RUNS_PER_CASE }
       );
     }
   );
@@ -321,7 +324,7 @@ describe('phase legality: an action its phase does not allow changes nothing', (
       fc.property(hostileActionArb(type), (action) => {
         expect(gameReducer(deepFreeze(state), action)).toBe(state);
       }),
-      { numRuns: PROPERTY_RUNS }
+      { numRuns: LEGAL_CHECK_RUNS }
     );
   });
 });

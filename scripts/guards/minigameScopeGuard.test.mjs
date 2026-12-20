@@ -116,6 +116,17 @@ describe('targetOf', () => {
     expect(targetOf(`game/${SLUG}`, [])).toEqual({ slug: SLUG });
   });
 
+  it.each(['t3/shell/rework-host', 't3/w4/reads'])(
+    'exempts the harness-named %s branch like its bare name',
+    (branch) => {
+      expect(targetOf(branch, ['signal-jammer', 'mining-probe-lander'])).toBeNull();
+    }
+  );
+
+  it('takes the game from a harness-named game branch', () => {
+    expect(targetOf(`t3/game/${SLUG}`, [])).toEqual({ slug: SLUG });
+  });
+
   it('takes the game from the slice a differently named branch edits', () => {
     expect(targetOf('t3/tweak', ['signal-jammer'])).toEqual({ slug: 'signal-jammer' });
   });

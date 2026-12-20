@@ -43,10 +43,11 @@ import {
 import { LOAN_OFFERS_PER_PORT } from './constants';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
-import { PROPERTY_RUNS } from '@/test/propertyBudget';
+import { fuzzRuns, fuzzSeed, fuzzTimeout } from '@/test/fuzzBudget';
 
-const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261209);
-const fcOptions = { numRuns: PROPERTY_RUNS, seed: FUZZ_SEED } as const;
+const NUM_RUNS = fuzzRuns(200);
+const FUZZ_SEED = fuzzSeed(20261209);
+const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
 
 const VALID_SYMBOLS = new Set(ELEMENTS.map((element) => element.symbol));
 const PORT_ID = 'sol';
@@ -91,7 +92,7 @@ function activeLoan(overrides: Partial<ActiveLoan> = {}): ActiveLoan {
   };
 }
 
-describe('contract catalog fuzz', () => {
+describe('contract catalog fuzz', { timeout: fuzzTimeout(120_000) }, () => {
   it('every listing is well-formed: bid/deposit >= 1, unique id, valid tier and element', () => {
     fc.assert(
       fc.property(fc.string({ minLength: 1, maxLength: 24 }), (seed) => {
@@ -165,7 +166,7 @@ describe('contract catalog fuzz', () => {
   });
 });
 
-describe('loan catalog fuzz', () => {
+describe('loan catalog fuzz', { timeout: fuzzTimeout(120_000) }, () => {
   it('every offer is well-formed and unique per port', () => {
     fc.assert(
       fc.property(fc.string({ minLength: 1, maxLength: 24 }), (seed) => {
@@ -217,7 +218,7 @@ describe('loan catalog fuzz', () => {
   });
 });
 
-describe('loan arithmetic fuzz', () => {
+describe('loan arithmetic fuzz', { timeout: fuzzTimeout(120_000) }, () => {
   it('scheduledInstallment splits principal and interest and closes at the term', () => {
     fc.assert(
       fc.property(
@@ -300,7 +301,7 @@ describe('loan arithmetic fuzz', () => {
   });
 });
 
-describe('static price fuzz', () => {
+describe('static price fuzz', { timeout: fuzzTimeout(120_000) }, () => {
   it('getStaticAverageElementPrice and cargoValueAtStaticAverages are finite and non-negative', () => {
     fc.assert(
       fc.property(

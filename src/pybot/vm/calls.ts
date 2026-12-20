@@ -2,6 +2,8 @@ import type { FunctionDefNode, Span } from '../ast/nodes';
 import { PYBOT_LIMITS } from '../limits';
 import { buildsCollection, callBuiltin, isPrintBuiltin, readsItems } from './builtins';
 import { printCall } from './console';
+import { isRandomFunction } from './random/randomTable';
+import { callRandom } from './randomCalls';
 import { errorAt, type PyError } from './errors';
 import { spend } from './meter';
 import { enterFunction } from './scope';
@@ -30,6 +32,9 @@ function callNative(state: VmState, name: string, args: readonly Value[], span: 
   if (isPrintBuiltin(name)) {
     return printCall(state, args, span);
   }
+  if (isRandomFunction(name)) {
+    return callRandom(state, name, args, span);
+  }
   const outcome = callBuiltin(name, args, span);
   if (!outcome.ok) {
     return failure(state, outcome.error);
@@ -55,22 +60,33 @@ export function callFunction(
   if (arity !== undefined) {
     return failure(state, arity);
   }
-  if (state.depth + 1 > PYBOT_LIMITS.callDepth) {
-    return failure(state, errorAt('RecursionError', 'maximum recursion depth exceeded', span));
+  const caller = withCallSite(state, span);
+  if (caller.frames.length + 1 > PYBOT_LIMITS.callDepth) {
+    return failure(caller, errorAt('RecursionError', 'maximum recursion depth exceeded', span));
   }
-  const charged = spend(state, span);
+  const charged = spend(caller, span);
   if (!charged.ok) {
     return charged;
   }
   const flow = state.runBlock(enterFunction(charged.state, definition, args), definition.body);
   if (flow.tag === 'fault') {
-    return failure(returnedFrom(state, flow.state), flow.error);
+    return failure(returnedFrom(caller, flow.state), flow.error);
   }
-  const caller = returnedFrom(state, flow.state);
-  return done(caller, flow.tag === 'return' ? flow.value : NONE);
+  const returned = returnedFrom(caller, flow.state);
+  return done(returned, flow.tag === 'return' ? flow.value : NONE);
 }
 
-/** The caller's frame, with the counters and console of the callee: a call's cost stays on the run, its names do not leak. */
+/** The caller is at the call it is making, so a fault inside the callee reports that line for the caller. */
+function withCallSite(state: VmState, span: Span): VmState {
+  const outer = state.frames.slice(0, -1);
+  const current = state.frames.at(-1);
+  return current === undefined ? state : { ...state, frames: [...outer, { ...current, at: span }] };
+}
+
+/**
+ * The caller's frame, with the counters, console, generator and module of the callee: a call's cost stays on the run,
+ * its local names do not leak, and a write to memory made inside the def survives the return.
+ */
 function returnedFrom(caller: VmState, callee: VmState): VmState {
   return {
     ...caller,
@@ -78,6 +94,8 @@ function returnedFrom(caller: VmState, callee: VmState): VmState {
     allocations: callee.allocations,
     copied: callee.copied,
     console: callee.console,
+    random: callee.random,
+    module: callee.module,
   };
 }
 

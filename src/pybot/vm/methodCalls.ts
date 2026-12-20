@@ -2,11 +2,15 @@ import type { AttributeNode, CallNode, Span } from '../ast/nodes';
 import { callValue } from './calls';
 import { errorAt } from './errors';
 import { evalAll } from './evaluation';
-import { moduleMember } from './mathModule';
+import { callInPlace } from './randomCalls';
+import { isInPlaceFunction } from './random/randomTable';
+import { moduleMember } from './modules';
 import { findMethod, type BoundMethod } from './methods';
 import { chargeWork, settle } from './natives';
+import { copyElements } from './meter';
 import { commitPlace, evalPlace, readPlace, writePlace, type Place } from './places';
 import { done, failure, type Step, type VmState } from './state';
+import { itemCount } from './sizes';
 import type { Value } from './values';
 
 interface MethodCall {
@@ -66,6 +70,9 @@ function callModuleMember(
     const message = `module '${module}' has no attribute '${attr}'`;
     return failure(state, errorAt('AttributeError', message, node.span));
   }
+  if (member.type === 'builtin' && isInPlaceFunction(member.name)) {
+    return callInPlace(state, member.name, node);
+  }
   const args = evalAll(state, node.args);
   return args.ok ? callValue(args.state, member, args.value, node.span) : args;
 }
@@ -93,12 +100,19 @@ interface Update {
   readonly value: Value;
 }
 
-/** Writes the receiver's new value back along its place and answers with the method's own value. */
+/**
+ * Writes the receiver's new value back along its place and answers with the method's own value. The receiver is rebuilt,
+ * so its elements are charged as a copy (PB-127), and the containers along its place are charged by commitPlace.
+ */
 function storeUpdate(state: VmState, place: Place, update: Update, span: Span): Step<Value> {
   const written = writePlace(place, update.updated, span);
   if (!written.ok) {
     return failure(state, written.error);
   }
-  const stored = commitPlace(state, place, written.value, span);
+  const copied = copyElements(state, itemCount(update.updated), span);
+  if (!copied.ok) {
+    return copied;
+  }
+  const stored = commitPlace(copied.state, place, written.value, span);
   return stored.ok ? done(stored.state, update.value) : stored;
 }
