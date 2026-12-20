@@ -3,4 +3,3 @@
 # Shell scripts must stay LF in the working tree: CRLF breaks `sh` (": not found").
 .husky/** text eol=lf
 *.sh text eol=lf
-src/pybot-ide/samples/starter.py text eol=lf
