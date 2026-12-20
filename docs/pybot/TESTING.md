@@ -169,7 +169,11 @@ exception type, line). On a mismatch it **minimises** the program, writes it to 
 case and exits non-zero. It needs Python 3.12 on the machine, so it is a local and weekly tool; CI replays
 the minimised cases only, so CI never depends on Python for correctness. The committed golden files carry a hash of their source programs; `npm run pybot:golden -- --check` recomputes it without Python and fails on a stale corpus [Owner, PB-148].
 
-The generator deliberately builds programs that share and change lists and dicts (the aliasing rule, PB-126); any program PyBot accepts must match CPython, and any it rejects must carry the aliasing message.
+`-- --shapes aliasing` swaps in a second generator (`scripts/pybot/fuzz/aliasing.mjs`) that deliberately builds programs that share,
+pass, store, change, nest and return lists and dicts (the aliasing rule, PB-126). Any program PyBot accepts must match CPython (a
+difference is a `mismatch`), and any it rejects must carry an `alias.*` message. A script that only the aliasing rule refuses is
+not a failure: the target runs the VM anyway, and the tally says `aliasing` when the VM would have been wrong and `spared` when it
+would still match, so the cost of the rule is measured, not guessed. The general generator never binds a bare collection name.
 
 The fuzzer is also how a ladder step earns trust: a new construct enters the generator in the same PR that
 adds it to the language.
