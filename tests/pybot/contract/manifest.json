@@ -1,0 +1,4 @@
+{
+  "generatedFrom": "src/engine/commands.ts",
+  "commands": [{ "action": "MINIGAME_ACKNOWLEDGE_RESULT", "pybot": "acknowledge_result" }]
+}
