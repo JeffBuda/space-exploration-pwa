@@ -22,7 +22,8 @@ describe('PyBotIde shell', () => {
 
   it('counts problems as the player types and brings Check back to passing on Starter script', () => {
     const { container } = render(<PyBotIde />);
-    const view = EditorView.findFromDOM(container.querySelector('.cm-content') as HTMLElement);
+    const content = container.querySelector<HTMLElement>('.cm-content');
+    const view = content === null ? null : EditorView.findFromDOM(content);
     act(() => {
       view?.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: 'x = 1\n' } });
     });
