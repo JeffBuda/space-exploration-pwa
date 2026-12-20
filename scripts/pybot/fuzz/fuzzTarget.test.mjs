@@ -92,3 +92,22 @@ describe('fuzzTarget: reproduces the CPython goldens text for text (S2-7, L2 and
     });
   });
 });
+
+describe('fuzzTarget: a refusal that is only the aliasing rule carries what the VM would answer (S2-8, PB-126)', () => {
+  const shared =
+    'def main():\n    first = [1]\n    second = first\n    second.append(2)\n    return first\n';
+
+  it('reports aliasing with the code, the line and the VM answer from running anyway', () => {
+    expect(runPyBot(shared)).toMatchObject({
+      status: 'aliasing',
+      code: 'alias.shared',
+      line: 4,
+      ran: { status: 'returned', value: { type: 'list', items: [{ type: 'int', value: '1' }] } },
+    });
+  });
+
+  it('reports a refusal for any other rule as refused, even when the aliasing rule also fires', () => {
+    const source = `${shared.replace('return first', 'return lambda: 1')}`;
+    expect(runPyBot(source).status).toBe('refused');
+  });
+});

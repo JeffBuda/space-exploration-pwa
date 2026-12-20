@@ -4798,6 +4798,2276 @@
       "sha256": "5f87348538eaef890a043bf581202ddc84ae4c2a1df56b2c3559f5bf3b793c34"
     },
     {
+      "name": "fuzz_aliasing_s8_005",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "6"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "2dec41fc4f2a8d176f2d6808e3dde7a641eedd1268f60d461f87678fd8835848"
+    },
+    {
+      "name": "fuzz_aliasing_s8_006",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "d218e36674751de83679a7a5e308ca559cab9102956fd4e5c13f0c8e8906aa1b"
+    },
+    {
+      "name": "fuzz_aliasing_s8_016",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "e8e1a7c7908e78a8c2c330dea7a8e4297d7a1bc57417b6f787796e971058b8e7"
+    },
+    {
+      "name": "fuzz_aliasing_s8_018",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "items": [
+                      {
+                        "type": "int",
+                        "value": "0"
+                      }
+                    ],
+                    "type": "list"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "9524e331bc74297c610e87ec874fdec9606ce7744b474076c8fc998d768083fb"
+    },
+    {
+      "name": "fuzz_aliasing_s8_019",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "items": [
+                      {
+                        "type": "int",
+                        "value": "0"
+                      }
+                    ],
+                    "type": "list"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "items": [
+                      {
+                        "type": "int",
+                        "value": "0"
+                      }
+                    ],
+                    "type": "list"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "9b3d3f380200c781397ae109a3051cea56bcc4ed6231a1e5537e25e0fa91c037"
+    },
+    {
+      "name": "fuzz_aliasing_s8_022",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "0"
+                    }
+                  ],
+                  "type": "list"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "0"
+                    }
+                  ],
+                  "type": "list"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "0"
+                    }
+                  ],
+                  "type": "list"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "0"
+                    }
+                  ],
+                  "type": "list"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "b91577945fb0c4e5eee2a148ced526bdb473530a6bfacddc9e9fad4959c1032e"
+    },
+    {
+      "name": "fuzz_aliasing_s8_030",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "edaf698aef7b7b17b429d4334a000bc34011a50f7fbcbbf6c96b17e3c554d588"
+    },
+    {
+      "name": "fuzz_aliasing_s8_035",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "items": [
+                      {
+                        "type": "int",
+                        "value": "1"
+                      }
+                    ],
+                    "type": "list"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "4897b0b779da3fb4fa796207307c56b38baca10a59337a473a5d38344040f898"
+    },
+    {
+      "name": "fuzz_aliasing_s8_038",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "b0b61a1be10dc8b7717958b6257ce3c64233c9ef4bc540830f3d959d6c445cb1"
+    },
+    {
+      "name": "fuzz_aliasing_s8_048",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "3302f7bd5b26fb5645fd78427a11a2e72f67a4e4a4d3944f6f688b5134854e8e"
+    },
+    {
+      "name": "fuzz_aliasing_s8_059",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "0e67403b812ea3f51b0a09d7fe1ab098c1fb78eab4161a6beb394ff0ca7d963a"
+    },
+    {
+      "name": "fuzz_aliasing_s8_066",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "77490678829bacd09de4f58f4370ad8f27fa066c9f8bb58238350d16e56d9f40"
+    },
+    {
+      "name": "fuzz_aliasing_s8_078",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "eaf23230623273174278d59409e92477a6ed4a241e9a47ca3c74a8801606ea43"
+    },
+    {
+      "name": "fuzz_aliasing_s8_088",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "c967afc0bf2a56703f7dfbefee8b8dc76cdec8987a56598c65d543a6018f4d43"
+    },
+    {
+      "name": "fuzz_aliasing_s8_089",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "0"
+                    }
+                  ],
+                  "type": "list"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "0"
+                    }
+                  ],
+                  "type": "list"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "9"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "4"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "2fb6059b301efa57d12fcd606c65c0c3a7bd383697c9285da149bd59950afd06"
+    },
+    {
+      "name": "fuzz_aliasing_s8_091",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "items": [
+                      {
+                        "type": "int",
+                        "value": "0"
+                      }
+                    ],
+                    "type": "list"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "21e1d6af73819af0ce120ac85a60986410cbe06e0fe3bb77a67cd230708c4958"
+    },
+    {
+      "name": "fuzz_aliasing_s8_094",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "9fc274cbe86e6dea696d43636803da03d30d277b23d8f00244f5490c01bb317f"
+    },
+    {
+      "name": "fuzz_aliasing_s8_095",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "5"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "347b39eea8d5d67ed681b597cac348397d04f2915a9b795f017539efba8c88ab"
+    },
+    {
+      "name": "fuzz_aliasing_s8_099",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "8"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "7"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "7"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "3070a4d87a1702df30cb4a4c530e560e269211504b0c5fdb17825ecbc2c0a557"
+    },
+    {
+      "name": "fuzz_aliasing_s8_100",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "8"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "a2ba52146cd32d059219943826f8a2be3b9f76c26aa4084a35d6f5a619be49b5"
+    },
+    {
+      "name": "fuzz_aliasing_s8_102",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "592cdf02041e87e8d5b57cf649aae533965de0bad6a063bd7b622e27e1476fe0"
+    },
+    {
+      "name": "fuzz_aliasing_s8_105",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "c05291221991951063a3b675679e4780dd46a39cae015f10d34ecf526368f487"
+    },
+    {
+      "name": "fuzz_aliasing_s8_106",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "d6e14bfb1397087126a7814ac3d471193245fe74b95c8b2c40012d8e871d29e2"
+    },
+    {
+      "name": "fuzz_aliasing_s8_110",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "e2d3b08ae77fd7f3a4c99c7413061e9648c89626d3feddfd17c35d78d187eb27"
+    },
+    {
+      "name": "fuzz_aliasing_s8_118",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "c476a3ac0d05f1c37be72173f17e17bd6fd68db0ec64d33c0b6ae811b3ca4274"
+    },
+    {
+      "name": "fuzz_aliasing_s8_124",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "5"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "089617c4eed8e5fe1cab4612bee27fbca43cc60b7f2f15f7b8dd0f3a33a5f65a"
+    },
+    {
+      "name": "fuzz_aliasing_s8_125",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "9"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "9"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "fa4bf4146e771c72f29df26bc048d58434f2e00539387e0ba2e13648d829fcd2"
+    },
+    {
+      "name": "fuzz_aliasing_s8_129",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "0201fac8743a5ed1187474c2897fe0d605c7180f45372a0abd1b22c308ac7591"
+    },
+    {
+      "name": "fuzz_aliasing_s8_130",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "6"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "51decb5fd678d7b1d2dcc44960b616642b8fb818e7faca376287c34642cbcc70"
+    },
+    {
+      "name": "fuzz_aliasing_s8_131",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "0"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "type": "int",
+                    "value": "0"
+                  }
+                ]
+              ],
+              "type": "dict"
+            },
+            {
+              "items": [
+                [
+                  {
+                    "type": "str",
+                    "value": "k"
+                  },
+                  {
+                    "items": [
+                      {
+                        "type": "int",
+                        "value": "0"
+                      }
+                    ],
+                    "type": "list"
+                  }
+                ]
+              ],
+              "type": "dict"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "68e60d0bb6a39875abf39feb8cef7a0e8b73e71cd61bd5eebc52ddb50680fdfa"
+    },
+    {
       "name": "fuzz_s7_000",
       "outcome": {
         "error": null,
@@ -14058,7 +16328,7 @@
       "sha256": "7eabcb9902fce4760a4b066b082f7c9877bfb18f181e066b0d454f21dd55144f"
     }
   ],
-  "corpusSha256": "3099a1e5b8a60887e009b71a15bb2933e87cbee03c15277f09bee8b04cc0bd8e",
+  "corpusSha256": "e6bb758fe71037eeeee7a9a6ba05b878962f9bf8141836b13d26b84c6e5adb1c",
   "python": "3.12.3",
   "randomSeed": 1
 }

@@ -5,13 +5,14 @@ import { classify, isFailure } from './compare.mjs';
 import { generateProgram } from './generator.mjs';
 import { shrinkSource } from './shrink.mjs';
 
-const KINDS = ['match', 'permitted', 'refused', 'generator', 'mismatch'];
+const KINDS = ['match', 'permitted', 'aliasing', 'spared', 'refused', 'generator', 'mismatch'];
 
 /**
  * @param {object} options
  * @param {number} options.count programs to generate, indices 0 to count - 1
  * @param {number} options.seed the generator seed
  * @param {number} [options.keepMatches] how many matching programs to return, for the committed sample
+ * @param {(seed: number, index: number) => string} [options.generate] the program generator (default: the general one)
  * @param {(sources: string[]) => object[]} options.runCPython CPython outcomes, one per source, in order
  * @param {(source: string) => object} options.runPyBot the PyBot outcome of one source
  */
@@ -20,10 +21,11 @@ export function runDifferential({
   seed,
   keepMatches = 0,
   maxShrinkCandidates = 2000,
+  generate = generateProgram,
   runCPython,
   runPyBot,
 }) {
-  const sources = Array.from({ length: count }, (_, index) => generateProgram(seed, index));
+  const sources = Array.from({ length: count }, (_, index) => generate(seed, index));
   const cpython = runCPython(sources);
   const verdicts = sources.map((source, index) => ({
     index,

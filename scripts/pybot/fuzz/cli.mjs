@@ -8,14 +8,18 @@
 //   --count N     programs to generate (default 1000)
 //   --seed N      generator seed (default 7)
 //   --sample N    also commit the first N matching programs as corpus cases (the CI sample)
+//   --shapes S    `general` (default) or `aliasing`: programs that share, pass, store, change and return lists and dicts
+//                 (S2-8, L4). A program Check refuses for the aliasing rule is not a failure; one it accepts must match.
 
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { caseNameFor, sampleCaseName, writeCorpusCase } from './corpus.mjs';
+import { generateAliasingProgram } from './aliasing.mjs';
 import { runCPythonBatch } from './cpython.mjs';
 import { runDifferential } from './driver.mjs';
+import { generateProgram } from './generator.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CORPUS_DIR = join(ROOT, 'tests', 'pybot', 'corpus', 'run');
@@ -32,11 +36,23 @@ function numberFlag(argv, flag, fallback) {
   return value;
 }
 
+const GENERATORS = { general: generateProgram, aliasing: generateAliasingProgram };
+
+function shapesFlag(argv) {
+  const at = argv.indexOf('--shapes');
+  const name = at < 0 ? 'general' : String(argv[at + 1]);
+  if (!(name in GENERATORS)) {
+    throw new Error(`pybot:fuzz:diff: --shapes needs general or aliasing, got ${name}`);
+  }
+  return name;
+}
+
 function parseOptions(argv) {
   return {
     count: numberFlag(argv, '--count', 1000),
     seed: numberFlag(argv, '--seed', 7),
     sample: numberFlag(argv, '--sample', 0),
+    shapes: shapesFlag(argv),
   };
 }
 
@@ -56,7 +72,7 @@ function commitCases(report, options) {
   const sampleWrites = report.matched.map((item) =>
     writeCorpusCase({
       corpusDir: CORPUS_DIR,
-      name: sampleCaseName(options.seed, item.index),
+      name: sampleCaseName(options.seed, item.index, options.shapes),
       source: item.source,
     })
   );
@@ -83,6 +99,7 @@ async function main() {
       count: options.count,
       seed: options.seed,
       keepMatches: options.sample,
+      generate: GENERATORS[options.shapes],
       runCPython: runCPythonBatch,
       runPyBot: target.runPyBot,
     });
