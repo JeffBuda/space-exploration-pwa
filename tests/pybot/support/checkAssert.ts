@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import type { Diagnostic } from '../../../src/pybot/check/diagnostic';
 import { checkSource, type CheckedProgram } from '../../../src/pybot/check/check';
+import { programBeyondAliasing } from './beyondAliasing';
 import { nth } from './astAssert';
 
 /** The checked program of a script Check accepts; fails the test with every diagnostic otherwise. */
@@ -14,6 +15,24 @@ export function assertAccepted(source: string): CheckedProgram {
     throw new Error('unreachable: the assertion above failed');
   }
   return outcome.program;
+}
+
+/**
+ * The checked program of a script that no rule refuses except the aliasing rule (LANGUAGE.md section 3, S2-8). The VM
+ * still runs what that rule refuses, and its tests must keep proving it, so they use this instead of assertAccepted.
+ */
+export function assertAcceptedBeyondAliasing(source: string): CheckedProgram {
+  const outcome = checkSource(source);
+  if (!outcome.ok) {
+    const others = outcome.diagnostics.filter((item) => !item.code.startsWith('alias.'));
+    expect(others.map((item) => item.message)).toEqual([]);
+  }
+  const program = programBeyondAliasing(source);
+  expect(program, 'Check parsed this script').toBeDefined();
+  if (program === undefined) {
+    throw new Error('unreachable: the assertion above failed');
+  }
+  return program;
 }
 
 /** Every diagnostic of a script Check rejects; fails the test when the script is accepted. */

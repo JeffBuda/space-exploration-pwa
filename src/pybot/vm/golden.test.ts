@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import golden from '../../../tests/pybot/golden/run.json';
-import { assertAccepted, assertRejected } from '../../../tests/pybot/support/checkAssert';
+import {
+  assertAccepted,
+  assertAcceptedBeyondAliasing,
+  assertRejected,
+} from '../../../tests/pybot/support/checkAssert';
+import { checkSource } from '../check/check';
 import { lookup } from '../../lib/records';
 import { printedText } from './console';
 import type { ErrorKind } from './errors';
@@ -19,7 +24,7 @@ import { keyValue, type Value } from './values';
  * Oracle: tests/pybot/golden/run.json, written by scripts/pybot/golden.py from real CPython 3.12.
  */
 
-type Owner = 'S2-1' | 'S2-2' | 'S2-3' | 'S2-4' | 'S2-5' | 'S2-6' | 'S2-8' | 'Check';
+type Owner = 'S2-1' | 'S2-2' | 'S2-3' | 'S2-4' | 'S2-5' | 'S2-6' | 'S2-7' | 'S2-8' | 'Check';
 
 /** The story that makes each golden pass; `Check` means the refusal is Check's (S1-2), not the VM's. */
 const OWNER: Readonly<Record<string, Owner>> = {
@@ -204,7 +209,13 @@ const REFUSED_ON_PURPOSE: Readonly<Record<string, ErrorKind>> = {
   refused_tuple_dict_key: 'NotYetSupported',
 };
 
-const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3', 'S2-4', 'S2-5'];
+const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3', 'S2-4', 'S2-5', 'S2-7'];
+
+/** Cases the differential fuzzer wrote (S2-7): a sample of its programs and every minimised difference. */
+const FUZZ_PREFIX = 'fuzz_';
+
+const ownerOf = (name: string): Owner =>
+  name.startsWith(FUZZ_PREFIX) ? 'S2-7' : (lookup(OWNER, name) ?? 'Check');
 
 /** A value in one comparable shape. Numbers are compared as numbers, so the golden's "2.0" and the VM's 2 agree. */
 interface Normal {
@@ -284,12 +295,13 @@ function sourceOf(name: string): string {
 
 const cases = golden.cases;
 const ownedBy = (story: Owner): typeof cases =>
-  cases.filter((item) => lookup(OWNER, item.name) === story);
-const owned = cases.filter((item) => LANDED.includes(lookup(OWNER, item.name) ?? 'Check'));
+  cases.filter((item) => ownerOf(item.name) === story);
+const owned = cases.filter((item) => LANDED.includes(ownerOf(item.name)));
 
 describe('golden ownership (L2)', () => {
   it('gives every committed run golden exactly one owner, so none can be skipped', () => {
-    expect(Object.keys(OWNER).sort()).toEqual(cases.map((item) => item.name).sort());
+    const hand = cases.map((item) => item.name).filter((name) => !name.startsWith(FUZZ_PREFIX));
+    expect(Object.keys(OWNER).sort()).toEqual(hand.sort());
   });
 
   it('owns the S2-1 goldens that S2-1 can already run', () => {
@@ -396,6 +408,14 @@ describe('golden ownership: the S2-5 goldens', () => {
   });
 });
 
+describe('golden ownership: the S2-7 fuzzer cases', () => {
+  it('owns every fuzzer case, so CI replays the differential sample and each minimised difference', () => {
+    const names = ownedBy('S2-7').map((item) => item.name);
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.every((name) => name.startsWith(FUZZ_PREFIX))).toBe(true);
+  });
+});
+
 describe('golden: Check refuses the program that seeds the generator (L2, PB-049)', () => {
   it('rejects math_and_random, whose random.seed(1) sits at the top level, where only definitions may go', () => {
     const messages = assertRejected(sourceOf('math_and_random')).map((item) => item.message);
@@ -412,10 +432,83 @@ describe('golden: Check refuses what the VM must never see (L2, PB-138)', () => 
   });
 });
 
+/** The corpus programs the aliasing rule refuses, each as `code@line` in source order. */
+const REFUSED_BY_ALIASING: Readonly<Record<string, readonly string[]>> = {
+  augmented_collections: ['alias.nested@22', 'alias.nested@24', 'alias.nested@25'],
+  dict_counting_patterns: ['alias.nested@13'],
+  list_aliasing: ['alias.shared@4'],
+  list_item_assignment: [
+    'alias.nested@8',
+    'alias.nested@9',
+    'alias.nested@10',
+    'alias.nested@12',
+    'alias.nested@13',
+    'alias.nested@15',
+  ],
+  refused_list_changed_through_result: ['alias.unnamed@3'],
+  fuzz_s7_066: ['alias.augment@27'],
+};
+
+const aliasingFindings = (name: string): readonly string[] => {
+  const outcome = checkSource(sourceOf(name));
+  return outcome.ok
+    ? []
+    : outcome.diagnostics
+        .filter((item) => item.code.startsWith('alias.'))
+        .map((item) => `${item.code}@${item.span.line}`);
+};
+
+describe('golden: Check refuses the programs whose lists PyBot would copy where CPython shares (L2, PB-125, PB-126)', () => {
+  it('owns list_aliasing, the one golden whose answer depends on the aliasing rule', () => {
+    expect(ownedBy('S2-8').map((item) => item.name)).toEqual(['list_aliasing']);
+  });
+
+  it('rejects list_aliasing at the line that gives first a second name, and names both', () => {
+    const [diagnostic] = assertRejected(sourceOf('list_aliasing'));
+    expect(diagnostic).toMatchObject({ code: 'alias.shared', span: { line: 4 } });
+    expect(diagnostic?.message).toContain(
+      'second could be the same list or dict as first (line 3)'
+    );
+  });
+
+  it('shows the rule is needed: run anyway, the VM answers differently from CPython on list_aliasing', () => {
+    const item = cases.find((candidate) => candidate.name === 'list_aliasing');
+    const report = runWithConsole(
+      assertAcceptedBeyondAliasing(sourceOf('list_aliasing')),
+      seededRandom(golden.randomSeed)
+    );
+    expect(item?.outcome.value).not.toBeNull();
+    expect(report.outcome.status).toBe('returned');
+    if (report.outcome.status === 'returned' && item?.outcome.value) {
+      expect(normalizeValue(report.outcome.value)).not.toEqual(normalizeGolden(item.outcome.value));
+    }
+  });
+
+  it.each(Object.entries(REFUSED_BY_ALIASING))('rejects %s with %j', (name, findings) => {
+    expect(aliasingFindings(name)).toEqual(findings);
+  });
+
+  it('refuses fuzz_s7_066 although the VM matches CPython on it, and accepts it once n0 = n0 + t0[1] replaces +=', () => {
+    const original = sourceOf('fuzz_s7_066');
+    const fixed = original.replace('n0 += t0[1]', 'n0 = n0 + t0[1]');
+    expect(fixed).not.toBe(original);
+    const answer = (program: ReturnType<typeof assertAccepted>) =>
+      runWithConsole(program, seededRandom(golden.randomSeed)).outcome;
+    expect(answer(assertAccepted(fixed))).toEqual(answer(assertAcceptedBeyondAliasing(original)));
+  });
+
+  it('refuses no other golden program, so every program Check accepts is one the VM matches CPython on', () => {
+    const others = cases
+      .map((item) => item.name)
+      .filter((name) => lookup(REFUSED_BY_ALIASING, name) === undefined);
+    expect(others.flatMap(aliasingFindings)).toEqual([]);
+  });
+});
+
 describe('golden: the VM matches CPython 3.12 on the landed stories (L2, PB-040, PB-045)', () => {
   it.each(owned)('$name matches CPython', (item) => {
     const report = runWithConsole(
-      assertAccepted(sourceOf(item.name)),
+      assertAcceptedBeyondAliasing(sourceOf(item.name)),
       seededRandom(golden.randomSeed)
     );
     expect(printedText(report.console)).toBe(item.outcome.printed);
