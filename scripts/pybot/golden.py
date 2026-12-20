@@ -22,12 +22,14 @@ import sys
 import traceback
 from contextlib import redirect_stdout
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS_DIR = ROOT / "tests" / "pybot" / "corpus" / "run"
 GOLDEN_PATH = ROOT / "tests" / "pybot" / "golden" / "run.json"
 MANIFEST_PATH = ROOT / "tests" / "pybot" / "golden" / "run.manifest.json"
 PROGRAM_FILENAME = "<pybot>"
+PRELUDE_PATH = ROOT / "src" / "pybot" / "prelude" / "helpers.py"
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 # The host seed of every run (S2-5, PB-049): scripts cannot seed, so the runner seeds CPython before each program,
 # and the VM test seeds its generator with the same value, recorded in the golden as "randomSeed".
@@ -154,10 +156,20 @@ def write_json(path: Path, document: object) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def install_pybot_module() -> None:
+    """The pybot module, with the helper library's own source run under CPython (PB-144). Its native queries and verbs
+    need the game, so a golden program calls only the helpers that need none, such as sort_by, max_by and min_by."""
+    module = ModuleType("pybot")
+    source = PRELUDE_PATH.read_text(encoding="utf-8")
+    exec(compile(source, "<pybot helpers>", "exec"), module.__dict__)
+    sys.modules["pybot"] = module
+
+
 def main() -> int:
     if sys.version_info[:2] != (3, 12):
         print(f"pybot:golden: needs CPython 3.12, found {sys.version.split()[0]}", file=sys.stderr)
         return 2
+    install_pybot_module()
     cases = read_corpus()
     manifest = read_manifest()
     append_new_cases(cases, manifest)

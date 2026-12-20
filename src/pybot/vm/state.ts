@@ -11,6 +11,8 @@ import type { Value } from './values';
 export interface Scope {
   readonly values: ReadonlyMap<string, Value>;
   readonly locals: ReadonlySet<string> | null;
+  /** Set in a helper-library frame: its global names are the library's, not the script's (PB-144). */
+  readonly home?: 'pybot';
 }
 
 /** A host global by name: its value, or undefined when the host has no global of that name (S3-1). */

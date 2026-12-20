@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertAccepted } from '../../../tests/pybot/support/checkAssert';
-import { raisedBy } from '../../../tests/pybot/support/runAssert';
+import { raisedBy, runAccepted } from '../../../tests/pybot/support/runAssert';
 import { drawFloat, randomStateFromJson, seededRandom, type RandomState } from './random/mersenne';
 import { runRandomFunction } from './random/randomTable';
 import { callRandom } from './randomCalls';
@@ -198,8 +198,8 @@ describe('calls and arguments the generator refuses fault with the kind CPython 
     expect(outcome.kind).toBe('KeyError');
   });
 
-  it('refuses import pybot as not yet run, with a message that names the helper library', () => {
-    expect(raisedBy('import pybot\n\ndef main():\n    return None\n').kind).toBe('NotYetSupported');
+  it('runs import pybot from S3-4 on, so the module binds and its members can be read', () => {
+    expect(runAccepted('import pybot\n\ndef main():\n    return None\n').status).toBe('returned');
   });
 });
 

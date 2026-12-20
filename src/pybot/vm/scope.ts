@@ -1,10 +1,24 @@
-import type { FunctionDefNode, Span } from '../ast/nodes';
+import type { Span } from '../ast/nodes';
 import { functionScope } from '../check/scope';
 import { builtinValue } from './builtins';
 import { errorAt } from './errors';
 import { lookupHosted } from './hostGlobals';
+import { MEMORY_NAME } from './names';
+import { preludeNames } from './prelude';
 import { done, failure, type Step, type VmState } from './state';
-import type { Value } from './values';
+import type { FunctionValue, Value } from './values';
+
+/**
+ * A global a frame reads. A script frame reads its module. A helper-library frame reads the library's own names, and
+ * `memory`, the one global a def may use, from the module it was called from (PB-144, PB-051).
+ */
+function globalValue(state: VmState, name: string): Value | undefined {
+  if (state.scope.home !== 'pybot') {
+    return state.module.get(name);
+  }
+  const library = preludeNames().get(name);
+  return library ?? (name === MEMORY_NAME ? state.module.get(name) : undefined);
+}
 
 /**
  * Reads a name. Inside a def, a name the def binds is local and must already be assigned; every other name is a
@@ -12,7 +26,7 @@ import type { Value } from './values';
  */
 export function lookupName(state: VmState, name: string, span: Span): Step<Value> {
   const isLocal = state.scope.locals?.has(name) === true;
-  const found = (isLocal ? state.scope.values : state.module).get(name);
+  const found = isLocal ? state.scope.values.get(name) : globalValue(state, name);
   if (found !== undefined) {
     return done(state, found);
   }
@@ -45,19 +59,24 @@ export function bindName(state: VmState, name: string, value: Value): VmState {
 
 /**
  * The state a def's body starts in: a new frame whose parameters are bound to the given arguments. The caller has
- * already checked the argument count, so every parameter has an argument.
+ * already checked the argument count, so every parameter has an argument. A helper-library frame is reported at the
+ * script's call site `span`, because its own lines are not in the script (S3-4).
  */
 export function enterFunction(
   state: VmState,
-  definition: FunctionDefNode,
-  args: readonly Value[]
+  fn: FunctionValue,
+  args: readonly Value[],
+  span: Span
 ): VmState {
+  const { definition, home } = fn;
   const scope = functionScope(definition);
   const bound = scope.params.map((param, index) => [param, args[index]] as const);
+  const at = home === 'pybot' ? span : definition.span;
+  const tag = home === undefined ? {} : { home };
   return {
     ...state,
-    frames: [...state.frames, { name: definition.name, at: definition.span }],
-    scope: { values: new Map(bound), locals: new Set(scope.locals) },
+    frames: [...state.frames, { name: definition.name, at, ...tag }],
+    scope: { values: new Map(bound), locals: new Set(scope.locals), ...tag },
   };
 }
 

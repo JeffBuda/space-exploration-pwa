@@ -10,7 +10,7 @@ import {
   type Value,
 } from '../vm/values';
 import type { KnownMap } from './knownMap';
-import { cheapestRoutes, isCheaper, type Route } from './routes';
+import { cheapestRoutes, firstHopTo, isCheaper, type Route } from './routes';
 
 /**
  * What the queries read: the known map, the system the ship is in, its hold, and the port's quotes. The quotes are
@@ -86,6 +86,14 @@ function cargoValue(world: QueryWorld): Value {
   return intValue(total);
 }
 
+/** The first system on the cheapest route; None for the ship's own system, a hidden system or an unreachable one. */
+function nextHop(world: QueryWorld, args: readonly string[]): Value {
+  const target = argument(args);
+  const known = world.map.systems.some((system) => system.id === target);
+  const hop = known ? firstHopTo(world.map, world.here, target) : undefined;
+  return hop === undefined ? NONE : strValue(hop);
+}
+
 const ANSWERS: Readonly<Record<string, Answer>> = Object.freeze({
   route_cost: (world, args) =>
     answerWithRoute(world, args, (route) =>
@@ -98,11 +106,12 @@ const ANSWERS: Readonly<Record<string, Answer>> = Object.freeze({
   nearest_port: (world) => nearestPort(world),
   best_sell: (world, args) => bestSell(world, args),
   cargo_value: (world) => cargoValue(world),
+  next_hop: (world, args) => nextHop(world, args),
 });
 
 /**
  * The answer to one native query. The VM has already checked the name and the arguments (LANGUAGE.md section 8); a name
- * with no answer gets None. The answer tests name all seven queries, so that does not happen.
+ * with no answer gets None. The answer tests name all eight queries, so that does not happen.
  */
 export function answerQuery(world: QueryWorld, name: string, args: readonly string[]): Value {
   const answer = lookup(ANSWERS, name);

@@ -4,7 +4,8 @@ import { callFunction } from './calls';
 import { attachTrace } from './trace';
 import { errorAt, type PyError } from './errors';
 import { evalExpr } from './expressions';
-import { emptyMemory, MEMORY_NAME } from './memory';
+import { emptyMemory } from './memory';
+import { MEMORY_NAME } from './names';
 import { seededRandom, type RandomState } from './random/mersenne';
 import { runBlock } from './statements';
 import type { Host, VmState } from './state';
@@ -108,7 +109,7 @@ function callMain(state: VmState, span: Span, random: RandomState, memory: Value
       memory
     );
   }
-  const called = callFunction(state, main.definition, [], main.definition.span);
+  const called = callFunction(state, main, [], main.definition.span);
   const outcome: RunOutcome = called.ok
     ? { status: 'returned', value: called.value }
     : raised(called.error);

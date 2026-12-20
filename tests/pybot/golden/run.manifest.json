@@ -1179,6 +1179,18 @@
     {
       "name": "fuzz_aliasing_s8_131",
       "sha256": "68e60d0bb6a39875abf39feb8cef7a0e8b73e71cd61bd5eebc52ddb50680fdfa"
+    },
+    {
+      "name": "prelude_import_forms",
+      "sha256": "5d13aa3a95f4b9c69c29cddb79c3d6a76014febd2393be42018e3bb1a69db7e9"
+    },
+    {
+      "name": "prelude_max_min_by",
+      "sha256": "0b276824fcd372a23a6d32a77ad472bdc3a5d8f63b4443e079b28ea63e63848a"
+    },
+    {
+      "name": "prelude_sort_by",
+      "sha256": "4465c28b4619a42eaf6ec718370569928d5b700667c5362d440d2780ff4a3c74"
     }
   ],
   "removed": []

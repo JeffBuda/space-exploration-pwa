@@ -11,7 +11,7 @@ import { intValue, NONE, tupleValue, floatValue, type Value } from './values';
  * verb call, costs what the table says, is answered by the host and nothing else, and is imported only with
  * `from pybot import`. Oracle: the host's stub answers, and the table's costs read through usage.instructions.
  * Hostile: a wrong argument count or type, a call with no host, a tuple answer (one allocation), and a helper named in
- * the same import as a query (still refused until S3-4).
+ * the same import as a query (bound from S3-4 on).
  */
 
 interface Call {
@@ -120,19 +120,13 @@ describe('charter S3-3: a query with no game host', () => {
   });
 });
 
-describe('charter S3-3: the pybot import still refuses the helper library', () => {
-  it('refuses a helper named in the same import as a query, until S3-4', () => {
+describe('charter S3-3: the pybot import binds helpers and queries together (S3-4)', () => {
+  it('binds a helper and a query named in the same import', () => {
     const { host } = hostAnswering(() => NONE);
     const report = runWith(
       'from pybot import route_cost, trade_step\n\ndef main():\n    return None\n',
       host
     );
-    expect(report.outcome).toMatchObject({
-      status: 'raised',
-      error: {
-        kind: 'NotYetSupported',
-        message: 'PyBot does not run the pybot helper library yet',
-      },
-    });
+    expect(report.outcome).toMatchObject({ status: 'returned' });
   });
 });

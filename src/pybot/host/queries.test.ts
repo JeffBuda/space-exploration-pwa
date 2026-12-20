@@ -286,3 +286,33 @@ describe('charter S3-3: a script reads a query through memory (L8)', () => {
     expect(stored).toEqual(expected === undefined ? NONE : floatValue(expected.energy));
   });
 });
+
+describe('charter S3-4: next_hop is the first step of a known route (L8)', () => {
+  const state = explored(started());
+  const map = knownMapOf(state);
+  const here = state.currentLocationId;
+  const neighboursOfHere = map.lanes.flatMap((lane) =>
+    lane.sourceId === here ? [lane.targetId] : lane.targetId === here ? [lane.sourceId] : []
+  );
+
+  it('names a system one known lane away from the ship for every system it reaches', () => {
+    const reached = state.revealedNodeIds.filter(
+      (id) => id !== here && engineRoute(state, id) !== undefined
+    );
+    expect(reached.length).toBeGreaterThan(0);
+    reached.forEach((id) => {
+      const hop = answer(state, 'next_hop', [id]);
+      expect(hop.type).toBe('str');
+      expect(neighboursOfHere).toContain(hop.type === 'str' ? hop.value : '');
+    });
+  });
+
+  it('answers None for the ship own system, a hidden system and a missing one', () => {
+    const hidden = Object.keys(state.universeNodes).find(
+      (id) => !state.revealedNodeIds.includes(id)
+    );
+    expect(answer(state, 'next_hop', [here])).toBe(NONE);
+    expect(answer(state, 'next_hop', [hidden ?? 'missing'])).toBe(NONE);
+    expect(answer(state, 'next_hop', ['no-such-system'])).toBe(NONE);
+  });
+});

@@ -6,7 +6,12 @@ export interface Route {
   readonly seconds: number;
 }
 
-const START: Route = Object.freeze({ energy: 0, seconds: 0 });
+/** A settled route, with the first system after the start on it (S3-4's `next_hop`); the start has none. */
+interface Reach extends Route {
+  readonly first: string | undefined;
+}
+
+const START: Reach = Object.freeze({ energy: 0, seconds: 0, first: undefined });
 
 /** The cheaper route: less energy, and on a tie, fewer seconds. Each leg adds to both, so the order survives the sums. */
 export function isCheaper(candidate: Route, current: Route): boolean {
@@ -16,7 +21,7 @@ export function isCheaper(candidate: Route, current: Route): boolean {
   );
 }
 
-type Frontier = ReadonlyMap<string, Route>;
+type Frontier = ReadonlyMap<string, Reach>;
 type Leg = readonly [to: string, lane: KnownLane];
 
 function legsFrom(map: KnownMap, id: string): readonly Leg[] {
@@ -26,15 +31,15 @@ function legsFrom(map: KnownMap, id: string): readonly Leg[] {
   });
 }
 
-function cheapestOpen(frontier: Frontier): readonly [string, Route] | undefined {
-  return [...frontier].reduce<readonly [string, Route] | undefined>(
-    (best, [id, route]: readonly [string, Route]) =>
+function cheapestOpen(frontier: Frontier): readonly [string, Reach] | undefined {
+  return [...frontier].reduce<readonly [string, Reach] | undefined>(
+    (best, [id, route]: readonly [string, Reach]) =>
       best === undefined || isCheaper(route, best[1]) ? [id, route] : best,
     undefined
   );
 }
 
-function offer(frontier: Frontier, to: string, candidate: Route): Frontier {
+function offer(frontier: Frontier, to: string, candidate: Reach): Frontier {
   const known = frontier.get(to);
   return known === undefined || isCheaper(candidate, known)
     ? new Map([...frontier, [to, candidate]])
@@ -43,15 +48,19 @@ function offer(frontier: Frontier, to: string, candidate: Route): Frontier {
 
 function relaxLeg(
   open: Frontier,
-  settledNow: ReadonlyMap<string, Route>,
-  route: Route,
+  settledNow: ReadonlyMap<string, Reach>,
+  route: Reach,
   [to, lane]: Leg
 ): Frontier {
-  return settledNow.has(to) ? open : offer(open, to, extend(route, lane));
+  return settledNow.has(to) ? open : offer(open, to, extend(route, to, lane));
 }
 
-function extend(route: Route, lane: KnownLane): Route {
-  return { energy: route.energy + lane.energyCost, seconds: route.seconds + lane.durationSeconds };
+function extend(route: Reach, to: string, lane: KnownLane): Reach {
+  return {
+    energy: route.energy + lane.energyCost,
+    seconds: route.seconds + lane.durationSeconds,
+    first: route.first ?? to,
+  };
 }
 
 /**
@@ -61,12 +70,12 @@ function extend(route: Route, lane: KnownLane): Route {
 function settle(
   map: KnownMap,
   frontier: Frontier,
-  settled: ReadonlyMap<string, Route>
-): ReadonlyMap<string, Route> {
+  settled: ReadonlyMap<string, Reach>
+): ReadonlyMap<string, Reach> {
   const next = cheapestOpen(frontier);
   if (next === undefined) return settled;
   const [id, route] = next;
-  const nowSettled: ReadonlyMap<string, Route> = new Map([...settled, [id, route]]);
+  const nowSettled: ReadonlyMap<string, Reach> = new Map([...settled, [id, route]]);
   const open: Frontier = new Map(
     [...frontier].filter(([key]: readonly [string, Route]) => key !== id)
   );
@@ -77,11 +86,24 @@ function settle(
   return settle(map, relaxed, nowSettled);
 }
 
+function reachesFrom(map: KnownMap, from: string): ReadonlyMap<string, Reach> {
+  const known = map.systems.some((system) => system.id === from);
+  return known ? settle(map, new Map([[from, START]]), new Map()) : new Map();
+}
+
 /**
  * The cheapest route from `from` to every system it reaches over the known lanes. A start system the map does not know
  * has no routes at all, so a hidden start gives the same answer as a missing one.
  */
 export function cheapestRoutes(map: KnownMap, from: string): ReadonlyMap<string, Route> {
-  const known = map.systems.some((system) => system.id === from);
-  return known ? settle(map, new Map([[from, START]]), new Map()) : new Map();
+  return new Map([...reachesFrom(map, from)].map(routeEntry));
+}
+
+function routeEntry([id, reach]: readonly [string, Reach]): readonly [string, Route] {
+  return [id, { energy: reach.energy, seconds: reach.seconds }];
+}
+
+/** The first system after `from` on the cheapest route to `target`; undefined when there is no such route or it is `from`. */
+export function firstHopTo(map: KnownMap, from: string, target: string): string | undefined {
+  return reachesFrom(map, from).get(target)?.first;
 }

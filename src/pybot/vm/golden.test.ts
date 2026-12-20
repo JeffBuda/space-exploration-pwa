@@ -24,10 +24,14 @@ import { keyValue, type Value } from './values';
  * Oracle: tests/pybot/golden/run.json, written by scripts/pybot/golden.py from real CPython 3.12.
  */
 
-type Owner = 'S2-1' | 'S2-2' | 'S2-3' | 'S2-4' | 'S2-5' | 'S2-6' | 'S2-7' | 'S2-8' | 'Check';
+type Owner =
+  'S2-1' | 'S2-2' | 'S2-3' | 'S2-4' | 'S2-5' | 'S2-6' | 'S2-7' | 'S2-8' | 'S3-4' | 'Check';
 
 /** The story that makes each golden pass; `Check` means the refusal is Check's (S1-2), not the VM's. */
 const OWNER: Readonly<Record<string, Owner>> = {
+  prelude_import_forms: 'S3-4',
+  prelude_max_min_by: 'S3-4',
+  prelude_sort_by: 'S3-4',
   arith_int_ops: 'S2-2',
   augmented_collections: 'S2-3',
   augmented_number_ops: 'S2-2',
@@ -209,7 +213,7 @@ const REFUSED_ON_PURPOSE: Readonly<Record<string, ErrorKind>> = {
   refused_tuple_dict_key: 'NotYetSupported',
 };
 
-const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3', 'S2-4', 'S2-5', 'S2-7'];
+const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3', 'S2-4', 'S2-5', 'S2-7', 'S3-4'];
 
 /** Cases the differential fuzzer wrote (S2-7): a sample of its programs and every minimised difference. */
 const FUZZ_PREFIX = 'fuzz_';
