@@ -62,10 +62,6 @@ const ALLOWED_EXPRESSIONS: readonly (readonly [string, string])[] = [
   ['a parenthesised expression', inMain('return (1 + 2) * 3')],
   ['a subscript store into a local list', inMain('xs = [0]\n    xs[0] = 1\n    return xs')],
   ['a subscript store into memory (PB-051)', inMain('memory["visited"] = 1\n    return None')],
-  [
-    'an attribute store on a host record (fails at run time, not Check)',
-    inMain('ship.energy = 0\n    return None'),
-  ],
 ];
 
 const ACCEPTED_TOP_LEVEL: readonly (readonly [string, string])[] = [
@@ -109,6 +105,15 @@ describe('LANGUAGE.md section 2 and 3: expressions PyBot v1 runs', () => {
 describe('LANGUAGE.md section 2: top-level forms PyBot v1 accepts (PB-133)', () => {
   it.each(ACCEPTED_TOP_LEVEL)('accepts %s', (_label, source) => {
     assertAccepted(source);
+  });
+});
+
+describe('LANGUAGE.md section 2: an attribute store is refused, not run (API.md section 2)', () => {
+  it('refuses ship.energy = 0 with the attribute code', () => {
+    const codes = assertRejected(inMain('ship.energy = 0\n    return None')).map(
+      (item) => item.code
+    );
+    expect(codes).toEqual(['assign.attribute']);
   });
 });
 

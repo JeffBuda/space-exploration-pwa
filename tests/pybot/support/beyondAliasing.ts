@@ -1,6 +1,6 @@
 import { checkSource, type CheckedProgram } from '../../../src/pybot/check/check';
-import { functionScope, moduleBindings } from '../../../src/pybot/check/scope';
 import { parseSource } from '../../../src/pybot/grammar/parse';
+import { programOfTree } from './bypassCheck';
 
 /**
  * The checked program of a script that no rule refuses except the aliasing rule (LANGUAGE.md section 3, S2-8), or
@@ -19,12 +19,5 @@ export function programBeyondAliasing(source: string): CheckedProgram | undefine
   if (!parsed.ok) {
     return undefined;
   }
-  const body = parsed.module.body;
-  return {
-    module: parsed.module,
-    functions: body.flatMap((statement) =>
-      statement.kind === 'FunctionDef' ? [functionScope(statement)] : []
-    ),
-    bindings: moduleBindings(body),
-  };
+  return programOfTree(parsed.module);
 }
