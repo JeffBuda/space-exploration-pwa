@@ -1,3 +1,4 @@
+import type { GameState } from '@/engine/gameStateMachine.types';
 import type { ScriptPatch, ScriptRecord } from './schema';
 
 /** Where scripts are kept. The shell implements it; the core never touches storage. */
@@ -18,9 +19,11 @@ export interface OpenedLibrary {
   readonly notices: readonly string[];
 }
 
-/** The browser side of the IDE: the files the player moves by hand, and fresh ids. The shell provides it. */
+/** The browser side of the IDE: files, clipboard, read-only game save access, and fresh ids. The shell provides it. */
 export interface ScriptShell {
   readText(file: File): Promise<string>;
   download(fileName: string, text: string): void;
   newId(): string;
+  copyText(text: string): Promise<void>;
+  loadGameSave(): Promise<GameState | null>;
 }

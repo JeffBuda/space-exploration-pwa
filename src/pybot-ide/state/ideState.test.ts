@@ -130,4 +130,36 @@ describe('PyBot IDE state', () => {
   it('activeScript is undefined when the active id names no script', () => {
     expect(activeScript({ ...start(), activeId: 'gone' })).toBeUndefined();
   });
+
+  it('supports seed drafting, session fork, whitespace toggle, bottom tab, and fork save dialog errors', () => {
+    const initial = start();
+    expect(initial.seed).toBe('1234');
+    expect(initial.showWhitespace).toBe(false);
+    expect(initial.bottomTab).toBe('problems');
+
+    const drafted = ideReducer(initial, { type: 'seedDrafted', draft: '7777' });
+    expect(drafted.seedDraft).toBe('7777');
+
+    const toggled = ideReducer(drafted, { type: 'whitespaceToggled' });
+    expect(toggled.showWhitespace).toBe(true);
+
+    const tabbed = ideReducer(toggled, { type: 'bottomTabSelected', tab: 'reference' });
+    expect(tabbed.bottomTab).toBe('reference');
+
+    const forkOpen = ideReducer(tabbed, { type: 'dialogOpened', kind: 'forkSave' });
+    expect(forkOpen.dialog).toEqual({ kind: 'forkSave', problem: null });
+
+    const forkErr = ideReducer(forkOpen, { type: 'forkSaveProblem', message: 'bad save' });
+    expect(forkErr.dialog).toEqual({ kind: 'forkSave', problem: 'bad save' });
+
+    const forked = ideReducer(forkErr, {
+      type: 'sessionForked',
+      seed: '7777',
+      gameState: initial.gameState,
+      notice: 'Forked',
+    });
+    expect(forked.seed).toBe('7777');
+    expect(forked.dialog).toBeNull();
+    expect(forked.notices).toContain('Forked');
+  });
 });

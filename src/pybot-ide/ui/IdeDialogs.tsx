@@ -1,6 +1,7 @@
 import type { IdeCommands } from '../state/ideCommands';
 import type { IdeDialog } from '../state/ideState';
 import type { IdeElement } from './element';
+import { ForkSaveDialog } from './ForkSaveDialog';
 import { ImportDialog } from './ImportDialog';
 import { RenameDialog } from './RenameDialog';
 
@@ -19,6 +20,17 @@ export function IdeDialogs({ dialog, commands }: IdeDialogsProps): IdeElement | 
         draft={dialog.draft}
         onDraftChange={commands.draftName}
         onConfirm={commands.confirmRename}
+        onClose={commands.closeDialog}
+      />
+    );
+  }
+  if (dialog.kind === 'forkSave') {
+    return (
+      <ForkSaveDialog
+        problem={dialog.problem}
+        onFile={commands.forkSaveFile}
+        onPaste={commands.forkSavePaste}
+        onLoadLocal={commands.forkLocalSave}
         onClose={commands.closeDialog}
       />
     );

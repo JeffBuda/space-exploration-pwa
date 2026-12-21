@@ -3,14 +3,18 @@ import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { pythonIdeExtensions } from './pythonExtensions';
+import { pythonIdeExtensions, type PythonIdeOptions } from './pythonExtensions';
 
-function mountEditor(doc: string, onEdit: (source: string) => void): EditorView {
+function mountEditor(
+  doc: string,
+  onEdit: (source: string) => void,
+  options?: PythonIdeOptions
+): EditorView {
   const parent = document.createElement('div');
   document.body.append(parent);
   return new EditorView({
     parent,
-    state: EditorState.create({ doc, extensions: pythonIdeExtensions(onEdit) }),
+    state: EditorState.create({ doc, extensions: pythonIdeExtensions(onEdit, options) }),
   });
 }
 
@@ -29,6 +33,26 @@ describe('PyBot IDE editor behaviour', () => {
     fireEvent.keyDown(view.contentDOM, { key: 'Tab' });
     expect(view.state.doc.toString().startsWith('    ')).toBe(true);
     view.destroy();
+  });
+
+  it('converts pasted tabs into four spaces', () => {
+    const view = mountEditor('', () => undefined);
+    const clipboardData = {
+      getData: (format: string) => (format === 'text/plain' ? 'a\tb\n\tc' : ''),
+    };
+    const pasted = fireEvent.paste(view.contentDOM, { clipboardData });
+    expect(pasted).toBe(false);
+    expect(view.state.doc.toString()).toBe('a    b\n    c');
+    view.destroy();
+  });
+
+  it('enables whitespace highlight decorations when showWhitespace is true', () => {
+    const withoutWhitespace = mountEditor('a b', () => undefined);
+    const withWhitespace = mountEditor('a b', () => undefined, { showWhitespace: true });
+    expect(withoutWhitespace.dom.querySelector('.cm-highlightSpace')).toBeNull();
+    expect(withWhitespace.dom.querySelector('.cm-highlightSpace')).not.toBeNull();
+    withoutWhitespace.destroy();
+    withWhitespace.destroy();
   });
 
   it('reports every edit to onEdit with the whole text', () => {

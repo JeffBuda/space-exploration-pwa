@@ -1,0 +1,210 @@
+import type { Observation } from '@/playkit/types';
+import type { CheckedProgram } from '../check/check';
+import type { Callable, CommandCall } from '../host/planCommand';
+import type { PlannedAction } from '../host/plannedAction';
+import { runAndPlan, type PlannedRunInput } from '../host/runAndPlan';
+import type { PyError } from '../vm/errors';
+import type { RunReport, Usage } from '../vm/run';
+import { fingerprint, HEARTBEAT_SECONDS, isRunDue } from './fingerprint';
+import { knownMapOf } from './knownMap';
+import {
+  canonicalJson,
+  jsonToValue,
+  memoryKeySizes,
+  pausePyBot,
+  traceToStackFrames,
+  valueToJson,
+  type PyBotFault,
+  type PyBotState,
+  type RunnerGameState,
+} from './state';
+
+/** Dependencies injected into `step()` so the runner never imports the game or concrete minigames. */
+export interface StepDeps<S extends RunnerGameState = RunnerGameState> {
+  readonly reduce: (state: S, action: PlannedAction) => S;
+  readonly observe: (state: S) => Observation;
+  readonly program: CheckedProgram;
+  readonly callable: Callable;
+}
+
+/** Pure output of one runner evaluation (SPEC.md section 4). */
+export interface StepResult {
+  readonly executed: boolean;
+  readonly pybot: PyBotState;
+  readonly actions: readonly PlannedAction[];
+  readonly command: CommandCall | null;
+  readonly consoleLines: readonly string[];
+  readonly usage: Usage | null;
+  readonly dirty: boolean;
+  readonly logged: boolean;
+  readonly pauseReason: string | null;
+}
+
+interface RunContext<S extends RunnerGameState> {
+  readonly state: S;
+  readonly pybot: PyBotState;
+  readonly fp: string;
+}
+
+function noopResult(
+  pybot: PyBotState,
+  dirty = false,
+  pauseReason: string | null = null
+): StepResult {
+  return {
+    executed: false,
+    pybot,
+    actions: [],
+    command: null,
+    consoleLines: [],
+    usage: null,
+    dirty,
+    logged: false,
+    pauseReason,
+  };
+}
+
+function changedNothing(before: RunnerGameState, after: RunnerGameState): boolean {
+  if (before === after) {
+    return true;
+  }
+  const afterByKey = new Map(Object.entries(after));
+  const beforeEntries = Object.entries(before);
+  return (
+    beforeEntries.length === afterByKey.size &&
+    beforeEntries.every((entry: readonly [string, unknown]) =>
+      Object.is(entry[1], afterByKey.get(entry[0]))
+    )
+  );
+}
+
+function applyAll<S extends RunnerGameState>(
+  reduce: StepDeps<S>['reduce'],
+  state: S,
+  actions: readonly PlannedAction[]
+): S {
+  return actions.reduce<S>((current, action) => reduce(current, action), state);
+}
+
+function buildFault(error: PyError, pybot: PyBotState): PyBotFault {
+  return {
+    kind: error.kind,
+    message: error.message,
+    line: error.span.line,
+    col: error.span.col,
+    stack: traceToStackFrames(error.trace),
+    memoryKeys: memoryKeySizes(jsonToValue(pybot.memory)),
+  };
+}
+
+function faultResult(pybot: PyBotState, report: RunReport, error: PyError): StepResult {
+  const fault = buildFault(error, pybot);
+  return {
+    executed: true,
+    pybot: { ...pybot, mode: 'FAULT', fault },
+    actions: [],
+    command: null,
+    consoleLines: report.console,
+    usage: report.usage,
+    dirty: true,
+    logged: true,
+    pauseReason: null,
+  };
+}
+
+function commandOf(report: RunReport): CommandCall | null {
+  if (report.outcome.status !== 'returned' || report.outcome.value.type !== 'command') {
+    return null;
+  }
+  return { verb: report.outcome.value.verb, args: report.outcome.value.args };
+}
+
+function isHeartbeatOnly<S extends RunnerGameState>(context: RunContext<S>): boolean {
+  return (
+    context.fp === context.pybot.lastFingerprint &&
+    context.pybot.offlineSeconds <= 0 &&
+    context.state.elapsedSeconds >= context.pybot.nextHeartbeatAtSeconds
+  );
+}
+
+function commitResult<S extends RunnerGameState>(
+  context: RunContext<S>,
+  report: RunReport,
+  actions: readonly PlannedAction[]
+): StepResult {
+  const { state, pybot, fp } = context;
+  const nextMemory = valueToJson(report.memory);
+  const quiet =
+    isHeartbeatOnly(context) &&
+    actions.length === 0 &&
+    canonicalJson(nextMemory) === canonicalJson(pybot.memory) &&
+    report.console.length === 0;
+  const nextPybot: PyBotState = {
+    ...pybot,
+    memory: nextMemory,
+    rng: report.random,
+    lastFingerprint: fp,
+    lastRunAtSeconds: state.elapsedSeconds,
+    nextHeartbeatAtSeconds: state.elapsedSeconds + HEARTBEAT_SECONDS,
+    offlineSeconds: 0,
+    fault: null,
+    counters: {
+      runs: pybot.counters.runs + 1,
+      commandsSent: pybot.counters.commandsSent + (actions.length > 0 ? 1 : 0),
+    },
+  };
+  return {
+    executed: true,
+    pybot: nextPybot,
+    actions,
+    command: commandOf(report),
+    consoleLines: report.console,
+    usage: report.usage,
+    dirty: !quiet,
+    logged: !quiet,
+    pauseReason: null,
+  };
+}
+
+function runDue<S extends RunnerGameState>(context: RunContext<S>, deps: StepDeps<S>): StepResult {
+  const { state, pybot } = context;
+  const input: PlannedRunInput = {
+    observation: deps.observe(state),
+    runner: { offlineSeconds: pybot.offlineSeconds, runCount: pybot.counters.runs },
+    map: knownMapOf(state),
+    changesGame: (actions) => !changedNothing(state, applyAll(deps.reduce, state, actions)),
+    callable: deps.callable,
+  };
+  const { report, actions } = runAndPlan(deps.program, input, jsonToValue(pybot.memory), pybot.rng);
+  return report.outcome.status === 'raised'
+    ? faultResult(pybot, report, report.outcome.error)
+    : commitResult(context, report, actions);
+}
+
+/**
+ * Evaluate one PyBot runner step (SPEC.md section 4).
+ * Pure: returns the updated `PyBotState` and engine actions without mutating inputs.
+ */
+export function step<S extends RunnerGameState>(
+  state: S,
+  pybot: PyBotState,
+  deps: StepDeps<S>
+): StepResult {
+  if (pybot.mode !== 'ACTIVE' || state.gamePhase === 'INSTALL_GATE') {
+    return noopResult(pybot);
+  }
+  if (state.gamePhase === 'END_GAME') {
+    return noopResult({ ...pybot, mode: 'ENDED' }, true);
+  }
+  if (state.autobot.mode === 'ACTIVE') {
+    return noopResult(pausePyBot(pybot), true, 'AutoBot is active');
+  }
+  if (state.elapsedSeconds === pybot.lastRunAtSeconds) {
+    return noopResult(pybot);
+  }
+  const fp = fingerprint(state);
+  if (!isRunDue(state, pybot, fp)) {
+    return noopResult(pybot);
+  }
+  return runDue({ state, pybot, fp }, deps);
+}

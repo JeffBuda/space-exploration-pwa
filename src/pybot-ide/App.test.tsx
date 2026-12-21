@@ -39,6 +39,8 @@ function shellWith(overrides: Partial<ScriptShell> = {}): ScriptShell {
     readText: vi.fn(() => Promise.resolve('')),
     download: vi.fn(),
     newId: vi.fn(() => 'new-id'),
+    copyText: vi.fn(() => Promise.resolve()),
+    loadGameSave: vi.fn(() => Promise.resolve(null)),
     ...overrides,
   };
 }
@@ -215,5 +217,22 @@ describe('PyBotIDE library workspace', () => {
     const { container } = await renderIde(library);
     typeIntoEditor(container, 'x = 1\n');
     expect(await screen.findByRole('status')).toHaveTextContent('Export it to keep a copy.');
+  });
+
+  it('shows State Viewer, Run controls, Trial run result, Reference toggle and Fork save dialog', async () => {
+    const { container } = await renderIde(libraryWith());
+    expect(screen.getByRole('region', { name: 'What the script sees' })).toBeInTheDocument();
+    expect(screen.getByText('scripts cannot see this')).toBeInTheDocument();
+
+    typeIntoEditor(container, 'def main():\n    memory["k"] = 5\n    return enter_market()\n');
+    fireEvent.click(screen.getByRole('button', { name: 'Trial run' }));
+    expect(screen.getByText('Trial run: ok')).toBeInTheDocument();
+    expect(screen.getByLabelText('Memory JSON')).toHaveTextContent('"k": 5');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reference' }));
+    expect(screen.getByRole('region', { name: 'Reference' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fork save' }));
+    expect(screen.getByRole('dialog', { name: 'Fork from save' })).toBeInTheDocument();
   });
 });
