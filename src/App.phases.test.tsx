@@ -426,10 +426,9 @@ describe('IN_TRANSIT', () => {
     energyCost: 42,
   });
 
-  it('shows warp progress and wires Tap to go faster', async () => {
+  it('shows the warp countdown and wires Tap to go faster', async () => {
     renderPhase('IN_TRANSIT', { activeHop: hopTo(NO_PORT_NODE.id) });
     expect(hud()).toHaveTextContent(/^Traveling .+ → .+/);
-    expect(screen.getByRole('progressbar', { name: 'Warp progress' })).toBeInTheDocument();
     expect(screen.getByText(/^Arrives in /)).toBeInTheDocument();
     expectNoWip();
     await userEvent.click(dockButton(/Tap to go faster/));

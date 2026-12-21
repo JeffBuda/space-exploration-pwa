@@ -24,22 +24,10 @@ function TravelDemo() {
         nodePeek={{ isCurrentSystemScanned: true, currentEnergy: 86 }}
         canvasOverlay={
           <StarTravelScreen
-            fromName="Sol"
             toName="Proxima"
             energyCost={7}
-            legsRemaining={1}
             arrivesIn="2:57"
             arrivalClock="7:42 PM"
-            progress={62}
-            waitCards={[
-              { id: 'job', title: 'Deliver: Amara Okafor', detail: 'Pays 480 CR on arrival' },
-              {
-                id: 'system',
-                title: 'Proxima Details',
-                detail: '3 planets',
-                chips: ['Iron', 'Neon'],
-              },
-            ]}
           />
         }
       />

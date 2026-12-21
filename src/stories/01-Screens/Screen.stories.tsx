@@ -495,7 +495,7 @@ export const InTransit: Story = {
     docs: {
       description: {
         story:
-          'Full-viewport single-leg warp transit with an Arrives-in countdown with the arrival clock, a lane progress track, a While-you-wait list, and Tap to go faster.',
+          'Full-viewport single-leg warp transit with a Warp-to header, an Arrives-in countdown with the arrival clock, the energy cost, and Tap to go faster.',
       },
     },
   },
@@ -505,24 +505,7 @@ export const InTransit: Story = {
       actionDock={(_api) => <StarTravelActionDock onTimeSkip={() => {}} />}
     >
       {() => (
-        <StarTravelScreen
-          fromName="Sol"
-          toName="Proxima"
-          energyCost={7}
-          legsRemaining={1}
-          arrivesIn="0:45"
-          arrivalClock="7:42 PM"
-          progress={62}
-          waitCards={[
-            { id: 'job', title: 'Deliver: Amara Okafor', detail: 'Pays 480 CR on arrival' },
-            {
-              id: 'system',
-              title: 'Proxima Details',
-              detail: '3 planets · 1 moon',
-              chips: ['Iron', 'Neon'],
-            },
-          ]}
-        />
+        <StarTravelScreen toName="Proxima" energyCost={7} arrivesIn="0:45" arrivalClock="7:42 PM" />
       )}
     </DemoShell>
   ),
