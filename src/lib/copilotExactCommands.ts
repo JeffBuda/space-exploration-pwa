@@ -62,6 +62,7 @@ export const LIST_TOPICS: readonly string[] = [
   'goals',
   'loans',
   'codex',
+  'colonies',
   'mine',
   'probes',
 ];
