@@ -263,7 +263,7 @@ test.describe('Spaceport Job Board', () => {
         .getByRole('button', { name: 'Begin Transit', exact: true })
     );
     await confirmTransit(page);
-    await expect(page.getByText('Warp progress')).toBeVisible();
+    await expect(page.getByTestId('transit-info')).toBeVisible();
 
     const goFaster = page.getByRole('button', { name: /Tap to go faster/ });
     const complete = page.getByRole('button', { name: /^Complete Delivery/ });

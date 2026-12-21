@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ActionButton } from '@/components/elements/ActionButton';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import type { RouteSheetView } from '@/lib/routeSheetView';
 import { deepFreeze } from '@/test/deepFreeze';
@@ -288,7 +289,7 @@ describe('MapStage map layers', () => {
 
 describe('MapStage while a blocking sheet holds the ship', () => {
   it('makes the map inert and disables the mode toggle, leaving the sheet live', () => {
-    renderStage({ locked: true, children: <button type="button">Take Off</button> });
+    renderStage({ locked: true, children: <ActionButton>Take Off</ActionButton> });
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).not.toBeNull();
     expect(modeButton('Edit Route')).toBeDisabled();
     expect(modeButton('Inspect / Info')).toBeDisabled();

@@ -170,8 +170,8 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
     const beforeTimestamp = Date.now() - 60_000; // 1 minute ago
     await seedGameRun(page, { state: seed, lastTimestampMs: beforeTimestamp });
 
-    // Verify we're in IN_TRANSIT with warp progress
-    await expect(page.getByText('Warp progress')).toBeVisible();
+    // Verify we're in IN_TRANSIT with the warp countdown
+    await expect(page.getByTestId('transit-info')).toBeVisible();
 
     // Simulate background → foreground with visibilitychange + clock jump
     await page.evaluate(() => {
@@ -192,7 +192,7 @@ test.describe('Chaos & Stress — Background/Foreground visibilitychange + Clock
     expect(energy).toBeLessThanOrEqual(97);
 
     // Should not be frozen or double-granted
-    await expect(page.getByText('Warp progress')).toBeVisible();
+    await expect(page.getByTestId('transit-info')).toBeVisible();
     assertQuiet(pageErrors, consoleErrors, 'visibilitychange mid-warp');
   });
 
