@@ -173,6 +173,20 @@ export default tseslint.config(
           category: 'shared-ui-primitives',
           pattern: ['src/components/elements/**', 'src/components/ui/**'],
         },
+        // Phase 8 mobile integration glue allowed to import src/pybot (never src/pybot-ide).
+        {
+          category: 'pybot-glue',
+          pattern: [
+            'src/hooks/pybot*.ts',
+            'src/lib/pybot*.ts',
+            'src/lib/copilotPybot*.ts',
+            'src/components/layout/drawer/PyBot*.{ts,tsx}',
+            'src/components/map/PyBot*.{ts,tsx}',
+            'src/components/game/PyBot*.{ts,tsx}',
+            'src/app/pybot*.{ts,tsx}',
+            'src/starbot/**',
+          ],
+        },
       ],
     },
     rules: {
@@ -501,9 +515,13 @@ export default tseslint.config(
                 },
               },
             },
-            // PyBot is territory: nothing outside it imports src/pybot or src/pybot-ide (the Phase 8
-            // glue allowlist starts empty). Stories and tests may; they are demos and checks.
+            // PyBot is territory: nothing outside it imports src/pybot or src/pybot-ide, except
+            // the Phase 8 glue allowlist (src/pybot only, never src/pybot-ide). Stories and tests may.
             { disallow: { to: { element: { types: ['pybot', 'pybot-ide'] } } } },
+            {
+              from: { file: { categories: ['pybot-glue'] } },
+              allow: { to: { element: { types: ['pybot'] } } },
+            },
             {
               from: { element: { type: 'stories' } },
               allow: { to: { element: { types: ['pybot', 'pybot-ide'] } } },

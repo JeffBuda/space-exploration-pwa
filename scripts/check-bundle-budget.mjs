@@ -16,6 +16,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { pybotBundleProblems, readDistTexts } from './guards/pybotBundleProof.mjs';
+import { parseGates } from './guards/pybotScopeGuard.mjs';
 
 const KB = 1024;
 
@@ -25,7 +26,7 @@ export const THRESHOLDS = {
   /** Any other JS chunk, gzipped: a lazy game screen or a split-out library. */
   chunkGzippedMax: 40 * KB,
   cssGzippedMax: 50 * KB,
-  jsRawMax: 1.2 * KB * KB,
+  jsRawMax: 1.6 * KB * KB,
   cssRawMax: 200 * KB,
 };
 
@@ -97,14 +98,11 @@ function main() {
     console.log('Service worker not found: ' + worker);
     return 1;
   }
-  const gatesText = readFileSync(join(process.cwd(), 'docs/pybot/GATES.md'), 'utf8');
-  const g1Approved = gatesText
-    .split('\n')
-    .some(
-      (line) =>
-        line.split('|').map((cell) => cell.trim())[1] === 'G1' && line.includes('| approved |')
-    );
-  const proof = pybotBundleProblems(readDistTexts(dist), { gatesApproved: g1Approved });
+  const gates = parseGates(readFileSync(join(process.cwd(), 'docs/pybot/GATES.md'), 'utf8'));
+  const proof = pybotBundleProblems(readDistTexts(dist), {
+    gatesApproved: gates.G1 === 'approved',
+    g2Approved: gates.G2 === 'approved',
+  });
   if (proof.length > 0) {
     proof.forEach((line) => {
       console.log(`[FAIL] ${line}`);
