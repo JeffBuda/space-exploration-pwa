@@ -12,8 +12,15 @@ const TERRITORY_PREFIXES = [
   'docs/pybot/',
   'scripts/pybot/',
   'tests/pybot/',
+  'pybot-stubs/',
+  'pybot-docs/',
 ];
-const TERRITORY_FILES = ['vite.pybot-ide.config.ts', 'playwright.pybot-ide.config.ts'];
+const TERRITORY_FILES = [
+  'vite.pybot-ide.config.ts',
+  'playwright.pybot-ide.config.ts',
+  'mkdocs.pybot.yml',
+  'requirements-docs.txt',
+];
 const SHARED_LINE_FILES = [
   'package.json',
   'package-lock.json',
