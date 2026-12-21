@@ -12,7 +12,7 @@ import { PHASE_SCENARIOS } from './helpers/phaseScenarios';
 
 /** Mirrors the ActionButton desktop cap (`lg:max-w-72` = 288px) plus slack for borders. */
 const MAX_BUTTON_WIDTH = 300;
-const RAIL_TABS = ['Nav', 'Cargo', 'Financials', 'Game', 'Goals', 'Debug'] as const;
+const RAIL_TABS = ['Cargo', 'Financials', 'Game', 'Goals', 'Debug'] as const;
 
 interface Offender {
   label: string;

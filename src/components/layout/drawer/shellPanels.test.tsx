@@ -51,50 +51,6 @@ describe('renderShellPanel', () => {
     expect(context.onPanelChange).toHaveBeenCalledWith('elements');
   });
 
-  it('Nav opens on the Map, with the Route and Probe beside it', () => {
-    render(renderShellPanel('nav', {}, ctx()));
-    expect(screen.getByRole('radio', { name: 'Map' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Route' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Probe' })).toBeInTheDocument();
-    expect(screen.getByTestId('star-map-canvas')).toBeInTheDocument();
-    expect(screen.queryByText(/Anchored Itinerary/)).not.toBeInTheDocument();
-  });
-
-  it('Nav Route shows the route list without the map', () => {
-    render(renderShellPanel('route', {}, ctx()));
-    expect(screen.getByRole('radio', { name: 'Route' })).toBeChecked();
-    expect(screen.getByText('Anchored Itinerary (0 Hops)')).toBeInTheDocument();
-    expect(screen.queryByTestId('star-map-canvas')).not.toBeInTheDocument();
-  });
-
-  it('Nav Probe shows the probe launcher without the map or the route list', () => {
-    render(
-      renderShellPanel(
-        'probe',
-        {
-          probeLaunch: {
-            owned: { recon: 1, survey: 0 },
-            activeCount: 0,
-            getLaunchError: () => null,
-            onLaunch: vi.fn(),
-          },
-        },
-        ctx()
-      )
-    );
-    expect(screen.getByRole('radio', { name: 'Probe' })).toBeChecked();
-    expect(screen.getByRole('button', { name: /^Launch Probe/ })).toBeInTheDocument();
-    expect(screen.queryByTestId('star-map-canvas')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Anchored Itinerary/)).not.toBeInTheDocument();
-  });
-
-  it('Nav switches between Map, Route and Probe and reports the choice', async () => {
-    const context = ctx();
-    render(renderShellPanel('nav', {}, context));
-    await userEvent.click(screen.getByRole('radio', { name: 'Route' }));
-    expect(context.onPanelChange).toHaveBeenCalledWith('route');
-  });
-
   it('Hold has one sub-tab, so no sub-tab row shows', () => {
     render(renderShellPanel('cargo', { cargoHold: [] }, ctx()));
     expect(screen.queryByRole('group', { name: 'Hold sections' })).not.toBeInTheDocument();
@@ -133,9 +89,9 @@ describe('renderShellPanel', () => {
   });
 
   it('the sub-tab row hides while the keyboard is up, on any phone tab', () => {
-    render(renderShellPanel('route', {}, ctx(true)));
-    expect(screen.queryByRole('radio', { name: 'Map' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: 'Route' })).not.toBeInTheDocument();
+    render(renderShellPanel('achievements', {}, ctx(true)));
+    expect(screen.queryByRole('radio', { name: 'Milestones' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Elements' })).not.toBeInTheDocument();
   });
 
   it('Comms hides the channel toggle while the keyboard is up', () => {

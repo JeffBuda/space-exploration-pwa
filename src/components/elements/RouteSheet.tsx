@@ -9,6 +9,8 @@ export interface RouteSheetProps {
   view: RouteSheetView;
   onEngage: () => void;
   onClear: () => void;
+  /** The stop list under the facts. */
+  children?: React.ReactNode;
 }
 
 /** The numbers for one planned route: hops, energy, time and what is left on arrival. */
@@ -30,7 +32,14 @@ function RouteFacts({ view }: { view: RouteSheetView }) {
 }
 
 /** Route peek: what a planned route costs and risks, with Begin Transit one tap away where warp is allowed. */
-export function RouteSheet({ open, onOpenChange, view, onEngage, onClear }: RouteSheetProps) {
+export function RouteSheet({
+  open,
+  onOpenChange,
+  view,
+  onEngage,
+  onClear,
+  children,
+}: RouteSheetProps) {
   return (
     <ModalSheet
       variant="sheet"
@@ -50,6 +59,7 @@ export function RouteSheet({ open, onOpenChange, view, onEngage, onClear }: Rout
       {view.blockedReason ? (
         <p className="text-sm text-[hsl(var(--color-danger))]">{view.blockedReason}</p>
       ) : null}
+      {children}
     </ModalSheet>
   );
 }

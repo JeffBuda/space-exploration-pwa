@@ -5,7 +5,6 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { pressDrawerTab } from './helpers/drawer';
 import { hubSeed } from './helpers/phaseScenarios';
 
 const MIN_TOUCH_PX = 44;
@@ -23,8 +22,8 @@ const activeSeed = {
   },
 };
 
-/** The Nav drawer's map: a charter in transit also shows a transit map, so the spec scopes to this one. */
-const navMap = (page: Page) => page.getByTestId('nav-scroll-area');
+/** The Star Map stage: the main screen in every phase, including while a charter is underway. */
+const navMap = (page: Page) => page.getByTestId('map-stage');
 
 async function openMapWithAutobot(page: Page) {
   const errors: string[] = [];
@@ -33,7 +32,6 @@ async function openMapWithAutobot(page: Page) {
     if (message.type() === 'error') errors.push(message.text());
   });
   await seedGameRun(page, { state: activeSeed, lastTimestampMs: Date.now() });
-  await pressDrawerTab(page, 'Nav');
   await expect(navMap(page).getByTestId('star-map-canvas')).toBeVisible();
   return errors;
 }

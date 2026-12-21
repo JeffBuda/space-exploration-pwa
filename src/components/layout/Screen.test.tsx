@@ -255,7 +255,7 @@ describe('Screen shell', () => {
         hudTitle="Spaceport Arrival"
         screenHelp={SCREEN_HELP_CONTENT['spaceport-welcome']}
         drawerState="collapsed"
-        activeTab="nav"
+        activeTab="cargo"
       >
         <p>content</p>
       </Screen>
@@ -266,9 +266,6 @@ describe('Screen shell', () => {
   });
 
   const expandedSubTabCases: readonly DrawerTabId[] = [
-    'nav',
-    'route',
-    'probe',
     'cargo',
     'chat',
     'log',
@@ -374,7 +371,7 @@ describe('Screen shell', () => {
         <p>content</p>
       </Screen>
     );
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Hold' }));
     expect(onDrawerStateChange).toHaveBeenCalledTimes(1);
     expect(onDrawerStateChange).toHaveBeenCalledWith('fullscreen');
     expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
@@ -436,7 +433,7 @@ describe('Screen desktop deck (>=1280px)', () => {
     const side = screen.getByTestId('deck-side-pane');
     expect(within(side).getByRole('region', { name: 'Log' })).toBeInTheDocument();
     expect(within(side).getByRole('region', { name: 'StarBot' })).toBeInTheDocument();
-    for (const name of ['Nav', 'Cargo', 'Financials', 'Game', 'Goals']) {
+    for (const name of ['Cargo', 'Financials', 'Game', 'Goals']) {
       expect(screen.getByRole('tab', { name })).toBeInTheDocument();
     }
     expect(screen.queryByRole('tab', { name: 'StarBot' })).not.toBeInTheDocument();
@@ -494,11 +491,15 @@ describe('Screen desktop deck (>=1280px)', () => {
     expect(screen.queryByTestId('stage-rail-sheet')).not.toBeInTheDocument();
   });
 
-  it('opens the Nav map filling the stage, without the resize gripper', async () => {
+  it('opens a fullscreen panel filling the stage, without the resize gripper', async () => {
     stubWide(true);
     const onDrawerStateChange = vi.fn();
     render(
-      <Screen onDrawerStateChange={onDrawerStateChange} drawerState="fullscreen" activeTab="nav">
+      <Screen
+        onDrawerStateChange={onDrawerStateChange}
+        drawerState="fullscreen"
+        activeTab="financials"
+      >
         <p>content</p>
       </Screen>
     );
@@ -510,7 +511,7 @@ describe('Screen desktop deck (>=1280px)', () => {
     ).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Cargo' }));
     expect(onDrawerStateChange).toHaveBeenLastCalledWith('expanded');
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Financials' }));
     expect(onDrawerStateChange).toHaveBeenLastCalledWith('collapsed');
   });
 

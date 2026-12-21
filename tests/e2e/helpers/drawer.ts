@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 
 /** Phone tab-bar labels as exposed by the aria-label on the tab triggers. */
-export type DrawerTabName = 'Game' | 'Missions' | 'Hold' | 'Comms' | 'Nav';
+export type DrawerTabName = 'Game' | 'Missions' | 'Hold' | 'Comms';
 
-export const DRAWER_TABS: readonly DrawerTabName[] = ['Game', 'Missions', 'Hold', 'Comms', 'Nav'];
+export const DRAWER_TABS: readonly DrawerTabName[] = ['Game', 'Missions', 'Hold', 'Comms'];
 
 /**
  * Wait for the drawer's open/close height animation to finish: the sheet's box must be
@@ -37,7 +37,7 @@ export async function pressDrawerTab(page: Page, tab: DrawerTabName): Promise<vo
   await waitForDrawerSettled(page);
 }
 
-/** Switch a phone tab's sub-tab (Milestones | Next | Elements, Map | Route | Probe, …) by its pill. */
+/** Switch a phone tab's sub-tab (Milestones | Next | Elements, StarBot | Log | Financials | Loans, …) by its pill. */
 export async function pressSubTab(page: Page, name: string): Promise<void> {
   await page.getByRole('radio', { name, exact: true }).click();
 }
@@ -62,6 +62,17 @@ export async function confirmTransit(page: Page): Promise<void> {
     .getByRole('dialog', { name: /^Transit to / })
     .getByRole('button', { name: 'Begin Transit', exact: true })
     .click();
+}
+
+/** The Star Map is the main screen, so there is no tab to press: wait for the live canvas. */
+export async function showStarMap(page: Page): Promise<void> {
+  await page.getByTestId('star-map-canvas').waitFor({ state: 'visible' });
+}
+
+/** Minimise the open phase sheet (Spaceport, orbit, …) to its peek bar so the whole map is reachable. */
+export async function minimizePhaseSheet(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^Minimize / }).click();
+  await page.getByTestId('phase-sheet-peek').waitFor({ state: 'visible' });
 }
 
 /** Open the Comms tab on its StarBot or Log channel. */

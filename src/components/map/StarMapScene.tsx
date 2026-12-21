@@ -30,6 +30,8 @@ export interface StarMapSceneProps {
   showLabels: boolean;
   hitSlopSize: number;
   onNodeTap: (nodeId: string) => void;
+  onBodyTap?: (systemId: string, bodyId: string) => void;
+  onPortTap?: (systemId: string) => void;
 }
 
 /** Every Star Map layer in paint order: backdrop, lanes, expanded systems, stars, ship, probes. */
@@ -60,6 +62,9 @@ export function StarMapScene(props: StarMapSceneProps) {
           zoom={props.zoom}
           tier={tier}
           viewport={props.viewport}
+          hitSize={props.hitSlopSize}
+          onBodyTap={props.onBodyTap}
+          onPortTap={props.onPortTap}
         />
       ) : null}
       <StarNodeLayer

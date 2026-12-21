@@ -2,34 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SOL_BODIES } from '@/lib/game';
-import type { RouteSummary } from '@/engine/mapTypes';
 import { deepFreeze } from '@/test/deepFreeze';
 import { StarSystemScreen } from './StarSystemScreen';
 import { StarSystemActionDock } from './StarSystemActionDock';
 
 const bodies = deepFreeze(SOL_BODIES.map((b) => ({ ...b, scanned: false })));
 const scannedBodies = deepFreeze(SOL_BODIES.map((b) => ({ ...b, scanned: true })));
-
-function summary(canAfford: boolean): RouteSummary {
-  return deepFreeze({
-    legs: [
-      {
-        legIndex: 0,
-        fromNodeId: 'sol',
-        toNodeId: 'proxima',
-        toNodeName: 'Proxima',
-        distanceLY: 4,
-        energyCost: 30,
-        durationSeconds: 60,
-      },
-    ],
-    totalDistanceLY: 4,
-    totalEnergyCost: 30,
-    totalDurationSeconds: 60,
-    canAfford,
-    energyShortfall: canAfford ? 0 : 11.2400000000001,
-  });
-}
 
 describe('StarSystemScreen', () => {
   it('opens in Orbit View by default and offers an Orbit | List toggle', async () => {
@@ -100,7 +78,7 @@ describe('StarSystemScreen', () => {
 });
 
 describe('StarSystemActionDock', () => {
-  it('shows Spaceport only when the system has one and wires its callback', async () => {
+  it('shows Back to Spaceport only when the system has one and wires its callback', async () => {
     const onOpenSpaceport = vi.fn();
     const { rerender } = render(
       <StarSystemActionDock hasSpaceport onOpenSpaceport={onOpenSpaceport} />
@@ -111,77 +89,20 @@ describe('StarSystemActionDock', () => {
     expect(screen.queryByRole('button', { name: /Spaceport/ })).not.toBeInTheDocument();
   });
 
-  it('Continue Route is enabled when affordable and names the first leg', async () => {
-    const onContinueRoute = vi.fn();
-    render(
-      <StarSystemActionDock
-        hasSpaceport={false}
-        routeSummary={summary(true)}
-        onContinueRoute={onContinueRoute}
-      />
-    );
-    const cta = screen.getByRole('button', { name: 'Continue Route → Proxima (30 EN)' });
-    expect(cta).toBeEnabled();
-    await userEvent.click(cta);
-    expect(onContinueRoute).toHaveBeenCalledTimes(1);
-  });
-
-  it('Continue Route is disabled and explains the shortfall when unaffordable', async () => {
-    const onContinueRoute = vi.fn();
-    render(
-      <StarSystemActionDock
-        hasSpaceport={false}
-        routeSummary={summary(false)}
-        onContinueRoute={onContinueRoute}
-      />
-    );
-    const cta = screen.getByRole('button', { name: 'Insufficient Energy (Need 12 EN)' });
-    expect(cta).toBeDisabled();
-    expect(cta.textContent).not.toMatch(/\d+\.\d{2,}/);
-    await userEvent.click(cta);
-    expect(onContinueRoute).not.toHaveBeenCalled();
-  });
-
-  it('Open Star Chart is the primary CTA when no route is plotted, and fires its callback', async () => {
-    const onOpenStarChart = vi.fn();
-    render(<StarSystemActionDock hasSpaceport={false} onOpenStarChart={onOpenStarChart} />);
-    const cta = screen.getByRole('button', { name: 'Open Star Chart' });
-    expect(cta.className).toContain('bg-primary');
-    await userEvent.click(cta);
-    expect(onOpenStarChart).toHaveBeenCalledTimes(1);
-  });
-
-  it('with a plotted route: Open Star Chart and Back lead, Continue Route is last (primary)', () => {
-    render(
-      <StarSystemActionDock
-        hasSpaceport
-        routeSummary={summary(true)}
-        onContinueRoute={vi.fn()}
-        onOpenStarChart={vi.fn()}
-        onOpenSpaceport={vi.fn()}
-      />
-    );
-    const labels = screen.getAllByRole('button').map((b) => b.textContent?.trim());
-    expect(labels).toEqual([
-      'Open Star Chart',
-      'Back to Spaceport',
-      'Continue Route → Proxima (30 EN)',
-    ]);
-    expect(screen.getByRole('button', { name: 'Open Star Chart' }).className).toContain(
-      'bg-secondary'
+  it('Back to Spaceport is the primary CTA while no body is selected', () => {
+    render(<StarSystemActionDock hasSpaceport onOpenSpaceport={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /Back to Spaceport/ }).className).toContain(
+      'bg-primary'
     );
   });
 
-  it('Scan <body> is the only primary CTA and shows the body info card', async () => {
+  it('Go to <body> is the only primary CTA and shows the body info card', async () => {
     const onGoToBody = vi.fn();
     render(
       <StarSystemActionDock
         hasSpaceport
-        routeSummary={summary(true)}
         selectedBody={scannedBodies[0]}
         onGoToBody={onGoToBody}
-        onContinueRoute={vi.fn()}
-        onOpenStarChart={vi.fn()}
         onOpenSpaceport={vi.fn()}
       />
     );
@@ -210,66 +131,7 @@ describe('StarSystemActionDock', () => {
     expect(onGoToBody).toHaveBeenCalledWith(unscanned);
   });
 
-  it('Scan System is the primary CTA at an unscanned system and fires its callback', async () => {
-    const onScanSystem = vi.fn();
-    render(
-      <StarSystemActionDock
-        hasSpaceport={false}
-        needsScan
-        onScanSystem={onScanSystem}
-        currentEnergy={100}
-        onOpenStarChart={vi.fn()}
-      />
-    );
-    const cta = screen.getByRole('button', { name: 'Scan System (5 EN)' });
-    expect(cta.className).toContain('bg-primary');
-    expect(screen.getByRole('button', { name: 'Open Star Chart' }).className).toContain(
-      'bg-secondary'
-    );
-    await userEvent.click(cta);
-    expect(onScanSystem).toHaveBeenCalledTimes(1);
-  });
-
-  it('hides Scan System once the system is scanned, and disables it when energy is short', () => {
-    render(
-      <StarSystemActionDock hasSpaceport={false} onScanSystem={vi.fn()} onOpenStarChart={vi.fn()} />
-    );
-    expect(screen.queryByRole('button', { name: /Scan System/ })).not.toBeInTheDocument();
-    render(
-      <StarSystemActionDock
-        hasSpaceport={false}
-        needsScan
-        onScanSystem={vi.fn()}
-        currentEnergy={4}
-        onOpenStarChart={vi.fn()}
-      />
-    );
-    expect(screen.getByRole('button', { name: 'Scan System (5 EN)' })).toBeDisabled();
-  });
-
-  it('a selected body keeps Scan <body> primary, with Scan System demoted to secondary', () => {
-    render(
-      <StarSystemActionDock
-        hasSpaceport={false}
-        needsScan
-        onScanSystem={vi.fn()}
-        currentEnergy={100}
-        selectedBody={scannedBodies[0]}
-        onGoToBody={vi.fn()}
-        onOpenStarChart={vi.fn()}
-      />
-    );
-    const primaries = screen
-      .getAllByRole('button')
-      .filter((b) => b.className.includes('bg-primary'));
-    expect(primaries).toHaveLength(1);
-    expect(primaries[0].textContent).toContain(`Go to ${scannedBodies[0].name}`);
-    expect(screen.getByRole('button', { name: 'Scan System (5 EN)' }).className).toContain(
-      'bg-secondary'
-    );
-  });
-
-  it('renders no buttons without a spaceport, a route or a star chart handler', () => {
+  it('renders no buttons without a spaceport or a selected body', () => {
     render(<StarSystemActionDock hasSpaceport={false} />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });

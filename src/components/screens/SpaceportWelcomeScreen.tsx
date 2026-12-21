@@ -20,10 +20,6 @@ import { formatWholeNumber } from '@/lib/formatNumber';
 import { formatEnergyNeeded } from '@/lib/hudFormat';
 import { HubTile, type PortHubBadges } from '@/components/screens/HubTile';
 
-function SpaceportHeader({ systemName }: { systemName: string }) {
-  return <h2 className="text-lg font-bold text-foreground">{systemName} Spaceport</h2>;
-}
-
 function continueRouteCTA(routeSummary: RouteSummary | undefined) {
   const firstLeg = routeSummary?.legs[0];
   return {
@@ -176,7 +172,6 @@ export function SpaceportHubTiles({
 }
 
 export interface SpaceportWelcomeScreenProps extends SpaceportHubTilesProps {
-  systemName?: string;
   /** Active contracts with delivery status; those due here render as Deliver cards on top. */
   deliveries?: readonly DeliveryItem[];
   nameOf?: SystemNameResolver;
@@ -185,10 +180,10 @@ export interface SpaceportWelcomeScreenProps extends SpaceportHubTilesProps {
 
 /**
  * SpaceportWelcomeScreen — arrival at a Spaceport (SPACEPORT_WELCOME): ready deliveries
- * first, then the hub tiles. Leaving the port lives in SpaceportWelcomeActionDock.
+ * first, then the hub tiles. The sheet that holds it titles the port, and leaving the port lives
+ * in SpaceportWelcomeActionDock.
  */
 export function SpaceportWelcomeScreen({
-  systemName = 'Sol',
   deliveries = [],
   nameOf = (id) => id,
   onCompleteContract,
@@ -196,7 +191,6 @@ export function SpaceportWelcomeScreen({
 }: SpaceportWelcomeScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
-      <SpaceportHeader systemName={systemName} />
       {onCompleteContract ? (
         <ReadyDeliveryList items={deliveries} nameOf={nameOf} onComplete={onCompleteContract} />
       ) : null}

@@ -11,7 +11,6 @@ const StarSystemOrbitView = lazy(async () => ({
 import { Globe, Shield, ShieldAlert, ScanLine } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SOL_BODIES, type CelestialBody } from '@/lib/game';
-import type { RouteSummary } from '@/engine/mapTypes';
 import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 
@@ -22,17 +21,12 @@ interface StarSystemScreenProps {
   systemId?: string;
   /** World seed, for deterministic Orbit View visuals (star colour, orbit angles). */
   originalSeed?: string;
-  /** Whether the current system hosts a Spaceport */
-  hasSpaceport?: boolean;
   /** Celestial bodies in the current system (defaults to the Sol starter set). */
   bodies?: readonly CelestialBody[];
-  /** Active route summary for the "Continue Route" CTA */
-  routeSummary?: RouteSummary;
   /** Id of the body highlighted for the info card (not yet travelled to). */
   selectedBodyId?: string | null;
   /** Fired when the player taps a body: selects it for details; travel is a separate CTA. */
   onSelectBody?: (body: CelestialBody) => void;
-  onOpenSpaceport?: () => void;
   /** Active contracts with delivery status; those due here render as Complete Delivery cards. */
   deliveries?: readonly DeliveryItem[];
   nameOf?: SystemNameResolver;
@@ -126,8 +120,7 @@ function BodyList({
  * StarSystemScreen — orbital hub at a star system (STAR_SYSTEM_HUB).
  * Shows the system name and the celestial bodies either as a zoomable Orbit View (default)
  * or the vertical List View, switched by a top-right toggle.
- * CTA buttons (Continue Route, Open Star Chart, Back to Spaceport) are rendered via the
- * Screen's actionDock prop.
+ * Its commit buttons (Scan / Go to <body>, Back to Spaceport) are the system sheet's dock.
  */
 export function StarSystemScreen({
   systemName,

@@ -33,7 +33,7 @@ export function courseEndId(state: GameState): string {
   return state.activeRoute.at(-1) ?? routeAnchorId(state);
 }
 
-/** The course as the Nav tab shows it, chained from where it starts. */
+/** The course as the Star Map shows it, chained from where it starts. */
 export function courseSummary(state: GameState) {
   const { nodes, edges } = buildKnownMapView(state);
   return computeRouteSummary(

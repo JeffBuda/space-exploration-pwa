@@ -167,3 +167,29 @@ export const _05_Centered: Story = {
     },
   },
 };
+
+export const _06_Adaptive: Story = {
+  name: '06_Adaptive',
+  render: () => (
+    <ModalSheet
+      open
+      variant="adaptive"
+      explicitDismiss
+      title="Transit to Hertz"
+      primaryActionLabel="Begin Transit"
+      onPrimaryAction={() => {}}
+      secondaryActionLabel="Abort"
+      onSecondaryAction={() => {}}
+    >
+      <p className="text-body text-muted-foreground">Departure details go here.</p>
+    </ModalSheet>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '**ModalSheet** `variant="adaptive"`: docks to the bottom edge on a phone (thumb reach, home-indicator padding) and floats centered from the `sm` breakpoint up. Used by the Transit Confirmation.',
+      },
+    },
+  },
+};

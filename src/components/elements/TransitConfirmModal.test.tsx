@@ -47,11 +47,33 @@ describe('TransitConfirmModal', () => {
     expect(screen.getByTestId('transit-projection')).toHaveTextContent(
       'After departure: 77 EN · 99 CR'
     );
-    expect(screen.getByText('Are you sure?')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Once engaged, the ship is committed until it arrives. Abort keeps your plotted course.'
+      )
+    ).toBeInTheDocument();
     expect(screen.getByText('Standard departure')).toBeInTheDocument();
     expect(screen.queryByText(/Thin energy reserves/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Active contract deadline/)).not.toBeInTheDocument();
     expect(screen.queryByText(/pirate interdiction/)).not.toBeInTheDocument();
+  });
+
+  it('is a bottom sheet on a phone and centers from sm up', () => {
+    renderModal();
+    const cls = screen.getByRole('dialog').className;
+    expect(cls).toContain('bottom-0');
+    expect(cls).toContain('sm:top-1/2');
+  });
+
+  it('names the origin and destination and carries one primary CTA', () => {
+    renderModal();
+    const dialog = screen.getByRole('dialog', { name: 'Transit to Hertz' });
+    expect(dialog).toHaveTextContent('Sol');
+    expect(dialog).toHaveTextContent('Hertz');
+    const primaries = screen
+      .getAllByRole('button')
+      .filter((b) => b.className.includes('bg-primary'));
+    expect(primaries.map((b) => b.textContent)).toEqual(['Begin Transit']);
   });
 
   it('Abort closes without confirming; Begin Transit confirms', async () => {

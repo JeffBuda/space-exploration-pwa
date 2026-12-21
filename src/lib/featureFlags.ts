@@ -18,9 +18,6 @@ export type FeatureReadiness = 'verified' | 'wip';
 
 /** Bottom drawer tab ids — single source of truth shared with BottomDrawer. */
 export type DrawerTabId =
-  | 'nav'
-  | 'route'
-  | 'probe'
   | 'cargo'
   | 'chat'
   | 'log'
@@ -63,9 +60,6 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     END_GAME: { readiness: 'verified', label: 'Codex Victory' },
   } as const,
   drawerTabs: {
-    nav: { readiness: 'verified', label: 'Nav' },
-    route: { readiness: 'verified', label: 'Route' },
-    probe: { readiness: 'verified', label: 'Probe' },
     cargo: { readiness: 'verified', label: 'Hold' },
     chat: { readiness: 'verified', label: 'StarBot' },
     log: { readiness: 'verified', label: 'Log' },
@@ -79,11 +73,11 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
   } as const,
   controls: {
     // ── Verified: wired to a gameReducer dispatch or real local UI state ──
-    'nav.remove-stop': { readiness: 'verified', label: 'Remove Route Stop' },
-    'nav.set-course': { readiness: 'verified', label: 'Set course' },
-    'nav.clear-route': { readiness: 'verified', label: 'Clear Route' },
-    'nav.begin-transit': { readiness: 'verified', label: 'Begin Transit' },
-    'nav.chart-frontier': { readiness: 'verified', label: 'Chart Sector Edge' },
+    'map.remove-stop': { readiness: 'verified', label: 'Remove Route Stop' },
+    'map.set-course': { readiness: 'verified', label: 'Set course' },
+    'map.clear-route': { readiness: 'verified', label: 'Clear Route' },
+    'map.begin-transit': { readiness: 'verified', label: 'Begin Transit' },
+    'map.chart-frontier': { readiness: 'verified', label: 'Chart Sector Edge' },
     'star-system.enter-spaceport': { readiness: 'verified', label: 'Enter Spaceport' },
     'star-system.continue-route': { readiness: 'verified', label: 'Continue Route' },
     'star-system.select-body': { readiness: 'verified', label: 'Select Celestial Body' },
@@ -149,7 +143,6 @@ export function isControlEnabled(controlId: ControlId, showWipFeatures: boolean)
 
 /** Canonical drawer tab order (mirrors the shell's default tab list). */
 const DRAWER_TAB_ORDER: readonly DrawerTabId[] = [
-  'nav',
   'cargo',
   'chat',
   'log',

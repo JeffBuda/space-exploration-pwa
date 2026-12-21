@@ -34,15 +34,13 @@ const PROBES: ProbeLaunchView = {
 const isPrimary = (el: HTMLElement) => el.className.split(' ').includes('bg-primary');
 
 describe('SpaceportWelcomeScreen', () => {
-  it('shows the port heading and the Market, Job Board and Star Map tiles with their badges', () => {
+  it('shows the Market, Job Board and Star Map tiles with their badges', () => {
     render(
       <SpaceportWelcomeScreen
-        systemName="Sol"
         badges={{ codexCount: 112, newContractCount: 2 }}
         onEnterMarket={vi.fn()}
       />
     );
-    expect(screen.getByRole('heading', { name: 'Sol Spaceport' })).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Enter Spaceport Market, 112 for Codex' })
     ).toHaveTextContent('★ 112 for Codex');

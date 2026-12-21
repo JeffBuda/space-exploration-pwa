@@ -36,10 +36,6 @@ const meta: Meta<typeof ControlledSubTabs> = {
 export default meta;
 type Story = StoryObj<typeof ControlledSubTabs>;
 
-export const NavMapRouteProbe: Story = {
-  args: { tab: 'nav', initialPanel: 'nav' },
-};
-
 export const MissionsMilestonesNextElements: Story = {
   args: { tab: 'missions', initialPanel: 'achievements' },
 };

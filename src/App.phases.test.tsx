@@ -127,11 +127,19 @@ describe('INSTALL_GATE', () => {
 });
 
 describe('STAR_SYSTEM_HUB', () => {
-  it('titles the HUD, lists bodies and docks the Spaceport CTA', async () => {
+  /** The ship's own system opens its sheet from the dock; the phase never changes. */
+  async function openSystemSheet() {
+    await userEvent.click(dockButton(/Inspect System/));
+    return within(screen.getByTestId('phase-sheet'));
+  }
+
+  it('titles the HUD over the live Star Map and docks the Spaceport CTA', async () => {
     renderPhase('STAR_SYSTEM_HUB');
     expect(hud()).toHaveTextContent('Star System Hub');
     expect(hud()).toHaveTextContent('100');
-    expect(screen.getByRole('heading', { name: 'Sol' })).toBeInTheDocument();
+    expect(screen.getByTestId('map-stage')).toBeInTheDocument();
+    expect(screen.getByTestId('star-map-canvas')).toBeInTheDocument();
+    expect(screen.queryByTestId('phase-sheet')).not.toBeInTheDocument();
     expectNoWip();
     await userEvent.click(dockButton(/Spaceport/));
     expect(dispatch).toHaveBeenCalledWith({
@@ -140,18 +148,24 @@ describe('STAR_SYSTEM_HUB', () => {
     });
   });
 
-  it('with no route, Open Star Chart is the primary CTA and slides the Nav tab open over the screen', async () => {
+  it('Inspect System / Orbit opens the system sheet over the map without dispatching anything', async () => {
     renderPhase('STAR_SYSTEM_HUB');
-    const chart = dockButton('Open Star Chart');
-    expect(chart.className).toContain('bg-primary');
     expect(screen.getByTestId('screen-main')).not.toHaveAttribute('inert');
-    await userEvent.click(chart);
-    // The drawer overlays the screen (content stays mounted, inert) on the Nav tab.
-    expect(screen.getByTestId('screen-main')).toHaveAttribute('inert');
-    const drawer = screen.getByTestId('bottom-drawer');
-    expect(within(drawer).getByRole('tab', { name: 'Nav', selected: true })).toBeInTheDocument();
-    expect(within(drawer).getByTestId('star-map-canvas')).toBeInTheDocument();
-    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
+    const sheet = await openSystemSheet();
+    expect(sheet.getByRole('heading', { name: 'Sol System' })).toBeInTheDocument();
+    expect(sheet.getByRole('heading', { name: 'Sol' })).toBeInTheDocument();
+    expect(screen.getByTestId('star-map-canvas')).toBeInTheDocument();
+    expect(hud()).toHaveTextContent('Star System Hub');
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it('folding the system sheet away returns to the map and keeps the phase', async () => {
+    renderPhase('STAR_SYSTEM_HUB');
+    const sheet = await openSystemSheet();
+    await userEvent.click(sheet.getByRole('button', { name: 'Minimize Sol System' }));
+    expect(screen.queryByTestId('phase-sheet')).not.toBeInTheDocument();
+    expect(dockButton(/Inspect System/)).toBeInTheDocument();
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it('at an unscanned system the hub dock offers Scan System as primary and dispatches the scan', async () => {
@@ -170,7 +184,7 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'SCAN_CURRENT_SYSTEM' });
   });
 
-  it('at an unscanned system the Nav tab in the bottom drawer offers Scan System and dispatches the scan', async () => {
+  it('Inspect System and Back to Spaceport are secondary, leaving Scan System the one primary', () => {
     const neighbor = need(
       BASE.universeEdges.find((e) => e.sourceId === 'sol' && e.targetId !== 'sol'),
       'lane out of Sol'
@@ -180,58 +194,50 @@ describe('STAR_SYSTEM_HUB', () => {
       scannedSystemIds: ['sol'],
       revealedNodeIds: ['sol', neighbor.targetId],
     });
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
-    const drawer = within(screen.getByTestId('bottom-drawer'));
-    await userEvent.click(drawer.getByRole('button', { name: 'Scan System (5 EN)' }));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'SCAN_CURRENT_SYSTEM' });
-  });
-
-  it('Back to Spaceport is the secondary CTA to the left of the primary Open Star Chart', () => {
-    renderPhase('STAR_SYSTEM_HUB');
-    const labels = within(dock())
+    expect(dockButton(/Inspect System/).className).toContain('bg-secondary');
+    const primaries = within(dock())
       .getAllByRole('button')
-      .map((b) => b.textContent?.trim())
-      .filter((label) => !label?.startsWith('Launch Probe'));
-    expect(labels).toEqual(['Back to Spaceport', 'Open Star Chart']);
-    expect(dockButton('Back to Spaceport').className).toContain('bg-secondary');
+      .filter((b) => b.className.includes('bg-primary'));
+    expect(primaries.map((b) => b.textContent)).toEqual(['Scan System (5 EN)']);
   });
 
-  it('with a route, Continue Route is primary and Open Star Chart drops to secondary', () => {
+  it('with a course from a scanned system, Begin Transit is the dock’s only primary CTA', () => {
     const neighbor = need(
       Object.values(BASE.universeNodes).find((n) => n.id !== 'sol'),
       'neighbor'
     );
-    renderPhase('STAR_SYSTEM_HUB', { activeRoute: [neighbor.id] });
-    const [first, , last] = within(dock())
+    renderPhase('STAR_SYSTEM_HUB', {
+      scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
+      activeRoute: [neighbor.id],
+    });
+    const primaries = within(dock())
       .getAllByRole('button')
-      .filter((b) => !b.textContent?.includes('Launch Probe'));
-    expect(last.textContent).toMatch(/Continue Route|Insufficient Energy/);
-    expect(last.className).toContain('bg-primary');
-    expect(first).toHaveTextContent('Open Star Chart');
-    expect(first.className).toContain('bg-secondary');
+      .filter((b) => b.className.includes('bg-primary'));
+    expect(primaries.map((b) => b.textContent)).toEqual(['Begin Transit']);
   });
 
   it('tapping a body in the Orbit View only selects it; Scan <body> then starts the scan run', async () => {
     renderPhase('STAR_SYSTEM_HUB');
+    await openSystemSheet();
     await userEvent.click(await screen.findByTestId(`orbit-body-${safeBody.id}`));
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent(safeBody.name);
     const go = dockButton(`Scan ${safeBody.name}`);
     expect(go.className).toContain('bg-primary');
-    expect(dockButton('Open Star Chart').className).toContain('bg-secondary');
+    expect(dockButton(/Back to Spaceport/).className).toContain('bg-secondary');
     await userEvent.click(go);
     expect(dispatch).toHaveBeenCalledWith({
       type: 'START_OR_ADVANCE_SCAN',
       payload: { bodyId: safeBody.id },
     });
-    expect(within(dock()).queryByTestId('body-info-card')).not.toBeInTheDocument();
   });
 
   it('selecting a body card in List View selects it (no travel until Scan)', async () => {
     renderPhase('STAR_SYSTEM_HUB');
-    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
-    const card = screen.getByText(safeBody.name, { exact: true }).closest('button') as HTMLElement;
+    const sheet = await openSystemSheet();
+    await userEvent.click(sheet.getByRole('radio', { name: 'List' }));
+    const card = sheet.getByText(safeBody.name, { exact: true }).closest('button') as HTMLElement;
     await userEvent.click(card);
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
     expect(card).toHaveAttribute('aria-pressed', 'true');
@@ -245,6 +251,7 @@ describe('STAR_SYSTEM_HUB', () => {
   it('hides Safe/Unsafe tags until scanned, then reveals them and the minable resources', async () => {
     const unscanned = renderPhase('STAR_SYSTEM_HUB', { scannedBodyIds: [], scannedSystemIds: [] });
     expect(unscanned.scannedBodyIds).toEqual([]);
+    await openSystemSheet();
     expect(screen.queryByText('Safe')).not.toBeInTheDocument();
     expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Unsafe' })).not.toBeInTheDocument();
@@ -256,15 +263,25 @@ describe('STAR_SYSTEM_HUB', () => {
 
   it('shows the safety tag and full resource list for a scanned body', async () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedBodyIds: [safeBody.id] });
+    await openSystemSheet();
     await userEvent.click(await screen.findByTestId(`orbit-body-${safeBody.id}`));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent('Safe');
     expect(card).toHaveTextContent('Resources');
     for (const symbol of safeBody.minableElements) expect(card).toHaveTextContent(symbol);
   });
+
+  it('tapping the ship’s own system in Edit Route opens its sheet and plots nothing', async () => {
+    renderPhase('STAR_SYSTEM_HUB');
+    await userEvent.click(
+      within(screen.getByTestId('star-map-canvas')).getByLabelText('Sol (Current Location)')
+    );
+    expect(screen.getByRole('heading', { name: 'Sol System' })).toBeInTheDocument();
+    expect(dispatch).not.toHaveBeenCalled();
+  });
 });
 
-describe('Nav tab course controls', () => {
+describe('Map course controls', () => {
   const laneOut = need(
     BASE.universeEdges.find((e) => e.sourceId === 'sol' || e.targetId === 'sol'),
     'a lane out of Sol'
@@ -285,7 +302,6 @@ describe('Nav tab course controls', () => {
     'a lane beyond the first system'
   );
   const onward = beyondEdge.sourceId === nextSystem ? beyondEdge.targetId : beyondEdge.sourceId;
-  const destinationName = need(BASE.universeNodes[nextSystem], 'the first system').name;
   const underway = {
     ...scannedSol,
     activeHop: {
@@ -299,84 +315,62 @@ describe('Nav tab course controls', () => {
     revealedNodeIds: [...BASE.revealedNodeIds, nextSystem, onward],
   };
 
-  async function openMapTab() {
-    await userEvent.click(dockButton('Open Star Chart'));
-    return within(screen.getByTestId('bottom-drawer'));
-  }
-
-  it('with no course, Set course and Clear are disabled', async () => {
+  it('with no course, Set course and Clear are disabled', () => {
     renderPhase('STAR_SYSTEM_HUB', scannedSol);
-    const drawer = await openMapTab();
-    expect(drawer.getByRole('button', { name: 'Set course' })).toBeDisabled();
-    expect(drawer.getByRole('button', { name: 'Clear' })).toBeDisabled();
+    expect(dockButton('Set course')).toBeDisabled();
+    expect(dockButton('Clear')).toBeDisabled();
   });
 
   it('Set course dispatches SAVE_ROUTE_SLOT for the plotted course', async () => {
     renderPhase('STAR_SYSTEM_HUB', plottedCourse);
-    const drawer = await openMapTab();
-    await userEvent.click(drawer.getByRole('button', { name: 'Set course' }));
-    expect(dispatch).toHaveBeenCalledWith({
-      type: 'SAVE_ROUTE_SLOT',
-    });
+    await userEvent.click(dockButton('Set course'));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'SAVE_ROUTE_SLOT' });
   });
 
   it('Clear dispatches CLEAR_ROUTE for the plotted course', async () => {
     renderPhase('STAR_SYSTEM_HUB', plottedCourse);
-    const drawer = await openMapTab();
-    await userEvent.click(drawer.getByRole('button', { name: 'Clear' }));
+    await userEvent.click(dockButton('Clear'));
     expect(dispatch).toHaveBeenCalledWith({ type: 'CLEAR_ROUTE' });
   });
 
   it('Begin Transit opens the confirmation, which then dispatches ENGAGE_WARP', async () => {
     renderPhase('STAR_SYSTEM_HUB', plottedCourse);
-    const drawer = await openMapTab();
-    const underway = drawer.getByRole('button', { name: 'Begin Transit' });
-    expect(underway).toBeEnabled();
-    await userEvent.click(underway);
+    const begin = dockButton('Begin Transit');
+    expect(begin).toBeEnabled();
+    await userEvent.click(begin);
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Begin Transit' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.click(dialog.getByRole('button', { name: 'Begin Transit' }));
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
   });
 
-  it('Aborting the transit confirmation dispatches no ENGAGE_WARP', async () => {
+  it('Aborting the transit confirmation dispatches no ENGAGE_WARP and keeps the course', async () => {
     renderPhase('STAR_SYSTEM_HUB', plottedCourse);
-    const drawer = await openMapTab();
-    await userEvent.click(drawer.getByRole('button', { name: 'Begin Transit' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Abort' }));
-    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
-  });
-
-  it('in orbit, Set course and Clear are offered but Begin Transit is not', async () => {
-    renderPhase('ORBITING_BODY', plottedCourse);
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
-    const drawer = within(screen.getByTestId('bottom-drawer'));
-    expect(drawer.getByRole('button', { name: 'Set course' })).toBeEnabled();
-    expect(drawer.getByRole('button', { name: 'Clear' })).toBeEnabled();
-    expect(drawer.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
-  });
-
-  it('underway, Set course and Clear plan onward stops from the destination and Begin Transit is absent', async () => {
-    renderPhase('IN_TRANSIT', underway);
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
-    const drawer = within(screen.getByTestId('bottom-drawer'));
-    expect(drawer.getByRole('button', { name: 'Set course' })).toBeEnabled();
-    expect(drawer.getByRole('button', { name: 'Clear' })).toBeEnabled();
-    expect(drawer.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
-    await userEvent.click(drawer.getByRole('button', { name: 'Set course' }));
-    expect(dispatch).toHaveBeenCalledWith({
-      type: 'SAVE_ROUTE_SLOT',
-    });
-  });
-
-  it('underway, tapping the destination of the leg in flight explains the lock and dispatches nothing', async () => {
-    renderPhase('IN_TRANSIT', underway);
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
-    const drawer = within(screen.getByTestId('bottom-drawer'));
+    await userEvent.click(dockButton('Begin Transit'));
     await userEvent.click(
-      drawer.getByRole('button', { name: `${destinationName} (Destination, locked)` })
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Abort' })
     );
-    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'TAP_ROUTE_NODE' }));
-    expect(drawer.getByText(/stays locked until you arrive/)).toBeInTheDocument();
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ENGAGE_WARP' }));
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'CLEAR_ROUTE' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('in orbit the sheet holds the dock, the map keeps the route and warp is not offered', async () => {
+    renderPhase('ORBITING_BODY', { ...plottedCourse, selectedBodyId: safeBody.id });
+    expect(screen.getByTestId('phase-sheet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Route to/ }));
+    const route = within(screen.getByRole('dialog'));
+    expect(route.getByRole('button', { name: 'Clear' })).toBeEnabled();
+    expect(route.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
+  });
+
+  it('underway, the map stays live under the countdown and Begin Transit is absent', () => {
+    renderPhase('IN_TRANSIT', underway);
+    expect(screen.getByTestId('star-map-canvas')).toBeInTheDocument();
+    expect(screen.getByTestId('transit-info')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set course' })).not.toBeInTheDocument();
   });
 });
 

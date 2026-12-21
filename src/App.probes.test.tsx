@@ -1,6 +1,6 @@
 /**
  * Unmanned probes end to end through the App shell (jsdom): buying at a Spaceport,
- * launching from the hub and the Nav tab, the retirement report in the help slot (and
+ * launching from the hub's system sheet and the Spaceport, the retirement report in the help slot (and
  * its dismissal restoring the normal help text), and probes flying on live ticks.
  */
 import { useReducer } from 'react';
@@ -163,6 +163,12 @@ describe('Launch Probe', () => {
     if (toggle.getAttribute('aria-expanded') !== 'true') await userEvent.click(toggle);
   }
 
+  /** At the hub the probe launch lives in the system sheet, one tap behind Inspect System. */
+  async function hubProbePanel(): Promise<HTMLElement> {
+    await userEvent.click(screen.getByRole('button', { name: /Inspect System/ }));
+    return screen.getByRole('region', { name: 'Launch Probe' });
+  }
+
   async function launchFrom(panel: HTMLElement) {
     await openPanel(panel);
     await userEvent.click(within(panel).getByRole('radio', { name: HEADING }));
@@ -171,7 +177,7 @@ describe('Launch Probe', () => {
 
   it('launches from the system hub', async () => {
     const dispatch = renderApp({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 1, survey: 0 } });
-    await launchFrom(screen.getAllByRole('region', { name: 'Launch Probe' })[0]);
+    await launchFrom(await hubProbePanel());
     expect(dispatch).toHaveBeenCalledWith({
       type: 'LAUNCH_PROBE',
       payload: { tierId: 'recon', direction: HEADING },
@@ -191,24 +197,9 @@ describe('Launch Probe', () => {
     });
   });
 
-  it('is in the Nav tab too', async () => {
-    const dispatch = renderApp({
-      gamePhase: 'STAR_SYSTEM_HUB',
-      probes: { recon: 1, survey: 0 },
-    });
-    const drawer = within(screen.getByTestId('bottom-drawer'));
-    await userEvent.click(drawer.getByRole('tab', { name: 'Nav' }));
-    await userEvent.click(drawer.getByRole('radio', { name: 'Probe' }));
-    await launchFrom(drawer.getByRole('region', { name: 'Launch Probe' }));
-    expect(dispatch).toHaveBeenCalledWith({
-      type: 'LAUNCH_PROBE',
-      payload: { tierId: 'recon', direction: HEADING },
-    });
-  });
-
   it('shows a Spaceport hint and a disabled Launch when no probe is owned', async () => {
     renderApp({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 0, survey: 0 } });
-    const panel = screen.getAllByRole('region', { name: 'Launch Probe' })[0];
+    const panel = await hubProbePanel();
     await openPanel(panel);
     expect(within(panel).getByText('None on board. Buy at Spaceport.')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: /^Launch N/ })).toBeDisabled();
@@ -224,7 +215,7 @@ describe('Launch Probe', () => {
     const target = WORLD.universeNodes[onlyLane.targetId];
     const away = target.x >= 0 ? 'W' : 'E';
     renderApp({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 1, survey: 0 }, universeEdges });
-    const panel = screen.getAllByRole('region', { name: 'Launch Probe' })[0];
+    const panel = await hubProbePanel();
     await openPanel(panel);
     await userEvent.click(within(panel).getByRole('radio', { name: away }));
     expect(within(panel).getByRole('button', { name: `Launch ${away}` })).toBeDisabled();

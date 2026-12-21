@@ -65,11 +65,11 @@ async function openTab(page: Page, tab: DrawerTabName) {
 }
 
 test.describe('drawer height toggle', () => {
-  test('Map opens full, chevron halves and restores it, X closes', async ({ page }) => {
+  test('Missions opens full, chevron halves and restores it, X closes', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-    await openTab(page, 'Nav');
+    await openTab(page, 'Missions');
     await expectFull(page);
     await expectHitboxes(page);
     const fullHeight = (await boxes(page)).drawer.height;

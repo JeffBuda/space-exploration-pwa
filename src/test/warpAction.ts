@@ -3,7 +3,7 @@ import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { buildKnownMapView } from '@/lib/knownMap';
 
 /**
- * The first leg of the plotted route exactly as the Nav tab shows it
+ * The first leg of the plotted route exactly as the Star Map shows it
  * (`computeRouteSummary` over the known map), or undefined when no leg can be flown.
  */
 export function uiFirstLeg(state: GameState) {

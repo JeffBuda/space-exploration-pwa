@@ -28,9 +28,10 @@ export interface ModalSheetProps {
   footerActions?: boolean;
   /**
    * `takeover` fills the screen (a reveal moment); `sheet` docks to the bottom edge (a report);
-   * `centered` floats mid-screen with a phone gutter (a report that must stay clear of iOS toolbars).
+   * `centered` floats mid-screen with a phone gutter (a report that must stay clear of iOS toolbars);
+   * `adaptive` is the `sheet` on a phone and the `centered` dialog from the `sm` breakpoint up.
    */
-  variant?: 'dialog' | 'takeover' | 'sheet' | 'centered';
+  variant?: 'dialog' | 'takeover' | 'sheet' | 'centered' | 'adaptive';
   className?: string;
 }
 
@@ -43,6 +44,10 @@ const VARIANT_CLASSES = {
     'inset-0 flex h-dvh max-h-none max-w-none flex-col translate-x-0 translate-y-0 px-6 py-[max(2rem,var(--sat))] pb-[calc(2rem_+_var(--sab))]',
   centered:
     'top-1/2 left-1/2 max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl',
+  adaptive: [
+    'inset-x-0 top-auto bottom-0 max-h-[85dvh] max-w-none translate-x-0 translate-y-0 rounded-t-2xl pb-[calc(1.5rem_+_var(--sab))]',
+    'sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[calc(100%_-_2rem)] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:pb-6',
+  ].join(' '),
 } as const;
 
 function ModalHeader({

@@ -9,8 +9,7 @@ import {
 } from './shellTabs';
 
 describe('shell tabs', () => {
-  it('maps every panel to a phone tab in Game | Missions | Hold | Comms | Nav order', () => {
-    expect(shellTabFor('nav')).toBe('nav');
+  it('maps every panel to a phone tab in Game | Missions | Hold | Comms order; the Star Map is the screen, not a tab', () => {
     expect(shellTabFor('cargo')).toBe('hold');
     expect(shellTabFor('achievements')).toBe('missions');
     expect(shellTabFor('chat')).toBe('comms');
@@ -18,8 +17,6 @@ describe('shell tabs', () => {
     expect(shellTabFor('financials')).toBe('comms');
     expect(shellTabFor('game')).toBe('game');
     expect(shellTabFor('debug')).toBe('game');
-    expect(shellTabFor('route')).toBe('nav');
-    expect(shellTabFor('probe')).toBe('nav');
     expect(shellTabFor('next')).toBe('missions');
     expect(shellTabFor('elements')).toBe('missions');
   });
@@ -33,33 +30,30 @@ describe('shell tabs', () => {
   });
 
   it('opens a tab on its first panel, or keeps the current panel when it already belongs there', () => {
-    expect(panelForShellTab('comms', 'nav')).toBe('chat');
+    expect(panelForShellTab('comms', 'cargo')).toBe('chat');
     expect(panelForShellTab('comms', 'log')).toBe('log');
     expect(panelForShellTab('comms', 'financials')).toBe('financials');
-    expect(panelForShellTab('nav', 'log')).toBe('nav');
-    expect(panelForShellTab('game', 'nav')).toBe('game');
+    expect(panelForShellTab('hold', 'log')).toBe('cargo');
+    expect(panelForShellTab('game', 'cargo')).toBe('game');
     expect(panelForShellTab('game', 'debug')).toBe('debug');
-    expect(panelForShellTab('missions', 'nav')).toBe('achievements');
+    expect(panelForShellTab('missions', 'cargo')).toBe('achievements');
     expect(panelForShellTab('missions', 'elements')).toBe('elements');
-    expect(panelForShellTab('nav', 'route')).toBe('route');
-    expect(panelForShellTab('nav', 'probe')).toBe('probe');
   });
 
   it('offers the Developer sub-tab only where the build shows it', () => {
     expect(subTabsFor('game', false).map((sub) => sub.label)).toEqual(['Game']);
     expect(subTabsFor('game', true).map((sub) => sub.label)).toEqual(['Game', 'Developer']);
-    expect(subTabsFor('nav', false).map((sub) => sub.label)).toEqual(['Map', 'Route', 'Probe']);
+    expect(subTabsFor('hold', false).map((sub) => sub.label)).toEqual(['Hold']);
   });
 
   it('lists each tab that has a panel, in tab-bar order', () => {
-    expect(visibleShellTabs(['log', 'nav'])).toEqual(['comms', 'nav']);
+    expect(visibleShellTabs(['log', 'cargo'])).toEqual(['hold', 'comms']);
     expect(visibleShellTabs(['game', 'debug'])).toEqual(['game']);
-    expect(visibleShellTabs(['debug', 'achievements', 'cargo', 'nav', 'chat'])).toEqual([
+    expect(visibleShellTabs(['debug', 'achievements', 'cargo', 'chat'])).toEqual([
       'game',
       'missions',
       'hold',
       'comms',
-      'nav',
     ]);
   });
 });

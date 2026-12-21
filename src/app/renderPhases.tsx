@@ -102,22 +102,15 @@ export function renderEndGame(state: GameState) {
 }
 
 export function renderStarSystemHub(state: GameState, view: HubView) {
-  const { node, bodies, summary } = view;
+  const { node, bodies } = view;
   return (
     <StarSystemScreen
       systemName={node.name}
       systemId={node.id}
       originalSeed={state.originalSeed}
-      hasSpaceport={node.hasSpaceport}
       bodies={bodies}
-      routeSummary={summary}
       selectedBodyId={view.hubBodyId}
       onSelectBody={(body) => view.onHubBodySelect(body.id)}
-      onOpenSpaceport={
-        node.hasSpaceport
-          ? () => view.dispatch({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } })
-          : undefined
-      }
       deliveries={view.contracts.deliveries}
       nameOf={view.contracts.nameOf}
       onCompleteContract={view.contracts.onComplete}
@@ -129,7 +122,6 @@ export function renderSpaceportWelcome(state: GameState, view: HubView) {
   const { dispatch } = view;
   return (
     <SpaceportWelcomeScreen
-      systemName={view.node.name}
       deliveries={view.contracts.deliveries}
       nameOf={view.contracts.nameOf}
       onCompleteContract={view.contracts.onComplete}
@@ -138,7 +130,7 @@ export function renderSpaceportWelcome(state: GameState, view: HubView) {
       onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
       onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
       onOpenBank={() => dispatch({ type: 'ENTER_BANK' })}
-      onOpenStarMap={view.drawer.openStarChart}
+      onOpenStarMap={view.drawer.showMap}
       onPlayCargoSnag={() => dispatch({ type: 'START_MINIGAME', payload: { kind: 'CARGO_SNAG' } })}
     />
   );

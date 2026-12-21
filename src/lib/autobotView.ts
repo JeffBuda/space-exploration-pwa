@@ -92,12 +92,6 @@ export function autobotStatusRows(state: Readonly<GameState>): readonly CopilotC
 
 export type AutobotPillTone = 'active' | 'hold' | 'paused';
 
-/** What the shell hands the drawer: the pill view and the control its button dispatches. */
-export interface AutobotControls {
-  readonly view: AutobotPillView | null;
-  readonly onAction: (control: AutobotPillView['action']['control']) => void;
-}
-
 /** The one button of the pill: it pauses a running AutoBot and resumes a held or paused one. */
 export interface AutobotPillAction {
   readonly control: Extract<AutoBotPlayerControl, 'pause' | 'resume'>;

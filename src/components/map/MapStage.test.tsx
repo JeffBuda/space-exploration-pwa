@@ -1,0 +1,343 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
+import type { RouteSheetView } from '@/lib/routeSheetView';
+import { deepFreeze } from '@/test/deepFreeze';
+import { stubPointerEvents } from '@/test/mapDom';
+import { richSystem, starMapDetail } from '@/test/mapDetailFixture';
+import { MapStage, type MapStageProps } from './MapStage';
+
+const node = (id: string, x: number, overrides: Partial<StarNode> = {}): StarNode => ({
+  id,
+  name: id.toUpperCase(),
+  x,
+  y: 0,
+  isDiscovered: true,
+  hasSpaceport: id === 'sol',
+  isFrontier: false,
+  safety: 'Safe',
+  bodyCount: 2,
+  resourceHints: ['He'],
+  ...overrides,
+});
+
+const NODES = deepFreeze<Record<string, StarNode>>({
+  sol: node('sol', 0, { isFrontier: true }),
+  aaa: node('aaa', 3),
+  bbb: node('bbb', 6, { isFrontier: true }),
+});
+const EDGES = deepFreeze<RouteEdge[]>([
+  { id: 'sol-aaa', sourceId: 'sol', targetId: 'aaa', distanceLY: 3, hasPirates: false },
+  { id: 'aaa-bbb', sourceId: 'aaa', targetId: 'bbb', distanceLY: 3, hasPirates: false },
+]);
+const SUMMARY = deepFreeze<RouteSummary>({
+  legs: [
+    {
+      legIndex: 0,
+      fromNodeId: 'sol',
+      toNodeId: 'aaa',
+      toNodeName: 'AAA',
+      distanceLY: 3,
+      energyCost: 4,
+      durationSeconds: 180,
+    },
+  ],
+  totalDistanceLY: 3,
+  totalEnergyCost: 4,
+  totalDurationSeconds: 180,
+  canAfford: true,
+  energyShortfall: 0,
+});
+const ROUTE_SHEET: RouteSheetView = {
+  destination: 'AAA',
+  hops: 1,
+  energyCost: 4,
+  duration: '3m',
+  arriveWith: 87,
+  safety: { tone: 'success', label: '✓ Safe lanes' },
+  stakes: null,
+  warpAvailable: true,
+  blockedReason: null,
+};
+
+type StageOverrides = Partial<MapStageProps>;
+
+function renderStage(overrides: StageOverrides = {}) {
+  const props: MapStageProps = {
+    nodes: NODES,
+    edges: EDGES,
+    currentLocationId: 'sol',
+    routeAnchorId: 'sol',
+    activeRoute: ['aaa'],
+    onEditModeNodeTap: vi.fn(),
+    ...overrides,
+  };
+  render(<MapStage {...props}>{overrides.children}</MapStage>);
+  return props;
+}
+
+const IOS = { width: 390, height: 844 };
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly cb: ResizeObserverCallback) {}
+      observe() {
+        this.cb([{ contentRect: IOS } as ResizeObserverEntry], this);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+  );
+  stubPointerEvents();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const modeButton = (name: 'Edit Route' | 'Inspect / Info') => screen.getByRole('button', { name });
+
+describe('MapStage mode toggle', () => {
+  it('starts in Edit Route and forwards a star tap to the route planner', async () => {
+    const props = renderStage({ activeRoute: [] });
+    expect(modeButton('Edit Route')).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByLabelText('AAA'));
+    expect(props.onEditModeNodeTap).toHaveBeenCalledWith('aaa');
+  });
+
+  it('Inspect reads a star without touching the route', async () => {
+    const props = renderStage({ onClearRoute: vi.fn() });
+    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(screen.getByLabelText('BBB'));
+    const peek = screen.getByTestId('system-info-peek');
+    expect(peek).toHaveTextContent('System Telemetry (Inspect — Route Locked)');
+    expect(peek).toHaveTextContent('BBB');
+    expect(props.onEditModeNodeTap).not.toHaveBeenCalled();
+    expect(props.onClearRoute).not.toHaveBeenCalled();
+  });
+
+  it('toggling the mode back and forth keeps the planned route on the map', async () => {
+    const props = renderStage({ routeSheet: ROUTE_SHEET, summary: SUMMARY, onClearRoute: vi.fn() });
+    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(modeButton('Edit Route'));
+    expect(screen.getByRole('button', { name: /Route to AAA/ })).toBeInTheDocument();
+    expect(props.onClearRoute).not.toHaveBeenCalled();
+    expect(props.onEditModeNodeTap).not.toHaveBeenCalled();
+  });
+
+  it('closes the telemetry peek from its Close button', async () => {
+    renderStage();
+    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(screen.getByLabelText('BBB'));
+    await userEvent.click(screen.getByRole('button', { name: 'Close system telemetry' }));
+    expect(screen.queryByTestId('system-info-peek')).not.toBeInTheDocument();
+  });
+});
+
+describe('MapStage frontier guard', () => {
+  it('tags a far unscanned star as Frontier but never the ship’s own system', async () => {
+    renderStage();
+    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(screen.getByLabelText('BBB'));
+    expect(
+      within(screen.getByTestId('system-info-peek')).getByText('Frontier')
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText('SOL (Current Location)'));
+    const peek = screen.getByTestId('system-info-peek');
+    expect(peek).toHaveTextContent('SOL');
+    expect(within(peek).queryByText('Frontier')).not.toBeInTheDocument();
+  });
+});
+
+describe('MapStage inspect-first taps on the ship’s own system', () => {
+  it('opens the orbit sheet instead of editing the route', async () => {
+    const onInspectCurrentSystem = vi.fn();
+    const props = renderStage({ onInspectCurrentSystem });
+    await userEvent.click(screen.getByLabelText('SOL (Current Location)'));
+    expect(onInspectCurrentSystem).toHaveBeenCalledTimes(1);
+    expect(props.onEditModeNodeTap).not.toHaveBeenCalled();
+  });
+
+  it('still routes a tap on the ship’s system when nothing inspects it (underway)', async () => {
+    const props = renderStage();
+    await userEvent.click(screen.getByLabelText('SOL (Current Location)'));
+    expect(props.onEditModeNodeTap).toHaveBeenCalledWith('sol');
+  });
+
+  it('offers Scan System in the peek while unscanned, as the one primary action', async () => {
+    const onScanSystem = vi.fn();
+    renderStage({
+      nodePeek: {
+        onScanSystem,
+        isCurrentSystemScanned: false,
+        currentEnergy: 50,
+        onInspectSystem: vi.fn(),
+      },
+    });
+    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(screen.getByLabelText('SOL (Current Location)'));
+    const peek = within(screen.getByTestId('system-info-peek'));
+    const scan = peek.getByRole('button', { name: 'Scan System (5 EN)' });
+    expect(scan.className).toContain('bg-primary');
+    expect(peek.getByRole('button', { name: /Inspect System/ }).className).not.toContain(
+      'bg-primary'
+    );
+    await userEvent.click(scan);
+    expect(onScanSystem).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides Scan System once the system is scanned', async () => {
+    renderStage({
+      nodePeek: { onScanSystem: vi.fn(), isCurrentSystemScanned: true, currentEnergy: 50 },
+    });
+    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(screen.getByLabelText('SOL (Current Location)'));
+    expect(screen.queryByRole('button', { name: /Scan System/ })).not.toBeInTheDocument();
+  });
+
+  it('disables the peek’s Scan System while energy is short', async () => {
+    renderStage({
+      nodePeek: { onScanSystem: vi.fn(), isCurrentSystemScanned: false, currentEnergy: 4 },
+    });
+    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(screen.getByLabelText('SOL (Current Location)'));
+    expect(screen.getByRole('button', { name: 'Scan System (5 EN)' })).toBeDisabled();
+  });
+});
+
+describe('MapStage route footer', () => {
+  it('shows the rejected-tap hint and the route peek under the map, outside the canvas', async () => {
+    const onEngageWarp = vi.fn();
+    renderStage({
+      routeError: 'No direct charted hyperlane from SOL to BBB.',
+      routeSheet: ROUTE_SHEET,
+      summary: SUMMARY,
+      anchorNode: NODES.sol,
+      onRemoveStopAtIndex: vi.fn(),
+      onEngageWarp,
+    });
+    const footer = screen.getByTestId('map-stage-footer');
+    expect(footer).toHaveTextContent('No direct charted hyperlane');
+    const canvas = screen.getByTestId('star-map-canvas');
+    expect(canvas.contains(footer)).toBe(false);
+    await userEvent.click(within(footer).getByRole('button', { name: /Route to AAA/ }));
+    const sheet = within(screen.getByRole('dialog'));
+    await userEvent.click(sheet.getByRole('button', { name: 'Begin Transit' }));
+    expect(onEngageWarp).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists the stops in the route sheet with a Remove button per stop', async () => {
+    const onRemoveStopAtIndex = vi.fn();
+    renderStage({
+      routeSheet: ROUTE_SHEET,
+      summary: SUMMARY,
+      anchorNode: NODES.sol,
+      onRemoveStopAtIndex,
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Route to AAA/ }));
+    const sheet = within(screen.getByRole('dialog'));
+    expect(sheet.getByText('3 LY · 4 EN · 3m')).toBeInTheDocument();
+    await userEvent.click(sheet.getByRole('button', { name: 'Remove AAA' }));
+    expect(onRemoveStopAtIndex).toHaveBeenCalledWith(0);
+  });
+
+  it('draws nothing under the map when there is no route and no error', () => {
+    renderStage({ activeRoute: [] });
+    expect(screen.getByTestId('map-stage-footer')).toBeEmptyDOMElement();
+  });
+});
+
+describe('MapStage map layers', () => {
+  it('draws in-flight probes and the moving ship', () => {
+    renderStage({
+      probeMarkers: [
+        {
+          id: 'p1',
+          tierId: 'recon',
+          fromNodeId: 'sol',
+          toNodeId: 'aaa',
+          progressRatio: 0.5,
+          remainingLY: 8.5,
+        },
+      ],
+      activeTransit: { fromNodeId: 'sol', toNodeId: 'aaa', progressRatio: 0.5 },
+    });
+    expect(screen.getByTestId('probe-marker-recon')).toBeInTheDocument();
+    expect(screen.getByTestId('transit-ship-marker')).toBeInTheDocument();
+    expect(screen.getByTestId('transit-progress-readout')).toHaveTextContent('50%');
+  });
+
+  it('shows the stationary ship when parked', () => {
+    renderStage({ activeRoute: [], activeTransit: null });
+    expect(screen.getByTestId('ship-stationary-indicator')).toBeInTheDocument();
+  });
+
+  it('floats the canvas overlay (the countdown) over the map and the sheet over the stage', () => {
+    renderStage({
+      canvasOverlay: <p>countdown</p>,
+      children: <p>the sheet</p>,
+    });
+    const stage = screen.getByTestId('map-stage');
+    expect(within(stage).getByText('countdown')).toBeInTheDocument();
+    expect(within(stage).getByText('the sheet')).toBeInTheDocument();
+    expect(screen.getByTestId('star-map-canvas').contains(screen.getByText('the sheet'))).toBe(
+      false
+    );
+  });
+});
+
+describe('MapStage while a blocking sheet holds the ship', () => {
+  it('makes the map inert and disables the mode toggle, leaving the sheet live', () => {
+    renderStage({ locked: true, children: <button type="button">Take Off</button> });
+    expect(screen.getByTestId('star-map-canvas').closest('[inert]')).not.toBeNull();
+    expect(modeButton('Edit Route')).toBeDisabled();
+    expect(modeButton('Inspect / Info')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Take Off' }).closest('[inert]')).toBeNull();
+  });
+
+  it('leaves the map live when not locked', () => {
+    renderStage();
+    expect(screen.getByTestId('star-map-canvas').closest('[inert]')).toBeNull();
+    expect(modeButton('Edit Route')).toBeEnabled();
+  });
+});
+
+describe('MapStage deep zoom', () => {
+  const DETAIL = starMapDetail([richSystem('sol')]);
+
+  function zoomToDeep() {
+    for (let i = 0; i < 40; i++) {
+      if (screen.getByTestId('star-map-canvas').getAttribute('data-zoom-tier') === 'deep') return;
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    }
+  }
+
+  it('gives every body, moon and the Spaceport a 44px touch target', () => {
+    renderStage({ detail: DETAIL, onInspectBody: vi.fn(), onInspectPort: vi.fn() });
+    zoomToDeep();
+    const targets = screen.getAllByTestId('map-hit-target');
+    expect(targets).toHaveLength(5);
+    for (const rect of targets) {
+      expect(Number(rect.getAttribute('width'))).toBeGreaterThanOrEqual(44);
+      expect(Number(rect.getAttribute('height'))).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  it('tapping a body or the port of the ship’s own system inspects it and edits no route', () => {
+    const onInspectBody = vi.fn();
+    const onInspectPort = vi.fn();
+    const props = renderStage({ detail: DETAIL, onInspectBody, onInspectPort });
+    zoomToDeep();
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect Aster I' }));
+    expect(onInspectBody).toHaveBeenCalledWith('sol-a1');
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect SOL Spaceport' }));
+    expect(onInspectPort).toHaveBeenCalledTimes(1);
+    expect(props.onEditModeNodeTap).not.toHaveBeenCalled();
+  });
+
+  it('zooms the map to the ship’s system from the toolbar', () => {
+    renderStage({ detail: DETAIL });
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom to system orbit' }));
+    expect(screen.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'deep');
+  });
+});

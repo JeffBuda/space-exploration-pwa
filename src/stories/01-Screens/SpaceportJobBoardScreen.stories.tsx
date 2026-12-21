@@ -51,7 +51,7 @@ function Board({ state, shipAt, expired, initialSort }: BoardProps) {
       systemName="Sol"
       credits={credits}
       energy={state.currentEnergy}
-      tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
+      tabs={['cargo', 'chat', 'log', 'game', 'debug']}
       nextStrip={{ title: 'Deliver your contract', detail: 'Turn it in here for the payout.' }}
       helpAlert={
         expired
@@ -282,7 +282,6 @@ export const WelcomeScreenReadyCard: Story = {
         credits={300}
       >
         <SpaceportWelcomeScreen
-          systemName={nameOf(contract.destinationSystemId)}
           deliveries={buildDeliveryItems(here)}
           nameOf={nameOf}
           onCompleteContract={() => {}}

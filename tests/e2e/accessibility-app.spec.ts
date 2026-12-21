@@ -37,7 +37,7 @@ async function seedSolHub(page: Page, overrides: Record<string, unknown> = {}): 
     ...overrides,
   });
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-  await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Inspect System/ })).toBeVisible();
   await waitForHud(page, 100);
 }
 
@@ -48,7 +48,8 @@ test.describe('Real-Screen Accessibility (axe-core) — STAR_SYSTEM_HUB', () => 
     await seedSolHub(page);
 
     // Wait for HUD and drawer to be fully rendered
-    await expect(page.getByRole('tab', { name: 'Nav', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Hold', exact: true })).toBeVisible();
+    await expect(page.getByTestId('star-map-canvas')).toBeVisible();
     await settleLayout(page);
 
     // Disable aria-valid-attr-value: Radix UI tabs generate dynamic IDs with colons
