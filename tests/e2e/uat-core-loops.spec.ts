@@ -515,7 +515,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     // Begin Transit, accelerate through transit with the time-skip clicker, arrive at the HUB.
     await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
     await confirmTransit(page);
-    await expect(page.getByText('Warp progress')).toBeVisible();
+    await expect(page.getByTestId('transit-info')).toBeVisible();
     await tapClickerUntil(
       page,
       page.getByRole('button', { name: /Tap to go faster/ }),
@@ -607,7 +607,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     // Begin Transit → the same map with the countdown over it; the route sheet closes first.
     await tap(page, routeSheet.getByRole('button', { name: 'Begin Transit', exact: true }));
     await confirmTransit(page);
-    await expect(page.getByText('Warp progress')).toBeVisible();
+    await expect(page.getByTestId('transit-info')).toBeVisible();
 
     // Arrival at the first stop: the ship is parked there and the rest of the route is still planned.
     await tapClickerUntil(
@@ -685,7 +685,7 @@ test.describe('UAT 5 — Pirate Ambush: Signal Jammer', () => {
     await setSlider(page, 'Jammer amplitude', JAMMER_CARRIER.amplitudePercent);
 
     await acknowledgeHeldResult(page, 15_000);
-    await expect(page.getByText('Warp progress')).toBeVisible();
+    await expect(page.getByTestId('transit-info')).toBeVisible();
 
     expect(Math.round(await topHudEnergy(page))).toBe(50);
 
