@@ -1,0 +1,4 @@
+# Pinned docs build dependencies (docs/pybot/API-DOCS.md, section 5). Used only by the Pages workflows, never by the PWA bundle.
+mkdocs==1.6.1
+mkdocs-material==9.8.3
+mkdocstrings[python]==1.0.8
