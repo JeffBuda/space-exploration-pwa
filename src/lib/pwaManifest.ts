@@ -74,11 +74,23 @@ export function buildPwaManifest(base: string): PwaManifest {
 }
 
 /**
- * Paths inside the SW scope that are NOT the game and must hit the network: the deploy
- * workflows publish Storybook at `<base>storybook/`, so the offline app-shell fallback must
- * never answer for it.
+ * Subpaths under the base that are NOT the game and must hit the network: the deploy
+ * workflows publish Storybook at `<base>storybook/`, the PyBot IDE at
+ * `<base>pybot-ide/` and `<base>pybot-docs/` beside pybot-ide, so the offline app-shell
+ * fallback must never answer for them (pybot-ide included).
+ * Without an entry here the service worker serves the game shell for those URLs
+ * instead of the deployed static site.
+ *
+ * NOTE (bundle proof, docs/pybot/SAFETY.md): before Phase 8 the mobile bundle may not
+ * mention PyBot. `navigateFallbackDenylist` is serialized into the generated `sw.js`, so
+ * adding `/pybot-ide/` here makes `sw.js` mention PyBot. That is the intended deploy
+ * coupling (PB-098/PB-128): it ships on a `pybot-deploy/` branch only after gate G1 is
+ * approved. Until then `npm run check:bundle`'s bundle-proof check reports the `sw.js`
+ * mention, which is expected and unblocked by gate G1, not by weakening this list.
  */
 export function navigateFallbackDenylist(base: string): RegExp[] {
   const escapedBase = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return [new RegExp(`^${escapedBase}storybook(/|$)`)];
+  return ['storybook', 'pybot-ide', 'pybot-docs'].map(
+    (subpath) => new RegExp(`^${escapedBase}${subpath}(/|$)`)
+  );
 }
