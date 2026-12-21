@@ -143,24 +143,42 @@ export async function checkIdeUrl(url, fetchImpl = fetch) {
   };
 }
 
+/** Strip CR/LF and control characters before writing untrusted input to stdout/stderr (CWE-117). */
+export function sanitizeLogText(value) {
+  return [...String(value).replace(/[\r\n]+/g, ' ')]
+    .map((ch) => {
+      const code = ch.codePointAt(0) ?? 0;
+      return code < 0x20 || code === 0x7f ? ' ' : ch;
+    })
+    .join('');
+}
+
 async function main(argv) {
   const url = parseIdeUrlArg(argv);
+  const safeUrl = sanitizeLogText(url);
   const result = await checkIdeUrl(url);
   if (result.ok) {
+    const safeTitle = sanitizeLogText(result.title ?? '');
     console.log(
-      `PASS: PyBotIDE smoke check OK for ${url} (title="${result.title}", assets=${result.assetCount})`
+      `PASS: PyBotIDE smoke check OK for ${safeUrl} (title="${safeTitle}", assets=${result.assetCount})`
     );
     return 0;
   }
-  console.error(`FAIL: PyBotIDE smoke check failed for ${url}`);
+  console.error(`FAIL: PyBotIDE smoke check failed for ${safeUrl}`);
   for (const problem of result.problems) {
-    console.error(`  - ${problem}`);
+    console.error(`  - ${sanitizeLogText(problem)}`);
   }
   return 1;
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main(process.argv.slice(2)).then((code) => {
-    process.exitCode = code;
-  });
+  main(process.argv.slice(2))
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((error) => {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`FAIL: PyBotIDE smoke check crashed: ${sanitizeLogText(message)}`);
+      process.exitCode = 1;
+    });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkIdeUrl, DEFAULT_IDE_URL, parseIdeUrlArg } from './smoke-ide.mjs';
+import { checkIdeUrl, DEFAULT_IDE_URL, parseIdeUrlArg, sanitizeLogText } from './smoke-ide.mjs';
 
 const HEALTHY_HTML = `<!doctype html>
 <html>
@@ -30,6 +30,14 @@ describe('parseIdeUrlArg', () => {
     );
     expect(parseIdeUrlArg(['--url=https://example.test/other/'])).toBe(
       'https://example.test/other/'
+    );
+  });
+});
+
+describe('sanitizeLogText', () => {
+  it('replaces CR, LF, and control characters so untrusted input cannot inject log lines', () => {
+    expect(sanitizeLogText('https://example.test/\r\nPASS: forged\u0007\u007f')).toBe(
+      'https://example.test/ PASS: forged  '
     );
   });
 });
