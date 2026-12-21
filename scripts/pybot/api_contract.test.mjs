@@ -8,7 +8,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(here, '..', '..');
 const SCRIPT = join(ROOT, 'scripts', 'pybot', 'api_contract.py');
 const CONTRACT_DIR = join(ROOT, 'tests', 'pybot', 'contract');
-const MANIFEST = join(CONTRACT_DIR, 'manifest.json');
 
 const RULES = ['R1', 'R2', 'R3', 'R4', 'R5', 'H1', 'H2'];
 
@@ -30,7 +29,7 @@ const FAILING = [
 ];
 
 function runContract(stubsDir) {
-  const result = spawnSync('python3', [SCRIPT, '--stubs', stubsDir, '--manifest', MANIFEST], {
+  const result = spawnSync('python3', [SCRIPT, '--stubs', stubsDir, '--fixture-manifest'], {
     encoding: 'utf8',
   });
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
@@ -43,20 +42,18 @@ describe('API contract: the passing stubs agree with each other and the registry
     expect(status).toBe(0);
   });
 
-  it('refuses a stubs directory or manifest outside the repository, before reading it', () => {
+  it('refuses a stubs directory outside the repository, before reading it', () => {
     const outside = spawnSync('python3', [SCRIPT, '--stubs', '/etc'], { encoding: 'utf8' });
     expect(`${outside.stdout}${outside.stderr}`).toContain('/etc is outside the repository');
     expect(outside.status).toBe(2);
+  });
 
-    const manifest = spawnSync(
-      'python3',
-      [SCRIPT, '--stubs', join(CONTRACT_DIR, 'pass', 'pybot'), '--manifest', '/etc/passwd'],
-      { encoding: 'utf8' }
-    );
-    expect(`${manifest.stdout}${manifest.stderr}`).toContain(
-      '/etc/passwd is outside the repository'
-    );
-    expect(manifest.status).toBe(2);
+  it('takes no manifest path: only the generated or the fixture manifest, by flag', () => {
+    const arbitrary = spawnSync('python3', [SCRIPT, '--manifest', '/etc/passwd'], {
+      encoding: 'utf8',
+    });
+    expect(`${arbitrary.stdout}${arbitrary.stderr}`).toContain('unrecognized arguments');
+    expect(arbitrary.status).toBe(2);
   });
 
   it('fails with a clear message when the stubs directory is missing', () => {

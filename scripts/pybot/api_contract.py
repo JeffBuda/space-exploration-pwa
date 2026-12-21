@@ -3,7 +3,7 @@
 
 Rules are in docs/pybot/API-DOCS.md section 4. R1 to R5 read the stubs with `ast`; H1 and H2 keep the
 stubs inert. Nothing is executed and no game code is imported. Usage:
-`python3 scripts/pybot/api_contract.py [--stubs DIR] [--manifest FILE]`. It prints `path:line rule message`
+`python3 scripts/pybot/api_contract.py [--stubs DIR] [--fixture-manifest]`. It prints `path:line rule message`
 for each failure and exits 1 when there is any.
 """
 
@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_STUBS = ROOT / "pybot-stubs" / "pybot"
 DEFAULT_MANIFEST = ROOT / "pybot-stubs" / "manifest.json"
+FIXTURE_MANIFEST = ROOT / "tests" / "pybot" / "contract" / "manifest.json"
 
 CALLABLE_MODULES = frozenset({"commands", "queries", "helpers"})
 COMMAND_MODULE = "commands"
@@ -287,8 +288,6 @@ def command_stubs(stubs_dir: Path) -> dict[str, int]:
 
 def registry_problems(stubs_dir: Path, manifest_path: Path) -> list[Problem]:
     """R4: the command names in commands.py are the names the registry marks for PyBot."""
-    if not inside_repo(manifest_path):
-        return [Problem(manifest_path, 0, "R4", "manifest is outside the repository")]
     commands_file = stubs_dir / f"{COMMAND_MODULE}.py"
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -337,9 +336,14 @@ def check(stubs_dir: Path, manifest_path: Path) -> list[Problem]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="PyBot API contract check (API-DOCS.md section 4).")
     parser.add_argument("--stubs", type=repo_path, default=DEFAULT_STUBS)
-    parser.add_argument("--manifest", type=repo_path, default=DEFAULT_MANIFEST)
+    parser.add_argument(
+        "--fixture-manifest",
+        action="store_true",
+        help="check against the contract tests' manifest instead of the generated one",
+    )
     args = parser.parse_args(argv)
-    problems = check(args.stubs, args.manifest)
+    manifest_path = FIXTURE_MANIFEST if args.fixture_manifest else DEFAULT_MANIFEST
+    problems = check(args.stubs, manifest_path)
     for problem in problems:
         print(problem.render())
     if problems:
