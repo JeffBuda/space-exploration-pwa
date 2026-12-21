@@ -51,6 +51,7 @@ function verb(
 export const VERB_SPECS: readonly VerbSpec[] = Object.freeze([
   verb('warp', [], plans('ENGAGE_WARP')),
   verb('dock', [], plans('ENTER_SPACEPORT')),
+  verb('undock', [], plans('UNDOCK_TO_ORBIT')),
   verb('skip_time', [int('tier')], plans('TIME_SKIP_CLICK', { comboTier: 'tier' })),
   verb('plot_route', [str('system_id')], plans('PLOT_ROUTE_NODE', { nodeId: 'system_id' })),
   verb('clear_route', [], plans('CLEAR_ROUTE')),
@@ -102,14 +103,12 @@ export const VERB_SPECS: readonly VerbSpec[] = Object.freeze([
     plans('DISMISS_PROBE_NOTICE')
   ),
   verb('assist', [], plans('MINIGAME_ASSIST')),
+  verb('acknowledge_result', [], plans('MINIGAME_ACKNOWLEDGE_RESULT')),
   verb('acknowledge_toll', [], plans('ACKNOWLEDGE_PIRATE_LOSS')),
 ]);
 
-/**
- * Names Check reserves as verbs but the VM does not run yet. `acknowledge_result` needs a minigame result flag that
- * `observe()` does not expose yet (docs/pybot/PLAN.md, the to-do list after S3-1).
- */
-export const DEFERRED_VERBS: readonly string[] = Object.freeze(['acknowledge_result']);
+/** Names Check reserves as verbs that are not yet runnable in the VM (empty once all v1 verbs are wired). */
+export const DEFERRED_VERBS: readonly string[] = Object.freeze([]);
 
 export function findVerb(name: string): VerbSpec | undefined {
   return VERB_SPECS.find((spec) => spec.name === name);

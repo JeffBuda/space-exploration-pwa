@@ -117,6 +117,15 @@ export function formatElapsedDurationDHMS(totalSeconds: number): string {
   return parts.join(' ');
 }
 
+function applyOfflinePyBot(state: GameState, elapsedSeconds: number): GameState {
+  if (state.pybot.mode !== 'ACTIVE') return state;
+  if (state.gamePhase === 'END_GAME') {
+    return { ...state, pybot: { ...state.pybot, mode: 'ENDED', offlineSeconds: 0 } };
+  }
+  if (elapsedSeconds <= 0) return state;
+  return { ...state, pybot: { ...state.pybot, offlineSeconds: elapsedSeconds } };
+}
+
 /** Passive solar regeneration: +1.0 EN/min, clamped at maxEnergy. */
 function applySolarRegen(state: GameState, idleSeconds: number): GameState {
   const regen = Math.floor((idleSeconds / 60) * GAME_CONSTANTS.PASSIVE_SOLAR_REGEN_PER_MIN);
@@ -305,7 +314,7 @@ export function resolveOfflineProgression(
   if (expired.length > 0) summary.expiredContracts = expired;
 
   return {
-    state: aged,
+    state: applyOfflinePyBot(aged, elapsedSeconds),
     showWelcomeBack,
     elapsedMs,
     elapsedSeconds,

@@ -32,6 +32,16 @@ import {
 } from './gameStateMachine.types';
 import { INITIAL_AUTOBOT_CHARTER } from './autobotCharter';
 import {
+  INITIAL_PYBOT_SLICE,
+  applyPyBotArbitration,
+  handlePyBotActivate,
+  handlePyBotDeactivate,
+  handlePyBotPause,
+  handlePyBotResetMemory,
+  handlePyBotResume,
+  handlePyBotStep,
+} from './gameStateMachine.pybot';
+import {
   handleRecordAutoBotStep,
   handleSetAutoBotMode,
   handleStartAutoBotCharter,
@@ -201,6 +211,7 @@ export function createInitialGameState(seed: string): GameState {
     colonies: [],
     colonyEstablishment: null,
     autobot: INITIAL_AUTOBOT_CHARTER,
+    pybot: INITIAL_PYBOT_SLICE,
     tutorial: INITIAL_TUTORIAL,
   };
 }
@@ -306,6 +317,12 @@ const envFreeHandlers: HandlerTable = {
     action.type === 'SET_AUTOBOT_MODE' ? handleSetAutoBotMode(state, action.payload) : state,
   RECORD_AUTOBOT_STEP: (state, action) =>
     action.type === 'RECORD_AUTOBOT_STEP' ? handleRecordAutoBotStep(state, action.payload) : state,
+  PYBOT_ACTIVATE: (state, action) =>
+    action.type === 'PYBOT_ACTIVATE' ? handlePyBotActivate(state, action.payload) : state,
+  PYBOT_PAUSE: handlePyBotPause,
+  PYBOT_RESUME: handlePyBotResume,
+  PYBOT_DEACTIVATE: handlePyBotDeactivate,
+  PYBOT_RESET_MEMORY: handlePyBotResetMemory,
 };
 
 // ── Reducer ──────────────────────────────────────────────────────────────────
@@ -333,11 +350,14 @@ const BANKRUPT_ALLOWED_ACTIONS: ReadonlySet<GameAction['type']> = new Set([
   'SET_TUTORIAL_ENABLED',
   'RESET_TUTORIAL',
   'SET_TUTORIAL_SCREEN_UNDERSTOOD',
+  'PYBOT_PAUSE',
+  'PYBOT_DEACTIVATE',
+  'PYBOT_RESET_MEMORY',
 ]);
 
 export function createGameReducer(env: EngineEnv) {
   const handlers = createHandlers(env);
-  return function gameReducer(state: GameState, action: GameAction): GameState {
+  const reduceSingle = (state: GameState, action: GameAction): GameState => {
     const marked = markDebugCommandUsed(state, action);
     const handler = lookup(handlers, action.type);
     if (!handler) return marked;
@@ -350,6 +370,13 @@ export function createGameReducer(env: EngineEnv) {
       return marked;
     }
     return resetFlownLegsWhenRouteEmpty(handler(marked, action));
+  };
+  return function gameReducer(state: GameState, action: GameAction): GameState {
+    if (action.type === 'PYBOT_STEP') {
+      return handlePyBotStep(state, action.payload, reduceSingle);
+    }
+    const next = reduceSingle(state, action);
+    return applyPyBotArbitration(state, next, action);
   };
 }
 

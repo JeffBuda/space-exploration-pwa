@@ -9,6 +9,7 @@ import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { INITIAL_DEBUG } from '@/engine/gameStateMachine.minigameDebug';
 import { INITIAL_FINANCIALS } from '@/engine/financials';
 import { INITIAL_AUTOBOT_CHARTER } from '@/engine/autobotCharter';
+import { INITIAL_PYBOT_SLICE } from '@/engine/gameStateMachine.pybot';
 
 // Mock the dependencies
 vi.mock('@/lib/knownMap', () => ({
@@ -66,6 +67,7 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   colonies: [],
   colonyEstablishment: null,
   autobot: INITIAL_AUTOBOT_CHARTER,
+  pybot: INITIAL_PYBOT_SLICE,
   tutorial: { enabled: true, dismissedScreenIds: [] },
   milestones: INITIAL_MILESTONE_COUNTERS,
   unlockedAchievementIds: [],

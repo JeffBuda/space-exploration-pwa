@@ -1,10 +1,39 @@
+import { COMMANDS } from '@/engine/commands';
 import type { GameAction } from '@/engine/gameStateMachine.types';
 import { INTENT_LEDGER } from '@/playkit/ledger';
-import type { Intent, Observation } from '@/playkit/types';
+import type { Observation } from '@/playkit/types';
 import { VERB_SPECS } from '../verbs/table';
+import type { PlannedAction } from './plannedAction';
 
-/** The playkit intent that plans an engine action, or undefined when the ledger keeps it internal. */
-export function intentFor(action: GameAction['type']): Intent | undefined {
+export interface ActionRule {
+  readonly legal: (observation: Observation) => boolean;
+  readonly plan: (
+    observation: Observation,
+    args: Readonly<Record<string, unknown>>
+  ) => readonly PlannedAction[];
+}
+
+const ACK_ACTIONS: readonly PlannedAction[] = Object.freeze([
+  Object.freeze({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' as const }),
+]);
+const EMPTY_ACTIONS: readonly PlannedAction[] = Object.freeze([]);
+
+const ACKNOWLEDGE_RESULT_RULE: ActionRule = Object.freeze({
+  legal: (observation: Observation): boolean => observation.minigameResultPending,
+  plan: (observation: Observation): readonly PlannedAction[] =>
+    observation.minigameResultPending ? ACK_ACTIONS : EMPTY_ACTIONS,
+});
+
+/** Registry-backed default-deny check for whether PyBot may invoke an engine action (PB-100). */
+export function isRegistryCallable(action: GameAction['type']): boolean {
+  return 'pybot' in COMMANDS[action];
+}
+
+/** The playkit intent (or PyBot's internal acknowledgement rule) that plans an engine action. */
+export function intentFor(action: GameAction['type']): ActionRule | undefined {
+  if (action === 'MINIGAME_ACKNOWLEDGE_RESULT') {
+    return ACKNOWLEDGE_RESULT_RULE;
+  }
   const entry = INTENT_LEDGER[action];
   return typeof entry === 'string' ? undefined : entry;
 }

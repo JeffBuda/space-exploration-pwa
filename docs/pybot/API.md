@@ -42,19 +42,19 @@ is internal and unreachable ([SAFETY.md](SAFETY.md#phase-0-reducer-audit)).
 
 ### Port, money and contracts
 
-| Python                                   | Engine action(s)                                          | Legal when                         |
-| ---------------------------------------- | --------------------------------------------------------- | ---------------------------------- |
-| `dock()`                                 | `ENTER_SPACEPORT` (the host reads the real port flag)     | In a system hub with a spaceport   |
-| `enter_market()`, `leave_market()`       | `ENTER_MARKET`, `LEAVE_MARKET`                            | In the port                        |
-| `buy(symbol, qty)`, `sell(symbol, qty)`  | `EXECUTE_TRADE` (the host fills in the quoted price)      | In the market, with money or cargo |
-| `enter_job_board()`, `leave_job_board()` | `ENTER_JOB_BOARD`, `LEAVE_JOB_BOARD`                      | In the port                        |
-| `accept_contract(id)`                    | `ACCEPT_CONTRACT`                                         | The listing is on the board        |
-| `complete_contract(id)`                  | `COMPLETE_CONTRACT`                                       | The contract is deliverable here   |
-| `enter_bank()`, `leave_bank()`           | `ENTER_BANK`, `LEAVE_BANK`                                | In the port                        |
-| `take_loan(offer_id)`, `payoff_loan(id)` | `TAKE_LOAN`, `PAYOFF_LOAN`                                | In the bank                        |
-| `buy_probe(tier)`                        | `BUY_PROBE`                                               | In the market, with money          |
-| `launch_probe(tier, direction)`          | `LAUNCH_PROBE`                                            | Free flight, with a probe owned    |
-| `dismiss_notice()`                       | `DISMISS_EXPIRED_CONTRACT_NOTICE`, `DISMISS_PROBE_NOTICE` | A notice is showing                |
+| Python                                   | Engine action(s)                                          | Legal when                                                     |
+| ---------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------- |
+| `dock()`, `undock()`                     | `ENTER_SPACEPORT`, `UNDOCK_TO_ORBIT`                      | Dock: in a hub with a spaceport. Undock: in the port concourse |
+| `enter_market()`, `leave_market()`       | `ENTER_MARKET`, `LEAVE_MARKET`                            | In the port                                                    |
+| `buy(symbol, qty)`, `sell(symbol, qty)`  | `EXECUTE_TRADE` (the host fills in the quoted price)      | In the market, with money or cargo                             |
+| `enter_job_board()`, `leave_job_board()` | `ENTER_JOB_BOARD`, `LEAVE_JOB_BOARD`                      | In the port                                                    |
+| `accept_contract(id)`                    | `ACCEPT_CONTRACT`                                         | The listing is on the board                                    |
+| `complete_contract(id)`                  | `COMPLETE_CONTRACT`                                       | The contract is deliverable here                               |
+| `enter_bank()`, `leave_bank()`           | `ENTER_BANK`, `LEAVE_BANK`                                | In the port                                                    |
+| `take_loan(offer_id)`, `payoff_loan(id)` | `TAKE_LOAN`, `PAYOFF_LOAN`                                | In the bank                                                    |
+| `buy_probe(tier)`                        | `BUY_PROBE`                                               | In the market, with money                                      |
+| `launch_probe(tier, direction)`          | `LAUNCH_PROBE`                                            | Free flight, with a probe owned                                |
+| `dismiss_notice()`                       | `DISMISS_EXPIRED_CONTRACT_NOTICE`, `DISMISS_PROBE_NOTICE` | A notice is showing                                            |
 
 ### Minigames and hazards
 

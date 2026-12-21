@@ -1,5 +1,7 @@
 import { INITIAL_AUTOBOT_CHARTER } from '@/engine/autobotCharter';
+import { INITIAL_PYBOT_SLICE } from '@/engine/gameStateMachine.pybot';
 import type { ActiveContract, AutoBotMode, GameState } from '@/engine/gameStateMachine.types';
+import { STARTER_SCRIPTS } from '@/lib/pybotLibrary';
 import { isUndockGateTriggered } from '@/engine/gameStateMachine.minigames';
 import { launchProbe } from '@/engine/probeEngine';
 import { gameReducer } from '@/game/gameReducer';
@@ -171,6 +173,18 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
   },
   autobot_active: () => withCharter('ACTIVE'),
   autobot_paused: () => withCharter('PAUSED'),
+  pybot_active: () =>
+    buildCopilotState({
+      pybot: {
+        ...INITIAL_PYBOT_SLICE,
+        mode: 'ACTIVE',
+        scriptId: STARTER_SCRIPTS[0].id,
+        scriptName: STARTER_SCRIPTS[0].name,
+        source: STARTER_SCRIPTS[0].source,
+        languageVersion: STARTER_SCRIPTS[0].languageVersion,
+        memory: { step: 1 },
+      },
+    }),
   board: () => withPorts({ gamePhase: 'SPACEPORT_JOB_BOARD' }),
   delivery: () =>
     withPorts({

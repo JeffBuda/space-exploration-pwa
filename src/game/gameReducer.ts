@@ -6,6 +6,8 @@ import { registryOf } from '@/engine/engineEnv';
 import { createGameReducer } from '@/engine/gameStateMachine';
 import { MINIGAME_DEFS } from '@/minigames';
 
+export const gameMinigameRegistry = registryOf(MINIGAME_DEFS);
+
 export const gameReducer = createGameReducer({
-  minigames: registryOf(MINIGAME_DEFS),
+  minigames: gameMinigameRegistry,
 });

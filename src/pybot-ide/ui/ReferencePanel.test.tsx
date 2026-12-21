@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { ReferencePanel } from './ReferencePanel';
 
 describe('ReferencePanel', () => {
-  it('opens on the Commands tab with player verbs and deferred markers', () => {
+  it('opens on the Commands tab with all active player verbs including undock and acknowledge_result', () => {
     render(<ReferencePanel />);
     const tab = screen.getByRole('tab', { name: 'Commands' });
     expect(tab).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('warp()')).toBeInTheDocument();
+    expect(screen.getByText('undock()')).toBeInTheDocument();
     expect(screen.getByText('acknowledge_result()')).toBeInTheDocument();
-    expect(screen.getByText('Deferred')).toBeInTheDocument();
+    expect(screen.queryByText('Deferred')).not.toBeInTheDocument();
   });
 
   it('switches to Queries & Helpers and displays queries and helper functions', () => {

@@ -176,6 +176,75 @@ describe('observe: derived facts', () => {
     const obs = observe(createInitialGameState(SEED));
     expect(obs.deliverableContractIds).toEqual([]);
     expect(obs.activeMinigame).toBeNull();
+    expect(obs.minigameResultPending).toBe(false);
+    expect(obs.minigameAttempt).toBeNull();
+    expect(obs.activeLoans).toEqual([]);
+    expect(obs.finances.maintenanceDue).toBe(0);
+    expect(obs.finances.loanPaymentDue).toBe(0);
+    expect(obs.finances.bankruptcyLimit).toBeLessThan(0);
+  });
+
+  it('projects pending minigame result, attempt count, finances and active loan terms', () => {
+    const base = createInitialGameState(SEED);
+    const withData: GameState = {
+      ...base,
+      pendingMaintenanceCredits: 12.8,
+      bankruptcyCreditLimit: -500,
+      minigames: {
+        ...base.minigames,
+        active: { kind: 'ORBITAL_PLANET_SCANR', attempt: 2, key: 'k' },
+        pendingResult: {
+          result: {
+            kind: 'ORBITAL_PLANET_SCANR',
+            context: 'sol-p1',
+            won: true,
+            finalMode: 'ASSIST',
+          },
+          outcome: {},
+        },
+      },
+      activeLoans: [
+        {
+          id: 'loan-1',
+          offerId: 'offer-1',
+          systemId: 'sol',
+          principalCredits: 1000,
+          interestRate: 0.1,
+          termHours: 10,
+          totalInterestCredits: 100,
+          totalOwedCredits: 1100,
+          remainingPrincipalCredits: 900,
+          interestPaidCredits: 10,
+          hoursBilled: 1,
+          secondsSinceLastBill: 0,
+          accruedSeconds: 3600,
+          pendingLoanCredits: 55.9,
+          takenAtElapsedSeconds: 0,
+        },
+      ],
+    };
+    const obs = observe(withData);
+    expect(obs.minigameResultPending).toBe(true);
+    expect(obs.minigameAttempt).toBe(2);
+    expect(obs.finances).toEqual({
+      maintenanceDue: 12,
+      loanPaymentDue: 55,
+      bankruptcyLimit: -500,
+    });
+    expect(obs.activeLoans).toEqual([
+      {
+        id: 'loan-1',
+        offerId: 'offer-1',
+        systemId: 'sol',
+        principalCredits: 1000,
+        interestRate: 0.1,
+        termHours: 10,
+        totalOwedCredits: 1100,
+        remainingPrincipalCredits: 900,
+        hoursBilled: 1,
+        pendingLoanCredits: 55,
+      },
+    ]);
   });
 
   it('reports the hop target spaceport while a hop runs', () => {

@@ -4,7 +4,7 @@ import type {
   ExpiredContractNotice,
 } from '@/engine/contract.types';
 import type { ActiveProbe, RetiredProbeNotice } from '@/engine/probe.types';
-import type { Observation, ObservedPrice } from '@/playkit/types';
+import type { Observation, ObservedLoan, ObservedPrice } from '@/playkit/types';
 import {
   count,
   countsOf,
@@ -81,9 +81,36 @@ export function contractsRecord(observation: Observation): Value {
   });
 }
 
-/** `loans` (API.md section 2). Only the count is observed; the loan terms need observe() fields that do not exist yet. */
+function activeLoanRecord(loan: ObservedLoan): Value {
+  return recordOf('loan', {
+    id: text(loan.id),
+    offer_id: text(loan.offerId),
+    system_id: text(loan.systemId),
+    principal: count(loan.principalCredits),
+    interest_rate: real(loan.interestRate),
+    term_hours: count(loan.termHours),
+    total_owed: count(loan.totalOwedCredits),
+    remaining_principal: count(loan.remainingPrincipalCredits),
+    hours_billed: count(loan.hoursBilled),
+    pending_payment: count(loan.pendingLoanCredits),
+  });
+}
+
+/** `loans` (API.md section 2): active count and loan term records. */
 export function loansRecord(observation: Observation): Value {
-  return recordOf('loans', { active_count: count(observation.activeLoanCount) });
+  return recordOf('loans', {
+    active_count: count(observation.activeLoanCount),
+    active: listOf(observation.activeLoans, activeLoanRecord),
+  });
+}
+
+/** `finances` (API.md section 2): maintenance due, loan payment due, and bankruptcy limit. */
+export function financesRecord(observation: Observation): Value {
+  return recordOf('finances', {
+    maintenance_due: count(observation.finances.maintenanceDue),
+    loan_payment_due: count(observation.finances.loanPaymentDue),
+    bankruptcy_limit: count(observation.finances.bankruptcyLimit),
+  });
 }
 
 function activeProbeRecord(probe: ActiveProbe): Value {

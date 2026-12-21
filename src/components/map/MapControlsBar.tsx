@@ -2,24 +2,33 @@ import { Orbit } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { FLOATING_SURFACE_CLASS } from '@/lib/floatingSurface';
 import type { AutobotPillView } from '@/lib/autobotView';
+import type { PyBotPillControl, PyBotPillView } from '@/lib/pybotView';
 import type { MapInteractionMode } from '@/engine/mapTypes';
 import { AutobotPill } from './AutobotPill';
+import { PyBotStatusPill } from './PyBotStatusPill';
 import { MapModeSwitcher } from './MapModeSwitcher';
 import { RecenterButton } from './RecenterButton';
 import { ZoomControls } from './ZoomControls';
 
-/** The AutoBot pill floating over the viewport top, or nothing while no charter runs. */
+/** The AutoBot / PyBot pills floating over the viewport top, or nothing when idle. */
 export function AutobotOverlay({
   autobot,
   onAutobotAction,
+  pybot,
+  onPyBotAction,
 }: {
   autobot: AutobotPillView | null;
   onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
+  pybot?: PyBotPillView | null;
+  onPyBotAction?: (control: PyBotPillControl) => void;
 }) {
-  if (autobot === null || onAutobotAction === undefined) return null;
+  const showAuto = autobot !== null && onAutobotAction !== undefined;
+  const showPy = pybot !== null && pybot !== undefined && onPyBotAction !== undefined;
+  if (!showAuto && !showPy) return null;
   return (
-    <div className="pointer-events-none absolute inset-x-2 top-2 z-10">
-      <AutobotPill view={autobot} onAction={onAutobotAction} />
+    <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-col gap-1.5">
+      {showAuto ? <AutobotPill view={autobot} onAction={onAutobotAction} /> : null}
+      {showPy ? <PyBotStatusPill view={pybot} onAction={onPyBotAction} /> : null}
     </div>
   );
 }

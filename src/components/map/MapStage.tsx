@@ -155,6 +155,8 @@ export function MapStage(props: MapStageProps) {
               detail={props.detail}
               autobot={props.autobot}
               onAutobotAction={props.onAutobotAction}
+              pybot={props.pybot}
+              onPyBotAction={props.onPyBotAction}
               mode={mode}
               locked={locked}
               inspectedNodeId={inspectedId}

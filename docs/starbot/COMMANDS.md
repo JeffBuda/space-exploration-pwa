@@ -172,6 +172,13 @@ same thing; the first is the canonical form.
 | **resume autobot**<br>`autobot_control` | Resumes a held or paused charter. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot resume` · `resume autobot` |
 | **stop autobot**<br>`autobot_control` | Stops the charter and clears it; the standing orders are kept. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot stop` · `autobot abort` · `stop autobot` |
 | **autobot status**<br>`autobot_status` | Mode, objective, progress, reserve, last command and reason. Changes nothing. | — | No. Answers at once. | `autobot status` · `is autobot running?` · `autobot` |
+| **pybot status**<br>`pybot_status` | Mode, script name, runs, commands, memory keys, and fault if any. Changes nothing. | — | No. Answers at once. | `pybot status` · `is pybot running?` · `pybot` |
+| **pybot activate**<br>`pybot_activate` | Checks a library script and activates it (pausing AutoBot if active). Asks first. | `PYBOT_ACTIVATE` | Yes. Asks "Proceed?". | `pybot activate Starter Miner` · `pybot run Starter Miner` |
+| **pybot deactivate**<br>`pybot_deactivate` | Stops the running PyBot script. | `PYBOT_DEACTIVATE` | No. Runs at once. | `pybot deactivate` · `pybot stop` |
+| **pybot test**<br>`pybot_test` | Runs a read-only trial on the active script (or Starter Miner) without mutating state. | — | No. Answers at once. | `pybot test` · `pybot trial` · `pybot dry run` |
+| **pybot reset memory**<br>`pybot_reset_memory` | Clears all keys in PyBot persistent memory. Asks first. | `PYBOT_RESET_MEMORY` | Yes. Asks "Proceed?". | `pybot reset memory` · `pybot clear memory` |
+| **pybot list scripts**<br>`pybot_list_scripts` | Lists scripts currently available in the PyBot library. | — | No. Answers at once. | `pybot list scripts` · `pybot scripts` |
+| **pybot log**<br>`pybot_log` | Shows the last 10 lines of the PyBot console (or reports that it is empty). | — | No. Answers at once. | `pybot log` · `pybot console` |
 
 ## Contracts
 

@@ -59,16 +59,19 @@ describe('intentFor: the ledger decides what PyBot may call', () => {
     }
   });
 
-  it('keeps every engine-owned action internal', () => {
+  it('keeps every engine-owned action internal except MINIGAME_ACKNOWLEDGE_RESULT (OQ-10)', () => {
     for (const action of INTERNAL_ACTIONS) {
-      expect(intentFor(action)).toBeUndefined();
+      if (action === 'MINIGAME_ACKNOWLEDGE_RESULT') {
+        expect(intentFor(action)).toBeDefined();
+      } else {
+        expect(intentFor(action)).toBeUndefined();
+      }
     }
   });
 
-  it('returns the intent object itself for a callable action', () => {
+  it('returns an action rule for a callable action', () => {
     const intent = intentFor('ENGAGE_WARP');
     expect(intent).toBeDefined();
-    expect(intent?.name).toBe('Warp');
     expect(typeof intent?.legal).toBe('function');
     expect(typeof intent?.plan).toBe('function');
   });

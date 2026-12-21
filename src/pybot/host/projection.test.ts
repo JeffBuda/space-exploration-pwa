@@ -24,6 +24,7 @@ const HOST_NAMES = [
   'loans',
   'probes',
   'codex',
+  'finances',
   'minigame',
   'clock',
 ];
@@ -158,10 +159,11 @@ describe('charter S3-1: the field list equals API.md section 2', () => {
     ['universe', ['revealed', 'scanned_systems']],
     ['market', ['open', 'prices']],
     ['contracts', ['offers', 'active', 'deliverable', 'expired_notices']],
-    ['loans', ['active_count']],
+    ['loans', ['active_count', 'active']],
     ['probes', ['stock', 'active', 'retired_notice']],
     ['codex', ['discovered_elements', 'pending_discovery']],
-    ['minigame', ['active']],
+    ['finances', ['maintenance_due', 'loan_payment_due', 'bankruptcy_limit']],
+    ['minigame', ['active', 'result_pending', 'attempt']],
     ['clock', ['elapsed_seconds', 'offline_seconds', 'run_count']],
   ])('%s has the fields API.md lists, except the deferred ones', (name, expected) => {
     expect(fieldsOf(host(name))).toEqual(expected);
@@ -195,8 +197,7 @@ describe('charter S3-1: the field list equals API.md section 2', () => {
     expect(shape(fieldOf(record, 'total_seconds') ?? NONE)).toBe(4);
   });
 
-  it('builds no global that is deferred or owned by the VM', () => {
-    expect(host('finances')).toBeUndefined();
+  it('builds no global owned by the VM', () => {
     expect(host('memory')).toBeUndefined();
   });
 

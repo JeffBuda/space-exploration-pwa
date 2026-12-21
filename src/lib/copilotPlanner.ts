@@ -5,6 +5,7 @@
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { isAutobotCommand, planAutobotCommand } from './copilotAutobotPlanner';
+import { isPybotCommand, planPybotCommand } from './copilotPybotPlanner';
 import { planContractCommand } from './copilotContractPlanner';
 import { planExits } from './copilotExits';
 import { planFlightCommand } from './copilotFlightPlanner';
@@ -151,5 +152,6 @@ export function planCopilotCommand(
   if (isLoanCommand(command)) return planLoanCommand(command, state);
   if (isContractCommand(command)) return planContractCommand(command, state);
   if (isAutobotCommand(command)) return planAutobotCommand(command, state);
+  if (isPybotCommand(command)) return planPybotCommand(command, state);
   return planFlightCommand(command, state);
 }

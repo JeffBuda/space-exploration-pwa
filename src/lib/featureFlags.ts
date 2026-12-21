@@ -20,6 +20,7 @@ export type FeatureReadiness = 'verified' | 'wip';
 export type DrawerTabId =
   | 'cargo'
   | 'chat'
+  | 'pybot'
   | 'log'
   | 'financials'
   | 'loans'
@@ -28,6 +29,9 @@ export type DrawerTabId =
   | 'achievements'
   | 'next'
   | 'elements';
+
+/** Master readiness for Phase 8 PyBot mobile integration (S8-6, G3 approved). */
+export const PYBOT_FEATURE_FLAG: FeatureReadiness = 'verified';
 
 /** Namespaced control id, e.g. `'victory.inspect-codex'` or `'debug.clear-logs'`. */
 export type ControlId = string;
@@ -62,6 +66,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
   drawerTabs: {
     cargo: { readiness: 'verified', label: 'Hold' },
     chat: { readiness: 'verified', label: 'StarBot' },
+    pybot: { readiness: PYBOT_FEATURE_FLAG, label: 'PyBot' },
     log: { readiness: 'verified', label: 'Log' },
     financials: { readiness: 'verified', label: 'Financials' },
     loans: { readiness: 'verified', label: 'Loans' },
@@ -78,6 +83,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'map.clear-route': { readiness: 'verified', label: 'Clear Route' },
     'map.begin-transit': { readiness: 'verified', label: 'Begin Transit' },
     'map.chart-frontier': { readiness: 'verified', label: 'Chart Sector Edge' },
+    'map.pybot-pill': { readiness: PYBOT_FEATURE_FLAG, label: 'PyBot Status Pill' },
     'star-system.enter-spaceport': { readiness: 'verified', label: 'Enter Spaceport' },
     'star-system.continue-route': { readiness: 'verified', label: 'Continue Route' },
     'star-system.select-body': { readiness: 'verified', label: 'Select Celestial Body' },
@@ -131,6 +137,11 @@ export function isFeatureEnabled(readiness: FeatureReadiness, showWipFeatures: b
   return readiness === 'verified' || showWipFeatures;
 }
 
+/** Whether Phase 8 PyBot UI & driver are enabled (override supports flag-off proof tests). */
+export function isPyBotEnabled(showWipFeatures: boolean, flagOverride?: FeatureReadiness): boolean {
+  return isFeatureEnabled(flagOverride ?? PYBOT_FEATURE_FLAG, showWipFeatures);
+}
+
 export function isDrawerTabEnabled(tab: DrawerTabId, showWipFeatures: boolean): boolean {
   return isFeatureEnabled(FEATURE_REGISTRY.drawerTabs[tab].readiness, showWipFeatures);
 }
@@ -145,6 +156,7 @@ export function isControlEnabled(controlId: ControlId, showWipFeatures: boolean)
 const DRAWER_TAB_ORDER: readonly DrawerTabId[] = [
   'cargo',
   'chat',
+  'pybot',
   'log',
   'financials',
   'loans',

@@ -32,6 +32,7 @@ import type {
   ProposalAudit,
 } from './copilotTypes';
 import { resolveAutobotLine } from './copilotAutobotParser';
+import { resolvePybotLine } from './copilotPybotParser';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { resolveInspectionQuestion } from './copilotInspectionParser';
 import { loanProposalFor } from './copilotLoanIntents';
@@ -273,6 +274,11 @@ function preParserProposal(
   if (autobot) {
     const audit = preParserAudit(intentIdOf(autobot));
     return proposalFromResolution(clause.trim(), autobot, state, undefined, undefined, audit);
+  }
+  const pybot = resolvePybotLine(clause);
+  if (pybot) {
+    const audit = preParserAudit(intentIdOf(pybot));
+    return proposalFromResolution(clause.trim(), pybot, state, undefined, undefined, audit);
   }
   const onboarding = detectOnboardingCommand(clause);
   if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);

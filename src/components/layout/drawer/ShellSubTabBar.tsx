@@ -9,6 +9,8 @@ export interface ShellSubTabBarProps {
   panel: DrawerTabId;
   /** Whether this build offers the Developer sub-tab on the Game tab. */
   showDeveloper?: boolean;
+  /** Whether the PyBot sub-tab is enabled on the Comms tab. */
+  showPyBot?: boolean;
   /** Soft keyboard up: the row is hidden so the text gets the height. */
   keyboardOpen?: boolean;
   onPanelChange: (panel: DrawerTabId) => void;
@@ -22,10 +24,11 @@ export function ShellSubTabBar({
   tab,
   panel,
   showDeveloper = false,
+  showPyBot,
   keyboardOpen = false,
   onPanelChange,
 }: ShellSubTabBarProps) {
-  const subTabs = subTabsFor(tab, showDeveloper);
+  const subTabs = subTabsFor(tab, showDeveloper, showPyBot);
   if (keyboardOpen || subTabs.length < 2) return null;
   return (
     <InputControls.PillGroup

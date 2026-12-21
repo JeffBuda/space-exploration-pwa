@@ -53,6 +53,14 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   'autobot_orders',
   'autobot_control',
   'autobot_status',
+  // PyBot kinds are built by `copilotPybotParser`, which claims the word "pybot".
+  'pybot_status',
+  'pybot_activate',
+  'pybot_deactivate',
+  'pybot_test',
+  'pybot_reset_memory',
+  'pybot_list_scripts',
+  'pybot_log',
   // The whole-line commands (`time`, `route`, `clear`…) are matched by their own table, not a verb.
   ...EXACT_COMMANDS.map((entry) => entry.command.kind),
 ]);
@@ -102,6 +110,10 @@ const READ_ONLY_IDS = [
   'element_price',
   'check_exits',
   'autobot_status',
+  'pybot_status',
+  'pybot_test',
+  'pybot_list_scripts',
+  'pybot_log',
 ] as const;
 
 const MUTATING_IDS = [
@@ -137,6 +149,9 @@ const MUTATING_IDS = [
   'autobot_launch',
   'autobot_orders',
   'autobot_control',
+  'pybot_activate',
+  'pybot_deactivate',
+  'pybot_reset_memory',
 ] as const;
 
 /** Look up an intent, failing the test if the catalog is missing it. */

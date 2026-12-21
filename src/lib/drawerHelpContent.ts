@@ -58,6 +58,17 @@ export const TAB_STARBOT_HELP: ScreenHelpContent = {
   commandExamples: true,
 };
 
+export const TAB_PYBOT_HELP = screenHelpEntry(
+  'tab-pybot',
+  'PyBot',
+  'Automate your ship with Python scripts you import from your library, test safely, and activate for hands-free play.',
+  [
+    'Import a Script: Paste or load a Python file to check it before running.',
+    'Test Before Activating: Run a dry trial to preview the next command without changing the game.',
+    'Manage Automation: Activate, pause, resume, reset memory, or inspect the script console.',
+  ]
+);
+
 export const TAB_LOG_HELP = screenHelpEntry(
   'tab-log',
   'Log',
@@ -116,6 +127,7 @@ export const TAB_DEVELOPER_HELP = screenHelpEntry(
 export const TAB_HELP_CONTENT: Readonly<Record<DrawerTabId, ScreenHelpContent>> = {
   cargo: TAB_HOLD_HELP,
   chat: TAB_STARBOT_HELP,
+  pybot: TAB_PYBOT_HELP,
   log: TAB_LOG_HELP,
   financials: TAB_FINANCIALS_HELP,
   loans: TAB_LOANS_HELP,

@@ -28,6 +28,8 @@ export function baseObservation(overrides: Partial<Observation> = {}): Observati
     miningElement: null,
     endlessMode: false,
     activeMinigame: null,
+    minigameResultPending: false,
+    minigameAttempt: null,
     systemHasSpaceport: true,
     destinationHasSpaceport: true,
     firstLeg: null,
@@ -36,6 +38,8 @@ export function baseObservation(overrides: Partial<Observation> = {}): Observati
     contractOffers: [],
     deliverableContractIds: [],
     activeLoanCount: 0,
+    activeLoans: [],
+    finances: { maintenanceDue: 0, loanPaymentDue: 0, bankruptcyLimit: -500 },
     ...overrides,
   };
 }

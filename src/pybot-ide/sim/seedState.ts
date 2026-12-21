@@ -71,6 +71,25 @@ function emptyEconomyAndWorld(seed: string) {
   };
 }
 
+function emptyPybot(): GameState['pybot'] {
+  return {
+    mode: 'IDLE',
+    scriptId: '',
+    scriptName: '',
+    source: '',
+    languageVersion: 1,
+    memory: {},
+    rng: { words: [], index: 0 },
+    lastFingerprint: '',
+    lastRunAtSeconds: null,
+    nextHeartbeatAtSeconds: 0,
+    offlineSeconds: 0,
+    wakeAtSeconds: null,
+    fault: null,
+    counters: { runs: 0, commandsSent: 0 },
+  };
+}
+
 function templateForSeed(seed: string): GameState {
   return {
     ...emptyEconomyAndWorld(seed),
@@ -102,6 +121,7 @@ function templateForSeed(seed: string): GameState {
     debug: { minigameTuning: {}, tuned: false },
     miningProgressSeconds: 0,
     autobot: emptyAutobot(),
+    pybot: emptyPybot(),
     tutorial: { enabled: true, dismissedScreenIds: [] },
   };
 }

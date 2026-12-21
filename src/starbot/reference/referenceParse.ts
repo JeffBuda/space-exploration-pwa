@@ -42,6 +42,7 @@ const SCENARIOS: readonly ReferenceScenario[] = [
   'hawking',
   'autobot_active',
   'autobot_paused',
+  'pybot_active',
   'bank',
   'borrowed',
 ];

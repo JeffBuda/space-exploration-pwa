@@ -64,6 +64,11 @@ export function EndGameScreen({ outcome, headline, narrative, summary }: EndGame
         {victory ? 'ALL 118 ELEMENTS DISCOVERED' : 'SHIP REPOSSESSED'}
       </StatusBadge>
       {summary.debugCommandUsed ? <DebugModeNotice /> : null}
+      {summary.pybotAssisted ? (
+        <StatusBadge tone="action" compact data-testid="automated-run-badge">
+          Automated
+        </StatusBadge>
+      ) : null}
       <p className="max-w-sm text-sm text-muted-foreground">{narrative}</p>
       <div className="grid w-full max-w-md gap-2.5 rounded-lg border border-border bg-muted/30 p-4 text-left">
         <SummaryRow

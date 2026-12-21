@@ -153,6 +153,12 @@ const PAYLOAD_ARBS: Readonly<Record<ActionType, fc.Arbitrary<unknown>>> = {
   RESET_TUTORIAL: noPayload,
   SET_TUTORIAL_SCREEN_UNDERSTOOD: fc.record({ screenId: hostileText, understood: hostileAny }),
   RECORD_AUTOBOT_STEP: hostileAny,
+  PYBOT_ACTIVATE: hostileAny,
+  PYBOT_PAUSE: fc.oneof(noPayload, hostileAny),
+  PYBOT_RESUME: noPayload,
+  PYBOT_DEACTIVATE: noPayload,
+  PYBOT_RESET_MEMORY: noPayload,
+  PYBOT_STEP: hostileAny,
 };
 
 const ACTION_TYPES = Object.keys(PAYLOAD_ARBS) as ActionType[];

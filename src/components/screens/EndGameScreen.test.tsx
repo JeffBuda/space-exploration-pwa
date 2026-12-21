@@ -14,6 +14,7 @@ const summary: EndGameSummary = {
   totalCreditsEarned: 1234.9,
   durationLabel: '1d 2h 0m 5s',
   debugCommandUsed: false,
+  pybotAssisted: false,
 };
 
 describe('EndGameScreen', () => {
@@ -107,6 +108,31 @@ describe('EndGameScreen', () => {
         />
       );
       expect(screen.getByText(/DEBUG MODE ENABLED/)).toBeInTheDocument();
+    }
+  );
+
+  it.each(['CODEX_VICTORY', 'BANKRUPTCY'] as const)(
+    'shows the Automated badge on %s only when pybotAssisted is true',
+    (outcome) => {
+      const { unmount } = render(
+        <EndGameScreen
+          outcome={outcome}
+          headline="Run over"
+          narrative="The run is over."
+          summary={summary}
+        />
+      );
+      expect(screen.queryByTestId('automated-run-badge')).not.toBeInTheDocument();
+      unmount();
+      render(
+        <EndGameScreen
+          outcome={outcome}
+          headline="Run over"
+          narrative="The run is over."
+          summary={{ ...summary, pybotAssisted: true }}
+        />
+      );
+      expect(screen.getByTestId('automated-run-badge')).toHaveTextContent('Automated');
     }
   );
 });

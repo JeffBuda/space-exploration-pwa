@@ -1,5 +1,5 @@
 import type { Observation } from '@/playkit/types';
-import { count, optionalOf, real, recordOf, text } from './fields';
+import { count, flag, optionalOf, real, recordOf, text } from './fields';
 import type { Value } from '../vm/values';
 
 /**
@@ -20,9 +20,11 @@ export function clockRecord(observation: Observation, runner: RunnerClock): Valu
   });
 }
 
-/** `minigame` (API.md section 2). Only the open game's kind is observed; `result_pending` and `attempt` are not yet. */
+/** `minigame` (API.md section 2): active kind, pending-result flag, and current attempt counter. */
 export function minigameRecord(observation: Observation): Value {
   return recordOf('minigame', {
     active: optionalOf(observation.activeMinigame, text),
+    result_pending: flag(observation.minigameResultPending),
+    attempt: optionalOf(observation.minigameAttempt, count),
   });
 }

@@ -2,6 +2,7 @@ import type { ElementType } from 'react';
 import {
   Atom,
   Bug,
+  Code2,
   CreditCard,
   FileText,
   ListChecks,
@@ -19,6 +20,7 @@ import type { ShellTabId } from '@/lib/shellTabs';
 export const TAB_ICONS: Record<DrawerTabId, ElementType> = {
   cargo: Package,
   chat: MessageSquare,
+  pybot: Code2,
   log: FileText,
   financials: Scale,
   loans: CreditCard,
@@ -32,6 +34,7 @@ export const TAB_ICONS: Record<DrawerTabId, ElementType> = {
 export const TAB_LABELS: Record<DrawerTabId, string> = {
   cargo: 'Cargo',
   chat: 'StarBot',
+  pybot: 'PyBot',
   log: 'Log',
   financials: 'Financials',
   loans: 'Loans',

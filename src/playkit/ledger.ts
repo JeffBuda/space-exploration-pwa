@@ -35,4 +35,10 @@ export const INTENT_LEDGER: Record<GameAction['type'], LedgerEntry> = {
   SET_TUTORIAL_ENABLED: 'internal',
   RESET_TUTORIAL: 'internal',
   SET_TUTORIAL_SCREEN_UNDERSTOOD: 'internal',
+  PYBOT_ACTIVATE: 'internal',
+  PYBOT_PAUSE: 'internal',
+  PYBOT_RESUME: 'internal',
+  PYBOT_DEACTIVATE: 'internal',
+  PYBOT_RESET_MEMORY: 'internal',
+  PYBOT_STEP: 'internal',
 };
