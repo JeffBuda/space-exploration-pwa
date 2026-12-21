@@ -97,7 +97,14 @@ function main() {
     console.log('Service worker not found: ' + worker);
     return 1;
   }
-  const proof = pybotBundleProblems(readDistTexts(dist));
+  const gatesText = readFileSync(join(process.cwd(), 'docs/pybot/GATES.md'), 'utf8');
+  const g1Approved = gatesText
+    .split('\n')
+    .some(
+      (line) =>
+        line.split('|').map((cell) => cell.trim())[1] === 'G1' && line.includes('| approved |')
+    );
+  const proof = pybotBundleProblems(readDistTexts(dist), { gatesApproved: g1Approved });
   if (proof.length > 0) {
     proof.forEach((line) => {
       console.log(`[FAIL] ${line}`);
