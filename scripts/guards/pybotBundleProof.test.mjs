@@ -22,4 +22,10 @@ describe('pybot bundle proof: the mobile bundle does not mention PyBot before Ph
       []
     );
   });
+
+  it('skips the PyBot mention check when gate G1 is approved', () => {
+    expect(
+      pybotBundleProblems([{ path: 'sw.js', text: 'pybot-ide' }], { gatesApproved: true })
+    ).toEqual([]);
+  });
 });
