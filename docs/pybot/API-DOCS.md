@@ -162,7 +162,9 @@ The game's navigate fallback serves `index.html` for any in-scope navigation tha
 
 ### When it deploys
 
-The docs publish after **G1**, not before. They describe an API that the reference script must prove
+The docs publish after **G1** (approved 2026-12-21). On 2026-12-21 the owner asked for an early publish of the
+existing docs, before the stubs exist; the API reference section is empty until `pybot-stubs/` is committed (PLAN.md, S7-4).
+Originally they were to publish after G1, not before. They describe an API that the reference script must prove
 [PB-154, Proposed]. The copy step and the denylist entry ship together, as S7-1 and S7-2 do: a copy without the
 denylist would show the game at the docs URL.
 
