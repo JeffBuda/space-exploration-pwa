@@ -53,7 +53,8 @@ jobs:
       - name: Build PyBot API docs (strict)
         run: |
           pip install --only-binary :all: -r requirements-docs.txt
-          python scripts/pybot/api_contract.py
+          # The contract check runs once pybot-stubs/ is committed (PB-153); until then there is nothing to check.
+          if [ -d pybot-stubs/pybot ]; then python scripts/pybot/api_contract.py; fi
           mkdocs build --strict -f mkdocs.pybot.yml
           mkdir -p dist/pybot-docs
           cp -r dist-pybot-docs/. dist/pybot-docs/

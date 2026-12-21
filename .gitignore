@@ -1,6 +1,7 @@
 node_modules/
 dist/
 storybook-static/
+dist-pybot-docs/
 .vite/
 *.log
 .DS_Store
