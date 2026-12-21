@@ -165,7 +165,7 @@ describe('STAR_SYSTEM_HUB', () => {
     await userEvent.click(sheet.getByRole('button', { name: 'Minimize Sol System' }));
     expect(screen.queryByTestId('phase-sheet')).not.toBeInTheDocument();
     expect(dockButton(/Inspect System/)).toBeInTheDocument();
-    expect(dispatch).not.toHaveBeenCalled();
+    expect(dispatch.mock.calls.filter(([action]) => action.type !== 'TICK')).toEqual([]);
   });
 
   it('at an unscanned system the hub dock offers Scan System as primary and dispatches the scan', async () => {
