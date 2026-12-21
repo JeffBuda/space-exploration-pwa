@@ -48,6 +48,19 @@ jobs:
       - name: Build PyBotIDE into dist/pybot-ide/
         run: npm run pybot-ide:build
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build PyBot API docs (strict)
+        run: |
+          pip install --only-binary :all: -r requirements-docs.txt
+          python scripts/pybot/api_contract.py
+          mkdocs build --strict -f mkdocs.pybot.yml
+          mkdir -p dist/pybot-docs
+          cp -r dist-pybot-docs/. dist/pybot-docs/
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
