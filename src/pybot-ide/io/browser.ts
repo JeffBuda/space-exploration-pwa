@@ -1,3 +1,5 @@
+import type { GameState } from '@/engine/gameStateMachine.types';
+import { loadSavedRun } from '@/lib/persistence';
 import type { ScriptShell } from '../library/scriptStore';
 
 export function newScriptId(): string {
@@ -14,8 +16,21 @@ function downloadText(fileName: string, text: string): void {
   link.remove();
 }
 
+function copyText(text: string): Promise<void> {
+  return navigator.clipboard.writeText(text);
+}
+
+function loadGameSave(): Promise<GameState | null> {
+  return loadSavedRun().then(
+    (run) => run?.state ?? null,
+    () => null
+  );
+}
+
 export const browserShell: ScriptShell = Object.freeze({
   readText: (file: File) => file.text(),
   download: downloadText,
   newId: newScriptId,
+  copyText,
+  loadGameSave,
 });

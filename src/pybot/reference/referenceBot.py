@@ -1,0 +1,438 @@
+# PyBot v1 reference script (S5-1): discovers all 118 Periodic Table elements
+# and achieves CODEX_VICTORY using only PyBot verbs, queries, host globals,
+# memory, and `from pybot import *`.
+
+from pybot import *
+
+ELEMENT_NUM = {
+    "H": 1, "He": 2, "Li": 3, "Be": 4, "B": 5, "C": 6, "N": 7, "O": 8, "F": 9, "Ne": 10,
+    "Na": 11, "Mg": 12, "Al": 13, "Si": 14, "P": 15, "S": 16, "Cl": 17, "Ar": 18, "K": 19, "Ca": 20,
+    "Sc": 21, "Ti": 22, "V": 23, "Cr": 24, "Mn": 25, "Fe": 26, "Co": 27, "Ni": 28, "Cu": 29, "Zn": 30,
+    "Ga": 31, "Ge": 32, "As": 33, "Se": 34, "Br": 35, "Kr": 36, "Rb": 37, "Sr": 38, "Y": 39, "Zr": 40,
+    "Nb": 41, "Mo": 42, "Tc": 43, "Ru": 44, "Rh": 45, "Pd": 46, "Ag": 47, "Cd": 48, "In": 49, "Sn": 50,
+    "Sb": 51, "Te": 52, "I": 53, "Xe": 54, "Cs": 55, "Ba": 56, "La": 57, "Ce": 58, "Pr": 59, "Nd": 60,
+    "Pm": 61, "Sm": 62, "Eu": 63, "Gd": 64, "Tb": 65, "Dy": 66, "Ho": 67, "Er": 68, "Tm": 69, "Yb": 70,
+    "Lu": 71, "Hf": 72, "Ta": 73, "W": 74, "Re": 75, "Os": 76, "Ir": 77, "Pt": 78, "Au": 79, "Hg": 80,
+    "Tl": 81, "Pb": 82, "Bi": 83, "Po": 84, "At": 85, "Rn": 86, "Fr": 87, "Ra": 88, "Ac": 89, "Th": 90,
+    "Pa": 91, "U": 92, "Np": 93, "Pu": 94, "Am": 95, "Cm": 96, "Bk": 97, "Cf": 98, "Es": 99, "Fm": 100,
+    "Md": 101, "No": 102, "Lr": 103, "Rf": 104, "Db": 105, "Sg": 106, "Bh": 107, "Hs": 108, "Mt": 109, "Ds": 110,
+    "Rg": 111, "Cn": 112, "Nh": 113, "Fl": 114, "Mc": 115, "Lv": 116, "Ts": 117, "Og": 118,
+}
+
+ELEMENT_VAL = {
+    "H": 10, "He": 15, "Li": 45, "Be": 55, "B": 70, "C": 30, "N": 25, "O": 35, "F": 80, "Ne": 90,
+    "Na": 40, "Mg": 50, "Al": 65, "Si": 40, "P": 85, "S": 55, "Cl": 85, "Ar": 70, "K": 50, "Ca": 45,
+    "Sc": 180, "Ti": 200, "V": 220, "Cr": 190, "Mn": 175, "Fe": 55, "Co": 250, "Ni": 210, "Cu": 90, "Zn": 75,
+    "Ga": 230, "Ge": 215, "As": 160, "Se": 95, "Br": 88, "Kr": 100, "Rb": 260, "Sr": 240, "Y": 270, "Zr": 250,
+    "Nb": 280, "Mo": 230, "Tc": 300, "Ru": 350, "Rh": 400, "Pd": 360, "Ag": 120, "Cd": 200, "In": 220, "Sn": 80,
+    "Sb": 250, "Te": 210, "I": 100, "Xe": 110, "Cs": 290, "Ba": 240, "La": 295, "Ce": 260, "Pr": 285, "Nd": 270,
+    "Pm": 320, "Sm": 280, "Eu": 290, "Gd": 380, "Tb": 420, "Dy": 410, "Ho": 430, "Er": 370, "Tm": 440, "Yb": 360,
+    "Lu": 310, "Hf": 400, "Ta": 450, "W": 420, "Re": 480, "Os": 600, "Ir": 620, "Pt": 580, "Au": 550, "Hg": 560,
+    "Tl": 520, "Pb": 480, "Bi": 510, "Po": 570, "At": 530, "Rn": 500, "Fr": 650, "Ra": 610, "Ac": 660, "Th": 590,
+    "Pa": 630, "U": 570, "Np": 680, "Pu": 640, "Am": 670, "Cm": 700, "Bk": 660, "Cf": 720, "Es": 750, "Fm": 710,
+    "Md": 760, "No": 700, "Lr": 730, "Rf": 780, "Db": 750, "Sg": 790, "Bh": 800, "Hs": 770, "Mt": 820, "Ds": 810,
+    "Rg": 850, "Cn": 840, "Nh": 880, "Fl": 830, "Mc": 870, "Lv": 860, "Ts": 900, "Og": 890,
+}
+
+# floor(1.35 ** tier) for tier 0..20.
+SKIP_SECONDS = [
+    1, 1, 1, 2, 3, 4, 6, 8, 11, 14, 20, 27, 36, 49, 66, 90, 121, 164, 221, 299, 403,
+]
+
+CASH_RESERVE = 1200
+MINE_CASH_THRESHOLD = 10000
+MINING_CARGO_TARGET = 40
+NORMAL_MIN_RATE = 3500
+EMERGENCY_CREDITS = 2500
+EMERGENCY_MIN_RATE = 900
+
+
+def has_mark(key, item):
+    text = memory.get(key, "")
+    return ("|" + item + "|") in text
+
+
+def add_mark(key, item):
+    text = memory.get(key, "")
+    token = "|" + item + "|"
+    if token not in text:
+        memory[key] = text + token
+
+
+def remove_from_list(key, item):
+    old = memory.get(key, [])
+    out = []
+    for entry in old:
+        if entry != item:
+            out.append(entry)
+    memory[key] = list(out)
+
+
+def add_to_list(key, item):
+    old = memory.get(key, [])
+    out = []
+    found = False
+    for entry in old:
+        if entry == item:
+            found = True
+        out.append(entry)
+    if not found:
+        out.append(item)
+    memory[key] = list(out)
+
+
+def is_discovered(symbol):
+    num = ELEMENT_NUM.get(symbol, 0)
+    if num == 0:
+        return True
+    return num in codex.discovered_elements
+
+
+def best_skip_tier(seconds):
+    best = 0
+    tier = 0
+    while tier < len(SKIP_SECONDS):
+        if SKIP_SECONDS[tier] <= seconds:
+            best = tier
+        tier += 1
+    return best
+
+
+def first_undiscovered(symbols):
+    for sym in symbols:
+        if not is_discovered(sym):
+            return sym
+    return None
+
+
+def element_rate(symbol):
+    val = ELEMENT_VAL.get(symbol, 0)
+    if val <= 65:
+        return val * 90
+    if val <= 120:
+        return val * 30
+    if val <= 320:
+        return val * 9
+    if val <= 480:
+        return val * 3
+    return val
+
+
+def richest_symbol(symbols):
+    best_sym = None
+    best_rate = -1
+    for sym in symbols:
+        rate = element_rate(sym)
+        if rate > best_rate:
+            best_rate = rate
+            best_sym = sym
+    return best_sym
+
+
+def want_cash():
+    goal = memory.get("cash_goal", MINE_CASH_THRESHOLD)
+    return ship.credits < goal
+
+
+def handle_interrupts():
+    if ship.phase == "PIRATE_LOSS" and "acknowledge_toll" in legal:
+        return acknowledge_toll()
+    if codex.pending_discovery and "close_discovery" in legal:
+        return close_discovery()
+    if len(contracts.expired_notices) > 0 and "dismiss_notice" in legal:
+        return dismiss_notice()
+    if probes.retired_notice is not None and "dismiss_notice" in legal:
+        return dismiss_notice()
+    return minigame_step()
+
+
+def handle_transit():
+    if ship.hop is None:
+        return None
+    if "skip_time" in legal:
+        tier = best_skip_tier(ship.hop.remaining_seconds)
+        return skip_time(tier)
+    return None
+
+
+def record_rich_system(val):
+    best = memory.get("cash_val", 0)
+    if val > best:
+        memory["cash_val"] = val
+        memory["cash_system"] = ship.location
+
+
+def min_cash_rate():
+    if ship.credits < EMERGENCY_CREDITS:
+        return EMERGENCY_MIN_RATE
+    return NORMAL_MIN_RATE
+
+
+def handle_mining():
+    body = system.selected_body
+    if body is None:
+        if "take_off" in legal:
+            return take_off()
+        return None
+    sym = first_undiscovered(body.minable)
+    if sym is not None:
+        if ship.mining_element != sym and "mine" in legal:
+            return mine(sym)
+        if "skip_time" in legal:
+            return skip_time(20)
+        return None
+    rich = richest_symbol(body.minable)
+    if rich is not None:
+        rate = element_rate(rich)
+        record_rich_system(rate)
+        if want_cash() and ship.cargo_used < MINING_CARGO_TARGET and rate >= min_cash_rate():
+            if ship.mining_element != rich and "mine" in legal:
+                return mine(rich)
+            if "skip_time" in legal:
+                return skip_time(20)
+            return None
+    if "take_off" in legal:
+        return take_off()
+    return None
+
+
+def body_worth_landing(body):
+    if body.safety != "Safe":
+        return False
+    if first_undiscovered(body.minable) is not None:
+        return True
+    rich = richest_symbol(body.minable)
+    if rich is None:
+        return False
+    rate = element_rate(rich)
+    record_rich_system(rate)
+    return want_cash() and ship.cargo_used < MINING_CARGO_TARGET and rate >= min_cash_rate()
+
+
+def handle_orbit():
+    body = system.selected_body
+    if body is None:
+        if "back_to_system" in legal:
+            return back_to_system()
+        return None
+    if not body.scanned and "scan_body" in legal:
+        return scan_body(body.id)
+    if body_worth_landing(body) and "land" in legal:
+        return land()
+    if "back_to_system" in legal:
+        return back_to_system()
+    return None
+
+
+def sell_held_cargo():
+    if "sell" not in legal or ship.cargo_used == 0:
+        return None
+    for price in market.prices:
+        qty = ship.cargo.get(price.symbol, 0)
+        if qty > 0:
+            if ship.cargo_used >= 30 or not has_mark("bought_here", price.symbol):
+                return sell(price.symbol, qty)
+    return None
+
+
+def buy_missing_elements():
+    if "buy" not in legal:
+        return None
+    reserve = CASH_RESERVE
+    if len(codex.discovered_elements) >= 117:
+        reserve = 0
+    best_sym = None
+    best_ask = 999999999
+    missing_unaffordable = False
+    for price in market.prices:
+        if price.atomic_number not in codex.discovered_elements:
+            if price.ask <= ship.credits - reserve:
+                if price.ask < best_ask:
+                    best_ask = price.ask
+                    best_sym = price.symbol
+            else:
+                missing_unaffordable = True
+                goal = memory.get("cash_goal", MINE_CASH_THRESHOLD)
+                needed = price.ask + CASH_RESERVE
+                if needed > goal:
+                    memory["cash_goal"] = needed
+    if best_sym is not None:
+        add_mark("bought_here", best_sym)
+        return buy(best_sym, 1)
+    if missing_unaffordable:
+        add_to_list("pending_ports", ship.location)
+    else:
+        remove_from_list("pending_ports", ship.location)
+    return None
+
+
+def handle_market():
+    if memory.get("market_loc", "") != ship.location:
+        memory["market_loc"] = ship.location
+        memory["bought_here"] = ""
+    sell_cmd = sell_held_cargo()
+    if sell_cmd is not None:
+        return sell_cmd
+    buy_cmd = buy_missing_elements()
+    if buy_cmd is not None:
+        return buy_cmd
+    memory["just_left_port"] = ship.location
+    add_mark("visited_ports", ship.location)
+    add_mark("done_systems", ship.location)
+    if "leave_market" in legal:
+        return leave_market()
+    return None
+
+
+def pick_body_in_system():
+    for body in system.bodies:
+        if not body.scanned and first_undiscovered(body.resource_hints) is not None:
+            return body
+    for body in system.bodies:
+        if body.scanned and body.safety == "Safe" and first_undiscovered(body.minable) is not None:
+            return body
+    if want_cash() and ship.cargo_used < MINING_CARGO_TARGET:
+        floor_rate = min_cash_rate()
+        for body in system.bodies:
+            if not body.scanned:
+                rich = richest_symbol(body.resource_hints)
+                if rich is not None and element_rate(rich) >= floor_rate:
+                    return body
+        for body in system.bodies:
+            if body.scanned and body.safety == "Safe":
+                rich = richest_symbol(body.minable)
+                if rich is not None and element_rate(rich) >= floor_rate:
+                    return body
+    return None
+
+
+def is_pending_port(sys_id):
+    for port in memory.get("pending_ports", []):
+        if port == sys_id:
+            return True
+    return False
+
+
+def pick_next_target():
+    # First priority: any revealed system not yet finished, preferring cheapest energy.
+    best_id = None
+    best_energy = 999999999.0
+    for sid in universe.revealed:
+        if sid == ship.location or has_mark("done_systems", sid):
+            continue
+        cost = energy_for(sid)
+        if cost is not None and cost < best_energy:
+            best_energy = cost
+            best_id = sid
+    if best_id is not None:
+        return best_id
+    # Second priority: if we have cargo to sell, go to nearest port.
+    if ship.cargo_used >= 20:
+        port = nearest_port()
+        if port is not None and port != ship.location:
+            return port
+    # Third priority: if we still need cash for a pending port, visit the richest known mining system.
+    cash_sys = memory.get("cash_system", "")
+    if want_cash() and ship.cargo_used < MINING_CARGO_TARGET and cash_sys != "" and cash_sys != ship.location:
+        if reachable(cash_sys):
+            return cash_sys
+    # Fourth priority: visit pending ports with missing unaffordable elements.
+    pending = memory.get("pending_ports", [])
+    if len(pending) > 0:
+        best_port = None
+        best_cost = 999999999.0
+        for port in pending:
+            if port != ship.location:
+                cost = energy_for(port)
+                if cost is not None and cost < best_cost:
+                    best_cost = cost
+                    best_port = port
+        if best_port is not None:
+            return best_port
+    # Fallback: revisit nearest port.
+    port = nearest_port()
+    if port is not None and port != ship.location:
+        return port
+    return None
+
+
+def navigate():
+    target = memory.get("target", "")
+    if target == ship.location:
+        target = ""
+        memory["target"] = ""
+    if target != "" and has_mark("done_systems", target) and not is_pending_port(target):
+        cash_sys = memory.get("cash_system", "")
+        if target != cash_sys and target != nearest_port():
+            target = ""
+    if target == "" or target not in universe.revealed:
+        picked = pick_next_target()
+        if picked is None:
+            return None
+        target = picked
+        memory["target"] = target
+    hop = next_hop(target)
+    if hop is None:
+        if "chart_edge" in legal:
+            return chart_edge(target)
+        memory["target"] = ""
+        return None
+    cost = energy_for(hop)
+    if cost is not None and ship.energy < cost:
+        return None
+    return travel_step(target)
+
+
+def handle_spaceport():
+    if memory.get("last_loc", "") != ship.location:
+        memory["last_loc"] = ship.location
+        memory["just_left_port"] = ""
+    if not system.scanned:
+        if "scan_system" in legal:
+            return scan_system()
+        if ship.energy < 5:
+            return None
+    just_left = memory.get("just_left_port", "") == ship.location
+    should_enter = not has_mark("visited_ports", ship.location)
+    if ship.cargo_used > 0 and not just_left:
+        should_enter = True
+    if is_pending_port(ship.location) and not just_left:
+        should_enter = True
+    if should_enter and "enter_market" in legal:
+        return enter_market()
+    return navigate()
+
+
+def handle_hub():
+    if memory.get("last_loc", "") != ship.location:
+        memory["last_loc"] = ship.location
+        memory["just_left_port"] = ""
+    if not system.scanned:
+        if "scan_system" in legal:
+            return scan_system()
+        if ship.energy < 5:
+            return None
+    body = pick_body_in_system()
+    if body is not None and "orbit" in legal:
+        return orbit(body.id)
+    add_mark("done_systems", ship.location)
+    return navigate()
+
+
+def main():
+    cmd = handle_interrupts()
+    if cmd is not None:
+        return cmd
+    if ship.phase == "IN_TRANSIT":
+        return handle_transit()
+    if ship.phase == "LANDED_MINING":
+        return handle_mining()
+    if ship.phase == "ORBITING_BODY":
+        return handle_orbit()
+    if ship.phase == "SPACEPORT_MARKET":
+        return handle_market()
+    if ship.phase == "SPACEPORT_WELCOME":
+        return handle_spaceport()
+    if ship.phase == "STAR_SYSTEM_HUB":
+        return handle_hub()
+    return None

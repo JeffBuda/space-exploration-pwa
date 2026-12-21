@@ -10,7 +10,8 @@ import {
 import { newRecord, type ScriptPatch, type ScriptRecord } from '../library/schema';
 import type { OpenedLibrary, ScriptShell, ScriptStore } from '../library/scriptStore';
 import { STARTER_SOURCE } from '../samples/starter';
-import { activeScript, nextOrder, type IdeAction, type IdeState } from './ideState';
+import { activeScript, nextOrder, type BottomTab, type IdeAction, type IdeState } from './ideState';
+import { forkCommands, runCommands } from './simCommands';
 
 const SAVE_FAILED = 'This script could not be saved. Export it to keep a copy.';
 const READ_FAILED = 'That file could not be read.';
@@ -28,6 +29,19 @@ export interface IdeCommands {
   readonly importPaste: (text: string) => void;
   readonly closeDialog: () => void;
   readonly dismissNotices: () => void;
+  readonly draftSeed: (draft: string) => void;
+  readonly applyNewSeed: () => void;
+  readonly openForkSave: () => void;
+  readonly forkSaveFile: (file: File) => void;
+  readonly forkSavePaste: (json: string) => void;
+  readonly forkLocalSave: () => void;
+  readonly checkNow: () => void;
+  readonly trialRun: () => void;
+  readonly stepRun: () => void;
+  readonly resetSession: () => void;
+  readonly copyFaultDump: () => void;
+  readonly toggleWhitespace: () => void;
+  readonly selectBottomTab: (tab: BottomTab) => void;
 }
 
 interface Writes {
@@ -35,7 +49,15 @@ interface Writes {
   readonly update: (id: string, patch: ScriptPatch) => void;
 }
 
-/** A failed write becomes a notice; nothing waits for storage before the screen changes. */
+interface Session {
+  readonly state: IdeState;
+  readonly dispatch: Dispatch<IdeAction>;
+  readonly writes: Writes;
+  readonly shell: ScriptShell;
+}
+
+type Group<Names extends keyof IdeCommands> = Pick<IdeCommands, Names>;
+
 function writesFor(dispatch: Dispatch<IdeAction>, store: ScriptStore): Writes {
   const failed = (): void => {
     dispatch({ type: 'noticed', message: SAVE_FAILED });
@@ -49,19 +71,6 @@ function writesFor(dispatch: Dispatch<IdeAction>, store: ScriptStore): Writes {
     },
   };
 }
-
-/**
- * What one render's commands act on. The editor keeps the commands of its first render, so `state.activeId` there
- * must stay right for as long as that editor lives: the editor remounts whenever the open script changes.
- */
-interface Session {
-  readonly state: IdeState;
-  readonly dispatch: Dispatch<IdeAction>;
-  readonly writes: Writes;
-  readonly shell: ScriptShell;
-}
-
-type Group<Names extends keyof IdeCommands> = Pick<IdeCommands, Names>;
 
 function addScript(session: Session, name: string, source: string): void {
   const record = newRecord(session.shell.newId(), name, source, nextOrder(session.state));
@@ -84,9 +93,8 @@ function scriptCommands(session: Session): Group<'edit' | 'select' | 'newScript'
     },
     exportScript: () => {
       const active = activeScript(state);
-      if (active !== undefined) {
+      if (active !== undefined)
         shell.download(exportFileName(active.record.name), active.record.source);
-      }
     },
   };
 }
@@ -101,9 +109,7 @@ function renameCommands(session: Session): Group<'openRename' | 'draftName' | 'c
       dispatch({ type: 'renameDrafted', draft });
     },
     confirmRename: () => {
-      if (state.dialog?.kind !== 'rename') {
-        return;
-      }
+      if (state.dialog?.kind !== 'rename') return;
       const name = cleanScriptName(state.dialog.draft);
       dispatch({ type: 'renamed', id: state.activeId, name });
       writes.update(state.activeId, { name });
@@ -114,11 +120,8 @@ function renameCommands(session: Session): Group<'openRename' | 'draftName' | 'c
 function importCommands(session: Session): Group<'openImport' | 'importFile' | 'importPaste'> {
   const { dispatch, shell } = session;
   const finishImport = (outcome: ImportOutcome): void => {
-    if (outcome.ok) {
-      addScript(session, outcome.name, outcome.source);
-    } else {
-      dispatch({ type: 'importProblem', message: outcome.reason });
-    }
+    if (outcome.ok) addScript(session, outcome.name, outcome.source);
+    else dispatch({ type: 'importProblem', message: outcome.reason });
   };
   return {
     openImport: () => {
@@ -140,13 +143,21 @@ function importCommands(session: Session): Group<'openImport' | 'importFile' | '
   };
 }
 
-function closeCommands(dispatch: Dispatch<IdeAction>): Group<'closeDialog' | 'dismissNotices'> {
+function uiCommands(
+  dispatch: Dispatch<IdeAction>
+): Group<'closeDialog' | 'dismissNotices' | 'toggleWhitespace' | 'selectBottomTab'> {
   return {
     closeDialog: () => {
       dispatch({ type: 'dialogClosed' });
     },
     dismissNotices: () => {
       dispatch({ type: 'noticesCleared' });
+    },
+    toggleWhitespace: () => {
+      dispatch({ type: 'whitespaceToggled' });
+    },
+    selectBottomTab: (tab) => {
+      dispatch({ type: 'bottomTabSelected', tab });
     },
   };
 }
@@ -162,6 +173,8 @@ export function ideCommands(
     ...scriptCommands(session),
     ...renameCommands(session),
     ...importCommands(session),
-    ...closeCommands(dispatch),
+    ...forkCommands(session),
+    ...runCommands(session),
+    ...uiCommands(dispatch),
   };
 }

@@ -25,4 +25,23 @@ describe('ProblemsPanel', () => {
     const lines = rows.map((row) => Number(/Line (\d+)/.exec(row.textContent ?? '')?.[1]));
     expect(lines).toEqual([...lines].sort((a, b) => a - b));
   });
+
+  it('links unsupported diagnostics to the language ladder', () => {
+    render(<ProblemsPanel problems={problemsOf('def main():\n    a = lambda: 1\n')} />);
+    const link = screen.getByRole('link', { name: 'See the language ladder' });
+    expect(link).toHaveAttribute(
+      'href',
+      '/space-exploration-pwa/pybot-docs/LANGUAGE/#10-the-ladder-after-v1'
+    );
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer');
+  });
+
+  it('links syntax and check diagnostics to the language rule docs', () => {
+    render(<ProblemsPanel problems={problemsOf('x = 1\n')} />);
+    const link = screen.getByRole('link', { name: 'Language rule' });
+    expect(link).toHaveAttribute('href', '/space-exploration-pwa/pybot-docs/LANGUAGE/');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer');
+  });
 });

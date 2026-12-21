@@ -41,4 +41,18 @@ describe('browser shell', () => {
     });
     await expect(browserShell.readText(file)).resolves.toBe('x = 1\n');
   });
+
+  it('copies text via navigator.clipboard.writeText', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    await browserShell.copyText('{"dump":true}');
+    expect(writeText).toHaveBeenCalledWith('{"dump":true}');
+  });
+
+  it('returns null from loadGameSave when no game save exists', async () => {
+    await expect(browserShell.loadGameSave()).resolves.toBeNull();
+  });
 });

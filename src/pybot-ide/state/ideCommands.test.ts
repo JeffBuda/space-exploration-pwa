@@ -37,6 +37,8 @@ function shellWith(overrides: Partial<ScriptShell> = {}): ScriptShell {
     readText: vi.fn(() => Promise.resolve('')),
     download: vi.fn(),
     newId: vi.fn(() => 'new-id'),
+    copyText: vi.fn(() => Promise.resolve()),
+    loadGameSave: vi.fn(() => Promise.resolve(null)),
     ...overrides,
   };
 }
@@ -166,6 +168,55 @@ describe('PyBotIDE commands', () => {
       'dialogOpened',
       'dialogClosed',
       'noticesCleared',
+    ]);
+  });
+
+  it('forks a new seed, runs Trial run and Step, and copies fault dump to clipboard', async () => {
+    const shell = shellWith();
+    const { now, dispatch } = harness(storeWith(), shell);
+    now().draftSeed('42');
+    now().applyNewSeed();
+    now().edit('def main():\n    return warp()\n');
+    now().trialRun();
+    now().stepRun();
+    now().copyFaultDump();
+    await vi.waitFor(() => {
+      expect(shell.copyText).toHaveBeenCalledTimes(1);
+      expect(dispatch).toHaveBeenCalledWith({
+        type: 'noticed',
+        message: 'Fault dump copied to clipboard.',
+      });
+    });
+  });
+
+  it('reports invalid fork save JSON and missing local save inside the dialog', async () => {
+    const { now, dispatch } = harness();
+    now().openForkSave();
+    now().forkSavePaste('{not-valid');
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: 'forkSaveProblem',
+      message: 'That is not a valid game save JSON.',
+    });
+    now().forkLocalSave();
+    await vi.waitFor(() => {
+      expect(dispatch).toHaveBeenLastCalledWith({
+        type: 'forkSaveProblem',
+        message: 'No saved game was found in this browser.',
+      });
+    });
+  });
+
+  it('toggles whitespace, selects bottom tab, checks now and resets session', () => {
+    const { now, dispatch } = harness();
+    now().toggleWhitespace();
+    now().selectBottomTab('reference');
+    now().checkNow();
+    now().resetSession();
+    expect(dispatch.mock.calls.map(([action]) => action.type)).toEqual([
+      'whitespaceToggled',
+      'bottomTabSelected',
+      'checkedNow',
+      'sessionForked',
     ]);
   });
 });
