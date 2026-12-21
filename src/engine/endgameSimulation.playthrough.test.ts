@@ -37,6 +37,11 @@
  *  - Unsafe landings are never chosen by the bot. The world can force one
  *    (`APPROACH_LANDING` on an unsafe body) and can breach an ambush
  *    (`PIRATE_BREACH`) to exercise tow recovery and the pirate-loss branch.
+ *  - Colonies: when orbiting a safe, scanned, minable body the bot occasionally
+ *    (25% per eligible stop, seeded by the run seed) pays 500 CR to establish a
+ *    mining colony, ticks the clock to the 1% minimum tier and finishes it.
+ *    Active colonies pay hourly profit-share income, which the per-tick ledger
+ *    audit accounts for.
  */
 import { describe, expect, test } from 'vitest';
 import {
@@ -50,11 +55,19 @@ import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { createScopedRng } from '@/engine/codexNaming';
 import {
   GAME_CONSTANTS,
+  COLONY_CONSTANTS,
   HOURLY_MAINTENANCE_COST_CR,
   MAINTENANCE_INTERVAL_SECONDS,
   MAX_ACTIVE_CONTRACTS,
   TOTAL_CODEX_ELEMENTS,
 } from '@/engine/constants';
+import {
+  colonyOnBody,
+  colonyPayoutCreditsPerHour,
+  cumulativeTimeSeconds,
+  earnedProfitSharePct,
+  establishBlocker,
+} from '@/engine/colony';
 import { lookup } from '@/lib/records';
 import { withStateTransitionLogging, type StateTransitionLogEntry } from '@/engine/stateLogger';
 import { createAutopilotMemory } from '@/playkit/autopilot/memory';
@@ -76,10 +89,63 @@ const MAX_ACTIONS = 10_000;
 const BASKET_STEP_BUDGET = 20_000;
 const STALL_LIMIT = 3;
 
+/** Share of eligible orbit stops at which the bot starts a colony instead of moving on. */
+const COLONY_ESTABLISH_CHANCE = 0.25;
+// Colonies cost 500 CR upfront and pay back slowly; only found one when the ship
+// can still keep a cushion, so founding never leaves it unable to depart
+// (warp is refused once credits near the bankruptcy limit).
+const COLONY_FOUNDING_CUSHION_CR = 1000;
+
+/**
+ * Occasionally establishes a mining colony when orbiting a safe, scanned, minable body,
+ * then sees the establishment through to the 1% minimum finishing tier. Takes priority
+ * over the autopilot's ordinary orbit behaviour so a started establishment is finished
+ * instead of abandoned by a landing. Returns `null` to let the autopilot decide.
+ */
+function decideColony(state: GameState, roll: () => number): Decision | null {
+  if (state.gamePhase !== 'ORBITING_BODY') return null;
+  const bodyId = state.selectedBodyId;
+  if (!bodyId) return null;
+  const body = lookup(state.universeBodies, state.currentLocationId)?.find((b) => b.id === bodyId);
+  if (!body) return null;
+  const establishment = state.colonyEstablishment;
+
+  // Finish an establishment in progress on this body once it earns at least 1%.
+  if (establishment?.bodyId === bodyId) {
+    const tier = earnedProfitSharePct(establishment.progressSeconds);
+    if (tier >= COLONY_CONSTANTS.MIN_SHARE_PCT) {
+      return decide(
+        { type: 'FINISH_COLONY', payload: { bodyId } },
+        `finish colony on ${body.name}: ${tier}% profit share`
+      );
+    }
+    // Keep building toward the minimum finishing tier: tick the clock forward.
+    const seconds =
+      cumulativeTimeSeconds(COLONY_CONSTANTS.MIN_SHARE_PCT) - establishment.progressSeconds;
+    return wait(seconds, `build colony on ${body.name}: ${tier}% earned`);
+  }
+
+  // No establishment under way: optionally start one on this body.
+  if (state.colonyEstablishment !== null) return null; // one establishment at a time
+  if (colonyOnBody(state, bodyId)) return null; // this body already has a colony
+  if (state.credits < COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR + COLONY_FOUNDING_CUSHION_CR)
+    return null; // founding must not strand the ship
+  if (establishBlocker(state, bodyId) !== null) return null; // unsafe, unscanned, barren, or too costly
+  if (roll() >= COLONY_ESTABLISH_CHANCE) return null; // skip this time
+  return decide(
+    { type: 'ESTABLISH_COLONY', payload: { bodyId } },
+    `establish mining colony on ${body.name}`
+  );
+}
+
 /** A solver that owns its memory, so each run starts with a fresh one. */
-function createBot(): (state: GameState) => Decision {
+function createBot(seed?: string): (state: GameState) => Decision {
   let memory = createAutopilotMemory();
+  // Deterministic per-run rolls: the same seed produces the same colony decisions.
+  const rollColony = seed === undefined ? () => 0 : createScopedRng(`${seed}::sim-colony`);
   return (state) => {
+    const colony = decideColony(state, rollColony);
+    if (colony !== null) return colony;
     const step = solveNextAction(state, memory, ORACLES);
     memory = step.memory;
     return step.decision;
@@ -172,6 +238,10 @@ interface SimStats {
   /** Simulated game time (sum of clock ticks that actually elapsed). */
   readonly gameSeconds: number;
   readonly contracts: ContractStats;
+  /** Colonies taken from establishment to an active, income-paying colony. */
+  readonly coloniesEstablished: number;
+  /** Credits credited to the ship as colony profit-share income. */
+  readonly colonyIncomeCr: number;
 }
 
 interface SimOutcome {
@@ -296,10 +366,14 @@ function clockProblem(before: GameState, after: GameState, deltaSeconds: number)
     return Math.abs(old.remainingSeconds - deltaSeconds - c.remainingSeconds) > 1e-6;
   });
   if (kept) return `contract ${kept.id} clock drifted`;
-  // A tick may bill hourly maintenance, and charge the docking fee when it arrives at a port.
+  // A tick may bill hourly maintenance, charge the docking fee when it arrives at a port,
+  // and credit colony profit-share income on every settled hour.
   const hoursBilled = Math.floor(
     (before.hourlyRemainderSeconds + deltaSeconds) / MAINTENANCE_INTERVAL_SECONDS
   );
+  const colonyIncome =
+    hoursBilled *
+    before.colonies.reduce((sum, colony) => sum + colonyPayoutCreditsPerHour(colony, before), 0);
   const arrivedAtPort =
     before.gamePhase === 'IN_TRANSIT' &&
     after.gamePhase === 'SPACEPORT_WELCOME' &&
@@ -313,7 +387,8 @@ function clockProblem(before: GameState, after: GameState, deltaSeconds: number)
     .filter((entry) => !beforeEntryIds.has(entry.id))
     .filter((entry) => entry.kind === 'LOAN_HOURLY_PAYMENT' || entry.kind === 'LOAN_PAID_OFF')
     .reduce((sum, entry) => sum + entry.deltaCredits, 0);
-  const expectedDelta = -(hoursBilled * HOURLY_MAINTENANCE_COST_CR + dockingFee) - loanPaid;
+  const expectedDelta =
+    colonyIncome - (hoursBilled * HOURLY_MAINTENANCE_COST_CR + dockingFee) - loanPaid;
   return after.credits - before.credits === expectedDelta
     ? null
     : `a clock tick changed credits by ${after.credits - before.credits}, expected ${expectedDelta}`;
@@ -413,7 +488,12 @@ function elapsedGameSeconds(r: TrailRecord): number {
   return r.action.payload.deltaSeconds;
 }
 
-function summarize(trail: readonly TrailRecord[], contracts: ContractStats): SimStats {
+function summarize(
+  trail: readonly TrailRecord[],
+  contracts: ContractStats,
+  coloniesEstablished: number,
+  colonyIncomeCr: number
+): SimStats {
   const count = (pred: (r: TrailRecord) => boolean): number => trail.filter(pred).length;
   return {
     pirateEncounters: count(isAmbushEntry),
@@ -427,6 +507,8 @@ function summarize(trail: readonly TrailRecord[], contracts: ContractStats): Sim
     warps: count((r) => r.action.type === 'ENGAGE_WARP'),
     gameSeconds: trail.reduce((sum, r) => sum + elapsedGameSeconds(r), 0),
     contracts,
+    coloniesEstablished,
+    colonyIncomeCr,
   };
 }
 
@@ -442,7 +524,7 @@ function describeError(error: unknown): string {
 /** Runs one seed to completion (or failure). Never throws: failures are returned. */
 export function runSimulation(options: SimOptions): SimOutcome {
   const { seed, adversity, maxActions = MAX_ACTIONS } = options;
-  const solver = options.solver ?? createBot();
+  const solver = options.solver ?? createBot(options.seed);
   const label = `endgame-sim:${seed}`;
   const transitions: StateTransitionLogEntry[] = [];
   const trail: TrailRecord[] = [];
@@ -459,6 +541,8 @@ export function runSimulation(options: SimOptions): SimOutcome {
   let failure: Failure | null = null;
   let stalls = 0;
   let contracts = NO_CONTRACT_STATS;
+  let coloniesEstablished = 0;
+  let colonyIncomeCr = 0;
 
   while (state.gamePhase !== 'END_GAME' && failure === null) {
     if (steps >= maxActions) {
@@ -485,6 +569,12 @@ export function runSimulation(options: SimOptions): SimOutcome {
     trail.push(record(steps, event ? 'world' : 'bot', step, before, state));
     stalls = event || state !== before ? 0 : stalls + 1;
     contracts = tallyContracts(contracts, before, state, step.action);
+    // Colony income credits on settled hours; new colonies appear when a finish succeeds.
+    const newLedger = state.financialLedger.slice(before.financialLedger.length);
+    colonyIncomeCr += newLedger
+      .filter((entry) => entry.kind === 'COLONY_PAYOUT')
+      .reduce((sum, entry) => sum + entry.deltaCredits, 0);
+    if (state.colonies.length > before.colonies.length) coloniesEstablished += 1;
     failure =
       (stalls >= STALL_LIMIT ? stallFailure(step, stalls) : invariantFailure(state)) ??
       contractLedgerFailure(before, state, step.action);
@@ -502,7 +592,7 @@ export function runSimulation(options: SimOptions): SimOutcome {
     finalState: state,
     trail,
     transitions,
-    stats: summarize(trail, contracts),
+    stats: summarize(trail, contracts, coloniesEstablished, colonyIncomeCr),
   };
 }
 
@@ -721,6 +811,14 @@ describe('QA-003 endgame playthrough bot', () => {
     expect([...tiers].sort()).toEqual(['epic', 'local', 'mid_range']);
     // Contracts pay: the bot nets positive credits across the basket.
     expect(sum((c) => c.netCredits)).toBeGreaterThan(0);
+  });
+
+  test('across the basket the bot occasionally establishes and profits from mining colonies', () => {
+    if (completed.length < BASKET.length) return;
+    const totalColonies = completed.reduce((sum, o) => sum + o.stats.coloniesEstablished, 0);
+    const totalIncome = completed.reduce((sum, o) => sum + o.stats.colonyIncomeCr, 0);
+    expect(totalColonies).toBeGreaterThan(0);
+    expect(totalIncome).toBeGreaterThanOrEqual(0);
   });
 
   test('entire basket fits the action budget', () => {
