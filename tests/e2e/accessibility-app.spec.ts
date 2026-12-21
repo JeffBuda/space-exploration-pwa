@@ -268,7 +268,7 @@ test.describe('Real-Screen Accessibility (axe-core) — IN_TRANSIT (StarTravelSc
     });
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
-    await expect(page.getByText('Warp progress')).toBeVisible();
+    await expect(page.getByTestId('transit-info')).toBeVisible();
     await expect(page.getByRole('button', { name: /Tap to go faster/ })).toBeVisible();
     await settleLayout(page);
 

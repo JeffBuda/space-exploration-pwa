@@ -208,7 +208,7 @@ export function renderStarTravel(
     x: 0,
     y: 0,
   };
-  const warp = buildWarpView(state, view.nowMs, hop.totalSeconds ?? hop.remainingSeconds);
+  const warp = buildWarpView(state, view.nowMs);
   const shellView: HubView = {
     ...view,
     node: transitNode,
@@ -227,14 +227,10 @@ export function renderStarTravel(
     canScan: false,
     canvasOverlay: (
       <StarTravelScreen
-        fromName={fromName}
         toName={toName}
         energyCost={hop.energyCost}
-        legsRemaining={state.activeRoute.length}
         arrivesIn={warp.arrivesIn}
         arrivalClock={warp.arrivalClock}
-        progress={warp.progress}
-        waitCards={warp.waitCards}
       />
     ),
   });

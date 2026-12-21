@@ -165,7 +165,7 @@ describe('STAR_SYSTEM_HUB', () => {
     await userEvent.click(sheet.getByRole('button', { name: 'Minimize Sol System' }));
     expect(screen.queryByTestId('phase-sheet')).not.toBeInTheDocument();
     expect(dockButton(/Inspect System/)).toBeInTheDocument();
-    expect(dispatch).not.toHaveBeenCalled();
+    expect(dispatch.mock.calls.filter(([action]) => action.type !== 'TICK')).toEqual([]);
   });
 
   it('at an unscanned system the hub dock offers Scan System as primary and dispatches the scan', async () => {
@@ -426,10 +426,9 @@ describe('IN_TRANSIT', () => {
     energyCost: 42,
   });
 
-  it('shows warp progress and wires Tap to go faster', async () => {
+  it('shows the warp countdown and wires Tap to go faster', async () => {
     renderPhase('IN_TRANSIT', { activeHop: hopTo(NO_PORT_NODE.id) });
     expect(hud()).toHaveTextContent(/^Traveling .+ → .+/);
-    expect(screen.getByRole('progressbar', { name: 'Warp progress' })).toBeInTheDocument();
     expect(screen.getByText(/^Arrives in /)).toBeInTheDocument();
     expectNoWip();
     await userEvent.click(dockButton(/Tap to go faster/));

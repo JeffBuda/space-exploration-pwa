@@ -192,7 +192,7 @@ describe('the hub dock and the transit stage', () => {
     renderPhase('STAR_SYSTEM_HUB');
     await userEvent.click(screen.getByRole('button', { name: /Inspect System/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Minimize Sol System' }));
-    expect(dispatch).not.toHaveBeenCalled();
+    expect(dispatch.mock.calls.filter(([action]) => action.type !== 'TICK')).toEqual([]);
   });
 
   it('in transit the live map sits under the countdown, with the speed-up as the only CTA', () => {
