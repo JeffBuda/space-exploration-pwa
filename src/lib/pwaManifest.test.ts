@@ -101,17 +101,25 @@ describe('buildPwaManifest', () => {
 });
 
 describe('navigateFallbackDenylist', () => {
-  const [denied] = navigateFallbackDenylist(PWA_BASE_PATH);
+  const denied = navigateFallbackDenylist(PWA_BASE_PATH);
+  const isDenied = (path: string): boolean => denied.some((re) => re.test(path));
 
-  it('keeps the deployed Storybook out of the offline app-shell fallback', () => {
-    expect(denied?.test('/space-exploration-pwa/storybook')).toBe(true);
-    expect(denied?.test('/space-exploration-pwa/storybook/')).toBe(true);
-    expect(denied?.test('/space-exploration-pwa/storybook/iframe.html')).toBe(true);
+  it('keeps the deployed Storybook, PyBot IDE and API docs out of the offline app-shell fallback', () => {
+    expect(isDenied('/space-exploration-pwa/storybook')).toBe(true);
+    expect(isDenied('/space-exploration-pwa/storybook/')).toBe(true);
+    expect(isDenied('/space-exploration-pwa/storybook/iframe.html')).toBe(true);
+    expect(isDenied('/space-exploration-pwa/pybot-ide')).toBe(true);
+    expect(isDenied('/space-exploration-pwa/pybot-ide/')).toBe(true);
+    expect(isDenied('/space-exploration-pwa/pybot-ide/index.html')).toBe(true);
+    expect(isDenied('/space-exploration-pwa/pybot-docs')).toBe(true);
+    expect(isDenied('/space-exploration-pwa/pybot-docs/')).toBe(true);
+    expect(isDenied('/space-exploration-pwa/pybot-docs/index.html')).toBe(true);
   });
 
   it('still falls back to the game shell for every other in-scope path', () => {
-    expect(denied?.test('/space-exploration-pwa/')).toBe(false);
-    expect(denied?.test('/space-exploration-pwa/some/deep/link')).toBe(false);
-    expect(denied?.test('/space-exploration-pwa/storybook-not')).toBe(false);
+    expect(isDenied('/space-exploration-pwa/')).toBe(false);
+    expect(isDenied('/space-exploration-pwa/some/deep/link')).toBe(false);
+    expect(isDenied('/space-exploration-pwa/storybook-not')).toBe(false);
+    expect(isDenied('/space-exploration-pwa/pybot-not')).toBe(false);
   });
 });
