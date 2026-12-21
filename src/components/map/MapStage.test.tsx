@@ -289,7 +289,7 @@ describe('MapStage map layers', () => {
 
 describe('MapStage while a blocking sheet holds the ship', () => {
   it('makes the map inert and disables the mode toggle, leaving the sheet live', () => {
-    renderStage({ locked: true, children: <ActionButton>Take Off</ActionButton> });
+    renderStage({ locked: true, children: <ActionButton type="button">Take Off</ActionButton> });
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).not.toBeNull();
     expect(modeButton('Edit Route')).toBeDisabled();
     expect(modeButton('Inspect / Info')).toBeDisabled();
