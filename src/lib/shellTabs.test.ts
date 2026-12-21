@@ -40,10 +40,23 @@ describe('shell tabs', () => {
     expect(panelForShellTab('missions', 'elements')).toBe('elements');
   });
 
-  it('offers the Developer sub-tab only where the build shows it', () => {
+  it('offers the Developer and PyBot sub-tabs only when enabled', () => {
     expect(subTabsFor('game', false).map((sub) => sub.label)).toEqual(['Game']);
     expect(subTabsFor('game', true).map((sub) => sub.label)).toEqual(['Game', 'Developer']);
     expect(subTabsFor('hold', false).map((sub) => sub.label)).toEqual(['Hold']);
+    expect(subTabsFor('comms', false, false).map((sub) => sub.label)).toEqual([
+      'StarBot',
+      'Log',
+      'Financials',
+      'Loans',
+    ]);
+    expect(subTabsFor('comms', false, true).map((sub) => sub.label)).toEqual([
+      'StarBot',
+      'PyBot',
+      'Log',
+      'Financials',
+      'Loans',
+    ]);
   });
 
   it('lists each tab that has a panel, in tab-bar order', () => {

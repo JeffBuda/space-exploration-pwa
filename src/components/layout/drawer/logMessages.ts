@@ -9,6 +9,7 @@ import { formatProbeLaunch, formatProbePurchase } from '@/lib/probeView';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { describeFromDiff } from './logDiffMessages';
 import { AUTOBOT_ACTION_BUILDERS } from './logAutobot';
+import { PYBOT_ACTION_BUILDERS } from './logPybot';
 import { describeGameAssist, describeGameResult } from './logMinigame';
 import {
   bodyName,
@@ -42,7 +43,11 @@ const NOISE_ACTIONS: ReadonlySet<string> = new Set([
   'DEBUG_SET_ENERGY',
 ]);
 
-type ActionBuilder = (entry: RawLogEntry, payload: Payload, names: LogNames) => DescribedEntry;
+type ActionBuilder = (
+  entry: RawLogEntry,
+  payload: Payload,
+  names: LogNames
+) => DescribedEntry | null;
 
 function describeTrade(entry: RawLogEntry, p: Payload, names: LogNames): DescribedEntry {
   const total = Math.floor(num(p.price) * num(p.quantity));
@@ -108,6 +113,7 @@ function describeD100Roll(entry: RawLogEntry, _p: unknown, names: LogNames): Des
 
 const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   ...AUTOBOT_ACTION_BUILDERS,
+  ...PYBOT_ACTION_BUILDERS,
   EXECUTE_TRADE: describeTrade,
   ENGAGE_WARP: describeWarp,
   ACCEPT_CONTRACT: describeAcceptContract,

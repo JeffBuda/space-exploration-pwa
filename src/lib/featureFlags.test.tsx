@@ -13,7 +13,6 @@ import { readFileSync } from 'fs';
 import { Writable } from 'node:stream';
 import * as path from 'path';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
-import { createInitialGameState } from '@/engine/gameStateMachine';
 import {
   FEATURE_REGISTRY,
   getVisibleDrawerTabs,
@@ -23,6 +22,7 @@ import {
   type DrawerTabId,
 } from './featureFlags';
 import { BottomDrawer } from '@/components/layout/BottomDrawer';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import { DebugTab } from '@/components/layout/drawer/DebugTab';
 
 vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
@@ -146,9 +146,10 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(verifiedPhases.sort()).toEqual(expectedKeys.sort());
   });
 
-  it('marks every drawer tab verified, including the log tab', () => {
+  it('marks every drawer tab verified, including the log and pybot tabs', () => {
     expect(FEATURE_REGISTRY.drawerTabs.cargo.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.chat.readiness).toBe('verified');
+    expect(FEATURE_REGISTRY.drawerTabs.pybot.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.log.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.financials.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.loans.readiness).toBe('verified');
@@ -158,6 +159,7 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(getVisibleDrawerTabs(false)).toEqual([
       'cargo',
       'chat',
+      'pybot',
       'log',
       'financials',
       'loans',
@@ -168,6 +170,7 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(getVisibleDrawerTabs(true)).toEqual([
       'cargo',
       'chat',
+      'pybot',
       'log',
       'financials',
       'loans',
@@ -233,6 +236,7 @@ describe('BottomDrawer tabs', () => {
     const verifiedTabMarkers: Omit<Record<DrawerTabId, string>, 'next' | 'elements'> = {
       cargo: 'Cargo Hold',
       chat: 'StarBot online',
+      pybot: 'PyBot status',
       log: 'Log Empty',
       financials: 'No financial data yet',
       loans: 'No bank loans',
@@ -244,7 +248,20 @@ describe('BottomDrawer tabs', () => {
     for (const [tab, marker] of Object.entries(verifiedTabMarkers)) {
       // Pipeable stream (not renderToString) so lazy Game/Developer panels resolve.
       const drawerData =
-        tab === 'loans' ? { loans: { loans: [], onPayoffLoan: () => undefined } } : {};
+        tab === 'loans'
+          ? { loans: { loans: [], onPayoffLoan: () => undefined } }
+          : tab === 'pybot'
+            ? {
+                pybot: {
+                  state: createInitialGameState('flag-test'),
+                  onActivate: () => undefined,
+                  onDeactivate: () => undefined,
+                  onPause: () => undefined,
+                  onResume: () => undefined,
+                  onResetMemory: () => undefined,
+                },
+              }
+            : {};
       const html = await renderAsync(
         <BottomDrawer
           tabs={getVisibleDrawerTabs(false)}

@@ -10,6 +10,8 @@ export interface ShellPanelContext {
   keyboardOpen?: boolean;
   /** Whether this build offers the Developer sub-tab on the Game tab. */
   showDeveloper?: boolean;
+  /** Whether the PyBot sub-tab is enabled on the Comms tab. */
+  showPyBot?: boolean;
 }
 
 /** A phone tab's panel: its sub-tab row above the selected sub-tab's content. */
@@ -30,6 +32,7 @@ export function ShellPanelFrame({
         tab={tab}
         panel={panel}
         showDeveloper={ctx.showDeveloper}
+        showPyBot={ctx.showPyBot}
         keyboardOpen={ctx.keyboardOpen}
         onPanelChange={ctx.onPanelChange}
       />

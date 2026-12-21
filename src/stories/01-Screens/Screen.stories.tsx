@@ -692,6 +692,7 @@ export const CodexVictory: Story = {
             totalCreditsEarned: 12345,
             durationLabel: '2d 4h 12m 30s',
             debugCommandUsed: false,
+            pybotAssisted: false,
           }}
         />
       )}
@@ -732,6 +733,7 @@ export const Bankruptcy: Story = {
             totalCreditsEarned: 640,
             durationLabel: '1d 2h 0m 5s',
             debugCommandUsed: false,
+            pybotAssisted: false,
           }}
         />
       )}

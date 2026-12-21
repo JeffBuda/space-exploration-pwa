@@ -4,6 +4,7 @@
  * the reply shown in chat. Pure types — no runtime code.
  */
 import type { AutobotCommand } from './copilotAutobotTypes';
+import type { PybotCommand } from './copilotPybotTypes';
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import type { LoanCommand } from './copilotLoanTypes';
@@ -246,6 +247,7 @@ export type CopilotCommand =
   | OnboardingCommand
   | ContractCommand
   | AutobotCommand
+  | PybotCommand
   | LoanCommand
   | { readonly kind: 'colony_establish'; readonly bodyId?: string }
   | { readonly kind: 'colony_finish'; readonly bodyId?: string };

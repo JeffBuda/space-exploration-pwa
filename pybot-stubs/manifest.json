@@ -1,0 +1,145 @@
+{
+  "generatedFrom": "src/engine/commands.ts",
+  "commands": [
+    {
+      "action": "ACCEPT_CONTRACT",
+      "pybot": "accept_contract"
+    },
+    {
+      "action": "MINIGAME_ACKNOWLEDGE_RESULT",
+      "pybot": "acknowledge_result"
+    },
+    {
+      "action": "ACKNOWLEDGE_PIRATE_LOSS",
+      "pybot": "acknowledge_toll"
+    },
+    {
+      "action": "MINIGAME_ASSIST",
+      "pybot": "assist"
+    },
+    {
+      "action": "BACK_TO_SYSTEM",
+      "pybot": "back_to_system"
+    },
+    {
+      "action": "EXECUTE_TRADE",
+      "pybot": "buy"
+    },
+    {
+      "action": "BUY_PROBE",
+      "pybot": "buy_probe"
+    },
+    {
+      "action": "CHART_FRONTIER_EDGE",
+      "pybot": "chart_edge"
+    },
+    {
+      "action": "CLEAR_ROUTE",
+      "pybot": "clear_route"
+    },
+    {
+      "action": "ACK_DISCOVERY",
+      "pybot": "close_discovery"
+    },
+    {
+      "action": "COMPLETE_CONTRACT",
+      "pybot": "complete_contract"
+    },
+    {
+      "action": "DISMISS_EXPIRED_CONTRACT_NOTICE",
+      "pybot": "dismiss_notice"
+    },
+    {
+      "action": "ENTER_SPACEPORT",
+      "pybot": "dock"
+    },
+    {
+      "action": "ENTER_BANK",
+      "pybot": "enter_bank"
+    },
+    {
+      "action": "ENTER_JOB_BOARD",
+      "pybot": "enter_job_board"
+    },
+    {
+      "action": "ENTER_MARKET",
+      "pybot": "enter_market"
+    },
+    {
+      "action": "APPROACH_LANDING",
+      "pybot": "land"
+    },
+    {
+      "action": "LAUNCH_PROBE",
+      "pybot": "launch_probe"
+    },
+    {
+      "action": "LEAVE_BANK",
+      "pybot": "leave_bank"
+    },
+    {
+      "action": "LEAVE_JOB_BOARD",
+      "pybot": "leave_job_board"
+    },
+    {
+      "action": "LEAVE_MARKET",
+      "pybot": "leave_market"
+    },
+    {
+      "action": "LOAD_ROUTE_SLOT",
+      "pybot": "load_route"
+    },
+    {
+      "action": "SELECT_MINING_ELEMENT",
+      "pybot": "mine"
+    },
+    {
+      "action": "SELECT_BODY",
+      "pybot": "orbit"
+    },
+    {
+      "action": "PAYOFF_LOAN",
+      "pybot": "payoff_loan"
+    },
+    {
+      "action": "PLOT_ROUTE_NODE",
+      "pybot": "plot_route"
+    },
+    {
+      "action": "SAVE_ROUTE_SLOT",
+      "pybot": "save_route"
+    },
+    {
+      "action": "START_OR_ADVANCE_SCAN",
+      "pybot": "scan_body"
+    },
+    {
+      "action": "SCAN_CURRENT_SYSTEM",
+      "pybot": "scan_system"
+    },
+    {
+      "action": "EXECUTE_TRADE",
+      "pybot": "sell"
+    },
+    {
+      "action": "TIME_SKIP_CLICK",
+      "pybot": "skip_time"
+    },
+    {
+      "action": "TAKE_LOAN",
+      "pybot": "take_loan"
+    },
+    {
+      "action": "TAKE_OFF",
+      "pybot": "take_off"
+    },
+    {
+      "action": "UNDOCK_TO_ORBIT",
+      "pybot": "undock"
+    },
+    {
+      "action": "ENGAGE_WARP",
+      "pybot": "warp"
+    }
+  ]
+}

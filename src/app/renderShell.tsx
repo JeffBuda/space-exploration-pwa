@@ -16,6 +16,8 @@ import { screenTutorial } from '@/app/tutorialView';
 import { resolveScreenHelp } from '@/lib/screenHelpContent';
 import { buildActiveLoanViews } from '@/app/bankView';
 import { buildFinancialsView } from '@/app/financialsView';
+import { isPyBotEnabled, type DrawerTabId } from '@/lib/featureFlags';
+import { seedPyBotRng } from '@/lib/pybotRuntime';
 
 export function renderShell(
   state: GameState,
@@ -50,6 +52,36 @@ export function renderShell(
     tutorialEnabled: state.tutorial.enabled,
   };
 
+  const pybotEnabled = isPyBotEnabled(showWipFeatures);
+  const tabs: DrawerTabId[] = pybotEnabled
+    ? ['cargo', 'chat', 'pybot', 'log', 'financials', 'loans', 'game', 'achievements', 'debug']
+    : ['cargo', 'chat', 'log', 'financials', 'loans', 'game', 'achievements', 'debug'];
+  const pybotTabProps = pybotEnabled
+    ? {
+        state,
+        onActivate: (script: {
+          readonly id: string;
+          readonly name: string;
+          readonly source: string;
+          readonly languageVersion: number;
+        }) =>
+          dispatch?.({
+            type: 'PYBOT_ACTIVATE',
+            payload: {
+              scriptId: script.id,
+              scriptName: script.name,
+              source: script.source,
+              languageVersion: script.languageVersion,
+              rng: seedPyBotRng(state.originalSeed),
+            },
+          }),
+        onDeactivate: () => dispatch?.({ type: 'PYBOT_DEACTIVATE' }),
+        onPause: () => dispatch?.({ type: 'PYBOT_PAUSE' }),
+        onResume: () => dispatch?.({ type: 'PYBOT_RESUME' }),
+        onResetMemory: () => dispatch?.({ type: 'PYBOT_RESET_MEMORY' }),
+      }
+    : undefined;
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
@@ -65,7 +97,7 @@ export function renderShell(
         credits={credits}
         energy={currentEnergy}
         hudStats={resolveHudStats(state, selectedBodyName)}
-        tabs={['cargo', 'chat', 'log', 'financials', 'loans', 'game', 'achievements', 'debug']}
+        tabs={tabs}
         drawerState={view.drawer.state}
         onDrawerStateChange={view.drawer.onStateChange}
         activeTab={view.drawer.activeTab}
@@ -99,6 +131,7 @@ export function renderShell(
           whereNext: buildWhereNext(state),
           onGoToDestination: view.onGoToDestination,
           chat: view.drawer.chat,
+          pybot: pybotTabProps,
           // Log: state-transition entries from the live logStorage mirror (synchronous —
           // no IndexedDB await during render), worded with the run's system and body names.
           logEntries: buildLogEntries(

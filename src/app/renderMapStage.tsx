@@ -6,6 +6,8 @@ import { canEngageWarp } from '@/engine/actionRules';
 import { MapStage } from '@/components/map/MapStage';
 import { MapDock } from '@/components/map/MapDock';
 import { autobotPillView } from '@/lib/autobotView';
+import { isPyBotEnabled } from '@/lib/featureFlags';
+import { pybotPillView } from '@/lib/pybotView';
 import type { HubView } from '@/app/shellTypes';
 import { buildMapStageData } from '@/app/mapStageView';
 
@@ -45,6 +47,10 @@ export function renderMapStage(
       autobot={autobotPillView(state)}
       onAutobotAction={(control) =>
         view.dispatch({ type: 'SET_AUTOBOT_MODE', payload: AUTOBOT_PLAYER_CONTROLS[control] })
+      }
+      pybot={isPyBotEnabled(false) ? pybotPillView(state) : null}
+      onPyBotAction={(control) =>
+        view.dispatch(control === 'pause' ? { type: 'PYBOT_PAUSE' } : { type: 'PYBOT_RESUME' })
       }
       routeError={view.routeError}
       locked={locked}

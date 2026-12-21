@@ -180,6 +180,8 @@ export function Screen(props: ScreenProps) {
     systemName
   );
 
+  const resolvedTabs = resolveTabs(props.tabs, true);
+  const menuPanels = resolvedTabs.filter(isMenuPanel);
   const renderPanel: DrawerPanelRenderer = (tab, collapse) =>
     renderDrawerPanel(tab, drawerData, collapse);
   const renderPhonePanel: DrawerPanelRenderer = (tab, collapse) =>
@@ -188,8 +190,8 @@ export function Screen(props: ScreenProps) {
       onCollapse: collapse,
       keyboardOpen,
       showDeveloper: menuPanels.includes('debug'),
+      showPyBot: resolvedTabs.includes('pybot'),
     });
-  const menuPanels = resolveTabs(props.tabs, true).filter(isMenuPanel);
   const { deckShown, covered, tabHelp } = resolveDrawerChrome({
     isDeck,
     chromeless,

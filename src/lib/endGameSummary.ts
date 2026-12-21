@@ -19,6 +19,8 @@ export interface EndGameSummary {
   readonly durationLabel: string;
   /** A `DEBUG_*` command ran this run, so the end screens say debug mode was enabled. */
   readonly debugCommandUsed: boolean;
+  /** PyBot dispatched at least one command during this run. */
+  readonly pybotAssisted: boolean;
 }
 
 export function buildEndGameSummary(state: GameState): EndGameSummary {
@@ -33,5 +35,6 @@ export function buildEndGameSummary(state: GameState): EndGameSummary {
     totalLoanBorrowedCredits: Math.floor(state.totalLoanBorrowedCredits),
     durationLabel: formatElapsedDurationDHMS(state.totalElapsedSeconds || state.elapsedSeconds),
     debugCommandUsed: state.debug.commandUsed === true,
+    pybotAssisted: state.pybot.counters.commandsSent > 0,
   };
 }

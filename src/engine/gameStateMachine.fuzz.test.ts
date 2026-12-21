@@ -34,6 +34,7 @@ import { getDirectNeighborIds } from './starMapDiscovery';
 import { PROBE_DIRECTIONS } from './probeEngine';
 import { routeAnchorId } from './routeEngine';
 import { AUTOBOT_MODES, AUTOBOT_OBJECTIVES } from './autobotCharter';
+import { INITIAL_PYBOT_SLICE } from './gameStateMachine.pybot';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { gameReducer } from '@/game/gameReducer';
@@ -435,6 +436,23 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   RECORD_AUTOBOT_STEP: ({ i }) => ({
     type: 'RECORD_AUTOBOT_STEP',
     payload: { actionType: i.flag ? 'SCAN_CURRENT_SYSTEM' : null, reason: 'fuzz' },
+  }),
+  PYBOT_ACTIVATE: ({ i }) => ({
+    type: 'PYBOT_ACTIVATE',
+    payload: {
+      scriptId: i.junk ? '' : 'fuzz-script',
+      scriptName: 'Fuzz',
+      source: 'def main():\n    return None\n',
+      languageVersion: i.junk ? 0 : 1,
+    },
+  }),
+  PYBOT_PAUSE: bare('PYBOT_PAUSE'),
+  PYBOT_RESUME: bare('PYBOT_RESUME'),
+  PYBOT_DEACTIVATE: bare('PYBOT_DEACTIVATE'),
+  PYBOT_RESET_MEMORY: bare('PYBOT_RESET_MEMORY'),
+  PYBOT_STEP: ({ s }) => ({
+    type: 'PYBOT_STEP',
+    payload: { commit: s.pybot ?? INITIAL_PYBOT_SLICE, actions: [] },
   }),
 };
 

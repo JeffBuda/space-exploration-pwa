@@ -13,6 +13,7 @@ import { StarMapScene } from './StarMapScene';
 import { AutobotOverlay, MapControlsBar } from './MapControlsBar';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
 import type { AutobotPillView } from '@/lib/autobotView';
+import type { PyBotPillControl, PyBotPillView } from '@/lib/pybotView';
 import type { StarMapDetail } from '@/lib/mapDetail';
 import { mapZoomTier } from '@/lib/mapZoomTier';
 
@@ -37,6 +38,9 @@ export interface StarMapCanvasProps {
   /** AutoBot status pill overlay, shown while a charter is on the books. */
   autobot?: AutobotPillView | null;
   onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
+  /** PyBot status pill overlay, shown while a script is active, paused, faulted, or loaded. */
+  pybot?: PyBotPillView | null;
+  onPyBotAction?: (control: PyBotPillControl) => void;
   onModeChange: (mode: MapInteractionMode) => void;
   onEditModeNodeTap: (nodeId: string) => void;
   onInfoModeNodeTap: (nodeId: string) => void;
@@ -72,6 +76,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     detail,
     autobot = null,
     onAutobotAction,
+    pybot = null,
+    onPyBotAction,
     onModeChange,
     onEditModeNodeTap,
     onInfoModeNodeTap,
@@ -169,7 +175,12 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         onPointerCancel={handlePointerUp}
         onWheel={onWheel}
       >
-        <AutobotOverlay autobot={autobot} onAutobotAction={onAutobotAction} />
+        <AutobotOverlay
+          autobot={autobot}
+          onAutobotAction={onAutobotAction}
+          pybot={pybot}
+          onPyBotAction={onPyBotAction}
+        />
         <svg className="h-full w-full">
           {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}
           <StarMapScene

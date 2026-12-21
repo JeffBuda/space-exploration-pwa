@@ -16,6 +16,7 @@ const missionsSection =
 const SHELL_SECTIONS: Readonly<Record<DrawerTabId, SectionRenderer>> = {
   cargo: (data) => <CargoTab cargoHold={data.cargoHold} />,
   chat: (data, onCollapse) => renderDrawerPanel('chat', data, onCollapse),
+  pybot: (data, onCollapse) => renderDrawerPanel('pybot', data, onCollapse),
   log: (data, onCollapse) => renderDrawerPanel('log', data, onCollapse),
   financials: (data, onCollapse) => renderDrawerPanel('financials', data, onCollapse),
   loans: (data, onCollapse) => renderDrawerPanel('loans', data, onCollapse),

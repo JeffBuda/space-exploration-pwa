@@ -12,19 +12,38 @@ const MANIFEST_PATH = join(ROOT, 'pybot-stubs', 'manifest.json');
 const REGISTRY_RELATIVE = 'src/engine/commands.ts';
 
 const ENTRY = /^ {2}([A-Z_]+): \{\n([\s\S]*?)^ {2}\},$/gm;
-const PYBOT_NAME = /^[ \t]*pybot: '([a-z_][a-z0-9_]*)',$/m;
+const PYBOT_SINGLE = /^[ \t]*pybot: '([a-z_][a-z0-9_]*)',$/m;
+const PYBOT_ARRAY = /^[ \t]*pybot: \[([^\]]+)\],$/m;
+const STRING_LITERAL = /'([a-z_][a-z0-9_]*)'/g;
+
+/** Verbs intentionally backed by more than one engine action (API.md section 1). */
+const SHARED_MULTI_ACTION_VERBS = new Set(['dismiss_notice']);
+
+function pybotNamesOf(body) {
+  const single = PYBOT_SINGLE.exec(body)?.[1];
+  if (single !== undefined) return [single];
+  const arrayBody = PYBOT_ARRAY.exec(body)?.[1];
+  if (arrayBody === undefined) return [];
+  return [...arrayBody.matchAll(STRING_LITERAL)].map((match) => match[1]);
+}
 
 /** The PyBot-named actions of the registry, sorted by PyBot name. An entry without a `pybot` line is not listed (PB-100). */
 export function registryCommands(source) {
   const lf = source.replace(/\r\n/g, '\n');
-  const commands = [...lf.matchAll(ENTRY)].flatMap(([, action, body]) => {
-    const pybot = PYBOT_NAME.exec(body)?.[1];
-    return pybot === undefined ? [] : [{ action, pybot }];
-  });
-  const names = commands.map((command) => command.pybot);
-  const duplicated = names.find((name, index) => names.indexOf(name) !== index);
-  if (duplicated !== undefined) {
-    throw new Error(`pybot:manifest: two registry entries use the PyBot name ${duplicated}`);
+  const raw = [...lf.matchAll(ENTRY)].flatMap(([, action, body]) =>
+    pybotNamesOf(body).map((pybot) => ({ action, pybot }))
+  );
+  const seen = new Map();
+  const commands = [];
+  for (const entry of raw) {
+    if (seen.has(entry.pybot)) {
+      if (!SHARED_MULTI_ACTION_VERBS.has(entry.pybot)) {
+        throw new Error(`pybot:manifest: two registry entries use the PyBot name ${entry.pybot}`);
+      }
+      continue;
+    }
+    seen.set(entry.pybot, entry.action);
+    commands.push(entry);
   }
   return commands.sort((a, b) => (a.pybot < b.pybot ? -1 : a.pybot > b.pybot ? 1 : 0));
 }

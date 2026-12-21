@@ -67,9 +67,16 @@ describe('charter S3-2: every verb binds ledger intents that exist and read its 
     VERB_SPECS.flatMap((spec) =>
       spec.candidates.map((candidate) => [spec.name, candidate.action] as const)
     )
-  )('%s plans %s, which the ledger gives an intent', (_name, action) => {
-    expect(typeof INTENT_LEDGER[action]).toBe('object');
-  });
+  )(
+    '%s plans %s, which the ledger gives an intent (or is MINIGAME_ACKNOWLEDGE_RESULT)',
+    (_name, action) => {
+      if (action === 'MINIGAME_ACKNOWLEDGE_RESULT') {
+        expect(INTENT_LEDGER[action]).toBe('internal');
+      } else {
+        expect(typeof INTENT_LEDGER[action]).toBe('object');
+      }
+    }
+  );
 
   it.each(VERB_SPECS)('$name reads only parameters it declares', (spec) => {
     const declared = spec.params.map((param) => param.name);
@@ -83,15 +90,19 @@ describe('charter S3-2: every verb binds ledger intents that exist and read its 
   });
 });
 
-describe('charter S3-2: a reserved verb the VM does not run yet is not a runnable verb', () => {
-  it('lists acknowledge_result as deferred and gives it no spec', () => {
-    expect(DEFERRED_VERBS).toEqual(['acknowledge_result']);
-    expect(findVerb('acknowledge_result')).toBeUndefined();
-    expect(isDeferredVerb('acknowledge_result')).toBe(true);
+describe('charter S3-2: all v1 verbs including undock and acknowledge_result are runnable', () => {
+  it('has no remaining deferred verbs and gives acknowledge_result and undock full specs', () => {
+    expect(DEFERRED_VERBS).toEqual([]);
+    expect(findVerb('acknowledge_result')?.candidates[0]?.action).toBe(
+      'MINIGAME_ACKNOWLEDGE_RESULT'
+    );
+    expect(findVerb('undock')?.candidates[0]?.action).toBe('UNDOCK_TO_ORBIT');
+    expect(isDeferredVerb('acknowledge_result')).toBe(false);
   });
 
-  it('recognises every table verb and the deferred one as a verb name, and nothing else', () => {
+  it('recognises every table verb as a verb name, and nothing else', () => {
     expect(isVerbName('warp')).toBe(true);
+    expect(isVerbName('undock')).toBe(true);
     expect(isVerbName('acknowledge_result')).toBe(true);
     expect(isVerbName('print_everything')).toBe(false);
   });

@@ -40,6 +40,7 @@ const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'clear_chat',
   'autobot_orders',
   'autobot_control',
+  'pybot_deactivate',
 ]);
 
 /**

@@ -10,6 +10,7 @@ import type { FinancialsView } from '@/lib/financialsView';
 import type { ActiveLoanView } from '@/lib/loanView';
 import type { ChatTabProps } from './ChatTab';
 import type { GameTabProps } from './GameTab';
+import type { PyBotTabProps } from './PyBotTab';
 
 export interface BottomDrawerTabData {
   /** Debug tab: the energy ceiling the slider is bounded by. */
@@ -30,6 +31,7 @@ export interface BottomDrawerTabData {
   whereNext?: readonly WhereNextView[];
   onGoToDestination?: (nodeId: string) => void;
   chat?: ChatTabProps;
+  pybot?: PyBotTabProps;
   logEntries?: LogEntry[];
   contractAlerts?: ContractAlertEntry[];
   onDismissContractAlert?: (alertId: string) => void;

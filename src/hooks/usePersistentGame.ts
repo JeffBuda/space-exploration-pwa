@@ -21,7 +21,11 @@ import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '
 import { withUnlockedAchievements } from '@/lib/achievements';
 import { createSaveScheduler, type SaveScheduler } from '@/lib/saveScheduler';
 import { gameReducer } from '@/game/gameReducer';
+import { isPyBotEnabled } from '@/lib/featureFlags';
+import { hydratePyBotConsole } from '@/lib/pybotConsole';
+import { hydratePyBotLibrary } from '@/lib/pybotLibrary';
 import { autobotWaiting, driveAutoBot } from './autobotDriver';
+import { drivePyBot } from './pybotDriver';
 
 /** Mirror offline contract expiries into the Log (as one big TICK) so the Log tab can alert on them. */
 function logOfflineContractExpiries(resolution: OfflineResolution, before: GameState): void {
@@ -169,13 +173,11 @@ export function usePersistentGame(): UsePersistentGameReturn {
 
   useEffect((): void => {
     stateRef.current = state;
+    const waiting = autobotWaiting(state, welcomeBack !== null);
     // AutoBot takes its one step per tick here, where every applied state change is observed.
-    autobotStampRef.current = driveAutoBot(
-      state,
-      dispatch,
-      autobotStampRef.current,
-      autobotWaiting(state, welcomeBack !== null)
-    );
+    autobotStampRef.current = driveAutoBot(state, dispatch, autobotStampRef.current, waiting);
+    // Effect-free PyBot driver runs on the same tick/wake path (zero new hooks or effects).
+    drivePyBot(state, dispatch, waiting, isPyBotEnabled(false));
   }, [state, welcomeBack, dispatch]);
 
   const saveNow = useCallback((): void => {
@@ -191,6 +193,8 @@ export function usePersistentGame(): UsePersistentGameReturn {
       const hydration = logStorage.hydrate().catch(() => {
         // A missing log mirror is non-fatal.
       });
+      void hydratePyBotLibrary();
+      void hydratePyBotConsole();
       const saved = await loadSavedRun();
       if (cancelled) return;
       if (!saved) {

@@ -24,6 +24,7 @@ export type ReferenceScenario =
   | 'travelled'
   | 'autobot_active'
   | 'autobot_paused'
+  | 'pybot_active'
   | 'bank'
   | 'borrowed';
 

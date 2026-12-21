@@ -9,7 +9,14 @@ import { routeAnchorId } from '@/engine/routeEngine';
 import { getEdgeTravelMetrics } from '@/engine/starMapDiscovery';
 import { marketAt } from '@/engine/portMarkets';
 import { lookup } from '@/lib/records';
-import type { FirstLeg, Observation, ObservedBody, ObservedPrice } from './types';
+import type {
+  FirstLeg,
+  Observation,
+  ObservedBody,
+  ObservedFinances,
+  ObservedLoan,
+  ObservedPrice,
+} from './types';
 
 function observeBody(state: GameState, body: CelestialBody): ObservedBody {
   const scanned = state.scannedBodyIds.includes(body.id);
@@ -59,6 +66,33 @@ function hasSpaceport(state: GameState, nodeId: string): boolean {
   return lookup(state.universeNodes, nodeId)?.hasSpaceport ?? false;
 }
 
+function financesOf(state: GameState): ObservedFinances {
+  const loanPaymentDue = state.activeLoans.reduce(
+    (total, loan) => total + loan.pendingLoanCredits,
+    0
+  );
+  return {
+    maintenanceDue: Math.floor(state.pendingMaintenanceCredits),
+    loanPaymentDue: Math.floor(loanPaymentDue),
+    bankruptcyLimit: state.bankruptcyCreditLimit,
+  };
+}
+
+function loansOf(state: GameState): readonly ObservedLoan[] {
+  return state.activeLoans.map((loan) => ({
+    id: loan.id,
+    offerId: loan.offerId,
+    systemId: loan.systemId,
+    principalCredits: loan.principalCredits,
+    interestRate: loan.interestRate,
+    termHours: loan.termHours,
+    totalOwedCredits: loan.totalOwedCredits,
+    remainingPrincipalCredits: loan.remainingPrincipalCredits,
+    hoursBilled: loan.hoursBilled,
+    pendingLoanCredits: Math.floor(loan.pendingLoanCredits),
+  }));
+}
+
 /** The games are injected (like the solver's oracles): playkit never imports a game. */
 export function observe(state: GameState, minigames: MinigameRegistry): Observation {
   const here = state.currentLocationId;
@@ -88,6 +122,9 @@ export function observe(state: GameState, minigames: MinigameRegistry): Observat
     miningElement: state.miningElement,
     endlessMode: state.endlessMode,
     activeMinigame: activeMinigameOf(state, minigames),
+    minigameResultPending:
+      state.minigames.pendingResult !== null && state.minigames.pendingResult !== undefined,
+    minigameAttempt: state.minigames.active?.attempt ?? null,
     systemHasSpaceport: hasSpaceport(state, here),
     destinationHasSpaceport: hasSpaceport(state, state.activeHop?.toNodeId ?? here),
     firstLeg: firstLegOf(state),
@@ -99,5 +136,7 @@ export function observe(state: GameState, minigames: MinigameRegistry): Observat
       .filter((contract) => getDeliveryBlocker(state, contract) === null)
       .map((contract) => contract.id),
     activeLoanCount: state.activeLoans.length,
+    activeLoans: loansOf(state),
+    finances: financesOf(state),
   };
 }

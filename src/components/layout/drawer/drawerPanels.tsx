@@ -2,6 +2,7 @@ import { noop } from '@/lib/noop';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { CargoTab } from './CargoTab';
 import { ChatTab } from './ChatTab';
+import { PyBotTab } from './PyBotTab';
 import { LazyDebugTab, LazyGameTab } from './LazyGamePanels';
 import { LogTab } from './LogTab';
 import { FinancialsTab } from './FinancialsTab';
@@ -55,6 +56,7 @@ const PANEL_RENDERERS: Readonly<Record<DrawerTabId, PanelRenderer>> = {
     <CargoTab cargoHold={data.cargoHold} contracts={data.contracts} nameOf={data.systemNameOf} />
   ),
   chat: (data) => <ChatTab {...data.chat} />,
+  pybot: (data) => (data.pybot ? <PyBotTab {...data.pybot} /> : null),
   log: (data) => (
     <LogTab
       logEntries={data.logEntries}

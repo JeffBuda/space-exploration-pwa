@@ -4,6 +4,7 @@
  * playkit ledger (INTENT_LEDGER).
  */
 import type { GameAction } from './gameStateMachine.types';
+import { INTERNAL_COMMANDS } from './commandsInternal';
 
 /** Who dispatches an action: the UI, StarBot's planners, or the AutoBot engine. */
 export type CommandCaller = 'ui' | 'starbot' | 'autobot';
@@ -24,185 +25,143 @@ export interface CommandSpec<T extends GameAction['type'] = GameAction['type']> 
   readonly callers: readonly CommandCaller[];
   readonly risk: CommandRisk;
   readonly args: readonly CommandArg<T>[];
-  /** The Python name. Absent means PyBot may not call the action (default deny, PB-100). */
-  readonly pybot?: string;
+  /** The Python name(s). Absent means PyBot may not call the action (default deny, PB-100). */
+  readonly pybot?: string | readonly string[];
 }
 
 export const COMMANDS = {
-  ABORT_LANDING: {
-    callers: ['starbot'],
-    risk: 'internal',
-    args: [],
-  },
+  ...INTERNAL_COMMANDS,
   ACCEPT_CONTRACT: {
     callers: ['ui', 'starbot'],
     risk: 'spend',
     args: ['contract'],
+    pybot: 'accept_contract',
   },
   ACKNOWLEDGE_PIRATE_LOSS: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: ['destinationHasSpaceport'],
+    pybot: 'acknowledge_toll',
   },
   ACK_DISCOVERY: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
+    pybot: 'close_discovery',
   },
   APPROACH_LANDING: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
+    pybot: 'land',
   },
   BACK_TO_SYSTEM: {
     callers: ['ui', 'starbot', 'autobot'],
     risk: 'navigate',
     args: [],
+    pybot: 'back_to_system',
   },
   BUY_PROBE: {
     callers: ['ui', 'starbot'],
     risk: 'spend',
     args: ['tierId'],
+    pybot: 'buy_probe',
   },
   CHART_FRONTIER_EDGE: {
     callers: ['starbot'],
     risk: 'navigate',
     args: ['frontierNodeId'],
+    pybot: 'chart_edge',
   },
   CLEAR_ROUTE: {
     callers: ['ui', 'starbot', 'autobot'],
     risk: 'navigate',
     args: [],
+    pybot: 'clear_route',
   },
   COMPLETE_CONTRACT: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: ['contractId'],
-  },
-  COMPLETE_INSTALL: {
-    callers: ['ui', 'starbot'],
-    risk: 'navigate',
-    args: ['isStandalone', 'existingRun'],
-  },
-  CONTINUE_ENDLESS_MODE: {
-    callers: ['ui', 'starbot'],
-    risk: 'navigate',
-    args: [],
-  },
-  DEBUG_RESET_MINIGAME_PARAMS: {
-    callers: ['ui'],
-    risk: 'internal',
-    args: ['kind', 'paramId'],
-  },
-  DEBUG_SET_BANKRUPTCY_LIMIT: {
-    callers: ['ui'],
-    risk: 'internal',
-    args: ['limitCredits'],
-  },
-  DEBUG_SET_CREDITS: {
-    callers: ['ui'],
-    risk: 'internal',
-    args: ['credits'],
-  },
-  DEBUG_SET_ENERGY: {
-    callers: ['ui'],
-    risk: 'internal',
-    args: ['energy'],
-  },
-  DEBUG_SET_MINIGAME_PARAM: {
-    callers: ['ui'],
-    risk: 'internal',
-    args: ['kind', 'paramId', 'value'],
-  },
-  DEBUG_START_MINIGAME: {
-    callers: ['ui'],
-    risk: 'internal',
-    args: ['kind', 'practice'],
+    pybot: 'complete_contract',
   },
   DISMISS_EXPIRED_CONTRACT_NOTICE: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: ['contractId'],
-  },
-  DISMISS_FINANCIAL_ALERT: {
-    callers: ['ui'],
-    risk: 'internal',
-    args: ['alertId'],
+    pybot: 'dismiss_notice',
   },
   DISMISS_PROBE_NOTICE: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
+    pybot: 'dismiss_notice',
   },
   ENGAGE_WARP: {
     callers: ['ui', 'starbot', 'autobot'],
     risk: 'spend',
     args: ['firstLegEnergyCost', 'firstLegSeconds'],
+    pybot: 'warp',
   },
   ENTER_BANK: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
+    pybot: 'enter_bank',
   },
   ENTER_JOB_BOARD: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
+    pybot: 'enter_job_board',
   },
   ENTER_MARKET: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
+    pybot: 'enter_market',
   },
   ENTER_SPACEPORT: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: ['hasSpaceport'],
-  },
-  ESTABLISH_COLONY: {
-    callers: ['ui', 'starbot'],
-    risk: 'spend',
-    args: ['bodyId'],
+    pybot: 'dock',
   },
   EXECUTE_TRADE: {
     callers: ['ui', 'starbot'],
     risk: 'spend',
     args: ['direction', 'symbol', 'quantity', 'price', 'atomicNumber'],
-  },
-  FINISH_COLONY: {
-    callers: ['ui', 'starbot'],
-    risk: 'navigate',
-    args: ['bodyId'],
+    pybot: ['buy', 'sell'],
   },
   LAUNCH_PROBE: {
     callers: ['ui', 'starbot'],
     risk: 'spend',
     args: ['tierId', 'direction'],
+    pybot: 'launch_probe',
   },
   LEAVE_BANK: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
+    pybot: 'leave_bank',
   },
   LEAVE_JOB_BOARD: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
+    pybot: 'leave_job_board',
   },
   LEAVE_MARKET: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
+    pybot: 'leave_market',
   },
   LOAD_ROUTE_SLOT: {
     callers: ['starbot'],
     risk: 'navigate',
     args: [],
-  },
-  MINIGAME_ABORT: {
-    callers: ['ui', 'starbot'],
-    risk: 'internal',
-    args: [],
+    pybot: 'load_route',
   },
   MINIGAME_ACKNOWLEDGE_RESULT: {
     callers: ['ui', 'starbot'],
@@ -214,148 +173,72 @@ export const COMMANDS = {
     callers: ['ui', 'starbot'],
     risk: 'risky',
     args: [],
-  },
-  MINIGAME_SUBMIT: {
-    callers: ['ui'],
-    risk: 'internal',
-    args: ['log'],
+    pybot: 'assist',
   },
   PAYOFF_LOAN: {
     callers: ['ui', 'starbot'],
     risk: 'spend',
     args: ['loanId'],
-  },
-  PIRATE_BREACH: {
-    callers: ['starbot'],
-    risk: 'risky',
-    args: [],
+    pybot: 'payoff_loan',
   },
   PLOT_ROUTE_NODE: {
     callers: ['ui', 'starbot', 'autobot'],
     risk: 'navigate',
     args: ['nodeId'],
-  },
-  RECORD_AUTOBOT_STEP: {
-    callers: ['autobot'],
-    risk: 'internal',
-    args: ['actionType', 'target', 'reason'],
-  },
-  RESET_NEW_RUN: {
-    callers: ['ui', 'starbot'],
-    risk: 'risky',
-    args: [],
+    pybot: 'plot_route',
   },
   SAVE_ROUTE_SLOT: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
+    pybot: 'save_route',
   },
   SCAN_CURRENT_SYSTEM: {
     callers: ['ui', 'starbot', 'autobot'],
     risk: 'navigate',
     args: [],
+    pybot: 'scan_system',
   },
   SELECT_BODY: {
     callers: ['ui', 'starbot', 'autobot'],
     risk: 'navigate',
     args: ['bodyId'],
+    pybot: 'orbit',
   },
   SELECT_MINING_ELEMENT: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: ['elementSymbol'],
-  },
-  SET_AUTOBOT_MODE: {
-    callers: ['ui', 'starbot', 'autobot'],
-    risk: 'internal',
-    args: ['mode', 'reason'],
-  },
-  START_AUTOBOT_CHARTER: {
-    callers: ['starbot', 'autobot'],
-    risk: 'internal',
-    args: ['objective', 'targetSystemId', 'targetSystemCount', 'orders'],
-  },
-  START_MINIGAME: {
-    callers: ['ui', 'starbot'],
-    risk: 'internal',
-    args: ['kind'],
+    pybot: 'mine',
   },
   START_OR_ADVANCE_SCAN: {
     callers: ['ui', 'starbot', 'autobot'],
     risk: 'navigate',
     args: ['bodyId'],
+    pybot: 'scan_body',
   },
   TAKE_LOAN: {
     callers: ['ui', 'starbot'],
     risk: 'spend',
     args: ['offerId'],
+    pybot: 'take_loan',
   },
   TAKE_OFF: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
-  },
-  TAP_ROUTE_NODE: {
-    callers: ['ui', 'starbot'],
-    risk: 'navigate',
-    args: ['nodeId'],
-  },
-  TICK: {
-    callers: ['ui', 'starbot'],
-    risk: 'internal',
-    args: ['deltaMs', 'deltaSeconds', 'destinationHasSpaceport'],
+    pybot: 'take_off',
   },
   TIME_SKIP_CLICK: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: ['comboTier', 'destinationHasSpaceport'],
-  },
-  TOGGLE_DEBUG_CONSOLE: {
-    callers: [],
-    risk: 'internal',
-    args: [],
-  },
-  TOGGLE_SYSTEM_MENU: {
-    callers: [],
-    risk: 'internal',
-    args: [],
-  },
-  SET_TUTORIAL_ENABLED: {
-    callers: ['ui'],
-    risk: 'internal',
-    args: ['enabled'],
-  },
-  RESET_TUTORIAL: {
-    callers: ['ui'],
-    risk: 'internal',
-    args: [],
-  },
-  SET_TUTORIAL_SCREEN_UNDERSTOOD: {
-    callers: ['ui'],
-    risk: 'internal',
-    args: ['screenId', 'understood'],
-  },
-  TRIGGER_PIRATE_AMBUSH: {
-    callers: [],
-    risk: 'internal',
-    args: [],
+    pybot: 'skip_time',
   },
   UNDOCK_TO_ORBIT: {
     callers: ['ui', 'starbot', 'autobot'],
     risk: 'navigate',
     args: [],
-  },
-  UPDATE_AUTOBOT_ORDERS: {
-    callers: ['starbot', 'autobot'],
-    risk: 'internal',
-    args: [
-      'minEnergyReserve',
-      'scanSystems',
-      'scanBodies',
-      'bodyFilter',
-      'stopOnSafeBody',
-      'stopOnUnsafeBody',
-      'maxHops',
-    ],
+    pybot: 'undock',
   },
 } as const satisfies { readonly [T in GameAction['type']]: CommandSpec<T> };

@@ -49,6 +49,10 @@ def _quote(symbol):
 
 
 def minigame_step():
+    if minigame.result_pending:
+        if "acknowledge_result" in legal:
+            return acknowledge_result()
+        return None
     if minigame.active is None:
         if memory.get("_helper_assisted") is not None:
             memory["_helper_assisted"] = None

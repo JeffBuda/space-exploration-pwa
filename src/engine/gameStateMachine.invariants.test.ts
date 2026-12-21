@@ -18,6 +18,7 @@ import {
   type GamePhase,
   type GameState,
 } from './gameStateMachine';
+import { INITIAL_PYBOT_SLICE } from './gameStateMachine.pybot';
 import {
   COLONY_CONSTANTS,
   GAME_CONSTANTS,
@@ -211,6 +212,23 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
     type: 'RECORD_AUTOBOT_STEP',
     payload: { actionType: null, reason: 'test' },
   },
+  PYBOT_ACTIVATE: {
+    type: 'PYBOT_ACTIVATE',
+    payload: {
+      scriptId: 'sample',
+      scriptName: 'Sample',
+      source: 'def main():\n    return None\n',
+      languageVersion: 1,
+    },
+  },
+  PYBOT_PAUSE: { type: 'PYBOT_PAUSE' },
+  PYBOT_RESUME: { type: 'PYBOT_RESUME' },
+  PYBOT_DEACTIVATE: { type: 'PYBOT_DEACTIVATE' },
+  PYBOT_RESET_MEMORY: { type: 'PYBOT_RESET_MEMORY' },
+  PYBOT_STEP: {
+    type: 'PYBOT_STEP',
+    payload: { commit: INITIAL_PYBOT_SLICE, actions: [] },
+  },
 };
 const ALL_ACTION_TYPES = Object.keys(SAMPLE_ACTIONS) as ActionType[];
 
@@ -270,9 +288,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (64 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(64);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(64);
+  it('the action table covers the whole GameAction union (70 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(70);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(70);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2473,6 +2491,29 @@ describe('colony actions', () => {
     expect(finished.colonies[0].profitSharePct).toBe(COLONY_CONSTANTS.MIN_SHARE_PCT);
     expect(finished.colonyEstablishment).toBeNull();
     expect(finished.financialLedger.at(-1)?.kind).toBe('COLONY_ESTABLISH');
+  });
+});
+
+describe('9b. PyBot lifecycle and atomic step actions', () => {
+  it('exercises PYBOT_ACTIVATE, PYBOT_PAUSE, PYBOT_RESUME, PYBOT_STEP, PYBOT_RESET_MEMORY, and PYBOT_DEACTIVATE', () => {
+    const active = run(make({ gamePhase: 'STAR_SYSTEM_HUB' }), SAMPLE_ACTIONS.PYBOT_ACTIVATE);
+    expect(active.pybot.mode).toBe('ACTIVE');
+    const stepped = run(active, {
+      type: 'PYBOT_STEP',
+      payload: {
+        commit: { ...active.pybot, counters: { runs: 1, commandsSent: 0 } },
+        actions: [],
+      },
+    });
+    expect(stepped.pybot.counters.runs).toBe(1);
+    const paused = run(stepped, SAMPLE_ACTIONS.PYBOT_PAUSE);
+    expect(paused.pybot.mode).toBe('PAUSED');
+    const resumed = run(paused, SAMPLE_ACTIONS.PYBOT_RESUME);
+    expect(resumed.pybot.mode).toBe('ACTIVE');
+    const reset = run(resumed, SAMPLE_ACTIONS.PYBOT_RESET_MEMORY);
+    expect(reset.pybot.memory).toEqual({});
+    const idle = run(reset, SAMPLE_ACTIONS.PYBOT_DEACTIVATE);
+    expect(idle.pybot.mode).toBe('IDLE');
   });
 });
 

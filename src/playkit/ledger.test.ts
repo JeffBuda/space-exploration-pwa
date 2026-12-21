@@ -24,6 +24,12 @@ const INTERNAL = [
   'MINIGAME_ABORT',
   'MINIGAME_ACKNOWLEDGE_RESULT',
   'MINIGAME_SUBMIT',
+  'PYBOT_ACTIVATE',
+  'PYBOT_DEACTIVATE',
+  'PYBOT_PAUSE',
+  'PYBOT_RESET_MEMORY',
+  'PYBOT_RESUME',
+  'PYBOT_STEP',
   'RECORD_AUTOBOT_STEP',
   'RESET_TUTORIAL',
   'SET_AUTOBOT_MODE',
@@ -95,9 +101,9 @@ describe('INTENT_LEDGER classification', () => {
     expect('ADVANCE_MINING' in INTENT_LEDGER).toBe(false);
   });
 
-  it('classifies all 64 actions', () => {
+  it('classifies all 70 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(64);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(70);
   });
 });
 

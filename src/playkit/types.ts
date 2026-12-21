@@ -62,6 +62,25 @@ export interface ObservedPrice {
   readonly ask: number;
 }
 
+export interface ObservedFinances {
+  readonly maintenanceDue: number;
+  readonly loanPaymentDue: number;
+  readonly bankruptcyLimit: number;
+}
+
+export interface ObservedLoan {
+  readonly id: string;
+  readonly offerId: string;
+  readonly systemId: string;
+  readonly principalCredits: number;
+  readonly interestRate: number;
+  readonly termHours: number;
+  readonly totalOwedCredits: number;
+  readonly remainingPrincipalCredits: number;
+  readonly hoursBilled: number;
+  readonly pendingLoanCredits: number;
+}
+
 /** A plain read model of the game state, built by `observe`. It holds no unrevealed data (fog of war). */
 export interface Observation {
   readonly gamePhase: GamePhase;
@@ -90,6 +109,10 @@ export interface Observation {
   readonly endlessMode: boolean;
   /** Kind of the minigame the reducer would accept input for now, else null. */
   readonly activeMinigame: string | null;
+  /** True when a settled minigame result is waiting for acknowledgement. */
+  readonly minigameResultPending: boolean;
+  /** Current minigame attempt counter (1-based), or null when no minigame is active. */
+  readonly minigameAttempt: number | null;
   readonly systemHasSpaceport: boolean;
   /** Spaceport flag of the hop target, or of this system when no hop is running. */
   readonly destinationHasSpaceport: boolean;
@@ -101,6 +124,8 @@ export interface Observation {
   readonly contractOffers: readonly ContractListing[];
   readonly deliverableContractIds: readonly string[];
   readonly activeLoanCount: number;
+  readonly activeLoans: readonly ObservedLoan[];
+  readonly finances: ObservedFinances;
 }
 
 export interface Choice {

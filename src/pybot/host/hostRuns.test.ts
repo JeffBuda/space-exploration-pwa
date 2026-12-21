@@ -130,11 +130,15 @@ describe('charter S3-1: a script cannot change the projection', () => {
   });
 });
 
-describe('charter S3-1: names the projection does not build', () => {
-  it('reads a deferred global as an undefined name', () => {
-    const report = runWithHost(inMain('    memory["f"] = finances'));
-    expect(raisedKind(report)).toBe('NameError');
-    expect(raisedMessage(report)).toBe("name 'finances' is not defined");
+describe('charter S3-1: finances global and lazy global reads', () => {
+  it('exposes finances as a read-only record with maintenance_due, loan_payment_due and bankruptcy_limit', () => {
+    const report = runWithHost(
+      inMain(
+        '    memory["limit"] = finances.bankruptcy_limit\n    memory["maint"] = finances.maintenance_due'
+      )
+    );
+    expect(report.outcome.status).toBe('returned');
+    expect(raisedKind(runWithHost(inMain('    memory["f"] = finances')))).toBe('MemoryTypeError');
   });
 
   it('reads nothing when a script never touches a global', () => {

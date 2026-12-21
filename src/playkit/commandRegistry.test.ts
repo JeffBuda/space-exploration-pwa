@@ -36,13 +36,19 @@ describe('charter: every ledger intent maps to its registry entry, and internal 
   });
 });
 
-describe('charter: only MINIGAME_ACKNOWLEDGE_RESULT is callable by PyBot (PB-100, OQ-10)', () => {
-  it('names exactly one action with a pybot name, the acknowledgement PyBot needs after a minigame', () => {
+describe('charter: PyBot-callable actions carry pybot names in the registry (PB-100, OQ-10)', () => {
+  it('marks MINIGAME_ACKNOWLEDGE_RESULT and all player verbs callable by PyBot', () => {
     const named = ledgerKeys.flatMap((key) => {
       const name = specOf(key).pybot;
       return name === undefined ? [] : [{ key, name }];
     });
-    expect(named).toEqual([{ key: 'MINIGAME_ACKNOWLEDGE_RESULT', name: 'acknowledge_result' }]);
+    expect(named).toContainEqual({
+      key: 'MINIGAME_ACKNOWLEDGE_RESULT',
+      name: 'acknowledge_result',
+    });
+    expect(named).toContainEqual({ key: 'UNDOCK_TO_ORBIT', name: 'undock' });
+    expect(named).toContainEqual({ key: 'EXECUTE_TRADE', name: ['buy', 'sell'] });
+    expect(named.length).toBe(35);
   });
 });
 

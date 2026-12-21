@@ -15,6 +15,7 @@
  */
 
 import { AUTOBOT_INTENTS } from './copilotAutobotIntents';
+import { PYBOT_INTENTS } from './copilotPybotIntents';
 import { EXACT_INTENTS } from './copilotExactCommands';
 import { LOCAL_INTENTS } from './copilotLocalIntents';
 import { PRICE_INTENTS } from './copilotPriceIntents';
@@ -336,6 +337,7 @@ export const INTENTS: readonly IntentDefinition[] = [
   ...PROBE_INTENTS,
   ...EXACT_INTENTS,
   ...AUTOBOT_INTENTS,
+  ...PYBOT_INTENTS,
 ];
 
 validateIntentSlots(INTENTS);

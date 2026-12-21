@@ -113,11 +113,14 @@ describe("charter S3-2: a verb rejects bad arguments with CPython's fault text",
     });
   });
 
-  it('reports a verb that is reserved but not yet run as NotYetSupported', () => {
-    expect(faultOf(outcomeOf(inMain('return acknowledge_result()'), true))).toEqual({
-      kind: 'NotYetSupported',
-      message: 'acknowledge_result() is not supported yet',
-      line: 2,
+  it('runs acknowledge_result() and undock() as runnable verbs', () => {
+    expect(outcomeOf(inMain('return acknowledge_result()'), true)).toMatchObject({
+      status: 'returned',
+      value: { type: 'command', verb: 'acknowledge_result', args: [] },
+    });
+    expect(outcomeOf(inMain('return undock()'), true)).toMatchObject({
+      status: 'returned',
+      value: { type: 'command', verb: 'undock', args: [] },
     });
   });
 });
