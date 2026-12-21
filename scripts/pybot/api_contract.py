@@ -27,7 +27,7 @@ PAYLOAD_NAMES = frozenset({"cost", "price", "bid", "ask", "payload", "table"})
 UNIT_WORDS = re.compile(r"\b(seconds|energy|credits|count|units|percent|ratio)\b")
 ALLOWED_IMPORT_ROOTS = frozenset({"__future__", "dataclasses", "typing", "collections", "pybot"})
 SECTION_TITLES = frozenset({"Args", "Returns", "Example", "Invariants", "Attributes"})
-ENTRY = re.compile(r"^\*{0,2}(\w+)\s*(\([^)]*\))?\s*:(.*)$")
+ENTRY = re.compile(r"^\*{0,2}(\w+)(?:\s*\([^)]*\))?\s*:(.*)$")
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,18 @@ class Problem:
 
     def render(self) -> str:
         return f"{self.path}:{self.line} {self.rule} {self.message}"
+
+
+def inside_repo(path: Path) -> bool:
+    """True when the path, with symlinks and `..` resolved, stays under the repository root."""
+    return path.resolve().is_relative_to(ROOT)
+
+
+def repo_path(value: str) -> Path:
+    path = Path(value)
+    if not inside_repo(path):
+        raise argparse.ArgumentTypeError(f"{value} is outside the repository")
+    return path
 
 
 def indent_of(line: str) -> int:
@@ -69,7 +81,7 @@ def entries(body: list[str] | None) -> dict[str, str]:
         match = ENTRY.match(line.strip()) if indent_of(line) == base else None
         if match:
             current = match.group(1)
-            texts[current] = [match.group(3).strip()]
+            texts[current] = [match.group(2).strip()]
         elif current is not None:
             texts[current].append(line.strip())
     return {name: " ".join(parts) for name, parts in texts.items()}
@@ -275,6 +287,8 @@ def command_stubs(stubs_dir: Path) -> dict[str, int]:
 
 def registry_problems(stubs_dir: Path, manifest_path: Path) -> list[Problem]:
     """R4: the command names in commands.py are the names the registry marks for PyBot."""
+    if not inside_repo(manifest_path):
+        return [Problem(manifest_path, 0, "R4", "manifest is outside the repository")]
     commands_file = stubs_dir / f"{COMMAND_MODULE}.py"
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -307,6 +321,8 @@ def parse_stubs(stubs_dir: Path) -> tuple[list[tuple[Path, ast.Module]], list[Pr
 
 
 def check(stubs_dir: Path, manifest_path: Path) -> list[Problem]:
+    if not inside_repo(stubs_dir):
+        return [Problem(stubs_dir, 0, "stubs", "stubs directory is outside the repository")]
     if not stubs_dir.is_dir():
         return [Problem(stubs_dir, 0, "stubs", "stubs directory not found")]
     trees, problems = parse_stubs(stubs_dir)
@@ -320,8 +336,8 @@ def check(stubs_dir: Path, manifest_path: Path) -> list[Problem]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="PyBot API contract check (API-DOCS.md section 4).")
-    parser.add_argument("--stubs", type=Path, default=DEFAULT_STUBS)
-    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    parser.add_argument("--stubs", type=repo_path, default=DEFAULT_STUBS)
+    parser.add_argument("--manifest", type=repo_path, default=DEFAULT_MANIFEST)
     args = parser.parse_args(argv)
     problems = check(args.stubs, args.manifest)
     for problem in problems:

@@ -43,6 +43,22 @@ describe('API contract: the passing stubs agree with each other and the registry
     expect(status).toBe(0);
   });
 
+  it('refuses a stubs directory or manifest outside the repository, before reading it', () => {
+    const outside = spawnSync('python3', [SCRIPT, '--stubs', '/etc'], { encoding: 'utf8' });
+    expect(`${outside.stdout}${outside.stderr}`).toContain('/etc is outside the repository');
+    expect(outside.status).toBe(2);
+
+    const manifest = spawnSync(
+      'python3',
+      [SCRIPT, '--stubs', join(CONTRACT_DIR, 'pass', 'pybot'), '--manifest', '/etc/passwd'],
+      { encoding: 'utf8' }
+    );
+    expect(`${manifest.stdout}${manifest.stderr}`).toContain(
+      '/etc/passwd is outside the repository'
+    );
+    expect(manifest.status).toBe(2);
+  });
+
   it('fails with a clear message when the stubs directory is missing', () => {
     const { status, output } = runContract(join(CONTRACT_DIR, 'no-such-stubs'));
     expect(output).toContain('stubs directory not found');

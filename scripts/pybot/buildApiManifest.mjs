@@ -12,7 +12,7 @@ const MANIFEST_PATH = join(ROOT, 'pybot-stubs', 'manifest.json');
 const REGISTRY_RELATIVE = 'src/engine/commands.ts';
 
 const ENTRY = /^ {2}([A-Z_]+): \{\n([\s\S]*?)^ {2}\},$/gm;
-const PYBOT_NAME = /^\s*pybot: '([a-z_][a-z0-9_]*)',$/m;
+const PYBOT_NAME = /^[ \t]*pybot: '([a-z_][a-z0-9_]*)',$/m;
 
 /** The PyBot-named actions of the registry, sorted by PyBot name. An entry without a `pybot` line is not listed (PB-100). */
 export function registryCommands(source) {
