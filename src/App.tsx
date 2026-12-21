@@ -12,10 +12,11 @@ import { useViewportDiagnostics } from '@/hooks/useViewportDiagnostics';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { useWallClockMs } from '@/hooks/useWallClockMs';
 import { useRouteHandlers } from '@/hooks/useRouteHandlers';
+import { useMapSheets } from '@/hooks/useMapSheets';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
 import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { useTransitConfirm as useConfirm } from '@/app/useTransitConfirm';
-import { buildKnownMapView } from '@/lib/knownMap';
+import { useKnownMapView } from '@/hooks/useKnownMapView';
 import { destinationHandler, resolveNextStrip } from '@/app/nextStrip';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
@@ -46,12 +47,12 @@ interface DrawerArgs {
   readonly markAlertsRead: () => void;
   readonly setDrawerState: Dispatch<SetStateAction<DrawerState>>;
   readonly setDrawerTab: Dispatch<SetStateAction<DrawerTabId>>;
-  readonly openStarChart: () => void;
+  readonly showMap: () => void;
 }
 
 /** The drawer control the shell hands to the screens: tabs, help bar, chat and contract alerts. */
 function buildDrawerControl(args: DrawerArgs): DrawerControl {
-  const { copilot, openStarChart } = args;
+  const { copilot, showMap } = args;
   return {
     helpBar: args.helpBar,
     state: args.drawerState,
@@ -64,7 +65,7 @@ function buildDrawerControl(args: DrawerArgs): DrawerControl {
       args.markAlertsRead();
       args.setDrawerTab(next);
     },
-    openStarChart,
+    showMap,
     contractAlerts: args.contractAlerts,
     onDismissContractAlert: args.onDismissContractAlert,
     unreadLogAlerts: args.unreadLogAlerts,
@@ -118,29 +119,10 @@ export const App = () => {
   );
   const screenBodies = useMemo(() => Object.values(bodyById), [bodyById]);
   const [hubBodyId, setHubBodyId] = useState<string | null>(null);
-  // Fog of war: only the known subgraph reaches the map and pathfinding.
-  const { nodes: mapNodes, edges: mapEdges } = useMemo(
-    () =>
-      buildKnownMapView({
-        universeNodes: state.universeNodes,
-        universeEdges: state.universeEdges,
-        revealedNodeIds: state.revealedNodeIds,
-        scannedSystemIds: state.scannedSystemIds,
-        probeChartedEdgeIds: state.probeChartedEdgeIds,
-        currentLocationId: state.currentLocationId,
-      }),
-    [
-      state.universeNodes,
-      state.universeEdges,
-      state.revealedNodeIds,
-      state.scannedSystemIds,
-      state.probeChartedEdgeIds,
-      state.currentLocationId,
-    ]
-  );
+  const { nodes: mapNodes, edges: mapEdges } = useKnownMapView(state);
   const [routeError, setRouteError] = useState<string | null>(null);
   const [drawerState, setDrawerState] = useState<DrawerState>('collapsed');
-  const [drawerTab, setDrawerTab] = useState<DrawerTabId>('nav');
+  const [drawerTab, setDrawerTab] = useState<DrawerTabId>('cargo');
   const {
     contracts,
     contractAlerts,
@@ -160,7 +142,17 @@ export const App = () => {
     setDrawerTab(panel);
     setDrawerState('fullscreen');
   };
-  const stripHandlers = { dispatch, openPanel, selectHubBody: setHubBodyId };
+  const sheets = useMapSheets(state.gamePhase);
+  const showMap = () => {
+    setDrawerState('collapsed');
+    sheets.onMinimizedChange(true);
+    sheets.onSystemOpenChange(false);
+  };
+  const inspectBody = (bodyId: string) => {
+    setHubBodyId(bodyId);
+    sheets.onSystemOpenChange(true);
+  };
+  const stripHandlers = { dispatch, openPanel, showMap, selectHubBody: inspectBody };
   const helpBar: HelpBarControl = {
     nextStrip: showHelpBar ? resolveNextStrip(state, stripHandlers) : undefined,
     visible: showHelpBar,
@@ -168,7 +160,6 @@ export const App = () => {
     // Contract expiry costs Credits, so it outranks the (informational) probe report.
     alert: helpAlert ?? toProbeAlert(probes),
   };
-  const openStarChart = () => openPanel('nav');
   const copilot = useCopilotSession(state, dispatch);
   const drawer = buildDrawerControl({
     helpBar,
@@ -181,7 +172,7 @@ export const App = () => {
     markAlertsRead,
     setDrawerState,
     setDrawerTab,
-    openStarChart,
+    showMap,
   });
 
   const summary = computeRouteSummary(
@@ -220,6 +211,9 @@ export const App = () => {
     bodies: screenBodies,
     hubBodyId,
     onHubBodySelect: setHubBodyId,
+    sheets,
+    onInspectSystem: () => sheets.onSystemOpenChange(true),
+    onInspectBody: inspectBody,
     summary,
     onContinueRoute: requestEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,

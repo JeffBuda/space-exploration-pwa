@@ -8,6 +8,11 @@ import {
 import { resolveHudTitle } from '@/lib/hudTitle';
 import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
+import { MapDock } from '@/components/map/MapDock';
+import { PhaseSheet } from '@/components/layout/PhaseSheet';
+import { noop } from '@/lib/noop';
+import { DemoMapStage } from './mapStageFixture';
+import { STAGE_COURSE } from './mapStageData';
 import {
   SpaceportWelcomeActionDock,
   SpaceportWelcomeScreen,
@@ -222,7 +227,7 @@ function DemoShell({
     initial.discoveredElementIds ?? []
   );
   const [logEntries] = useState<LogEntry[]>(initial.logEntries ?? []);
-  const [activeTab, setActiveTab] = useState<DrawerTabId>('nav');
+  const [activeTab, setActiveTab] = useState<DrawerTabId>('cargo');
 
   const addCredits = (delta: number) => setCredits((c) => c + Math.floor(delta));
   const addEnergy = (delta: number) =>
@@ -266,16 +271,12 @@ function DemoShell({
       systemName="Sol"
       credits={credits}
       energy={energy}
-      tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
+      tabs={['cargo', 'chat', 'log', 'game', 'debug']}
       activeTab={activeTab}
       onActiveTabChange={setActiveTab}
       actionDock={actionDock?.(api)}
       nextStrip={{ title: 'Scan Cantor b', detail: 'New: Fe, Ni' }}
       drawerData={{
-        nodes: undefined,
-        edges: undefined,
-        currentLocationId: 'sol',
-        activeRoute: [],
         cargoHold,
         discoveredElementIds,
         logEntries,
@@ -331,53 +332,57 @@ export const StarSystemHub: Story = {
     docs: {
       description: {
         story:
-          'Orbital hub at Sol (toggleable intermediate multi-hop system) with celestial bodies, pre-scan spectral hints, Select Body, Open Spaceport Market, and contextual Continue Route CTA.',
+          'The Star Map is the screen. At Sol the dock offers Inspect System / Orbit and Back to Spaceport (both secondary) above the course controls, whose single primary CTA is Begin Transit. Nothing changes the game phase until a commit button is pressed.',
       },
     },
   },
   render: () => (
     <DemoShell
       phase="STAR_SYSTEM_HUB"
-      actionDock={(_api) => (
-        <StarSystemActionDock
-          hasSpaceport={true}
-          onOpenSpaceport={() => {}}
-          routeSummary={{
-            legs: [],
-            totalDistanceLY: 0,
-            totalEnergyCost: 0,
-            totalDurationSeconds: 0,
-            canAfford: true,
-            energyShortfall: 0,
+      actionDock={() => (
+        <MapDock
+          route={{
+            summary: STAGE_COURSE,
+            hasCourse: true,
+            warpAvailable: true,
+            currentEnergy: 86,
+            maxEnergy: 100,
+            needsScan: false,
+            onSaveCourse: noop,
+            onClearRoute: noop,
+            onEngageWarp: noop,
           }}
+          onInspectSystem={noop}
+          onOpenSpaceport={noop}
         />
       )}
     >
+      {() => <DemoMapStage activeRoute={['proxima']} />}
+    </DemoShell>
+  ),
+};
+
+export const StarSystemSheet: Story = {
+  name: '03b Star System Sheet',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Inspect-first: tapping the ship’s system, a planet, a moon or the port opens the system sheet over the live map. Orbit view and body cards are read-only; Scan / Go to <body> and Back to Spaceport are the commit buttons in its dock.',
+      },
+    },
+  },
+  render: () => (
+    <DemoShell phase="STAR_SYSTEM_HUB">
       {() => (
-        <StarSystemScreen
-          systemName="Sol"
-          hasSpaceport={true}
-          routeSummary={{
-            legs: [
-              {
-                legIndex: 0,
-                fromNodeId: 'sol',
-                toNodeId: 'proxima',
-                toNodeName: 'Proxima Centauri',
-                distanceLY: 4.2,
-                energyCost: 42,
-                durationSeconds: 126,
-              },
-            ],
-            totalDistanceLY: 4.2,
-            totalEnergyCost: 42,
-            totalDurationSeconds: 126,
-            canAfford: true,
-            energyShortfall: 0,
-          }}
-          onSelectBody={() => {}}
-          onOpenSpaceport={() => {}}
-        />
+        <DemoMapStage>
+          <PhaseSheet
+            title="Sol System"
+            dock={<StarSystemActionDock hasSpaceport onOpenSpaceport={noop} />}
+          >
+            <StarSystemScreen systemName="Sol" onSelectBody={noop} />
+          </PhaseSheet>
+        </DemoMapStage>
       )}
     </DemoShell>
   ),
@@ -400,7 +405,6 @@ export const SpaceportWelcome: Story = {
     >
       {() => (
         <SpaceportWelcomeScreen
-          systemName="Sol"
           badges={{ codexCount: 112, newContractCount: 2 }}
           onEnterMarket={() => {}}
           onOpenJobBoard={() => {}}

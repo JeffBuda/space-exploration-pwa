@@ -70,15 +70,11 @@ describe('StarTravelScreen', () => {
     expect(list.queryByText('Iron')).not.toBeInTheDocument();
   });
 
-  it('shows the map slot above the countdown, and nothing extra without one', () => {
-    const { rerender } = render(<StarTravelScreen {...base} />);
-    expect(screen.queryByTestId('transit-map')).not.toBeInTheDocument();
-    rerender(<StarTravelScreen {...base} map={<p>live map</p>} />);
-    const map = screen.getByTestId('transit-map');
-    expect(map).toHaveTextContent('live map');
-    expect(
-      map.compareDocumentPosition(screen.getByText('Arrives in 2:57')) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+  it('floats the countdown over the bottom of the live map, which stays tappable above it', () => {
+    render(<StarTravelScreen {...base} />);
+    const overlay = screen.getByTestId('transit-info');
+    expect(overlay.className).toContain('pointer-events-none');
+    expect(overlay.className).toContain('absolute');
+    expect(within(overlay).getByText('Arrives in 2:57')).toBeInTheDocument();
   });
 });

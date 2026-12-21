@@ -25,6 +25,11 @@ export interface SystemExpansionLayerProps {
   zoom: number;
   tier: MapZoomTier;
   viewport: Viewport;
+  /** Touch-target edge in screen px (>= 44); bodies and ports are tappable at the deep tier. */
+  hitSize?: number;
+  /** Inspect-first: a tapped body opens its card; nothing about the game changes. */
+  onBodyTap?: (systemId: string, bodyId: string) => void;
+  onPortTap?: (systemId: string) => void;
 }
 
 /** Scanned systems expanded into star, planets and moons; deep zoom adds crisp element text. */
@@ -35,6 +40,9 @@ export function SystemExpansionLayer({
   zoom,
   tier,
   viewport,
+  hitSize = 44,
+  onBodyTap,
+  onPortTap,
 }: SystemExpansionLayerProps) {
   const layouts = useMemo(
     () =>
@@ -79,6 +87,15 @@ export function SystemExpansionLayer({
               />
             ) : null}
             <BodyReadouts system={system} detail={systemDetail} readouts={readouts} />
+            {deep ? (
+              <SystemHitTargets
+                system={system}
+                detail={systemDetail}
+                hitSize={hitSize}
+                onBodyTap={onBodyTap}
+                onPortTap={onPortTap}
+              />
+            ) : null}
           </g>
         );
       })}
@@ -115,4 +132,91 @@ function BodyReadouts({
       />
     );
   });
+}
+
+interface SystemHitTargetsProps {
+  system: PlannedSystem;
+  detail: MapSystemDetail;
+  hitSize: number;
+  onBodyTap?: (systemId: string, bodyId: string) => void;
+  onPortTap?: (systemId: string) => void;
+}
+
+function HitRect({
+  x,
+  y,
+  size,
+  label,
+  onTap,
+}: {
+  x: number;
+  y: number;
+  size: number;
+  label: string;
+  onTap: () => void;
+}) {
+  return (
+    <g
+      role="button"
+      aria-label={label}
+      pointerEvents="auto"
+      className="cursor-pointer touch-none"
+      onClick={(event) => {
+        event.stopPropagation();
+        onTap();
+      }}
+    >
+      <rect
+        x={x - size / 2}
+        y={y - size / 2}
+        width={size}
+        height={size}
+        fill="transparent"
+        data-testid="map-hit-target"
+      />
+    </g>
+  );
+}
+
+/** Screen-px touch targets over each body (moons last, so they win overlaps) and the port. */
+function SystemHitTargets({
+  system,
+  detail,
+  hitSize,
+  onBodyTap,
+  onPortTap,
+}: SystemHitTargetsProps) {
+  const placements = [...system.layout.placements].sort(
+    (a, b) => Number(a.parentBodyId !== null) - Number(b.parentBodyId !== null)
+  );
+  const systemId = system.node.id;
+  return (
+    <>
+      {onBodyTap
+        ? placements.map((placement) => {
+            const body = detail.bodies.find((b) => b.id === placement.bodyId);
+            if (!body) return null;
+            return (
+              <HitRect
+                key={body.id}
+                x={system.center.x + placement.x * system.unitPx}
+                y={system.center.y + placement.y * system.unitPx}
+                size={hitSize}
+                label={`Inspect ${body.name}`}
+                onTap={() => onBodyTap(systemId, body.id)}
+              />
+            );
+          })
+        : null}
+      {onPortTap && detail.port ? (
+        <HitRect
+          x={system.center.x}
+          y={system.center.y + PORT_BLOCK_TOP_PX}
+          size={hitSize}
+          label={`Inspect ${system.node.name} Spaceport`}
+          onTap={() => onPortTap(systemId)}
+        />
+      ) : null}
+    </>
+  );
 }

@@ -30,7 +30,7 @@ import type { CopilotPlan, CopilotReply, RouteCommand } from './copilotTypes';
 import { formatEnergyNeeded } from './hudFormat';
 import { formatHudEnergy } from './hudTitle';
 
-/** Route summary over the known (fog-of-war filtered) map, as the Nav tab shows it. */
+/** Route summary over the known (fog-of-war filtered) map, as the Star Map shows it. */
 export function routeSummaryOf(state: GameState): RouteSummary {
   const { nodes, edges } = buildKnownMapView(state);
   return computeRouteSummary(

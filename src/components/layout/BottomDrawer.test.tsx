@@ -1,41 +1,16 @@
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { RouteSummary } from '@/engine/mapTypes';
 import { deliveryItem } from '@/test/deliveryItem';
 import { BottomDrawer, type DrawerState } from './BottomDrawer';
 
-const ROUTE: RouteSummary = {
-  legs: [
-    {
-      legIndex: 0,
-      fromNodeId: 'sol',
-      toNodeId: 'alpha',
-      toNodeName: 'Alpha',
-      distanceLY: 4,
-      energyCost: 10,
-      durationSeconds: 60,
-    },
-  ],
-  totalDistanceLY: 4,
-  totalEnergyCost: 10,
-  totalDurationSeconds: 60,
-  canAfford: true,
-  energyShortfall: 0,
-};
-
-function Harness({ onGo = vi.fn() }: { onGo?: () => void }) {
+function Harness() {
   const [state, setState] = useState<DrawerState>('collapsed');
   return (
     <>
       <output data-testid="state">{state}</output>
-      <BottomDrawer
-        tabs={['nav', 'cargo']}
-        drawerState={state}
-        onDrawerStateChange={setState}
-        drawerData={{ summary: ROUTE, activeRoute: ['alpha'], onEngageWarp: onGo }}
-      />
+      <BottomDrawer tabs={['cargo', 'chat']} drawerState={state} onDrawerStateChange={setState} />
     </>
   );
 }
@@ -47,14 +22,14 @@ const pointer = (el: Element, type: 'pointerdown' | 'pointerup', clientY: number
   fireEvent(el, new MouseEvent(type, { bubbles: true, clientY }));
 
 describe('BottomDrawer tab set', () => {
-  const ALL_TABS = ['nav', 'cargo', 'chat', 'log', 'game', 'achievements', 'debug'] as const;
+  const ALL_TABS = ['cargo', 'chat', 'log', 'game', 'achievements', 'debug'] as const;
 
-  it('shows five phone tabs: Game, Missions, Hold, Comms, Nav', () => {
+  it('shows four phone tabs: Game, Missions, Hold, Comms (the map is the screen)', () => {
     render(<BottomDrawer tabs={[...ALL_TABS]} />);
     const names = within(screen.getByTestId('bottom-drawer'))
       .getAllByRole('tab')
       .map((tab) => tab.getAttribute('aria-label'));
-    expect(names).toEqual(['Game', 'Missions', 'Hold', 'Comms', 'Nav']);
+    expect(names).toEqual(['Game', 'Missions', 'Hold', 'Comms']);
   });
 
   it('opens the Game tab with the save tools', async () => {
@@ -115,7 +90,7 @@ describe('BottomDrawer overlay', () => {
 
   it('every tab opens fullscreen; pressing the active tab again collapses', async () => {
     render(<Harness />);
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Comms' }));
     expect(drawerState()).toBe('fullscreen');
     expect(screen.getByTestId('bottom-drawer').className).toContain('h-full');
 
@@ -139,19 +114,19 @@ describe('BottomDrawer overlay', () => {
     render(<Harness />);
     const drawer = screen.getByTestId('bottom-drawer');
     expect(drawer.className).not.toContain('border-primary');
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Hold' }));
     expect(drawerState()).toBe('fullscreen');
     expect(drawer.className).toContain('border-primary');
     expect(drawer.className).toContain('shadow-');
     expect(screen.getByTestId('bottom-drawer-grabber')).toBeInTheDocument();
     const header = screen.getByTestId('bottom-drawer-header');
     expect(header.className).toContain('bg-primary/10');
-    expect(within(header).getByText('Nav')).toBeInTheDocument();
+    expect(within(header).getByText('Hold')).toBeInTheDocument();
   });
 
   it('the close button is large (48px) and outlined in the primary colour', async () => {
     render(<Harness />);
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Hold' }));
     const close = screen.getByRole('button', { name: 'Collapse drawer' });
     expect(close.className).toContain('h-12');
     expect(close.className).toContain('w-12');
@@ -178,34 +153,18 @@ describe('BottomDrawer overlay', () => {
     expect(drawerState()).toBe('collapsed');
   });
 
-  it('Nav opens full with a down chevron left of X; toggling flips half/full; X closes', async () => {
+  it('Cargo opens full with a down chevron; toggling flips to half and back; X closes', async () => {
     render(<Harness />);
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Hold' }));
     const toggle = screen.getByTestId('drawer-height-toggle');
     const close = screen.getByRole('button', { name: 'Collapse drawer' });
-    expect(toggle).toHaveAccessibleName('Collapse drawer to half height');
     expect(toggle).toHaveAttribute('data-drawer-height', 'full');
+    expect(toggle).toHaveAccessibleName('Collapse drawer to half height');
     expect(toggle.nextElementSibling).toBe(close);
     for (const b of [toggle, close]) {
       expect(b.className).toContain('min-h-[44px]');
       expect(b.className).toContain('min-w-[44px]');
     }
-    await userEvent.click(toggle);
-    expect(drawerState()).toBe('expanded');
-    expect(toggle).toHaveAccessibleName('Expand drawer to full height');
-    expect(toggle).toHaveAttribute('data-drawer-height', 'half');
-    await userEvent.click(toggle);
-    expect(drawerState()).toBe('fullscreen');
-    await userEvent.click(close);
-    expect(drawerState()).toBe('collapsed');
-  });
-
-  it('Cargo opens full with a down chevron; toggling flips to half and back; X closes', async () => {
-    render(<Harness />);
-    await userEvent.click(screen.getByRole('tab', { name: 'Hold' }));
-    const toggle = screen.getByTestId('drawer-height-toggle');
-    expect(toggle).toHaveAttribute('data-drawer-height', 'full');
-    expect(toggle).toHaveAccessibleName('Collapse drawer to half height');
     await userEvent.click(toggle);
     expect(drawerState()).toBe('expanded');
     expect(toggle).toHaveAccessibleName('Expand drawer to full height');
@@ -215,20 +174,10 @@ describe('BottomDrawer overlay', () => {
     expect(drawerState()).toBe('collapsed');
   });
 
-  it('Begin Transit in the Nav tab engages warp and closes the drawer', async () => {
-    const onGo = vi.fn();
-    render(<Harness onGo={onGo} />);
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
-    expect(drawerState()).toBe('fullscreen');
-    await userEvent.click(screen.getByRole('button', { name: 'Begin Transit' }));
-    expect(onGo).toHaveBeenCalledTimes(1);
-    expect(drawerState()).toBe('collapsed');
-  });
-
   it('keyboard open: no header, no tab bar, panel fills the sheet to the keyboard edge', () => {
     render(
       <BottomDrawer
-        tabs={['nav', 'cargo', 'chat', 'log', 'achievements']}
+        tabs={['cargo', 'chat', 'log', 'achievements']}
         defaultTab="chat"
         defaultState="fullscreen"
         keyboardOpen
@@ -246,7 +195,7 @@ describe('BottomDrawer overlay', () => {
   });
 
   it('keyboard open from half height still fills the sheet height', () => {
-    render(<BottomDrawer tabs={['nav', 'cargo']} defaultState="expanded" keyboardOpen />);
+    render(<BottomDrawer tabs={['cargo', 'chat']} defaultState="expanded" keyboardOpen />);
     expect(screen.getByTestId('bottom-drawer').className).toContain('h-full');
   });
 
@@ -266,17 +215,17 @@ describe('BottomDrawer phone tabs', () => {
     for (const tab of screen.getAllByRole('tab')) {
       expect(tab).toHaveAttribute('data-state', 'inactive');
     }
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Comms' }));
     expect(drawerState()).toBe('fullscreen');
-    expect(screen.getByRole('tab', { name: 'Nav' })).toHaveAttribute('data-state', 'active');
-    await userEvent.click(screen.getByRole('tab', { name: 'Nav' }));
+    expect(screen.getByRole('tab', { name: 'Comms' })).toHaveAttribute('data-state', 'active');
+    await userEvent.click(screen.getByRole('tab', { name: 'Comms' }));
     expect(drawerState()).toBe('collapsed');
   });
 
   it('badges Missions with deliveries ready to complete and Comms with unread alerts', () => {
     render(
       <BottomDrawer
-        tabs={['nav', 'cargo', 'chat', 'log', 'achievements']}
+        tabs={['cargo', 'chat', 'log', 'achievements']}
         drawerData={{ contracts: [READY, BLOCKED], unreadLogAlerts: 3 }}
       />
     );
@@ -287,16 +236,14 @@ describe('BottomDrawer phone tabs', () => {
   });
 
   it('shows no badge when nothing is ready or unread', () => {
-    render(
-      <BottomDrawer tabs={['nav', 'achievements', 'chat']} drawerData={{ contracts: [BLOCKED] }} />
-    );
+    render(<BottomDrawer tabs={['achievements', 'chat']} drawerData={{ contracts: [BLOCKED] }} />);
     expect(screen.queryByTestId('missions-badge')).not.toBeInTheDocument();
     expect(screen.queryByTestId('comms-badge')).not.toBeInTheDocument();
   });
 
   it('only offers tabs whose panels the shell provides', () => {
-    render(<BottomDrawer tabs={['nav']} />);
+    render(<BottomDrawer tabs={['cargo']} />);
     const names = screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'));
-    expect(names).toEqual(['Nav']);
+    expect(names).toEqual(['Hold']);
   });
 });

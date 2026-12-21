@@ -10,6 +10,7 @@ import type { ContractCardView } from '@/lib/contractSort';
 import type { DrawerState } from '@/components/layout/BottomDrawer';
 import { type ProbesView } from '@/lib/probeView';
 import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
+import type { MapSheetsControl } from '@/hooks/useMapSheets';
 
 /** Shell-owned help slot: the Next strip (undefined when hidden) and its Game-menu toggle. */
 export interface HelpBarControl {
@@ -32,15 +33,15 @@ export interface ContractsView {
   onComplete: (contractId: string) => void;
 }
 
-/** Shell-owned drawer state, so docks can open the drawer (e.g. Open Star Chart). */
+/** Shell-owned drawer state, so docks can open the drawer. */
 export interface DrawerControl {
   helpBar: HelpBarControl;
   state: DrawerState;
   activeTab: DrawerTabId;
   onStateChange: (state: DrawerState) => void;
   onActiveTabChange: (tab: DrawerTabId) => void;
-  /** Slide the Nav tab (star chart) open over the current screen. */
-  openStarChart: () => void;
+  /** Bring the Star Map to the front: close the drawer and fold the phase sheet away. */
+  showMap: () => void;
   /** High-priority CONTRACT_EXPIRED Log entries and how many are still unread. */
   contractAlerts: ContractAlertEntry[];
   onDismissContractAlert: (alertId: string) => void;
@@ -59,6 +60,12 @@ export interface HubView {
   /** Hub-only preview selection (tap a body for details; Go to … commits). Not game state. */
   hubBodyId: string | null;
   onHubBodySelect: (bodyId: string | null) => void;
+  /** Inspect-first sheets over the map (folded phase sheet, ship's system sheet). */
+  sheets: MapSheetsControl;
+  /** Opens the ship's system sheet; the game phase does not change. */
+  onInspectSystem: () => void;
+  /** Opens the ship's system sheet on one body; the game phase does not change. */
+  onInspectBody: (bodyId: string) => void;
   summary: RouteSummary;
   onContinueRoute: () => void;
   onEditModeNodeTap: (nodeId: string) => void;

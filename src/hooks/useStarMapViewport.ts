@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { StarNode, ViewportTransform } from '@/engine/mapTypes';
+import { MAP_ZOOM_TIER_START } from '@/lib/mapZoomTier';
 import {
   createProjection,
   zoomAround,
@@ -48,6 +49,8 @@ export interface StarMapViewportApi {
   hitSlopSize: number;
   /** Re-center the viewport on the ship. */
   recenterOnShip: () => void;
+  /** Centre a system and zoom to the deep tier, where its bodies and moons are tappable. */
+  focusSystem: (nodeId: string) => void;
   /** Multiply the zoom by `factor` (clamped to min/max) around `anchor` (container px);
    *  defaults to the centre of the visible map area. */
   zoomBy: (factor: number, anchor?: MapPoint) => void;
@@ -218,6 +221,17 @@ export function useStarMapViewport({
     setTransform(clampTransform(centerOnPoint(focus, transform.scale, viewportSize)));
   }, [nodes, currentLocationId, shipFocus, viewportSize, transform, clampTransform]);
 
+  const focusSystem = useCallback(
+    (nodeId: string) => {
+      const node = lookup(nodes, nodeId);
+      if (!node) return;
+      const focus = { x: lyToCanvasPx(node.x), y: lyToCanvasPx(node.y) };
+      const scale = Math.max(transform.scale, MAP_ZOOM_TIER_START.deep);
+      setTransform(clampTransform(centerOnPoint(focus, scale, viewportSize)));
+    },
+    [nodes, transform.scale, viewportSize, clampTransform]
+  );
+
   const zoomBy = useCallback(
     (factor: number, anchor?: MapPoint) => {
       const center = { x: viewportSize.width / 2, y: (viewportSize.height - insetBottom) / 2 };
@@ -342,6 +356,7 @@ export function useStarMapViewport({
     showLabels,
     hitSlopSize,
     recenterOnShip,
+    focusSystem,
     zoomBy,
     localPoint,
     handlePointerDown,

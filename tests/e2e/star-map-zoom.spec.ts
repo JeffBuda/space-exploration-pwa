@@ -6,7 +6,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { pressDrawerTab } from './helpers/drawer';
+import { showStarMap } from './helpers/drawer';
 import { hubSeed } from './helpers/phaseScenarios';
 
 /** Glyph scale is clamped to 0.9-1.2x (GAME_CONSTANTS), so type size varies <= 1.2/0.9 overall. */
@@ -78,11 +78,9 @@ async function press(page: Page, name: 'Zoom in' | 'Zoom out', times: number) {
   for (let i = 0; i < times && (await button.isEnabled()); i++) await button.click();
 }
 
-async function openMap(page: Page, withDrawer: boolean) {
+async function openMap(page: Page) {
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-  if (withDrawer) await pressDrawerTab(page, 'Nav');
-  else await page.getByRole('tab', { name: 'Nav', exact: true }).click();
-  await expect(page.getByTestId('star-map-canvas')).toBeVisible();
+  await showStarMap(page);
 }
 
 async function expectCrispZoomRange(page: Page) {
@@ -114,16 +112,19 @@ test.describe.configure({ timeout: 60_000 });
 
 test.describe('Star Map zoom (iOS portrait 390x844)', () => {
   test('zoom spreads stars; text, strokes and touch targets stay crisp', async ({ page }) => {
-    await openMap(page, true);
+    await openMap(page);
     expect(await page.evaluate(() => window.innerWidth)).toBe(390);
     await expect(page.getByTestId('star-map-canvas')).toHaveCSS('touch-action', 'none');
     await expectCrispZoomRange(page);
   });
 
-  test('tapping a star still plots a route after zooming in', async ({ page }) => {
-    await openMap(page, true);
+  test('tapping the own star of the ship after zooming in opens its system sheet over the map', async ({
+    page,
+  }) => {
+    await openMap(page);
     await press(page, 'Zoom in', 4);
     await page.getByTestId('star-map-canvas').getByRole('button', { name: /^Sol/ }).tap();
+    await expect(page.getByTestId('phase-sheet')).toBeVisible();
     await expect(page.getByTestId('star-map-canvas')).toBeVisible();
   });
 });
@@ -132,14 +133,14 @@ test.describe('Star Map zoom (desktop 1440x900)', () => {
   test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
 
   test('zoom spreads stars; text, strokes and touch targets stay crisp', async ({ page }) => {
-    await openMap(page, false);
+    await openMap(page);
     await expectCrispZoomRange(page);
   });
 
   test('wheel zoom spreads the stars around the cursor without inflating text', async ({
     page,
   }) => {
-    await openMap(page, false);
+    await openMap(page);
     const map = page.getByTestId('star-map-canvas');
     const box = await map.boundingBox();
     if (!box) throw new Error('map has no bounding box');

@@ -3,7 +3,7 @@ import { ELEMENTS } from '../../src/lib/elements';
 import { cycleDurationForRarity, formatDuration, getElementBySymbol } from '../../src/lib/game';
 import { computeRouteSummary, type GameState } from '../../src/lib/universe';
 import { acknowledgeHeldResult } from './helpers/acknowledgeResult';
-import { confirmTransit, pressSubTab } from './helpers/drawer';
+import { confirmTransit } from './helpers/drawer';
 import { hudNumber } from './helpers/hud';
 import { playScanToWin } from './helpers/scanMinigame';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -180,7 +180,7 @@ async function seedSolHub(page: Page, overrides: Partial<GameState> = {}): Promi
     ...overrides,
   });
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-  await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Inspect System/ })).toBeVisible();
   expect(await topHudEnergy(page)).toBe(100);
 }
 
@@ -231,7 +231,6 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     expect(await topHudCredits(page)).toBe(creditsBeforeBuy - 2 * ask + bid);
 
     // Cargo tab: purchased element listed.
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
     const drawer = page.locator('[data-testid="bottom-drawer"]');
     await page.getByRole('tab', { name: 'Hold', exact: true }).click();
     await expect(drawer.getByText(symbol, { exact: true })).toBeVisible();
@@ -246,7 +245,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
     await tap(page, page.getByRole('button', { name: 'Back to Spaceport', exact: true }));
     await tap(page, page.getByRole('button', { name: /Undock to System Orbit/ }));
-    await expect(page.getByRole('heading', { name: 'Sol', exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Inspect System/ })).toBeVisible();
 
     assertQuiet(pageErrors, consoleErrors, 'UAT 1');
   });
@@ -278,9 +277,10 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     const bodyName = body.name;
     const elementName = element.name;
 
-    // Select the Safe starter body (info card), then accept its Scan offer: the
-    // Orbital Planet Scanr starts at once. At fit zoom the orbit diagram's bodies overlap, so
-    // pick the body from the List view; the card comes before the NEXT strip in the DOM.
+    // Inspect the system (a sheet over the map; the phase does not change), select the Safe
+    // starter body (info card), then accept its Scan offer: the Orbital Planet Scanr starts at
+    // once. At fit zoom the orbit diagram's bodies overlap, so pick the body from the List view.
+    await tap(page, page.getByRole('button', { name: /Inspect System/ }));
     await tap(page, page.getByRole('radio', { name: 'List', exact: true }));
     await tap(page, page.getByRole('button', { name: bodyName, exact: false }).first());
     await tap(page, page.getByRole('button', { name: `Scan ${bodyName}`, exact: true }));
@@ -379,7 +379,6 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
     expect(Math.round(await topHudEnergy(page))).toBeLessThanOrEqual(90);
     await expect.poll(() => topHudCredits(page)).toBe(300);
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
     await page.getByRole('tab', { name: 'Hold', exact: true }).click();
     await expect(page.locator('[data-testid="bottom-drawer"]').getByText('Hold Empty')).toHaveCount(
       0
@@ -431,9 +430,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
 
 const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
 
-async function openNavMap(page: Page): Promise<Locator> {
-  await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
-  await pressSubTab(page, 'Map');
+async function openStarMap(page: Page): Promise<Locator> {
   const map = page.locator(MAP_SELECTOR);
   await expect(map).toBeVisible();
   // The SVG node layer lays out (and auto-fits) asynchronously; poll until
@@ -499,7 +496,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     expect(hiddenUntilScan.length).toBeLessThanOrEqual(5);
 
     // Fog of war at start: only Sol + its 1..5 neighbors are on the map.
-    const map = await openNavMap(page);
+    const map = await openStarMap(page);
     const svg = map.getByTestId('star-map-viewport').locator('> svg');
     const box = await svg.boundingBox();
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(300);
@@ -511,14 +508,13 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
 
     // Plot Sol → target by tapping the known neighbor, then close the map.
     await tap(page, page.locator(`svg g[aria-label="${targetName}"]`));
-    await page.getByRole('radio', { name: 'Route', exact: true }).click();
-    await expect(page.getByText('Anchored Itinerary (1 Hops)')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: new RegExp(`^Route to ${targetName}`) })
+    ).toBeVisible();
 
     // Begin Transit, accelerate through transit with the time-skip clicker, arrive at the HUB.
-    // Begin Transit closes the drawer on its own (no manual collapse step).
     await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
     await confirmTransit(page);
-    await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
     await tapClickerUntil(
       page,
@@ -528,15 +524,12 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     );
 
     // Arrival exposes ONLY the arrived system: no new nodes, and Scan System is offered
-    // both on the hub screen's dock and in the Nav tab.
+    // on the map dock.
     await expect(
       page.getByRole('button', { name: 'Scan System (5 EN)', exact: true })
     ).toBeVisible();
     const energyBeforeScan = await topHudEnergy(page);
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
-    await pressSubTab(page, 'Route');
-    await expect(page.getByText(/Outgoing routes from .* are uncharted/)).toBeVisible();
-    await pressSubTab(page, 'Map');
+    await expect(page.getByRole('button', { name: /^Route to / })).toHaveCount(0);
     await expect
       .poll(async () => (await renderedStarNames(page)).sort())
       .toEqual([...startNames].sort());
@@ -544,8 +537,8 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
       await expect(page.locator(`svg g[aria-label="${hidden}"]`)).toHaveCount(0);
     }
 
-    // Scan System (the Nav tab's own button, scoped: the hub dock behind the drawer has one too):
-    // -5 EN, the prompt disappears and 1..5 new neighbors appear on the map.
+    // Scan System (the map dock's primary button): -5 EN, the prompt disappears and
+    // 1..5 new neighbors appear on the map.
     await tap(
       page,
       page
@@ -592,34 +585,38 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     const firstLeg = summary.legs[0];
     if (!firstLeg) throw new Error('generated route has no first leg');
 
-    await openNavMap(page);
+    await openStarMap(page);
     // Hop 2 continues from the end of Hop 1: tap n1 first, then n2 (never directly from Sol).
     await tap(page, page.locator(`svg g[aria-label="${n1Name}"]`));
     await tap(page, page.locator(`svg g[aria-label="${n2Name}"]`));
 
     // Verify contiguous route + cumulative Energy/Time summary.
-    await page.getByRole('radio', { name: 'Route', exact: true }).click();
-    await expect(page.getByText('Anchored Itinerary (2 Hops)')).toBeVisible();
-    await expect(page.getByText(`${summary.totalEnergyCost} / 100 EN`)).toBeVisible();
-    await expect(page.getByText(formatDuration(summary.totalDurationSeconds))).toBeVisible();
-    await expect(page.getByText(n1Name).first()).toBeVisible();
-    await expect(page.getByText(n2Name).first()).toBeVisible();
+    await tap(page, page.getByRole('button', { name: /^Route to / }));
+    const routeSheet = page.getByRole('dialog', { name: `Route to ${n2Name}` });
+    await expect(routeSheet.getByText('2 hops')).toBeVisible();
+    await expect(
+      routeSheet.getByText(`${summary.totalEnergyCost} EN`, { exact: true })
+    ).toBeVisible();
+    await expect(
+      routeSheet.getByText(formatDuration(summary.totalDurationSeconds), { exact: true })
+    ).toBeVisible();
+    await expect(routeSheet.getByText(n1Name).first()).toBeVisible();
+    await expect(routeSheet.getByText(n2Name).first()).toBeVisible();
     expect(await topHudEnergy(page)).toBe(100); // energy not spent until engage
 
-    // Begin Transit → full-viewport StarTravelScreen, bottom drawer hidden.
-    // Begin Transit closes the drawer on its own (no manual collapse step).
-    await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
+    // Begin Transit → the same map with the countdown over it; the route sheet closes first.
+    await tap(page, routeSheet.getByRole('button', { name: 'Begin Transit', exact: true }));
     await confirmTransit(page);
-    await expect(page.getByRole('button', { name: 'Collapse drawer' })).toHaveCount(0);
     await expect(page.getByText('Warp progress')).toBeVisible();
 
     // Arrival at the first stop: the ship is parked there and the rest of the route is still planned.
     await tapClickerUntil(
       page,
       page.getByRole('button', { name: /Tap to go faster/ }),
-      page.getByRole('button', { name: /Continue Route/ }),
+      page.getByRole('button', { name: 'Begin Transit', exact: true }),
       400
     );
+    await expect(page.getByTestId('top-hud-bar')).toContainText('Leg 2/2');
     await expect(page.getByText(n1Name).first()).toBeVisible();
     expect(await topHudEnergy(page)).toBeLessThan(100); // leg energy stays spent
 

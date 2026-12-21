@@ -1,39 +1,6 @@
 import type { DrawerTabId } from './featureFlags';
 import { screenHelpEntry, type ScreenHelpContent } from './screenHelpModel';
 
-export const TAB_MAP_HELP = screenHelpEntry(
-  'tab-map',
-  'Map',
-  'An interactive chart of known star systems, routes, and local details, with controls to inspect nodes, plan hops, and launch travel.',
-  [
-    'Inspect & Toggle Info: Switch info views to check planets, Codex clues, risk, or port availability before committing to a hop.',
-    'Build & Set Course: Add or adjust hops along a route, check the Energy cost and travel time, then set your course.',
-    'Begin Transit: Launch along your plotted route when you are within your Energy budget.',
-  ]
-);
-
-export const TAB_ROUTE_HELP = screenHelpEntry(
-  'tab-route',
-  'Route',
-  'The course you have plotted, stop by stop, with the Energy each hop costs and the total your trip needs.',
-  [
-    'Review the Stops: Check each hop and its Energy cost before you commit to the trip.',
-    'Edit the Course: Remove a stop to shorten the trip, or clear the course and plot it again.',
-    'Begin Transit: Launch along the plotted course once your Energy covers every hop.',
-  ]
-);
-
-export const TAB_PROBE_HELP = screenHelpEntry(
-  'tab-probe',
-  'Probe',
-  'Unmanned probes you buy at a Spaceport and send out on a compass heading to scout the lanes beyond your reach.',
-  [
-    'Stock Up: Recon probes are cheaper but cannot scan the systems they reach. Survey probes cost more, fly farther and scan.',
-    'Set a Heading: Pick a compass direction. The probe follows the nearest unvisited lane that way and never turns back.',
-    'Lost Contact: A probe retires when no forward lane is left or the next lane is beyond its range.',
-  ]
-);
-
 export const TAB_HOLD_HELP = screenHelpEntry(
   'tab-hold',
   'Hold',
@@ -147,9 +114,6 @@ export const TAB_DEVELOPER_HELP = screenHelpEntry(
 
 /** Help for each bottom-drawer sub-tab, shown while that sub-tab is expanded. */
 export const TAB_HELP_CONTENT: Readonly<Record<DrawerTabId, ScreenHelpContent>> = {
-  nav: TAB_MAP_HELP,
-  route: TAB_ROUTE_HELP,
-  probe: TAB_PROBE_HELP,
   cargo: TAB_HOLD_HELP,
   chat: TAB_STARBOT_HELP,
   log: TAB_LOG_HELP,

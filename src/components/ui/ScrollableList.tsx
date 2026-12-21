@@ -18,7 +18,7 @@ export interface ScrollableListProps {
  * Reusable scrollable list primitive.
  *
  * Always renders a visible scrollbar track so users can tell the region is
- * scrollable even before it overflows. Used by RouteTab itinerary and anywhere
+ * scrollable even before it overflows. Used by the route itinerary and anywhere
  * a list of items may overflow.
  */
 export function ScrollableList({

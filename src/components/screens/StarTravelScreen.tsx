@@ -26,8 +26,6 @@ export interface StarTravelScreenProps {
   /** How far along the lane, 0–100. */
   progress: number;
   waitCards: readonly WaitCard[];
-  /** The live star map shown above the countdown (omit to show the countdown alone). */
-  map?: React.ReactNode;
 }
 
 function computeLegsLabel(legsRemaining: number): string {
@@ -71,24 +69,23 @@ function WhileYouWait({ cards }: { cards: readonly WaitCard[] }) {
 }
 
 /**
- * StarTravelScreen — single-leg warp transit (IN_TRANSIT).
- * Every number is derived by the app layer from the engine's hop timer; this only lays it out.
- * The Tap to go faster CTA is rendered via Screen's actionDock prop.
+ * StarTravelScreen — the in-transit countdown (IN_TRANSIT), floating over the bottom of the live
+ * Star Map, where the ship flies its lane and the player can still pan, zoom and plan the next
+ * stops. Every number is derived by the app layer from the engine's hop timer; this only lays it
+ * out. The Tap to go faster CTA is the shell's action dock.
  */
-export function StarTravelScreen({ map, ...info }: StarTravelScreenProps) {
+export function StarTravelScreen(info: StarTravelScreenProps) {
   return (
-    <div className="relative flex h-full min-h-0 flex-1 flex-col">
-      {map ? (
-        <div data-testid="transit-map" className="absolute inset-0">
-          {map}
-        </div>
-      ) : null}
+    <div
+      data-testid="transit-info"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex max-h-[min(70%,calc(100%-9rem))] flex-col xl:max-h-[min(70%,calc(100%-4.5rem))]"
+    >
       <TransitInfoPanel {...info} />
     </div>
   );
 }
 
-type TransitInfoPanelProps = Omit<StarTravelScreenProps, 'map'>;
+type TransitInfoPanelProps = StarTravelScreenProps;
 
 /** The countdown, lane progress and wait cards, floating translucent over the bottom of the map. */
 function TransitInfoPanel({
@@ -104,7 +101,7 @@ function TransitInfoPanel({
   return (
     <div
       className={cn(
-        'relative mt-auto flex max-h-[70%] flex-col items-center gap-4 overflow-y-auto rounded-t-2xl border-t border-border p-4 xl:w-full xl:gap-2 xl:py-2',
+        'pointer-events-auto relative mt-auto flex flex-col items-center gap-4 overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border p-4 xl:w-full xl:gap-2 xl:py-2',
         FLOATING_SURFACE_CLASS
       )}
     >

@@ -35,13 +35,7 @@ describe('the Developer panel', () => {
   });
 });
 
-describe('the Nav, Route, Probe and Missions panels in the flat drawer', () => {
-  const PROBE = {
-    owned: { recon: 1, survey: 0 },
-    activeCount: 0,
-    getLaunchError: () => null,
-    onLaunch: vi.fn(),
-  };
+describe('the Missions panels in the flat drawer', () => {
   const MISSIONS: BottomDrawerTabData = {
     achievementsViewModel: selectAchievementsViewModel({
       scannedBodyIds: [],
@@ -62,21 +56,6 @@ describe('the Nav, Route, Probe and Missions panels in the flat drawer', () => {
     ],
     onGoToDestination: vi.fn(),
   };
-
-  it('renders the whole Nav tab, the route list alone, and the probe launcher alone', () => {
-    const { unmount } = render(<>{renderDrawerPanel('nav', { probeLaunch: PROBE }, noop)}</>);
-    expect(screen.getByTestId('star-map-canvas')).toBeInTheDocument();
-    expect(screen.getByText('Anchored Itinerary (0 Hops)')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Launch Probe/ })).toBeInTheDocument();
-    unmount();
-    const routeOnly = render(<>{renderDrawerPanel('route', {}, noop)}</>);
-    expect(screen.getByText('Anchored Itinerary (0 Hops)')).toBeInTheDocument();
-    expect(screen.queryByTestId('star-map-canvas')).not.toBeInTheDocument();
-    routeOnly.unmount();
-    render(<>{renderDrawerPanel('probe', { probeLaunch: PROBE }, noop)}</>);
-    expect(screen.getByRole('button', { name: /^Launch Probe/ })).toBeInTheDocument();
-    expect(screen.queryByTestId('star-map-canvas')).not.toBeInTheDocument();
-  });
 
   it('renders the Next and Elements panels on their own', () => {
     const { unmount } = render(<>{renderDrawerPanel('next', MISSIONS, noop)}</>);

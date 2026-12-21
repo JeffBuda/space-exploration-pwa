@@ -29,24 +29,12 @@ const MOCK_LOG_ENTRIES = [
   },
 ];
 
-const MOCK_NAV_DATA: BottomDrawerTabData = {
-  nodes: {
-    sol: {
-      id: 'sol',
-      name: 'Sol',
-      x: 195,
-      y: 422,
-      isDiscovered: true,
-      hasSpaceport: true,
-      isFrontier: false,
-      safety: 'Safe',
-      bodyCount: 6,
-      resourceHints: ['H', 'He', 'C', 'N', 'O'],
-    },
-  },
-  edges: [],
-  currentLocationId: 'sol',
-  activeRoute: [],
+const MOCK_HOLD_DATA: BottomDrawerTabData = {
+  cargoHold: [
+    { symbol: 'Fe', quantity: 7 },
+    { symbol: 'Au', quantity: 2 },
+  ],
+  discoveredElementIds: [7, 26],
 };
 
 const meta: Meta<typeof BottomDrawer> = {
@@ -235,14 +223,14 @@ export const ExpandedDebug: Story = {
   ),
 };
 
-// ── 03 Fullscreen (Nav) ─────────────────────────────────────────────────
+// ── 03 Fullscreen (Hold) ────────────────────────────────────────────────
 
-export const FullscreenNav: Story = {
-  name: 'Fullscreen: Nav',
+export const FullscreenHold: Story = {
+  name: 'Fullscreen: Hold',
   args: {
     defaultState: 'fullscreen',
-    defaultTab: 'nav',
-    drawerData: MOCK_NAV_DATA,
+    defaultTab: 'cargo',
+    drawerData: MOCK_HOLD_DATA,
   },
   render: (args) => (
     <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col border border-border bg-background pb-(--sab)">
@@ -253,60 +241,27 @@ export const FullscreenNav: Story = {
   ),
 };
 
-const MOCK_ROUTED_NAV_DATA: BottomDrawerTabData = {
-  ...MOCK_NAV_DATA,
-  nodes: {
-    ...MOCK_NAV_DATA.nodes,
-    aaa: {
-      id: 'aaa',
-      name: 'Alpha',
-      x: 110,
-      y: 300,
-      isDiscovered: true,
-      hasSpaceport: true,
-      isFrontier: false,
-      safety: 'Safe',
-      bodyCount: 3,
-      resourceHints: ['He', 'C'],
-    },
-  },
-  edges: [{ id: 'sol-aaa', sourceId: 'sol', targetId: 'aaa', distanceLY: 4, hasPirates: false }],
-  activeRoute: ['aaa'],
-  currentEnergy: 92,
-  routeSheet: {
-    destination: 'Alpha',
-    hops: 1,
-    energyCost: 8,
-    duration: '4m',
-    arriveWith: 84,
-    safety: { tone: 'success', label: 'Safe lane' },
-    stakes: null,
-    warpAvailable: true,
-    blockedReason: null,
-  },
-};
-
-/** Fixed-height Nav shell (UX-01): route summary pinned above the dock at any phone height. */
-function NavViewportStory({ width, height }: { width: number; height: number }) {
+/** Fixed-height shell: the fullscreen drawer fills any phone height without clipping its tab bar. */
+function HoldViewportStory({ width, height }: { width: number; height: number }) {
   return (
     <div
       className="mx-auto flex w-full flex-col border border-border bg-background pb-(--sab)"
       style={{ width, height, maxWidth: width }}
     >
       {header()}
-      <BottomDrawer defaultState="fullscreen" defaultTab="nav" drawerData={MOCK_ROUTED_NAV_DATA} />
+      <BottomDrawer defaultState="fullscreen" defaultTab="cargo" drawerData={MOCK_HOLD_DATA} />
     </div>
   );
 }
 
-export const FullscreenNavShort: Story = {
-  name: 'Fullscreen: Nav (320x568 short)',
-  render: () => <NavViewportStory width={320} height={568} />,
+export const FullscreenHoldShort: Story = {
+  name: 'Fullscreen: Hold (320x568 short)',
+  render: () => <HoldViewportStory width={320} height={568} />,
 };
 
-export const FullscreenNavTall: Story = {
-  name: 'Fullscreen: Nav (430x932 tall)',
-  render: () => <NavViewportStory width={430} height={932} />,
+export const FullscreenHoldTall: Story = {
+  name: 'Fullscreen: Hold (430x932 tall)',
+  render: () => <HoldViewportStory width={430} height={932} />,
 };
 
 // ── 04 Interactive (controlled: tab switching & collapse toggle) ─────────
@@ -348,7 +303,7 @@ function BottomDrawerInteractiveDemo() {
           Active tab: <span className="font-mono text-primary">{activeTab}</span>
         </p>
         <p className="text-[10px] text-muted-foreground">
-          Tap any tab to switch (Nav &rarr; fullscreen), tap the active tab or the handle to
+          Tap any tab to switch (every tab opens fullscreen), tap the active tab or the handle to
           collapse.
         </p>
         <BottomDrawer
@@ -360,7 +315,6 @@ function BottomDrawerInteractiveDemo() {
             cargoHold: [{ symbol: 'Fe', quantity: 7 }],
             discoveredElementIds: [7, 26],
             logEntries: MOCK_LOG_ENTRIES,
-            ...MOCK_NAV_DATA,
           }}
         />
       </div>

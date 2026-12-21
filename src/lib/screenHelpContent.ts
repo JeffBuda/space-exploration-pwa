@@ -10,9 +10,6 @@ import { lookup } from './records';
 import type { DrawerTabId } from './featureFlags';
 import { screenHelpEntry, type ScreenHelpContent, type ScreenHelpId } from './screenHelpModel';
 import {
-  TAB_MAP_HELP,
-  TAB_ROUTE_HELP,
-  TAB_PROBE_HELP,
   TAB_HOLD_HELP,
   TAB_STARBOT_HELP,
   TAB_LOG_HELP,
@@ -68,12 +65,12 @@ const SPACEPORT_WELCOME_HELP = screenHelpEntry(
 const STAR_SYSTEM_HUB_HELP = screenHelpEntry(
   'star-system-hub',
   'Star System',
-  "You're orbiting a star system of planets and moons with pre-scan resource clues. Solar arrays recharge Energy while you choose what to inspect or where to fly next.",
+  "You're in a star system while solar arrays recharge Energy. Choose what to inspect or where to fly.",
   [
-    'Orbit a Body: Tap a planet or moon to move closer and run a surface scan.',
-    'Dock at the Spaceport: Trade elements or take contracts, if this system has a port.',
-    'Continue Your Route: Launch onward if hops are plotted and Energy allows.',
-    'Plot a Course: Open the Nav tab below to chart new lanes or plan your next jump.',
+    'Inspect First: Tap a planet, moon or the port on the map to read it. Nothing changes until you press Scan or Back to Spaceport.',
+    'Plot a Course: In Edit Route, tap a star to add a hop. In Inspect, tap to read; your route stays put.',
+    'Scan the System: Reveal the lanes out of here before you plot past it.',
+    'Begin Transit: Launch when your Energy covers the first hop.',
   ]
 );
 
@@ -196,9 +193,9 @@ const CODEX_VICTORY_HELP = screenHelpEntry(
 const FALLBACK_HELP = screenHelpEntry(
   'fallback',
   'Help',
-  'Your ship is underway and its solar arrays are recharging Energy while you explore. The tabs below hold your map, cargo, missions, messages, and game tools.',
+  'Your ship is underway and its solar arrays are recharging Energy while you explore. The Star Map is your main screen; the tabs below hold your cargo, missions, messages, and game tools.',
   [
-    'Open the Map Tab: Chart a course to a nearby star when you have enough Energy for the jump.',
+    'Use the Star Map: Chart a course to a nearby star when you have enough Energy for the jump.',
     'Check Missions and Comms: Open a tab below to review contracts, new messages, and StarBot suggestions.',
     'Keep Exploring: Orbit, scan, and mine new worlds to grow your Periodic Table collection.',
   ]
@@ -219,9 +216,6 @@ export const SCREEN_HELP_CONTENT: Readonly<Record<ScreenHelpId, ScreenHelpConten
   'breach-report': BREACH_REPORT_HELP,
   'unsafe-recovery': UNSAFE_RECOVERY_HELP,
   'codex-victory': CODEX_VICTORY_HELP,
-  'tab-map': TAB_MAP_HELP,
-  'tab-route': TAB_ROUTE_HELP,
-  'tab-probe': TAB_PROBE_HELP,
   'tab-hold': TAB_HOLD_HELP,
   'tab-starbot': TAB_STARBOT_HELP,
   'tab-log': TAB_LOG_HELP,

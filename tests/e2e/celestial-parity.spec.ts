@@ -35,6 +35,7 @@ test('the same body keeps its palette and rings across hub, orbiting, scan and m
 
   // Star System Hub orbit view (Sol): star + the body's marker.
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+  await page.getByRole('button', { name: /Inspect System/ }).click();
   const star = page.getByTestId('orbit-star');
   await expect(star).toHaveAttribute('data-spectral-class', STAR.spectralClass);
   await expect(star).toHaveAttribute('data-star-color', STAR.color);

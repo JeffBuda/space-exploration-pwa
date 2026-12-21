@@ -57,13 +57,13 @@ describe('ScreenHelpButton', () => {
       <Harness
         content={SCREEN_HELP_CONTENT['spaceport-welcome']}
         title="Spaceport Arrival"
-        tabHelp={TAB_HELP_CONTENT.nav}
+        tabHelp={TAB_HELP_CONTENT.achievements}
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
-    const dialog = screen.getByRole('dialog', { name: 'Map' });
-    expect(within(dialog).getByText(/interactive chart of known star systems/)).toBeInTheDocument();
-    expect(within(dialog).getByText('Build & Set Course:')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Milestones' });
+    expect(within(dialog).getByText(/Your achievement ladder/)).toBeInTheDocument();
+    expect(within(dialog).getByText('Track Progress:')).toBeInTheDocument();
     expect(
       within(dialog).queryByText(/Recharge here while you plan trade/)
     ).not.toBeInTheDocument();
@@ -74,7 +74,7 @@ describe('ScreenHelpButton', () => {
       <Harness
         content={SCREEN_HELP_CONTENT.fallback}
         title="Somewhere"
-        tabHelp={TAB_HELP_CONTENT.nav}
+        tabHelp={TAB_HELP_CONTENT.achievements}
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
@@ -85,7 +85,7 @@ describe('ScreenHelpButton', () => {
         tabHelp={TAB_HELP_CONTENT.cargo}
       />
     );
-    expect(screen.getByRole('dialog', { name: 'Map' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Milestones' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'OK' }));
     // The next tap resolves fresh against the now-expanded Hold tab.
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
@@ -138,12 +138,12 @@ describe('ScreenHelpButton tutorial check', () => {
       <Harness
         content={SCREEN_HELP_CONTENT['spaceport-welcome']}
         title="Spaceport Arrival"
-        tabHelp={TAB_HELP_CONTENT.nav}
+        tabHelp={TAB_HELP_CONTENT.achievements}
         tutorial={{ understood: false, onUnderstoodChange: vi.fn() }}
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
-    expect(screen.getByRole('dialog', { name: 'Map' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Milestones' })).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 });
@@ -185,10 +185,14 @@ describe('ScreenHelpButton on the StarBot sub-tab', () => {
 
   it('shows no command examples on the other sub-tabs', async () => {
     render(
-      <Harness content={SCREEN_HELP_CONTENT.fallback} title="Map" tabHelp={TAB_HELP_CONTENT.nav} />
+      <Harness
+        content={SCREEN_HELP_CONTENT.fallback}
+        title="Milestones"
+        tabHelp={TAB_HELP_CONTENT.achievements}
+      />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
-    const dialog = screen.getByRole('dialog', { name: 'Map' });
+    const dialog = screen.getByRole('dialog', { name: 'Milestones' });
     expect(
       within(dialog).queryByRole('region', { name: 'StarBot command examples' })
     ).not.toBeInTheDocument();

@@ -1,9 +1,9 @@
 import type { DrawerTabId } from '@/lib/featureFlags';
 
-/** The five tabs on the phone's tab bar, in display order. */
-export type ShellTabId = 'game' | 'missions' | 'hold' | 'comms' | 'nav';
+/** The four tabs on the phone's tab bar, in display order. The Star Map is the screen itself, not a tab. */
+export type ShellTabId = 'game' | 'missions' | 'hold' | 'comms';
 
-export const SHELL_TABS: readonly ShellTabId[] = ['game', 'missions', 'hold', 'comms', 'nav'];
+export const SHELL_TABS: readonly ShellTabId[] = ['game', 'missions', 'hold', 'comms'];
 
 /** One sub-tab of a phone tab: the drawer panel it shows and its pill label. */
 export interface ShellSubTab {
@@ -31,18 +31,10 @@ export const SHELL_SUBTABS: Readonly<Record<ShellTabId, readonly ShellSubTab[]>>
     { panel: 'financials', label: 'Financials' },
     { panel: 'loans', label: 'Loans' },
   ],
-  nav: [
-    { panel: 'nav', label: 'Map' },
-    { panel: 'route', label: 'Route' },
-    { panel: 'probe', label: 'Probe' },
-  ],
 };
 
 /** The phone tab each drawer panel belongs to; SHELL_SUBTABS must agree (see shellTabs.test). */
 const PANEL_TO_TAB: Readonly<Record<DrawerTabId, ShellTabId>> = {
-  nav: 'nav',
-  route: 'nav',
-  probe: 'nav',
   cargo: 'hold',
   chat: 'comms',
   log: 'comms',
@@ -77,7 +69,6 @@ export function visibleShellTabs(panels: readonly DrawerTabId[]): ShellTabId[] {
 }
 
 const DEFAULT_TABS: DrawerTabId[] = [
-  'nav',
   'cargo',
   'chat',
   'log',

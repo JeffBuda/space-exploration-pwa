@@ -112,7 +112,7 @@ export function TransitConfirmModal({ open, view, onConfirm, onAbort }: TransitC
   const badge = VARIANT_BADGE[view.variant];
   return (
     <ModalSheet
-      variant="centered"
+      variant="adaptive"
       explicitDismiss
       open={open}
       onOpenChange={(nextOpen) => {
@@ -143,7 +143,9 @@ export function TransitConfirmModal({ open, view, onConfirm, onAbort }: TransitC
       <ProjectionLine view={view} />
       <ReserveWarnings view={view} />
       <ContextCallouts view={view} />
-      <p className="text-sm font-medium text-foreground">Are you sure?</p>
+      <p className="text-sm font-medium text-foreground">
+        Once engaged, the ship is committed until it arrives. Abort keeps your plotted course.
+      </p>
     </ModalSheet>
   );
 }

@@ -5,12 +5,9 @@ import {
   CreditCard,
   FileText,
   ListChecks,
-  Map,
   MessageSquare,
   Package,
-  Radar,
   Rocket,
-  Route,
   Save,
   Scale,
   Trophy,
@@ -20,9 +17,6 @@ import type { ShellTabId } from '@/lib/shellTabs';
 
 /** Icon and label for each drawer tab, shared by the tab triggers and the drawer header. */
 export const TAB_ICONS: Record<DrawerTabId, ElementType> = {
-  nav: Map,
-  route: Route,
-  probe: Radar,
   cargo: Package,
   chat: MessageSquare,
   log: FileText,
@@ -36,9 +30,6 @@ export const TAB_ICONS: Record<DrawerTabId, ElementType> = {
 };
 
 export const TAB_LABELS: Record<DrawerTabId, string> = {
-  nav: 'Nav',
-  route: 'Route',
-  probe: 'Probe',
   cargo: 'Cargo',
   chat: 'StarBot',
   log: 'Log',
@@ -57,7 +48,6 @@ export const SHELL_TAB_ICONS: Record<ShellTabId, ElementType> = {
   missions: Trophy,
   hold: Package,
   comms: MessageSquare,
-  nav: Map,
 };
 
 export const SHELL_TAB_LABELS: Record<ShellTabId, string> = {
@@ -65,5 +55,4 @@ export const SHELL_TAB_LABELS: Record<ShellTabId, string> = {
   missions: 'Missions',
   hold: 'Hold',
   comms: 'Comms',
-  nav: 'Nav',
 };

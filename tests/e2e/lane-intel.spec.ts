@@ -5,7 +5,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { pressDrawerTab } from './helpers/drawer';
+import { showStarMap } from './helpers/drawer';
 import { hubSeed } from './helpers/phaseScenarios';
 import { UAT_UNIVERSE } from './helpers/universe';
 
@@ -19,19 +19,18 @@ test('a lane the player knows is pirated is drawn red, and only that lane', asyn
     state: { ...hubSeed, knownPirateEdgeIds: [SOL_LANE.id], knownClearEdgeIds: [] },
     lastTimestampMs: Date.now(),
   });
-  await pressDrawerTab(page, 'Nav');
+  await showStarMap(page);
   const marked = page.locator('[data-testid^="route-edge-"][data-pirated="true"]');
   await expect(marked).toHaveCount(1);
   await expect(marked.locator('title')).toHaveText('Pirated lane');
 
   await page.reload();
-  await pressDrawerTab(page, 'Nav');
+  await showStarMap(page);
   await expect(marked).toHaveCount(1);
 });
 
 test('no lane is drawn pirated before the player learns of one', async ({ page }) => {
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-  await pressDrawerTab(page, 'Nav');
-  await expect(page.getByTestId('star-map-canvas')).toBeVisible();
+  await showStarMap(page);
   await expect(page.locator('[data-pirated="true"]')).toHaveCount(0);
 });

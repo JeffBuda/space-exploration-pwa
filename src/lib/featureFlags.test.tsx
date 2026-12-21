@@ -147,7 +147,6 @@ describe('FEATURE_REGISTRY manifest', () => {
   });
 
   it('marks every drawer tab verified, including the log tab', () => {
-    expect(FEATURE_REGISTRY.drawerTabs.nav.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.cargo.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.chat.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.log.readiness).toBe('verified');
@@ -157,7 +156,6 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(FEATURE_REGISTRY.drawerTabs.achievements.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.debug.readiness).toBe('verified');
     expect(getVisibleDrawerTabs(false)).toEqual([
-      'nav',
       'cargo',
       'chat',
       'log',
@@ -168,7 +166,6 @@ describe('FEATURE_REGISTRY manifest', () => {
       'debug',
     ]);
     expect(getVisibleDrawerTabs(true)).toEqual([
-      'nav',
       'cargo',
       'chat',
       'log',
@@ -232,12 +229,8 @@ describe('App.tsx route coverage for verified screens', () => {
 
 describe('BottomDrawer tabs', () => {
   it('renders only verified tabs in default mode, each with a non-empty panel', async () => {
-    // The flat list: the phone sub-tabs (route, probe, next, elements) are covered in shellPanels.
-    const verifiedTabMarkers: Omit<
-      Record<DrawerTabId, string>,
-      'route' | 'probe' | 'next' | 'elements'
-    > = {
-      nav: 'Anchored Itinerary',
+    // The flat list: the phone sub-tabs (next, elements) are covered in shellPanels.
+    const verifiedTabMarkers: Omit<Record<DrawerTabId, string>, 'next' | 'elements'> = {
       cargo: 'Cargo Hold',
       chat: 'StarBot online',
       log: 'Log Empty',

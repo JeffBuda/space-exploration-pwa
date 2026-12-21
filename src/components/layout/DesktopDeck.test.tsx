@@ -76,7 +76,7 @@ describe('DesktopDeck', () => {
 describe('StageRail', () => {
   function renderRail(over: Partial<StageRailProps> = {}) {
     const props: StageRailProps = {
-      tabs: ['nav', 'cargo', 'financials'],
+      tabs: ['achievements', 'cargo', 'financials'],
       activeTab: 'cargo',
       open: false,
       onTabPress: vi.fn(),

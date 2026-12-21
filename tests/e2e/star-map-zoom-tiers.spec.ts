@@ -7,7 +7,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { ELEMENTS } from '../../src/lib/elements';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { pressDrawerTab } from './helpers/drawer';
+import { showStarMap } from './helpers/drawer';
 import { hubSeed } from './helpers/phaseScenarios';
 import { UAT_UNIVERSE, buildSeedState, firstListedAtSol } from './helpers/universe';
 
@@ -76,11 +76,9 @@ const TIER_STATE = buildSeedState({
 const map = (page: Page) => page.getByTestId('star-map-canvas');
 const tierOf = (page: Page) => map(page).getAttribute('data-zoom-tier');
 
-async function openMap(page: Page, withDrawer: boolean) {
+async function openMap(page: Page) {
   await seedGameRun(page, { state: TIER_STATE, lastTimestampMs: Date.now() });
-  if (withDrawer) await pressDrawerTab(page, 'Nav');
-  else await page.getByRole('tab', { name: 'Nav', exact: true }).click();
-  await expect(map(page)).toBeVisible();
+  await showStarMap(page);
   // The map auto-fits once its container is measured; let that land before zooming.
   await page.waitForTimeout(800);
 }
@@ -201,37 +199,37 @@ async function expectTouchTargets(page: Page) {
 
 test.describe.configure({ timeout: 90_000 });
 
-for (const [label, withDrawer, viewport] of [
-  ['iOS portrait 390x844', true, undefined],
-  ['desktop 1440x900', false, { width: 1440, height: 900 }],
+for (const [label, viewport] of [
+  ['iOS portrait 390x844', undefined],
+  ['desktop 1440x900', { width: 1440, height: 900 }],
 ] as const) {
   test.describe(`Star Map zoom tiers (${label})`, () => {
     if (viewport) test.use({ viewport, isMobile: false, hasTouch: false });
 
     test('Tier 1 sector: backdrop, compass and whole-number lanes', async ({ page }) => {
-      await openMap(page, withDrawer);
+      await openMap(page);
       await expectSectorTier(page);
     });
 
     test('Tier 2 nav: decimal lanes with contract and pirate on separate channels', async ({
       page,
     }) => {
-      await openMap(page, withDrawer);
+      await openMap(page);
       await expectNavTier(page);
     });
 
     test('Tier 3 system: scanned systems expand into bodies without text', async ({ page }) => {
-      await openMap(page, withDrawer);
+      await openMap(page);
       await expectSystemTier(page);
     });
 
     test('Tier 4 deep: body and starport readouts never overlap', async ({ page }) => {
-      await openMap(page, withDrawer);
+      await openMap(page);
       await expectDeepTier(page);
     });
 
     test('walking out and back keeps every touch target at 44px', async ({ page }) => {
-      await openMap(page, withDrawer);
+      await openMap(page);
       for (const tier of ['sector', 'nav', 'system', 'deep'] as const) {
         await zoomToTier(page, tier);
         await expectTouchTargets(page);

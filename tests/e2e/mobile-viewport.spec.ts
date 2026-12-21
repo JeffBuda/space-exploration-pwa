@@ -7,7 +7,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { pressDrawerTab, pressSubTab } from './helpers/drawer';
+import { showStarMap } from './helpers/drawer';
 import {
   expectCleanLayout,
   expectNoDocumentOverflow,
@@ -39,11 +39,10 @@ async function boxOf(page: Page, testId: string) {
 async function openRoutedMap(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
   await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-  await pressDrawerTab(page, 'Nav');
-  await expect(page.getByTestId('star-map-canvas')).toBeVisible();
+  await showStarMap(page);
 }
 
-test.describe('Map sheet: route summary never clipped by the action dock', () => {
+test.describe('Map main screen: route summary never clipped by the action dock', () => {
   for (const { width, height } of VIEWPORTS) {
     test(`route summary fully visible at ${width}x${height}`, async ({ page }) => {
       await openRoutedMap(page, width, height);
@@ -67,28 +66,16 @@ test.describe('Map sheet: route summary never clipped by the action dock', () =>
     });
   }
 
-  test('short height: the route list scrolls inside the tab while shell and dock stay put', async ({
+  test('short height: the map keeps a usable drawing area above the dock and the page never scrolls', async ({
     page,
   }) => {
-    await openRoutedMap(page, 320, 568);
-    await pressSubTab(page, 'Route');
-    const scroll = page.getByTestId('nav-scroll-area');
-    const dims = await scroll.evaluate((el) => ({
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-      scrollTop: el.scrollTop,
-    }));
-    expect(dims.scrollHeight, 'map content overflows the short scroll area').toBeGreaterThan(
-      dims.clientHeight
-    );
-    await scroll.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-    });
-    await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBeGreaterThan(dims.scrollTop);
-    await expectNoDocumentOverflow(page, 'map sheet after inner scroll');
+    await openRoutedMap(page, 375, 667);
+    const viewport = await boxOf(page, 'star-map-viewport');
+    expect(viewport.height, 'map drawing area on a 375x667 phone').toBeGreaterThanOrEqual(120);
+    await expectNoDocumentOverflow(page, 'map main screen 375x667');
     await expectVisibleWithoutScrolling(
       page.getByRole('button', { name: /Route to .+ · \d+ EN/ }),
-      'route summary after inner scroll'
+      'route summary at short height'
     );
   });
 });

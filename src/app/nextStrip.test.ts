@@ -18,6 +18,7 @@ import { MINIGAME_DEFS } from '@/minigames';
 function spyHandlers(): StripHandlers & {
   dispatched: GameAction[];
   openPanel: Mock<(panel: DrawerTabId) => void>;
+  showMap: Mock<() => void>;
   selectHubBody: Mock<(bodyId: string) => void>;
 } {
   const dispatched: GameAction[] = [];
@@ -25,6 +26,7 @@ function spyHandlers(): StripHandlers & {
     dispatched,
     dispatch: (action) => dispatched.push(action),
     openPanel: vi.fn(),
+    showMap: vi.fn(),
     selectHubBody: vi.fn(),
   };
 }
@@ -115,7 +117,7 @@ describe('destinationHandler (Where next? Go)', () => {
     const viaGo = spyHandlers();
     destinationHandler(state, viaGo)(objective.nodeId);
     expect(viaGo.dispatched).toEqual(viaStrip.dispatched);
-    expect(viaGo.openPanel).toHaveBeenCalledWith('nav');
+    expect(viaGo.showMap).toHaveBeenCalledTimes(1);
     expect(viaGo.dispatched.every((a) => a.type !== 'ENGAGE_WARP')).toBe(true);
   });
 });
@@ -131,7 +133,7 @@ describe('Next strip taps', () => {
     expect(after.activeRoute.at(-1)).toBe(objective.nodeId);
     expect(after.gamePhase).toBe(state.gamePhase);
     expect(handlers.dispatched.every((a) => a.type !== 'ENGAGE_WARP')).toBe(true);
-    expect(handlers.openPanel).toHaveBeenCalledWith('nav');
+    expect(handlers.showMap).toHaveBeenCalledTimes(1);
   });
 
   it('replaces a different plotted route instead of appending to it', () => {
@@ -150,7 +152,7 @@ describe('Next strip taps', () => {
     const again = spyHandlers();
     resolveNextStrip(plotted, again)?.onPress?.();
     expect(again.dispatched).toEqual([]);
-    expect(again.openPanel).toHaveBeenCalledWith('nav');
+    expect(again.showMap).toHaveBeenCalledTimes(1);
   });
 
   it('a hub scan target is preselected without entering orbit', () => {
@@ -177,14 +179,11 @@ describe('Next strip taps', () => {
     expect(resolveStripTap(selected, objective)).toBeNull();
   });
 
-  it('a deliverable contract opens Missions and a system scan opens the Map', () => {
+  it('a deliverable contract opens Missions and a system scan shows the Map', () => {
     const state = findState('53', () => true);
     const contract = resolveStripTap(state, { kind: 'COMPLETE_CONTRACT', contractId: 'c1' });
     expect(contract).toEqual({ kind: 'OPEN_PANEL', panel: 'achievements' });
-    expect(resolveStripTap(state, { kind: 'SCAN_SYSTEM' })).toEqual({
-      kind: 'OPEN_PANEL',
-      panel: 'nav',
-    });
+    expect(resolveStripTap(state, { kind: 'SCAN_SYSTEM' })).toEqual({ kind: 'SHOW_MAP' });
   });
 
   it('passive steps are not tappable', () => {
@@ -202,13 +201,19 @@ describe('Next strip taps', () => {
   });
 
   it('tapping an open-panel step opens that panel and dispatches nothing', () => {
-    const state = findState(
-      '53',
-      (o) => o.kind === 'SCAN_SYSTEM' || o.kind === 'COMPLETE_CONTRACT'
-    );
+    const state = findState('53', (o) => o.kind === 'COMPLETE_CONTRACT');
     const handlers = spyHandlers();
     resolveNextStrip(state, handlers)?.onPress?.();
     expect(handlers.openPanel).toHaveBeenCalledTimes(1);
+    expect(handlers.dispatched).toEqual([]);
+  });
+
+  it('tapping a system-scan step shows the Map and dispatches nothing', () => {
+    const state = findState('53', (o) => o.kind === 'SCAN_SYSTEM');
+    const handlers = spyHandlers();
+    resolveNextStrip(state, handlers)?.onPress?.();
+    expect(handlers.showMap).toHaveBeenCalledTimes(1);
+    expect(handlers.openPanel).not.toHaveBeenCalled();
     expect(handlers.dispatched).toEqual([]);
   });
 });

@@ -40,6 +40,16 @@ describe('ModalSheet', () => {
     expect(cls).not.toContain('w-full');
   });
 
+  it('adaptive is a bottom sheet on phones and a centered dialog from sm up', () => {
+    render(<ModalSheet open variant="adaptive" title="Departure" />);
+    const cls = screen.getByRole('dialog').className;
+    expect(cls).toContain('bottom-0');
+    expect(cls).toContain('pb-[calc(1.5rem_+_var(--sab))]');
+    expect(cls).toContain('max-h-[85dvh]');
+    expect(cls).toContain('sm:top-1/2');
+    expect(cls).toContain('sm:max-w-md');
+  });
+
   it('renders exactly one Close button (the built-in), none when explicitDismiss', () => {
     const { rerender } = render(<ModalSheet open title="One close" />);
     expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);

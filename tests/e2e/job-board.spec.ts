@@ -15,7 +15,7 @@ import {
   type GameState,
 } from '../../src/lib/universe';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { confirmTransit, waitForDrawerSettled } from './helpers/drawer';
+import { confirmTransit, minimizePhaseSheet, waitForDrawerSettled } from './helpers/drawer';
 
 const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
 
@@ -189,7 +189,7 @@ test.describe('Spaceport Job Board', () => {
     await expect(page.getByTestId(`contract-listing-${listing.id}`)).toContainText('★ On the way');
   });
 
-  test('expiry alert, action dock and bottom drawer never overlap', async ({ page }) => {
+  test('expiry alert, sheet dock and bottom drawer never overlap', async ({ page }) => {
     const expired = {
       id: 'job-sol-x',
       kind: 'passenger' as const,
@@ -218,8 +218,9 @@ test.describe('Spaceport Job Board', () => {
     const viewport = page.viewportSize();
     expect(viewport).toEqual({ width: 390, height: 844 });
     expect(main.y + main.height, 'content above help slot').toBeLessThanOrEqual(help.y + 0.5);
-    expect(help.y + help.height, 'help slot above dock').toBeLessThanOrEqual(dock.y + 0.5);
-    expect(dock.y + dock.height, 'dock above drawer').toBeLessThanOrEqual(drawer.y + 0.5);
+    expect(dock.y, 'the sheet dock sits inside the content').toBeGreaterThanOrEqual(main.y - 0.5);
+    expect(dock.y + dock.height, 'sheet dock above help slot').toBeLessThanOrEqual(help.y + 0.5);
+    expect(help.y + help.height, 'help slot above drawer').toBeLessThanOrEqual(drawer.y + 0.5);
     expect(drawer.y + drawer.height).toBeLessThanOrEqual((viewport?.height ?? 0) + 0.5);
 
     // Dismissing clears the alert slot.
@@ -247,14 +248,20 @@ test.describe('Spaceport Job Board', () => {
 
     await tap(page, page.getByRole('button', { name: 'Back to Spaceport' }));
 
-    // Plot the 1-hop route on the Nav map and warp.
-    await tap(page, page.getByRole('tab', { name: 'Nav', exact: true }));
+    // Plot the 1-hop route on the star map beneath the Spaceport sheet and warp.
+    await minimizePhaseSheet(page);
     await expect(page.locator(MAP_SELECTOR)).toBeVisible();
     // Wait for the destination node itself (auto-fit lays the SVG out
     // asynchronously) instead of sleeping a fixed interval.
     await expect(page.locator(`svg g[aria-label="${destination}"]`)).toBeVisible();
     await tap(page, page.locator(`svg g[aria-label="${destination}"]`));
-    await tap(page, page.getByRole('button', { name: 'Begin Transit', exact: true }));
+    await tap(page, page.getByRole('button', { name: /^Route to / }));
+    await tap(
+      page,
+      page
+        .getByRole('dialog', { name: /^Route to / })
+        .getByRole('button', { name: 'Begin Transit', exact: true })
+    );
     await confirmTransit(page);
     await expect(page.getByText('Warp progress')).toBeVisible();
 

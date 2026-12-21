@@ -6,6 +6,7 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
+import { settleLayout } from './helpers/settle';
 import { hubSeed, PHASE_SCENARIOS } from './helpers/phaseScenarios';
 
 test.use({
@@ -41,6 +42,9 @@ function overlaps(a: Box, b: Box): boolean {
 async function openDeck(page: Page) {
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
   await expect(page.getByTestId('desktop-deck')).toBeVisible();
+  // The HUD and Next strip mount a beat after the shell; measure only once they have.
+  await expect(page.getByTestId('top-hud-bar')).toBeVisible();
+  await settleLayout(page);
 }
 
 test.describe('desktop deck (1440x900)', () => {
@@ -66,13 +70,14 @@ test.describe('desktop deck (1440x900)', () => {
     await expect(page.getByTestId('bottom-drawer')).toHaveCount(0);
   });
 
-  test('the rail carries Nav, Cargo, Financials, Game and Goals; Log and StarBot are not tabs', async ({
+  test('the rail carries Cargo, Financials, Game and Goals; the map, Log and StarBot are not tabs', async ({
     page,
   }) => {
     await openDeck(page);
-    for (const name of ['Nav', 'Cargo', 'Financials', 'Game', 'Goals']) {
+    for (const name of ['Cargo', 'Financials', 'Game', 'Goals']) {
       await expect(page.getByRole('tab', { name, exact: true })).toBeVisible();
     }
+    await expect(page.getByRole('tab', { name: 'Nav', exact: true })).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'StarBot' })).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'Log', exact: true })).toHaveCount(0);
   });
@@ -168,13 +173,10 @@ test.describe('desktop deck rail and transit (1440x900)', () => {
     await expect(sheet).toHaveCount(0);
   });
 
-  test('the Nav tab shows the star map in the sheet and zooming out fades minor labels', async ({
-    page,
-  }) => {
+  test('the stage shows the star map and zooming out fades minor labels', async ({ page }) => {
     test.slow(); // up to a dozen sequential zoom clicks: generous under parallel CI load
     await openDeck(page);
-    await page.getByRole('tab', { name: 'Nav' }).click();
-    const canvas = page.getByTestId('stage-rail-sheet').getByTestId('star-map-canvas');
+    const canvas = page.getByTestId('screen-main').getByTestId('star-map-canvas');
     await expect(canvas).toBeVisible();
     expect((await box(canvas)).height).toBeGreaterThan(350);
     const zoomOut = canvas.getByRole('button', { name: 'Zoom out' });
@@ -242,18 +244,17 @@ test.describe('desktop deck rail and transit (1440x900)', () => {
     await expect(page.getByTestId('split-divider')).toHaveAttribute('aria-valuenow', '76');
   });
 
-  test('the transit screen shows the live star map with the countdown floating over its bottom, read-only', async ({
+  test('the transit screen is the live star map with the countdown floating over its bottom', async ({
     page,
   }) => {
     const transit = PHASE_SCENARIOS.find((s) => s.name === 'IN_TRANSIT');
     if (!transit) throw new Error('missing IN_TRANSIT scenario');
     await seedGameRun(page, { state: transit.state, lastTimestampMs: Date.now() });
-    const map = page.getByTestId('transit-map');
+    const map = page.getByTestId('map-stage');
     await expect(map).toBeVisible();
     const m = await box(map);
     expect(m.height).toBeGreaterThan(200);
     await expect(map.getByTestId('star-map-canvas')).toBeVisible();
-    await expect(map.getByRole('button', { name: 'Edit Route' })).toHaveCount(0);
     await expect(page.getByText(/Arrives in/)).toBeVisible();
     const countdown = await box(page.getByText(/Arrives in/));
     expect(countdown.y).toBeGreaterThan(m.y + m.height / 2);

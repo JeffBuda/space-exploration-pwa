@@ -3,12 +3,10 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { pressDrawerTab } from './helpers/drawer';
 import { hubSeed } from './helpers/phaseScenarios';
 
 async function openMap(page: Page, state = hubSeed) {
   await seedGameRun(page, { state, lastTimestampMs: Date.now() });
-  await pressDrawerTab(page, 'Nav');
   await expect(page.getByTestId('star-map-canvas')).toBeVisible();
 }
 

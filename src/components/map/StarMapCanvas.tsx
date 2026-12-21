@@ -8,32 +8,13 @@ import type {
   RouteEdge,
   StarNode,
 } from '@/engine/mapTypes';
-import { MapModeSwitcher } from './MapModeSwitcher';
-import { ZoomControls } from './ZoomControls';
 import type { ProbeMarkerView } from '@/lib/probeView';
-import { RecenterButton } from './RecenterButton';
 import { StarMapScene } from './StarMapScene';
+import { AutobotOverlay, MapControlsBar } from './MapControlsBar';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
-import { AutobotPill } from './AutobotPill';
 import type { AutobotPillView } from '@/lib/autobotView';
 import type { StarMapDetail } from '@/lib/mapDetail';
 import { mapZoomTier } from '@/lib/mapZoomTier';
-
-/** The AutoBot pill floating over the viewport top, or nothing while no charter runs. */
-function AutobotOverlay({
-  autobot,
-  onAutobotAction,
-}: {
-  autobot: AutobotPillView | null;
-  onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
-}) {
-  if (autobot === null || onAutobotAction === undefined) return null;
-  return (
-    <div className="pointer-events-none absolute inset-x-2 top-2 z-10">
-      <AutobotPill view={autobot} onAction={onAutobotAction} />
-    </div>
-  );
-}
 
 export interface StarMapCanvasProps {
   nodes: Record<string, StarNode>;
@@ -59,6 +40,12 @@ export interface StarMapCanvasProps {
   onModeChange: (mode: MapInteractionMode) => void;
   onEditModeNodeTap: (nodeId: string) => void;
   onInfoModeNodeTap: (nodeId: string) => void;
+  /** Deep zoom: a body or moon was tapped (inspect-first; never changes the game). */
+  onBodyTap?: (systemId: string, bodyId: string) => void;
+  /** Deep zoom: a Spaceport was tapped (inspect-first). */
+  onPortTap?: (systemId: string) => void;
+  /** A blocking sheet holds the ship: the Edit Route / Inspect switch is disabled. */
+  locked?: boolean;
   /** Bottom region (CSS px) occluded by an overlay such as a bottom drawer.
    *  Auto-fit centers content in the visible area above the inset. Default 0. */
   insetBottomPx?: number;
@@ -66,45 +53,6 @@ export interface StarMapCanvasProps {
   readOnly?: boolean;
   /** Zoom and re-center float translucent over the map instead of a bar above it (read-only maps). */
   floatingControls?: boolean;
-}
-
-interface MapControlsBarProps {
-  floating: boolean;
-  modeSwitcher: React.ReactNode;
-  scale: number;
-  onZoom: (factor: number) => void;
-  onRecenter: () => void;
-}
-
-/** Top bar: the mode switch (editable maps) with zoom and re-center. Floats over the map when `floating`. */
-function MapControlsBar({
-  floating,
-  modeSwitcher,
-  scale,
-  onZoom,
-  onRecenter,
-}: MapControlsBarProps) {
-  if (floating) {
-    return (
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-end p-2">
-        <div className="pointer-events-auto flex items-center gap-1.5">
-          <ZoomControls floating scale={scale} onZoom={onZoom} />
-          <RecenterButton floating onClick={onRecenter} />
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-2 py-1.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {modeSwitcher}
-        <div className="ml-auto flex items-center gap-1.5">
-          <ZoomControls scale={scale} onZoom={onZoom} />
-          <RecenterButton onClick={onRecenter} />
-        </div>
-      </div>
-    </div>
-  );
 }
 
 /** Interactive Star Map: pan/pinch, wheel-zoom, auto-center, mode switcher, re-center button. */
@@ -127,9 +75,11 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     onModeChange,
     onEditModeNodeTap,
     onInfoModeNodeTap,
+    onBodyTap,
+    onPortTap,
     insetBottomPx = 0,
-    readOnly = false,
-    floatingControls = false,
+    readOnly,
+    floatingControls,
   } = props;
 
   // Mid-lane the ship is the interpolated point on the edge, not the origin star.
@@ -146,6 +96,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     localPoint,
     projection,
     recenterOnShip,
+    focusSystem,
     shouldIgnoreTap,
     showLabels,
     transform,
@@ -163,6 +114,19 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
       }
     },
     [shouldIgnoreTap, mode, onInfoModeNodeTap, onEditModeNodeTap]
+  );
+
+  const handleBodyTap = useCallback(
+    (systemId: string, bodyId: string) => {
+      if (!shouldIgnoreTap()) onBodyTap?.(systemId, bodyId);
+    },
+    [shouldIgnoreTap, onBodyTap]
+  );
+  const handlePortTap = useCallback(
+    (systemId: string) => {
+      if (!shouldIgnoreTap()) onPortTap?.(systemId);
+    },
+    [shouldIgnoreTap, onPortTap]
   );
 
   // ── Wheel zoom ─────────────────────────────────────────────────────────
@@ -183,14 +147,17 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
       data-testid="star-map-canvas"
       data-low-zoom={tier === 'sector'}
       data-zoom-tier={tier}
-      className="flex h-full min-h-[300px] w-full flex-1 touch-none flex-col overflow-hidden bg-background font-sans text-foreground select-none xl:min-h-0"
+      className="flex h-full min-h-0 w-full flex-1 touch-none flex-col overflow-hidden bg-background font-sans text-foreground select-none"
     >
       <MapControlsBar
         floating={floatingControls}
-        modeSwitcher={readOnly ? null : <MapModeSwitcher mode={mode} onModeChange={onModeChange} />}
+        mode={readOnly ? undefined : mode}
+        onModeChange={onModeChange}
+        locked={props.locked}
         scale={transform.scale}
         onZoom={zoomBy}
         onRecenter={recenterOnShip}
+        onInspectSystem={() => focusSystem(currentLocationId)}
       />
       <div
         ref={containerRef}
@@ -224,6 +191,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             showLabels={showLabels}
             hitSlopSize={hitSlopSize}
             onNodeTap={handleNodeTap}
+            onBodyTap={onBodyTap ? handleBodyTap : undefined}
+            onPortTap={onPortTap ? handlePortTap : undefined}
           />
         </svg>
       </div>

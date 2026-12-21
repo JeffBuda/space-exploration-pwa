@@ -1,11 +1,5 @@
-import { piratedLaneIds } from './laneIntelView';
-import { buildMapNodeTags } from './mapNodeView';
-import { buildStarMapDetail } from './mapDetailView';
-import { canEngageWarp } from '@/engine/actionRules';
-import { buildRouteSheetView } from './routeSheetView';
 import type { GameState } from '@/engine/gameStateMachine';
-import { deriveActiveTransitVisual, routeAnchorId } from '@/engine/routeEngine';
-import type { RouteEdge, StarNode } from '@/engine/mapTypes';
+import type { StarNode } from '@/engine/mapTypes';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { Screen } from '@/components/layout/Screen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
@@ -20,8 +14,6 @@ import { minigameDebugProps } from '@/app/minigameDebug';
 import { buildLogEntries, cargoSlots, resolveShellHudTitle } from '@/app/viewModels';
 import { screenTutorial } from '@/app/tutorialView';
 import { resolveScreenHelp } from '@/lib/screenHelpContent';
-import { autobotPillView } from '@/lib/autobotView';
-import { AUTOBOT_PLAYER_CONTROLS } from '@/engine/autobotCharter';
 import { buildActiveLoanViews } from '@/app/bankView';
 import { buildFinancialsView } from '@/app/financialsView';
 
@@ -31,22 +23,13 @@ export function renderShell(
   gameTabCallbacks: GameTabProps,
   view: HubView,
   mapNodes: Record<string, StarNode>,
-  mapEdges: RouteEdge[],
   debug: BottomDrawerTabData['debug'],
   showWipFeatures: boolean,
   onToggleShowWipFeatures: () => void,
   actionDock?: React.ReactNode,
   dispatch?: GameDispatch
 ): React.ReactNode {
-  const {
-    credits,
-    currentEnergy,
-    currentLocationId,
-    cargo,
-    discoveredElementIds,
-    activeRoute,
-    maxEnergy,
-  } = state;
+  const { credits, currentEnergy, cargo, discoveredElementIds, maxEnergy } = state;
   const achievementsViewModel = selectAchievementsViewModel(toMilestoneSnapshot(state));
   const selectedBodyName = view.bodies.find((body) => body.id === state.selectedBodyId)?.name;
 
@@ -82,17 +65,7 @@ export function renderShell(
         credits={credits}
         energy={currentEnergy}
         hudStats={resolveHudStats(state, selectedBodyName)}
-        tabs={[
-          'nav',
-          'cargo',
-          'chat',
-          'log',
-          'financials',
-          'loans',
-          'game',
-          'achievements',
-          'debug',
-        ]}
+        tabs={['cargo', 'chat', 'log', 'financials', 'loans', 'game', 'achievements', 'debug']}
         drawerState={view.drawer.state}
         onDrawerStateChange={view.drawer.onStateChange}
         activeTab={view.drawer.activeTab}
@@ -101,14 +74,7 @@ export function renderShell(
         nextStrip={view.drawer.helpBar.nextStrip}
         helpAlert={view.drawer.helpBar.alert}
         drawerData={{
-          currentLocationId,
-          routeAnchorId: routeAnchorId(state),
-          activeRoute: [...activeRoute],
-          currentEnergy,
           maxEnergy,
-          // Engine-computed summary (generated-universe edges); NavTab's legacy fallback
-          // only knows the static starmap edges and renders 0 hops for generated routes.
-          summary: view.summary,
           cargoHold: cargoSlots(cargo),
           // The Job Board screen already lists them, so the Cargo tab omits the duplicate.
           contracts:
@@ -140,29 +106,6 @@ export function renderShell(
             createLogNames(state.universeNodes, state.universeBodies, minigameLogOf)
           ),
           game: gameTabProps,
-          nodes: mapNodes,
-          edges: mapEdges,
-          piratedEdgeIds: piratedLaneIds(state, mapEdges),
-          nodeTags: buildMapNodeTags(state, mapNodes),
-          mapDetail: buildStarMapDetail(state),
-          routeSheet: buildRouteSheetView(state, view.summary),
-          onEditModeNodeTap: view.onEditModeNodeTap,
-          onRemoveStopAtIndex: view.onRemoveStopAtIndex,
-          onClearRoute: view.onClearRoute,
-          onSaveCourse: view.onSaveCourse,
-          warpAvailable: canEngageWarp(state.gamePhase),
-          routeError: view.routeError,
-          onEngageWarp: view.onContinueRoute,
-          isCurrentSystemScanned: view.isCurrentSystemScanned,
-          onScanSystem: view.onScanSystem,
-          probeLaunch: view.probes.launch,
-          probeMarkers: view.probes.markers,
-          activeTransit: deriveActiveTransitVisual(state),
-          autobot: {
-            view: autobotPillView(state),
-            onAction: (control) =>
-              dispatch?.({ type: 'SET_AUTOBOT_MODE', payload: AUTOBOT_PLAYER_CONTROLS[control] }),
-          },
           debug,
           showWipFeatures,
           onToggleShowWipFeatures,

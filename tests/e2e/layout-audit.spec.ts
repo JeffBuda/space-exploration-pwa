@@ -10,7 +10,7 @@
  * plus the shell-level contracts the audit cannot express:
  *   - the drawer is an overlay: opening it never moves the screen's content or dock
  *   - the Top HUD clears the iOS safe-area inset and is never flush with the top edge
- *   - Nav tab Begin Transit / Clear are visible without scrolling
+ *   - Map dock Begin Transit / Clear are visible without scrolling
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -155,11 +155,11 @@ test.describe('Collapsed drawer', () => {
 });
 
 test.describe('Collapsed drawer tab hitboxes (390x844 portrait)', () => {
-  test('all five tab triggers keep a 44x44 touch target and fit without wrapping', async ({
+  test('all four tab triggers keep a 44x44 touch target and fit without wrapping', async ({
     page,
   }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    expect(DRAWER_TABS).toHaveLength(5);
+    expect(DRAWER_TABS).toHaveLength(4);
     for (const tab of DRAWER_TABS) {
       const box = await page.getByRole('tab', { name: tab, exact: true }).boundingBox();
       if (!box) throw new Error(`tab ${tab} missing`);
@@ -181,15 +181,17 @@ test.describe('Drawer is an overlay: it never reflows screen content', () => {
   const docked = PHASE_SCENARIOS.filter(
     (p) => p.dock && p.name !== 'INSTALL_GATE' && !p.hideDrawer
   );
-  for (const { name, state } of docked) {
+  for (const { name, state, chrome } of docked) {
     test(`${name} — dock and content stay put while the drawer opens over them`, async ({
       page,
     }) => {
       await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+      // The HUD and Next strip mount a beat after the shell; measure only once they have.
+      if (chrome !== 'none') await expect(page.getByTestId('top-hud-bar')).toBeVisible();
       const dockBefore = await settledBoxOf(page, 'screen-action-dock');
       const mainBefore = await settledBoxOf(page, 'screen-main');
-      for (const tab of ['Hold', 'Nav'] as const) {
+      for (const tab of ['Hold', 'Missions'] as const) {
         await pressDrawerTab(page, tab);
         expect((await boxOf(page, 'bottom-drawer')).height).toBeGreaterThan(
           dockBefore.height + 100
@@ -250,26 +252,24 @@ test.describe('Top HUD safe area (iOS notch / status bar)', () => {
   });
 });
 
-test.describe('Nav tab route actions', () => {
+test.describe('Map dock route actions', () => {
   // A valid single-hop chain anchored at Sol (the engine rejects non-contiguous routes).
   const routed = baseSeed({ ...hubSeed, activeRoute: [N1] });
 
   test('Clear and Begin Transit are visible without scrolling', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Nav');
     await expectVisibleWithoutScrolling(
       page.getByRole('button', { name: 'Clear', exact: true }),
-      'Nav tab Clear'
+      'Map dock Clear'
     );
     await expectVisibleWithoutScrolling(
       page.getByRole('button', { name: 'Begin Transit', exact: true }),
-      'Nav tab Begin Transit'
+      'Map dock Begin Transit'
     );
   });
 
   test('Set course stores the chart and Clear empties it', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Nav');
     await page.getByRole('button', { name: 'Set course', exact: true }).click();
     await page.getByRole('button', { name: 'Clear', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Clear', exact: true })).toBeDisabled();
@@ -277,7 +277,6 @@ test.describe('Nav tab route actions', () => {
 
   test('pressing Begin Transit engages warp and closes the drawer', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Nav');
     await page.getByRole('button', { name: 'Begin Transit', exact: true }).click();
     await confirmTransit(page);
     await waitForDrawerSettled(page);

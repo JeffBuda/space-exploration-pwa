@@ -17,7 +17,7 @@ import { run } from './explorationScenarios';
 /**
  * Live transit marker, split edge and stationary-vs-moving ship indicators, driven by the
  * real engine: ENGAGE_WARP builds the hop and `deriveActiveTransitVisual` turns its
- * remaining/total seconds into the marker position, exactly as the Nav tab does.
+ * remaining/total seconds into the marker position, exactly as the Star Map does.
  */
 const INITIAL: GameState = {
   ...createInitialGameState('storybook-sector-2026'),

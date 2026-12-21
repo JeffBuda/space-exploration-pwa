@@ -20,7 +20,8 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { openGameTabPanel, pressDrawerTab } from './helpers/drawer';
+import { settleLayout } from './helpers/settle';
+import { openGameTabPanel } from './helpers/drawer';
 import type { GameState } from '../../src/lib/universe';
 import {
   holdMinigameClock,
@@ -89,7 +90,7 @@ test.describe('Action dock layout (iOS portrait 390x844)', () => {
   }
 });
 
-test.describe('Browser-only Game/Nav controls', () => {
+test.describe('Browser-only Game controls', () => {
   test('Export Save downloads a save file and Import Save opens the file chooser', async ({
     page,
   }) => {
@@ -186,6 +187,11 @@ async function expectLayoutContracts(
   chromeless = false,
   hideDrawer = false
 ) {
+  // The HUD and Next strip mount a beat after the shell; measure only once they have.
+  if (!chromeless && where !== 'INSTALL_GATE') {
+    await expect(page.getByTestId('top-hud-bar')).toBeVisible();
+  }
+  await settleLayout(page);
   await expectNoHorizontalOverflow(page, where);
   if (hideDrawer) {
     // End game: no bottom tab drawer by design — the dock sits at the bottom instead.
@@ -227,17 +233,16 @@ test.describe('Layout & touch geometry contracts (iOS portrait 390x844)', () => 
     });
   }
 
-  test('Star Map renders a >= 300x300 SVG in the expanded Nav drawer', async ({ page }) => {
+  test('Star Map renders a >= 300x300 SVG as the main screen', async ({ page }) => {
     const errors = attachErrorTracking(page);
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await pressDrawerTab(page, 'Nav');
     const svg = page.getByTestId('star-map-viewport').locator('svg').first();
     await expect(svg).toBeVisible();
     const box = await svg.boundingBox();
     if (!box) throw new Error('Star Map <svg> has no bounding box');
     expect(box.width, 'Star Map width').toBeGreaterThanOrEqual(MIN_MAP_SIDE_PX);
     expect(box.height, 'Star Map height').toBeGreaterThanOrEqual(MIN_MAP_SIDE_PX);
-    await expectNoHorizontalOverflow(page, 'Nav drawer expanded');
+    await expectNoHorizontalOverflow(page, 'Star Map main screen');
     expectQuiet(errors, 'Star Map');
   });
 });
@@ -340,13 +345,18 @@ test.describe('Regression: landing, mining and hub navigation', () => {
       .toBeGreaterThan(0);
   });
 
-  test('Star System Hub: Open Star Chart slides the Nav tab over the screen', async ({ page }) => {
+  test('Star System Hub: the Star Map is already the screen and Inspect System opens a sheet over it', async ({
+    page,
+  }) => {
     await seedGameRun(page, {
       state: baseSeed({ gamePhase: 'STAR_SYSTEM_HUB' }),
       lastTimestampMs: Date.now(),
     });
-    await page.getByRole('button', { name: 'Open Star Chart' }).click();
     await expect(page.getByTestId('star-map-canvas')).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Nav', selected: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Nav' })).toHaveCount(0);
+    await page.getByRole('button', { name: /Inspect System/ }).click();
+    await expect(page.getByTestId('star-map-canvas')).toBeVisible();
+    await expect(page.getByTestId('phase-sheet')).toBeVisible();
+    await expect(page.getByTestId('top-hud-bar')).toBeVisible();
   });
 });

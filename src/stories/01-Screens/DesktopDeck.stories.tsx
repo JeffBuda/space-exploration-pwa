@@ -1,27 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { Screen } from '@/components/layout/Screen';
-import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
-import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
+import { MapDock } from '@/components/map/MapDock';
+import { noop } from '@/lib/noop';
+import { DemoMapStage } from './mapStageFixture';
+import { STAGE_COURSE } from './mapStageData';
 import { DESKTOP_PREFS_STORAGE_KEY, type DesktopPrefs } from '@/lib/desktopPrefs';
-
-const ROUTE = {
-  legs: [
-    {
-      legIndex: 0,
-      fromNodeId: 'sol',
-      toNodeId: 'proxima',
-      toNodeName: 'Proxima Centauri',
-      distanceLY: 4.2,
-      energyCost: 42,
-      durationSeconds: 126,
-    },
-  ],
-  totalDistanceLY: 4.2,
-  totalEnergyCost: 42,
-  totalDurationSeconds: 126,
-  canAfford: true,
-  energyShortfall: 0,
-};
 
 /** Seeds the persisted desktop preferences so each story starts from a known layout. */
 function seedPrefs(prefs: DesktopPrefs): void {
@@ -40,25 +23,27 @@ function DeckDemo({ prefs }: { prefs: DesktopPrefs }) {
       systemName="Sol"
       credits={12480}
       energy={86}
-      tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
+      tabs={['cargo', 'chat', 'log', 'game', 'debug']}
       nextStrip={{ title: 'Scan Cantor b', detail: 'New: Fe, Ni' }}
       actionDock={
-        <StarSystemActionDock
-          hasSpaceport={true}
-          onOpenSpaceport={() => {}}
-          onContinueRoute={() => {}}
-          routeSummary={ROUTE}
+        <MapDock
+          route={{
+            summary: STAGE_COURSE,
+            hasCourse: true,
+            warpAvailable: true,
+            currentEnergy: 86,
+            maxEnergy: 100,
+            needsScan: false,
+            onSaveCourse: noop,
+            onClearRoute: noop,
+            onEngageWarp: noop,
+          }}
+          onInspectSystem={noop}
+          onOpenSpaceport={noop}
         />
       }
-      drawerData={{ currentLocationId: 'sol', activeRoute: [] }}
     >
-      <StarSystemScreen
-        systemName="Sol"
-        hasSpaceport={true}
-        routeSummary={ROUTE}
-        onSelectBody={() => {}}
-        onOpenSpaceport={() => {}}
-      />
+      <DemoMapStage activeRoute={['proxima']} />
     </Screen>
   );
 }

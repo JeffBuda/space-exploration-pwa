@@ -36,7 +36,7 @@ function BankDemo({ initial }: { initial: GameState }) {
       systemName={name}
       credits={state.credits}
       energy={state.currentEnergy}
-      tabs={['nav', 'cargo', 'chat', 'log', 'game', 'debug']}
+      tabs={['cargo', 'chat', 'log', 'game', 'debug']}
       actionDock={<SpaceportBankActionDock onLeave={noop} />}
     >
       <SpaceportBankScreen

@@ -25,7 +25,7 @@ export interface DeckBodyProps extends HelpSlotProps {
 
 /**
  * DeckBody — wires the shell's tab/drawer state into the desktop deck: a rail whose sheet opens
- * over the stage (the Nav map fills it, other panels use the saved height) and the side pane.
+ * over the stage at the saved height, and the side pane.
  */
 export function DeckBody(props: DeckBodyProps) {
   const { desktop, renderPanel, activeTab, drawerState, onDrawerStateChange } = props;
@@ -37,7 +37,7 @@ export function DeckBody(props: DeckBodyProps) {
       return;
     }
     props.onTabChange(tab);
-    onDrawerStateChange(tab === 'nav' ? 'fullscreen' : 'expanded');
+    onDrawerStateChange('expanded');
   };
   return (
     <DesktopDeck

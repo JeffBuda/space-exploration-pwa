@@ -38,7 +38,7 @@ function TakeLoanButton({
   return (
     <ConfirmAction
       label="Take Loan"
-      variant="default"
+      variant="secondary"
       className="mt-2 w-full"
       disabled={view.takeBlocker !== null}
       ariaLabel={`Take loan of ${formatWholeNumber(offer.principalCredits)} credits over ${offer.termHours} hours at ${percent(offer.interestRate)} interest`}

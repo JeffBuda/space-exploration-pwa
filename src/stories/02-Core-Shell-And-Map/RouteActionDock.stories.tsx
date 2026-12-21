@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { RouteActionDock, type RouteActionDockProps } from '@/components/drawer/RouteActionDock';
+import { RouteActionDock, type RouteActionDockProps } from '@/components/map/RouteActionDock';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { noop } from '@/lib/noop';
 
 /**
- * The Nav tab's call-to-action stack. The state machine decides which buttons exist:
+ * The Star Map dock's course call-to-action stack. The state machine decides which buttons exist:
  * Set course and Clear are always offered, and Begin Transit exists only where warp is
  * allowed (a star system hub or spaceport). The course decides whether
  * they are enabled: Set course and Clear need a course on the chart, Begin Transit needs a
@@ -79,7 +79,7 @@ const COURSE_UNAFFORDABLE: DockState = {
 
 const COURSE_IN_ORBIT: DockState = {
   name: '04_CourseInOrbit',
-  rule: 'Orbit: chart edits are allowed but warp is not. Set course and Clear are enabled; Begin Transit is not offered.',
+  rule: 'Warp not allowed (orbit, a loop sheet): Set course and Clear are enabled; Begin Transit is not offered.',
   props: { summary: COURSE, hasCourse: true, warpAvailable: false },
 };
 
@@ -91,7 +91,7 @@ const NO_COURSE_IN_ORBIT: DockState = {
 
 const UNDERWAY_PLANNING: DockState = {
   name: '06_UnderwayPlanning',
-  rule: 'Underway: Set course and Clear edit the saved course for the next stops; the leg in flight is locked on the map. Begin Transit is not offered.',
+  rule: 'Underway: Set course and Clear edit the saved course for the next stops; the leg in flight stays locked on the map. Begin Transit is not offered.',
   props: { summary: COURSE, hasCourse: true, warpAvailable: false },
 };
 
@@ -148,7 +148,7 @@ function StateGallery() {
 }
 
 const meta: Meta<typeof RouteActionDock> = {
-  title: '02-Bottom-Drawer/RouteActionDock',
+  title: '02-Core-Shell-And-Map/RouteActionDock',
   component: RouteActionDock,
   tags: ['autodocs'],
   parameters: {
@@ -157,7 +157,7 @@ const meta: Meta<typeof RouteActionDock> = {
     docs: {
       description: {
         component:
-          'The Nav tab action stack. Presence comes from the state machine (`canEngageWarp`; Set course and Clear are always offered); enablement comes from the course. Set course stores the chart as the saved course; Begin Transit executes the chart.',
+          'The course action stack under the Star Map at a hub. Presence comes from the state machine (`canEngageWarp`; Set course and Clear are always offered); enablement comes from the course. Set course stores the chart as the saved course; Begin Transit executes the chart.',
       },
     },
   },

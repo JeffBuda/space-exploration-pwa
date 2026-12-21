@@ -1,7 +1,5 @@
 import { noop } from '@/lib/noop';
 import type { DrawerTabId } from '@/lib/featureFlags';
-import { NavTab } from './NavTab';
-import type { NavSection } from './navTabModel';
 import { CargoTab } from './CargoTab';
 import { ChatTab } from './ChatTab';
 import { LazyDebugTab, LazyGameTab } from './LazyGamePanels';
@@ -12,49 +10,6 @@ import { renderAchievementsPanel, renderMissionsPanel } from './missionsPanels';
 import type { BottomDrawerTabData } from './drawerTabData';
 
 export type { BottomDrawerTabData } from './drawerTabData';
-
-/** The Nav tab, or the part of it a phone sub-tab shows (Map, Route or Probe). */
-export function renderNavPanel(
-  data: BottomDrawerTabData,
-  onCollapse: () => void,
-  section: NavSection
-) {
-  return (
-    <NavTab
-      section={section}
-      nodes={data.nodes}
-      edges={data.edges}
-      piratedEdgeIds={data.piratedEdgeIds}
-      nodeTags={data.nodeTags}
-      mapDetail={data.mapDetail}
-      routeSheet={data.routeSheet}
-      currentLocationId={data.currentLocationId}
-      routeAnchorId={data.routeAnchorId}
-      activeRoute={data.activeRoute}
-      currentEnergy={data.currentEnergy}
-      maxEnergy={data.maxEnergy}
-      summary={data.summary}
-      routeError={data.routeError}
-      onEditModeNodeTap={data.onEditModeNodeTap}
-      onClearRoute={data.onClearRoute}
-      onSaveCourse={data.onSaveCourse}
-      warpAvailable={data.warpAvailable}
-      onRemoveStopAtIndex={data.onRemoveStopAtIndex}
-      onEngageWarp={() => {
-        data.onEngageWarp?.();
-        // Engage warp hands the screen back: close the drawer so the transit is visible.
-        onCollapse();
-      }}
-      isCurrentSystemScanned={data.isCurrentSystemScanned}
-      onScanSystem={data.onScanSystem}
-      probeLaunch={data.probeLaunch}
-      probeMarkers={data.probeMarkers}
-      activeTransit={data.activeTransit}
-      autobot={data.autobot?.view}
-      onAutobotAction={data.autobot?.onAction}
-    />
-  );
-}
 
 function renderGamePanel(data: BottomDrawerTabData) {
   return <LazyGameTab {...(data.game ?? {})} showWipFeatures={data.showWipFeatures ?? false} />;
@@ -96,9 +51,6 @@ function renderDebugPanel(data: BottomDrawerTabData, onCollapse: () => void) {
 export type PanelRenderer = (data: BottomDrawerTabData, onCollapse: () => void) => React.ReactNode;
 
 const PANEL_RENDERERS: Readonly<Record<DrawerTabId, PanelRenderer>> = {
-  nav: (data, onCollapse) => renderNavPanel(data, onCollapse, 'all'),
-  route: (data, onCollapse) => renderNavPanel(data, onCollapse, 'route'),
-  probe: (data, onCollapse) => renderNavPanel(data, onCollapse, 'probe'),
   cargo: (data) => (
     <CargoTab cargoHold={data.cargoHold} contracts={data.contracts} nameOf={data.systemNameOf} />
   ),

@@ -15,7 +15,7 @@ export function useScreenDrawerState(control: ScreenDrawerControl) {
   const [internalDrawerState, setInternalDrawerState] = useState<DrawerState>(
     control.defaultDrawerState ?? 'collapsed'
   );
-  const [internalTab, setInternalTab] = useState<BottomDrawerTab>('nav');
+  const [internalTab, setInternalTab] = useState<BottomDrawerTab>('cargo');
   const handleDrawerStateChange = (next: DrawerState) => {
     setInternalDrawerState(next);
     control.onDrawerStateChange?.(next);

@@ -27,7 +27,7 @@ interface BottomDrawerProps {
   /** Controlled active tab. */
   activeTab?: BottomDrawerTab;
   onTabChange?: (tab: BottomDrawerTab) => void;
-  /** Default active tab when uncontrolled. @default 'nav' */
+  /** Default active tab when uncontrolled. @default 'cargo' */
   defaultTab?: BottomDrawerTab;
   /** Controlled drawer state. */
   drawerState?: DrawerState;
@@ -40,7 +40,6 @@ interface BottomDrawerProps {
 }
 
 const DEFAULT_PANELS: BottomDrawerTab[] = [
-  'nav',
   'cargo',
   'chat',
   'log',
@@ -196,7 +195,7 @@ export function BottomDrawer({
   renderPanel,
   activeTab: activeTabProp,
   onTabChange,
-  defaultTab = 'nav',
+  defaultTab = 'cargo',
   drawerState: drawerStateProp,
   onDrawerStateChange,
   defaultState = 'collapsed',

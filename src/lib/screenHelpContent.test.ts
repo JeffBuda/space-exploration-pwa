@@ -94,9 +94,6 @@ describe('resolveScreenHelp', () => {
 
 describe('drawer sub-tab help', () => {
   const subTabCases: readonly (readonly [DrawerTabId, ScreenHelpId])[] = [
-    ['nav', 'tab-map'],
-    ['route', 'tab-route'],
-    ['probe', 'tab-probe'],
     ['cargo', 'tab-hold'],
     ['chat', 'tab-starbot'],
     ['log', 'tab-log'],

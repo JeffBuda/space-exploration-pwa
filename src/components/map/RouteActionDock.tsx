@@ -108,8 +108,8 @@ function CourseActionRow({
 }
 
 /**
- * RouteActionDock — the Nav tab's call-to-action stack, pinned to the bottom of
- * the drawer panel (thumb reach). Which buttons exist comes from the state
+ * RouteActionDock — the Star Map's route call-to-action stack, docked under the map (thumb
+ * reach). Which buttons exist comes from the state
  * machine (warpAvailable for Begin Transit; Set course and Clear are always
  * offered); whether they are enabled comes from the course itself. Exactly one
  * primary CTA: Scan System at the edge of the known map, otherwise Begin Transit.
@@ -132,7 +132,7 @@ export function RouteActionDock({
   return (
     <div
       data-testid="route-action-dock"
-      className="flex shrink-0 flex-col gap-1 border-t border-border bg-card p-2 pt-1.5 xl:flex-row xl:flex-wrap xl:items-center xl:justify-end xl:gap-1.5 xl:px-2 xl:py-1.5 [&_button]:min-h-[48px]"
+      className="flex shrink-0 flex-col gap-1 xl:flex-row xl:flex-wrap xl:items-center xl:justify-end xl:gap-1.5 [&_button]:min-h-[48px]"
     >
       {hasLegs && !summary.canAfford ? (
         <DockHint>

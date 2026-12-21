@@ -14,17 +14,15 @@ import {
 /** Where a tap on the Next strip leads. None of these engages warp. */
 export type StripTap =
   | { readonly kind: 'OPEN_PANEL'; readonly panel: DrawerTabId }
+  | { readonly kind: 'SHOW_MAP' }
   | { readonly kind: 'SELECT_BODY'; readonly bodyId: string }
-  | {
-      readonly kind: 'PLOT_ROUTE';
-      readonly actions: readonly GameAction[];
-      readonly panel: DrawerTabId;
-    };
+  | { readonly kind: 'PLOT_ROUTE'; readonly actions: readonly GameAction[] };
 
-/** The shell's side of a tap: open a panel, preselect a hub body, or dispatch route actions. */
+/** The shell's side of a tap: open a panel, show the map, preselect a hub body, or plot a route. */
 export interface StripHandlers {
   readonly dispatch: ((action: GameAction) => void) | undefined;
   readonly openPanel: (panel: DrawerTabId) => void;
+  readonly showMap: () => void;
   readonly selectHubBody: (bodyId: string) => void;
 }
 
@@ -50,7 +48,7 @@ function routeActions(state: GameState, nodeId: string): GameAction[] {
 }
 
 function travelTap(state: GameState, nodeId: string): StripTap {
-  return { kind: 'PLOT_ROUTE', actions: routeActions(state, nodeId), panel: 'nav' };
+  return { kind: 'PLOT_ROUTE', actions: routeActions(state, nodeId) };
 }
 
 /** What tapping the strip does for this objective, or null when the step is done from the dock. */
@@ -68,7 +66,7 @@ export function resolveStripTap(state: GameState, objective: Objective): StripTa
     case 'TRAVEL_TO':
       return travelTap(state, objective.nodeId);
     case 'SCAN_SYSTEM':
-      return { kind: 'OPEN_PANEL', panel: 'nav' };
+      return { kind: 'SHOW_MAP' };
     case 'ARRIVING':
     case 'ACKNOWLEDGE_PIRATE_LOSS':
     case 'EVADE_PIRATES':
@@ -96,6 +94,10 @@ function pressFor(tap: StripTap, handlers: StripHandlers): () => void {
       return () => {
         handlers.openPanel(tap.panel);
       };
+    case 'SHOW_MAP':
+      return () => {
+        handlers.showMap();
+      };
     case 'SELECT_BODY':
       return () => {
         handlers.selectHubBody(tap.bodyId);
@@ -103,7 +105,7 @@ function pressFor(tap: StripTap, handlers: StripHandlers): () => void {
     case 'PLOT_ROUTE':
       return () => {
         tap.actions.forEach((action) => handlers.dispatch?.(action));
-        handlers.openPanel(tap.panel);
+        handlers.showMap();
       };
   }
 }

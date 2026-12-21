@@ -1,9 +1,8 @@
 import { useReducer, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
-import { StarMapCanvas } from '@/components/map/StarMapCanvas';
-import { RouteTab } from '@/components/drawer/RouteTab';
-import { SystemInfoPeekCard } from '@/components/drawer/SystemInfoPeekCard';
-import { RouteActionDock } from '@/components/drawer/RouteActionDock';
+import { MapStage } from '@/components/map/MapStage';
+import { RouteActionDock } from '@/components/map/RouteActionDock';
+import { buildMapStageData } from '@/app/mapStageView';
 import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { createInitialGameState } from '@/engine/gameStateMachine';
@@ -11,9 +10,6 @@ import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import type { ActiveTransitVisual, MapInteractionMode } from '@/engine/mapTypes';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
-import { piratedLaneIds } from '@/app/laneIntelView';
-import { buildMapNodeTags } from '@/app/mapNodeView';
-import { buildStarMapDetail } from '@/app/mapDetailView';
 import { canEngageWarp } from '@/engine/actionRules';
 import {
   arriveOutward,
@@ -118,8 +114,8 @@ function demoReducer(state: GameState, action: GameAction): GameState {
 }
 
 /**
- * Self-contained Star Map demo: the interactive canvas renders only the known
- * subgraph and the RouteTab planner shows the "Scan System" CTA at unscanned stars.
+ * Self-contained Star Map demo: the map stage renders only the known subgraph, with the route
+ * peek under it and the course dock (Scan System at unscanned stars) below.
  */
 function StarMapDemo({
   start = INITIAL,
@@ -128,8 +124,6 @@ function StarMapDemo({
   activeTransit = null,
 }: StarMapDemoProps) {
   const [state, dispatch] = useReducer(demoReducer, start);
-  const [mode, setMode] = useState<MapInteractionMode>(initialMode);
-  const [inspectedId, setInspectedId] = useState<string | null>(initialInspected);
   const [routeError, setRouteError] = useState<string | null>(null);
 
   const { nodes, edges } = buildKnownMapView(state);
@@ -145,47 +139,31 @@ function StarMapDemo({
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background">
-      <StarMapCanvas
-        nodes={nodes}
-        edges={edges}
-        piratedEdgeIds={piratedLaneIds(state, edges)}
-        nodeTags={buildMapNodeTags(state, nodes)}
-        detail={buildStarMapDetail(state)}
-        currentLocationId={state.currentLocationId}
-        routeAnchorId={routeAnchorId(state)}
-        activeRoute={[...state.activeRoute]}
-        mode={mode}
-        inspectedNodeId={inspectedId}
-        activeTransit={activeTransit}
-        autobot={autobotPillView(state)}
-        onAutobotAction={(control) =>
-          dispatch({ type: 'SET_AUTOBOT_MODE', payload: AUTOBOT_PLAYER_CONTROLS[control] })
-        }
-        onModeChange={setMode}
-        onEditModeNodeTap={(id) => {
-          const plan = planEditModeTap(state, id);
-          setRouteError(plan.error);
-          plan.actions.forEach((action) => dispatch(action));
-        }}
-        onInfoModeNodeTap={setInspectedId}
-      />
-      <div className="max-h-[65vh] shrink-0 overflow-y-auto rounded-t-xl border bg-card shadow-lg">
-        {inspectedId && nodes[inspectedId] ? (
-          <SystemInfoPeekCard
-            node={nodes[inspectedId]}
-            mode={mode}
-            onClose={() => setInspectedId(null)}
-          />
-        ) : null}
-        <RouteTab
-          anchorNode={nodes[routeAnchorId(state)]}
-          anchorIsDestination={routeAnchorId(state) !== state.currentLocationId}
-          summary={summary}
-          currentEnergy={state.currentEnergy}
+      <div className="min-h-0 flex-1">
+        <MapStage
+          {...buildMapStageData(state, nodes, edges, summary)}
+          activeTransit={activeTransit ?? undefined}
+          defaultMode={initialMode}
+          defaultInspectedId={initialInspected}
+          autobot={autobotPillView(state)}
+          onAutobotAction={(control) =>
+            dispatch({ type: 'SET_AUTOBOT_MODE', payload: AUTOBOT_PLAYER_CONTROLS[control] })
+          }
           routeError={routeError}
-          isCurrentSystemScanned={isScanned}
+          onEditModeNodeTap={(id) => {
+            const plan = planEditModeTap(state, id);
+            setRouteError(plan.error);
+            plan.actions.forEach((action) => dispatch(action));
+          }}
           onRemoveStopAtIndex={() => dispatch({ type: 'CLEAR_ROUTE' })}
+          nodePeek={{
+            onScanSystem: () => dispatch({ type: 'SCAN_CURRENT_SYSTEM' }),
+            isCurrentSystemScanned: isScanned,
+            currentEnergy: state.currentEnergy,
+          }}
         />
+      </div>
+      <div className="shrink-0 border-t bg-card p-2">
         <RouteActionDock
           summary={summary}
           hasCourse={state.activeRoute.length > 0}
