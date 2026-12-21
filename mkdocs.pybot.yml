@@ -1,0 +1,23 @@
+site_name: PyBot docs
+site_url: https://jeffbuda.github.io/space-exploration-pwa/pybot-docs/
+docs_dir: docs/pybot
+site_dir: dist-pybot-docs
+exclude_docs: |
+  prompts/
+theme:
+  name: material
+nav:
+  - Overview: README.md
+  - Spec: SPEC.md
+  - Language: LANGUAGE.md
+  - Game API: API.md
+  - IDE: IDE.md
+  - Testing: TESTING.md
+  - Safety: SAFETY.md
+  - Quality: QUALITY.md
+  - Gates: GATES.md
+  - Roadmap: ROADMAP.md
+  - Review: REVIEW.md
+  - Decisions: DECISIONS.md
+  - Plan: PLAN.md
+  - API reference: API-DOCS.md
