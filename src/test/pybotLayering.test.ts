@@ -87,21 +87,69 @@ describe('pybot-ide-packages (docs/pybot/SAFETY.md)', () => {
   });
 });
 
-describe('pybot-not-imported-outside (docs/pybot/SAFETY.md, Phase 8 allowlist starts empty)', () => {
-  it('forbids engine, playkit and other app code from importing PyBot', () => {
+describe('pybot-not-imported-outside (docs/pybot/SAFETY.md, Phase 8 glue allowlist)', () => {
+  it('forbids engine, playkit and non-glue app code from importing PyBot core', () => {
     expect(
       violates('pybot-not-imported-outside', 'src/engine/mining.ts', 'src/pybot/check/check.ts')
     ).toBe(true);
-    expect(violates('pybot-not-imported-outside', 'src/playkit/x.ts', IDE)).toBe(true);
-    expect(violates('pybot-not-imported-outside', 'src/App.tsx', IDE)).toBe(true);
+    expect(
+      violates('pybot-not-imported-outside', 'src/playkit/x.ts', 'src/pybot/check/check.ts')
+    ).toBe(true);
+    expect(violates('pybot-not-imported-outside', 'src/App.tsx', 'src/pybot/check/check.ts')).toBe(
+      true
+    );
   });
 
-  it('lets PyBot import itself, and tests and stories import PyBot', () => {
+  it('allows Phase 8 glue modules, PyBot itself, tests and stories to import PyBot core', () => {
+    expect(
+      violates('pybot-not-imported-outside', 'src/hooks/pybotDriver.ts', 'src/pybot/runner/step.ts')
+    ).toBe(false);
+    expect(
+      violates('pybot-not-imported-outside', 'src/lib/pybotRuntime.ts', 'src/pybot/check/check.ts')
+    ).toBe(false);
+    expect(
+      violates(
+        'pybot-not-imported-outside',
+        'src/components/layout/drawer/PyBotTab.tsx',
+        'src/pybot/check/check.ts'
+      )
+    ).toBe(false);
     expect(violates('pybot-not-imported-outside', IDE, 'src/pybot/check/check.ts')).toBe(false);
-    expect(violates('pybot-not-imported-outside', CORE, IDE)).toBe(false);
-    expect(violates('pybot-not-imported-outside', 'src/engine/mining.test.ts', IDE)).toBe(false);
-    expect(violates('pybot-not-imported-outside', 'src/stories/pybot/Demo.stories.tsx', IDE)).toBe(
+    expect(
+      violates(
+        'pybot-not-imported-outside',
+        'src/engine/mining.test.ts',
+        'src/pybot/check/check.ts'
+      )
+    ).toBe(false);
+    expect(
+      violates(
+        'pybot-not-imported-outside',
+        'src/stories/pybot/Demo.stories.tsx',
+        'src/pybot/check/check.ts'
+      )
+    ).toBe(false);
+  });
+});
+
+describe('pybot-ide-not-imported-outside (keeps CodeMirror out of the mobile bundle)', () => {
+  it('forbids engine, playkit, app code and Phase 8 glue from importing PyBotIDE', () => {
+    expect(violates('pybot-ide-not-imported-outside', 'src/engine/mining.ts', IDE)).toBe(true);
+    expect(violates('pybot-ide-not-imported-outside', 'src/playkit/x.ts', IDE)).toBe(true);
+    expect(violates('pybot-ide-not-imported-outside', 'src/App.tsx', IDE)).toBe(true);
+    expect(violates('pybot-ide-not-imported-outside', 'src/hooks/pybotDriver.ts', IDE)).toBe(true);
+    expect(
+      violates('pybot-ide-not-imported-outside', 'src/components/layout/drawer/PyBotTab.tsx', IDE)
+    ).toBe(true);
+  });
+
+  it('allows PyBotIDE itself, tests and stories to import PyBotIDE', () => {
+    expect(violates('pybot-ide-not-imported-outside', 'src/pybot-ide/App.tsx', IDE)).toBe(false);
+    expect(violates('pybot-ide-not-imported-outside', 'src/engine/mining.test.ts', IDE)).toBe(
       false
     );
+    expect(
+      violates('pybot-ide-not-imported-outside', 'src/stories/pybot/Demo.stories.tsx', IDE)
+    ).toBe(false);
   });
 });

@@ -59,6 +59,8 @@ const LIB_PLATFORM_ADAPTERS = [
   'src/lib/copilotClockPlanner.ts',
   'src/lib/copilotTranscript.ts',
   'src/lib/secureRandom.ts',
+  'src/lib/pybotLibrary.ts',
+  'src/lib/pybotConsole.ts',
 ];
 
 const banGlobal = (name) => ({

@@ -36,10 +36,21 @@ const NOT_LOCAL_CODE = [
 
 /**
  * PyBot (docs/pybot/SAFETY.md, import rules). src/pybot is the pure core; src/pybot-ide is the IDE built on it.
- * The Phase 8 glue allowlist of files that may import PyBot starts empty.
+ * The Phase 8 glue allowlist names mobile-game entry points that may import src/pybot (never src/pybot-ide).
  */
+const PYBOT_CORE = '^src/pybot/';
+const PYBOT_IDE = '^src/pybot-ide/';
 const PYBOT_TERRITORY = '^src/pybot(-ide)?/';
-const PYBOT_GLUE_IMPORTERS = [];
+const PYBOT_GLUE_IMPORTERS = [
+  '^src/hooks/pybot',
+  '^src/lib/pybot',
+  '^src/lib/copilotPybot',
+  '^src/components/layout/drawer/PyBot',
+  '^src/components/map/PyBot',
+  '^src/components/game/PyBot',
+  '^src/app/pybot',
+  '^src/starbot/',
+];
 const PYBOT_CORE_ALLOWED = [
   '^src/pybot/',
   '^src/engine/((.+\\.types)|mapTypes|constants|commands)\\.ts$',
@@ -304,7 +315,7 @@ module.exports = {
       name: 'pybot-not-imported-outside',
       severity: 'error',
       comment:
-        'Nothing outside PyBot territory imports src/pybot or src/pybot-ide, except the Phase 8 glue allowlist, which starts empty. Tests and stories may.',
+        'Nothing outside PyBot territory imports src/pybot, except the Phase 8 glue allowlist, tests and stories.',
       from: {
         path: '^src/',
         pathNot: [
@@ -316,7 +327,24 @@ module.exports = {
           ...PYBOT_GLUE_IMPORTERS,
         ],
       },
-      to: { path: PYBOT_TERRITORY },
+      to: { path: PYBOT_CORE },
+    },
+    {
+      name: 'pybot-ide-not-imported-outside',
+      severity: 'error',
+      comment:
+        'Nothing outside src/pybot-ide imports src/pybot-ide (keeps CodeMirror and the IDE out of the mobile bundle). Tests and stories may.',
+      from: {
+        path: '^src/',
+        pathNot: [
+          PYBOT_IDE,
+          '\\.test\\.tsx?$',
+          '^src/test/',
+          '^src/stories/',
+          '\\.stories\\.tsx?$',
+        ],
+      },
+      to: { path: PYBOT_IDE },
     },
     {
       name: 'production-not-importing-tests',
