@@ -42,16 +42,27 @@ describe('pybot bundle proof: the mobile bundle isolates PyBot and never bundles
     ).toEqual([]);
   });
 
-  it('forbids CodeMirror and PyBotIDE in mobile assets even when gate G2 is approved', () => {
+  it('allows lazy CodeMirror editor chunks in mobile assets when G2 is approved, while forbidding PyBotIDE debugger', () => {
+    expect(
+      pybotBundleProblems(
+        [
+          {
+            path: 'assets/PyBotCodeEditor-abc.js',
+            text: 'const editor = "cm-editor"; import "@codemirror/view";',
+          },
+        ],
+        { gatesApproved: true, g2Approved: true }
+      )
+    ).toEqual([]);
+
     const problems = pybotBundleProblems(
       [
-        { path: 'assets/index-abc.js', text: 'const editor = "cm-editor";' },
-        { path: 'assets/vendor.js', text: 'import "@codemirror/view";' },
-        { path: 'assets/other.js', text: 'const title = "PyBotIDE";' },
+        { path: 'assets/index-abc.js', text: 'const title = "PyBotIDE";' },
+        { path: 'assets/other.js', text: 'function IdeWorkspace() {}' },
       ],
       { gatesApproved: true, g2Approved: true }
     );
-    expect(problems).toHaveLength(3);
-    expect(problems[0]).toContain('bundles PyBotIDE/CodeMirror');
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toContain('bundles PyBotIDE debugger');
   });
 });

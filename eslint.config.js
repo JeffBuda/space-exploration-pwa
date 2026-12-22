@@ -167,7 +167,15 @@ export default tseslint.config(
         { category: 'engine-commands', pattern: 'src/engine/commands.ts' },
         // The only lib modules PyBot core may import (SAFETY.md); the IDE may read persistence.
         { category: 'lib-pure', pattern: ['src/lib/records.ts', 'src/lib/noop.ts'] },
-        { category: 'lib-persistence', pattern: 'src/lib/persistence.ts' },
+        {
+          category: 'lib-persistence',
+          pattern: [
+            'src/lib/persistence.ts',
+            'src/lib/copilot*.ts',
+            'src/lib/shipCopilotParser.ts',
+            'src/lib/pybotVmLog.ts',
+          ],
+        },
         { category: 'game-reducer', pattern: 'src/game/gameReducer.ts' },
         {
           category: 'shared-ui-primitives',
