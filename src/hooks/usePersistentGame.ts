@@ -30,6 +30,7 @@ import {
   type PyBotVmLogStorageAdapter,
 } from '@/lib/pybotVmLog';
 import { drivePyBot, isPyBotWaiting } from './pybotDriver';
+import { createPyBotOfflineAdvancer } from '@/lib/pybotOfflineRunner';
 import { createPyBotProbeTurnEvaluator } from '@/lib/pybotProbeRunner';
 
 const VM_LOG_DB = 'pybot_vmlog_db';
@@ -256,7 +257,8 @@ export function usePersistentGame(): UsePersistentGameReturn {
         Date.now(),
         saved.lastTimestampMs,
         false,
-        createPyBotProbeTurnEvaluator(hydratedState, () => Date.now())
+        createPyBotProbeTurnEvaluator(hydratedState, () => Date.now()),
+        isPyBotEnabled(false) ? createPyBotOfflineAdvancer() : undefined
       );
       const finalState = withUnlockedAchievements(resolution.state);
       setState(finalState);
@@ -285,7 +287,8 @@ export function usePersistentGame(): UsePersistentGameReturn {
           Date.now(),
           saved.lastTimestampMs,
           false,
-          createPyBotProbeTurnEvaluator(hydratedState, () => Date.now())
+          createPyBotProbeTurnEvaluator(hydratedState, () => Date.now()),
+          isPyBotEnabled(false) ? createPyBotOfflineAdvancer() : undefined
         );
         setState(withUnlockedAchievements(resolution.state));
         logOfflineContractExpiries(resolution, stateRef.current);

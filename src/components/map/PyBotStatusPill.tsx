@@ -7,6 +7,7 @@ const TONE_BY_PILL: Readonly<Record<PyBotPillTone, StatusTone>> = {
   active: 'success',
   paused: 'caution',
   fault: 'danger',
+  completed: 'success',
 };
 
 export interface PyBotStatusPillProps {
@@ -30,6 +31,9 @@ export function PyBotStatusPill({ view, onAction }: PyBotStatusPillProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <StatusBadge tone={TONE_BY_PILL[view.tone]}>AUTOPYLOT {view.badge}</StatusBadge>
         <span className="truncate text-xs font-medium text-foreground">{view.scriptName}</span>
+        {view.progress ? (
+          <span className="truncate text-xs text-foreground/80">{view.progress}</span>
+        ) : null}
         <span className="line-clamp-2 text-xs text-muted-foreground">{view.detail}</span>
       </div>
       {action ? (

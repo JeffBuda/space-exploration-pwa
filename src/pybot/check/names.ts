@@ -88,6 +88,11 @@ const NATIVE_QUERIES: readonly string[] = Object.freeze([
   'cargo_value',
   'energy_for',
   'next_hop',
+  'safe_reachable',
+  'safe_next_hop',
+  'safe_energy_for',
+  'safe_route_seconds',
+  'transit_expense',
 ]);
 
 const MATH_MEMBERS: readonly string[] = Object.freeze([

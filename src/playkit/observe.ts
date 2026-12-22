@@ -16,6 +16,7 @@ import type {
   ObservedFinances,
   ObservedLoan,
   ObservedPrice,
+  ObservedSystemSummary,
 } from './types';
 
 function observeBody(state: GameState, body: CelestialBody): ObservedBody {
@@ -93,6 +94,30 @@ function loansOf(state: GameState): readonly ObservedLoan[] {
   }));
 }
 
+function revealedSystemsOf(state: GameState): readonly ObservedSystemSummary[] {
+  const scannedSystems = new Set(state.scannedSystemIds);
+  const scannedBodies = new Set(state.scannedBodyIds);
+  return state.revealedNodeIds.flatMap((id): readonly ObservedSystemSummary[] => {
+    const node = lookup(state.universeNodes, id);
+    if (!node) return [];
+    const bodies = lookup(state.universeBodies, id) ?? [];
+    const planets = bodies.filter((body) => body.kind === 'planet');
+    return [
+      {
+        id: node.id,
+        name: node.name,
+        hasSpaceport: node.hasSpaceport,
+        scanned: scannedSystems.has(node.id),
+        bodyCount: bodies.length,
+        scannedBodyCount: bodies.filter((body) => scannedBodies.has(body.id)).length,
+        planetCount: planets.length,
+        scannedPlanetCount: planets.filter((body) => scannedBodies.has(body.id)).length,
+        resourceHints: node.resourceHints,
+      },
+    ];
+  });
+}
+
 /** The games are injected (like the solver's oracles): playkit never imports a game. */
 export function observe(state: GameState, minigames: MinigameRegistry): Observation {
   const here = state.currentLocationId;
@@ -110,6 +135,8 @@ export function observe(state: GameState, minigames: MinigameRegistry): Observat
     scannedBodyIds: state.scannedBodyIds,
     scannedSystemIds: state.scannedSystemIds,
     revealedNodeIds: state.revealedNodeIds,
+    knownPirateEdgeIds: state.knownPirateEdgeIds,
+    revealedSystems: revealedSystemsOf(state),
     probes: state.probes,
     activeProbes: state.activeProbes,
     cargo: state.cargo,

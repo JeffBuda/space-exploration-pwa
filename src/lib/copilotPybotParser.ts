@@ -1,18 +1,25 @@
 /**
- * AutoPylot (`autopylot` / `pybot`) lines for the Ship Co-Pilot:
- * status, memory dump, run/activate, script <name>, pause, resume, abort/deactivate,
- * test (read-only trial), reset memory, list scripts, and log.
- * Both `autopylot` and `pybot` prefixes are supported so legacy muscle memory still works.
+ * AutoPylot (`autopylot` / `pybot` / `autobot`) lines for the Ship Co-Pilot:
+ * - Charter launches: "survey 3 systems", "scan system", "scan planets", "route to Vega and scan"
+ * - Standing orders: "keep 25 energy", "max hops 12", "scan systems on/off", "planets only",
+ *   "stop on safe", "stop on unsafe", "d100 on/off"
+ * - Lifecycle & inspection: status, memory dump, run/activate, script <name>, pause/hold,
+ *   resume, abort/stop/deactivate, test (read-only trial), reset memory, list scripts, log.
  * A negation, suggestion, or condition is refused, never read as an order. Pure.
  */
+import type { GameState } from '@/engine/gameStateMachine.types';
 import { normalizeCopilotInput } from './copilotNormalization';
 import { questionText } from './copilotQuestionText';
-import type { Resolved } from './copilotResolution';
+import { resolvePybotOrderWords } from './copilotPybotRules';
 import type { PybotCommand } from './copilotPybotTypes';
+import type { Resolved } from './copilotResolution';
+import { parseSpokenNumber } from './copilotSpokenNumbers';
+import { tokenize } from './copilotTokenize';
 
-/** "autopylot", "auto pylot", "auto-pylot", "pybot", "py bot" and "py-bot" are one subject. */
-const NAME = /\b(?:auto[\s-]?pylot|py[\s-]?bot)\b/i;
+/** "autopylot", "autobot", "pybot" (with optional space/hyphen) are one subject. */
+const NAME = /\b(?:auto[\s-]?pylot|auto[\s-]?bot|py[\s-]?bot)\b/i;
 const EVERY_NAME = new RegExp(NAME.source, 'gi');
+const PREFIX = '(?:auto[\\s-]?pylot|auto[\\s-]?bot|py[\\s-]?bot)';
 
 const UNSAFE_SPEECH_ACTS: ReadonlySet<string> = new Set([
   'NEGATED_COMMAND',
@@ -21,13 +28,28 @@ const UNSAFE_SPEECH_ACTS: ReadonlySet<string> = new Set([
 ]);
 
 const PLAIN_ORDER_REPLY =
-  'I only change AutoPylot on a plain order. Say it directly, like “autopylot pause” or “autopylot abort”.';
+  'I only change AutoPylot on a plain order. Say it directly, like “autopylot pause” or “autopylot survey 3 systems”.';
 
 const MISSING_SCRIPT_REPLY =
-  'Which AutoPylot script should I load? Try “autopylot script Starter Miner” or “autopylot scripts”.';
+  'Which AutoPylot script should I load? Try “autopylot script AutoBot Survey Charter” or “autopylot scripts”.';
 
 const GUIDANCE_REPLY =
-  "I didn't catch that AutoPylot command. Try “autopylot status”, “autopylot dump”, “autopylot run”, “autopylot script <name>”, “autopylot pause”, “autopylot resume”, “autopylot abort”, “autopylot test”, “autopylot scripts”, “autopylot reset memory” or “autopylot log”.";
+  "I didn't catch that AutoPylot command. Try “autopylot survey 3 systems”, “autopylot scan system”, “autopylot scan planets”, “autopylot route to <system> and scan”, “autopylot keep 25 energy”, “autopylot status”, “autopylot run”, “autopylot script <name>”, “autopylot pause”, “autopylot resume”, “autopylot abort”, “autopylot test”, or “autopylot scripts”.";
+
+const POLITE_LEADS: ReadonlySet<string> = new Set([
+  'tell',
+  'ask',
+  'let',
+  'get',
+  'order',
+  'please',
+  'can',
+  'could',
+  'would',
+  'will',
+  'should',
+  'may',
+]);
 
 export function isPybotLine(text: string): boolean {
   return NAME.test(text);
@@ -58,17 +80,30 @@ function stripOuterQuotes(value: string): string {
   return trimmed;
 }
 
-const STATUS_NOUN = '(?:status|state|report|update|summary|info)';
+/** Spoken numbers become digits ("keep twenty five energy" reads as "keep 25 energy"). */
+function foldNumbers(tokens: readonly string[]): string[] {
+  const folded: string[] = [];
+  for (let i = 0; i < tokens.length;) {
+    const spoken = parseSpokenNumber(tokens, i);
+    folded.push(spoken === undefined ? tokens[i] : String(spoken.value));
+    i += spoken === undefined ? 1 : spoken.length;
+  }
+  return folded;
+}
+
+const STATUS_NOUN = '(?:status|state|progress|report|update|summary|info)';
 const ASK_FOR = '(?:(?:check|show|report|tell me|give me) )?(?:the )?';
-const PYBOT_STATES = '(?:running|on|active|paused|idle|faulted|error|enabled|operating|stopped)';
+const PYBOT_STATES =
+  '(?:running|on|active|working|paused|holding|idle|done|finished|complete|faulted|error|enabled|operating|stopped)';
 
 const STATUS_PATTERNS: readonly RegExp[] = [
   /^autopylot$/,
   new RegExp(`^${ASK_FOR}autopylot ${STATUS_NOUN}$`),
   new RegExp(`^${ASK_FOR}${STATUS_NOUN} (?:of|for|on) autopylot$`),
   new RegExp(`^(?:is|are) autopylot ${PYBOT_STATES}$`),
-  /^(?:what(?:'s| is)|how(?:'s| is)) autopylot(?: doing| going)?$/,
+  /^(?:what(?:'s| is)|how(?:'s| is)) autopylot(?: doing| up to| going)?$/,
   new RegExp(`^(?:what(?:'s| is)|how(?:'s| is)) (?:the )?autopylot ${STATUS_NOUN}$`),
+  /^has autopylot (?:finished|completed|stopped|paused|started)$/,
 ];
 
 function isStatusQuestion(clause: string): boolean {
@@ -98,6 +133,8 @@ const RESUME_PHRASES: ReadonlySet<string> = new Set([
   'resume autopylot',
   'autopylot continue',
   'continue autopylot',
+  'autopylot unpause',
+  'unpause autopylot',
 ]);
 
 const DEACTIVATE_PHRASES: ReadonlySet<string> = new Set([
@@ -107,12 +144,18 @@ const DEACTIVATE_PHRASES: ReadonlySet<string> = new Set([
   'deactivate autopylot',
   'autopylot stop',
   'stop autopylot',
+  'autopylot halt',
+  'halt autopylot',
+  'autopylot cancel',
+  'cancel autopylot',
   'autopylot disable',
   'disable autopylot',
   'autopylot off',
   'turn off autopylot',
+  'switch off autopylot',
   'autopylot shutdown',
   'autopylot shut down',
+  'shut down autopylot',
 ]);
 
 const TEST_PHRASES: ReadonlySet<string> = new Set([
@@ -151,8 +194,6 @@ const LOG_PHRASES: ReadonlySet<string> = new Set([
   'autopylot show log',
   'autopylot show console',
 ]);
-
-const PREFIX = '(?:auto[\\s-]?pylot|py[\\s-]?bot)';
 
 interface ActivateMatch {
   readonly matched: boolean;
@@ -197,12 +238,24 @@ function resolveSimpleCommand(normalized: string): PybotCommand | null {
   return null;
 }
 
+/** Extract normalized post-name words for charter & standing-order rules ("tell autobot to keep 25 energy"). */
+function extractOrderWords(clause: string): string | null {
+  const tokens = foldNumbers(tokenize(unifyName(clause)));
+  const nameIdx = tokens.indexOf('autopylot');
+  if (nameIdx < 0) return null;
+  const before = tokens.slice(0, nameIdx);
+  if (before.some((token) => !POLITE_LEADS.has(token))) return null;
+  const after = tokens.slice(nameIdx + 1);
+  const trimmed = after[0] === 'to' ? after.slice(1) : after;
+  return trimmed.length > 0 ? trimmed.join(' ') : null;
+}
+
 /**
- * The AutoPylot order or question a clause holds, a refusal that says what to try instead, or null
- * when the clause does not mention AutoPylot / PyBot. A negation, suggestion or condition is
- * refused, never read as an order.
+ * The AutoPylot / AutoBot order or question a clause holds, a refusal that says what to try instead,
+ * or null when the clause does not mention AutoPylot / AutoBot / PyBot. A negation, suggestion or
+ * condition is refused, never read as an order.
  */
-export function resolvePybotLine(clause: string): Resolved | null {
+export function resolvePybotLine(clause: string, state?: GameState): Resolved | null {
   if (!isPybotLine(clause)) return null;
   if (UNSAFE_SPEECH_ACTS.has(normalizeCopilotInput(clause).speechAct)) {
     return { error: PLAIN_ORDER_REPLY };
@@ -219,6 +272,14 @@ export function resolvePybotLine(clause: string): Resolved | null {
       return { command: { kind: 'pybot_activate' }, note: null };
     }
     return { command: { kind: 'pybot_activate', scriptName: activate.name }, note: null };
+  }
+
+  if (state !== undefined) {
+    const orderWords = extractOrderWords(clause);
+    if (orderWords !== null) {
+      const matched = resolvePybotOrderWords(orderWords, state);
+      if (matched !== null) return matched;
+    }
   }
 
   return { error: GUIDANCE_REPLY };

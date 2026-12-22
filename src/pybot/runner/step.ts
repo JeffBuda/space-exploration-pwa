@@ -1,4 +1,5 @@
 import type { Observation } from '@/playkit/types';
+import { omitKey } from '@/lib/records';
 import type { CheckedProgram } from '../check/check';
 import type { Callable, CommandCall } from '../host/planCommand';
 import type { PlannedAction } from '../host/plannedAction';
@@ -130,20 +131,41 @@ function isHeartbeatOnly<S extends RunnerGameState>(context: RunContext<S>): boo
   );
 }
 
-function commitResult<S extends RunnerGameState>(
+function defaultControlReason(control: 'PAUSE' | 'COMPLETE'): string {
+  return control === 'COMPLETE' ? 'Charter complete' : 'Paused by script';
+}
+
+function scriptControlOf(memory: PyBotState['memory']): {
+  readonly cleanedMemory: PyBotState['memory'];
+  readonly paused: boolean;
+  readonly pauseReason: string | null;
+} {
+  const control = memory._control;
+  if (control !== 'PAUSE' && control !== 'COMPLETE') {
+    return { cleanedMemory: memory, paused: false, pauseReason: null };
+  }
+  const raw = memory._status;
+  const pauseReason =
+    typeof raw === 'string' && raw.trim() !== '' ? raw.trim() : defaultControlReason(control);
+  return { cleanedMemory: omitKey(memory, '_control'), paused: true, pauseReason };
+}
+
+interface CommitPatch {
+  readonly report: RunReport;
+  readonly nextMemory: PyBotState['memory'];
+  readonly paused: boolean;
+  readonly acted: boolean;
+}
+
+function nextPyBotAfterCommit<S extends RunnerGameState>(
   context: RunContext<S>,
-  report: RunReport,
-  actions: readonly PlannedAction[]
-): StepResult {
+  patch: CommitPatch
+): PyBotState {
   const { state, pybot, fp } = context;
-  const nextMemory = valueToJson(report.memory);
-  const quiet =
-    isHeartbeatOnly(context) &&
-    actions.length === 0 &&
-    canonicalJson(nextMemory) === canonicalJson(pybot.memory) &&
-    report.console.length === 0;
-  const nextPybot: PyBotState = {
+  const { report, nextMemory, paused, acted } = patch;
+  return {
     ...pybot,
+    mode: paused ? 'PAUSED' : pybot.mode,
     memory: nextMemory,
     rng: report.random,
     lastFingerprint: fp,
@@ -153,12 +175,31 @@ function commitResult<S extends RunnerGameState>(
     fault: null,
     counters: {
       runs: pybot.counters.runs + 1,
-      commandsSent: pybot.counters.commandsSent + (actions.length > 0 ? 1 : 0),
+      commandsSent: pybot.counters.commandsSent + (acted ? 1 : 0),
     },
   };
+}
+
+function commitResult<S extends RunnerGameState>(
+  context: RunContext<S>,
+  report: RunReport,
+  actions: readonly PlannedAction[]
+): StepResult {
+  const { cleanedMemory, paused, pauseReason } = scriptControlOf(valueToJson(report.memory));
+  const quiet =
+    !paused &&
+    isHeartbeatOnly(context) &&
+    actions.length === 0 &&
+    canonicalJson(cleanedMemory) === canonicalJson(context.pybot.memory) &&
+    report.console.length === 0;
   return {
     executed: true,
-    pybot: nextPybot,
+    pybot: nextPyBotAfterCommit(context, {
+      report,
+      nextMemory: cleanedMemory,
+      paused,
+      acted: actions.length > 0,
+    }),
     actions,
     command: commandOf(report),
     consoleLines: report.console,
@@ -166,7 +207,7 @@ function commitResult<S extends RunnerGameState>(
     usage: report.usage,
     dirty: !quiet,
     logged: !quiet,
-    pauseReason: null,
+    pauseReason,
   };
 }
 

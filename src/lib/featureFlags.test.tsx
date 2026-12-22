@@ -236,7 +236,7 @@ describe('BottomDrawer tabs', () => {
     const verifiedTabMarkers: Omit<Record<DrawerTabId, string>, 'next' | 'elements'> = {
       cargo: 'Cargo Hold',
       chat: 'StarBot online',
-      pybot: 'PyBot status',
+      pybot: 'AutoPylot status',
       log: 'Log Empty',
       financials: 'No financial data yet',
       loans: 'No bank loans',

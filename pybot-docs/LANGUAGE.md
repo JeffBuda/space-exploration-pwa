@@ -39,21 +39,21 @@ Only Python builtins are implicitly in scope. **All** host state records, comman
 
 ### Whitelisted Importable Modules
 
-| Module            | Exported Members                                                                                                                                                            |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `math`            | `floor`, `ceil`, `sqrt`, `fabs`, `inf`, `pi`                                                                                                                                |
-| `random`          | `random`, `uniform`, `randint`, `randrange`, `choice`, `shuffle`, `sample`                                                                                                  |
-| `pybot`           | Submodules (`telemetry`, `sensors`, `nav`, `log`, `memory`, `debug`, `commands`, `queries`, `helpers`, `state`) plus all commands, queries, helpers, and host state records |
-| `pybot.state`     | `ship`, `system`, `universe`, `market`, `contracts`, `loans`, `probes`, `codex`, `finances`, `clock`, `minigame`, `legal`, `memory`                                         |
-| `pybot.commands`  | All 35 ship player verbs (see [PlayKit & Game API](API.md#1-ship-commands-pybotcommands))                                                                                   |
-| `pybot.queries`   | `route_cost`, `route_seconds`, `reachable`, `nearest_port`, `best_sell`, `cargo_value`, `energy_for`, `next_hop`                                                            |
-| `pybot.helpers`   | `sort_by`, `max_by`, `min_by`, `survey_step`, `mine_step`, `trade_step`, `travel_step`, `minigame_step`                                                                     |
-| `pybot.telemetry` | `ping_status`, `remaining_range`, `visited_systems`, `current_node`                                                                                                         |
-| `pybot.sensors`   | `scan_system`, `scan_body`, `catalog_elements`, `known_bodies`                                                                                                              |
-| `pybot.nav`       | `next_hop_toward`, `available_bearings`, `can_afford_hop`                                                                                                                   |
-| `pybot.log`       | `emit`                                                                                                                                                                      |
-| `pybot.memory`    | `get`, `set`                                                                                                                                                                |
-| `pybot.debug`     | `breakpoint`, `watch`, `dump_memory`                                                                                                                                        |
+| Module            | Exported Members                                                                                                                                                                                                |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `math`            | `floor`, `ceil`, `sqrt`, `fabs`, `inf`, `pi`                                                                                                                                                                    |
+| `random`          | `random`, `uniform`, `randint`, `randrange`, `choice`, `shuffle`, `sample`                                                                                                                                      |
+| `pybot`           | Submodules (`telemetry`, `sensors`, `nav`, `log`, `memory`, `debug`, `commands`, `queries`, `helpers`, `state`) plus all commands, queries, helpers, and host state records                                     |
+| `pybot.state`     | `ship`, `system`, `universe`, `market`, `contracts`, `loans`, `probes`, `codex`, `finances`, `clock`, `minigame`, `legal`, `memory`                                                                             |
+| `pybot.commands`  | All 35 ship player verbs (see [PlayKit & Game API](API.md#1-ship-commands-pybotcommands))                                                                                                                       |
+| `pybot.queries`   | `route_cost`, `route_seconds`, `reachable`, `nearest_port`, `best_sell`, `cargo_value`, `energy_for`, `next_hop`, `safe_reachable`, `safe_next_hop`, `safe_energy_for`, `safe_route_seconds`, `transit_expense` |
+| `pybot.helpers`   | `sort_by`, `max_by`, `min_by`, `survey_step`, `mine_step`, `trade_step`, `travel_step`, `minigame_step`                                                                                                         |
+| `pybot.telemetry` | `ping_status`, `remaining_range`, `visited_systems`, `current_node`                                                                                                                                             |
+| `pybot.sensors`   | `scan_system`, `scan_body`, `catalog_elements`, `known_bodies`                                                                                                                                                  |
+| `pybot.nav`       | `next_hop_toward`, `available_bearings`, `can_afford_hop`                                                                                                                                                       |
+| `pybot.log`       | `emit`                                                                                                                                                                                                          |
+| `pybot.memory`    | `get`, `set`                                                                                                                                                                                                    |
+| `pybot.debug`     | `breakpoint`, `watch`, `dump_memory`                                                                                                                                                                            |
 
 ## 2. Python 3.12 Keyword Support Matrix
 

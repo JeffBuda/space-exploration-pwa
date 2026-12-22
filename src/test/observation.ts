@@ -16,6 +16,8 @@ export function baseObservation(overrides: Partial<Observation> = {}): Observati
     scannedBodyIds: [],
     scannedSystemIds: [],
     revealedNodeIds: ['sol', 'alpha'],
+    knownPirateEdgeIds: [],
+    revealedSystems: [],
     probes: { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 },
     activeProbes: [],
     cargo: {},

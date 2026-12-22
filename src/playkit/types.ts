@@ -68,6 +68,18 @@ export interface ObservedFinances {
   readonly bankruptcyLimit: number;
 }
 
+export interface ObservedSystemSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly hasSpaceport: boolean;
+  readonly scanned: boolean;
+  readonly bodyCount: number;
+  readonly scannedBodyCount: number;
+  readonly planetCount: number;
+  readonly scannedPlanetCount: number;
+  readonly resourceHints: readonly string[];
+}
+
 export interface ObservedLoan {
   readonly id: string;
   readonly offerId: string;
@@ -96,6 +108,8 @@ export interface Observation {
   readonly scannedBodyIds: readonly string[];
   readonly scannedSystemIds: readonly string[];
   readonly revealedNodeIds: readonly string[];
+  readonly knownPirateEdgeIds: readonly string[];
+  readonly revealedSystems: readonly ObservedSystemSummary[];
   readonly probes: Readonly<Record<ProbeTierId, number>>;
   readonly activeProbes: readonly ActiveProbe[];
   readonly cargo: Readonly<Record<string, number>>;

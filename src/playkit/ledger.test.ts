@@ -28,6 +28,7 @@ const INTERNAL = [
   'PROBE_STEP',
   'PYBOT_ACTIVATE',
   'PYBOT_DEACTIVATE',
+  'PYBOT_PATCH_MEMORY',
   'PYBOT_PAUSE',
   'PYBOT_RESET_MEMORY',
   'PYBOT_RESUME',
@@ -100,9 +101,9 @@ describe('INTENT_LEDGER classification', () => {
     expect('ADVANCE_MINING' in INTENT_LEDGER).toBe(false);
   });
 
-  it('classifies all 69 actions', () => {
+  it('classifies all 70 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(69);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(70);
   });
 });
 

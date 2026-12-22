@@ -224,6 +224,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   PYBOT_RESUME: { type: 'PYBOT_RESUME' },
   PYBOT_DEACTIVATE: { type: 'PYBOT_DEACTIVATE' },
   PYBOT_RESET_MEMORY: { type: 'PYBOT_RESET_MEMORY' },
+  PYBOT_PATCH_MEMORY: { type: 'PYBOT_PATCH_MEMORY', payload: { patch: {} } },
   PYBOT_STEP: {
     type: 'PYBOT_STEP',
     payload: { commit: INITIAL_PYBOT_SLICE, actions: [] },
@@ -287,9 +288,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (69 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(69);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(69);
+  it('the action table covers the whole GameAction union (70 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(70);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(70);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2510,7 +2511,9 @@ describe('9b. PyBot lifecycle and atomic step actions', () => {
     expect(paused.pybot.mode).toBe('PAUSED');
     const resumed = run(paused, SAMPLE_ACTIONS.PYBOT_RESUME);
     expect(resumed.pybot.mode).toBe('ACTIVE');
-    const reset = run(resumed, SAMPLE_ACTIONS.PYBOT_RESET_MEMORY);
+    const patched = run(resumed, SAMPLE_ACTIONS.PYBOT_PATCH_MEMORY);
+    expect(patched.pybot.mode).toBe('ACTIVE');
+    const reset = run(patched, SAMPLE_ACTIONS.PYBOT_RESET_MEMORY);
     expect(reset.pybot.memory).toEqual({});
     const idle = run(reset, SAMPLE_ACTIONS.PYBOT_DEACTIVATE);
     expect(idle.pybot.mode).toBe('IDLE');

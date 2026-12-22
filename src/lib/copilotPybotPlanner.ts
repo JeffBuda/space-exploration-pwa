@@ -8,11 +8,13 @@
 import { PYBOT_MEMORY_MAX_BYTES, utf8Bytes } from '@/engine/gameStateMachine.pybot';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { formatWholeNumber } from './formatNumber';
+import { readScriptStatusFromMemory } from './pybotCharterConfig';
 import { getPyBotConsoleSnapshot } from './pybotConsole';
 import { STARTER_SCRIPTS, findPyBotScriptByName, getPyBotLibrarySnapshot } from './pybotLibrary';
 import { checkPyBotScript, runPyBotTrial, seedPyBotRng } from './pybotRuntime';
 import { pybotModeLabel, pybotStatusRows } from './pybotView';
 import { actionPlan, blockedPlan, plural, readOnlyPlan } from './copilotPlanSupport';
+import { planLaunchCharter, planOrders } from './copilotPybotCharterPlanner';
 import type { PybotCommand } from './copilotPybotTypes';
 import type { CopilotCardRow, CopilotCommand, CopilotPlan } from './copilotTypes';
 
@@ -25,13 +27,15 @@ function statusHeadline(state: GameState): string {
   const { pybot } = state;
   const label = pybotModeLabel(pybot.mode).toLowerCase();
   if (pybot.mode === 'IDLE' && pybot.scriptId === '') {
-    return 'AutoPylot is idle. Say “autopylot run” or “autopylot script Starter Miner” to start a script.';
+    return 'AutoPylot is idle. Say “autopylot survey 3 systems” or “autopylot run” to start.';
   }
   const script = pybot.scriptName ? ` (${pybot.scriptName})` : '';
+  const summary = readScriptStatusFromMemory(pybot.memory);
+  const statusNote = summary.statusReason ? ` ${summary.statusReason}.` : '';
   const faultNote = pybot.fault
     ? ` Fault: ${pybot.fault.kind} line ${pybot.fault.line}: ${pybot.fault.message}.`
     : '';
-  return `AutoPylot is ${label}${script}.${faultNote}`;
+  return `AutoPylot is ${summary.completed ? 'completed' : summary.holding && pybot.mode === 'ACTIVE' ? 'holding' : label}${script}.${faultNote || statusNote}`;
 }
 
 function planStatus(state: GameState): CopilotPlan {
@@ -327,6 +331,8 @@ const PYBOT_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'pybot_status',
   'pybot_dump',
   'pybot_activate',
+  'pybot_launch_charter',
+  'pybot_orders',
   'pybot_pause',
   'pybot_resume',
   'pybot_deactivate',
@@ -349,6 +355,10 @@ export function planPybotCommand(command: PybotCommand, state: GameState): Copil
       return planDump(state);
     case 'pybot_activate':
       return planActivate(command, state);
+    case 'pybot_launch_charter':
+      return planLaunchCharter(command, state);
+    case 'pybot_orders':
+      return planOrders(command, state);
     case 'pybot_pause':
       return planPause(state);
     case 'pybot_resume':

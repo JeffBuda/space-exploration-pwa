@@ -451,6 +451,7 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   PYBOT_RESUME: bare('PYBOT_RESUME'),
   PYBOT_DEACTIVATE: bare('PYBOT_DEACTIVATE'),
   PYBOT_RESET_MEMORY: bare('PYBOT_RESET_MEMORY'),
+  PYBOT_PATCH_MEMORY: () => ({ type: 'PYBOT_PATCH_MEMORY', payload: { patch: {} } }),
   PYBOT_STEP: ({ s }) => ({
     type: 'PYBOT_STEP',
     payload: { commit: s.pybot ?? INITIAL_PYBOT_SLICE, actions: [] },

@@ -94,7 +94,7 @@ describe('pybotLibrary IndexedDB store', () => {
   it('includes built-in starter scripts with explicit imports only (zero wildcard imports)', () => {
     expect(getPyBotLibrarySnapshot().length).toBeGreaterThanOrEqual(STARTER_SCRIPTS.length);
     expect(findPyBotScriptByName('Starter Miner')?.id).toBe('starter-miner');
-    expect(findPyBotScriptByName('starter-miner')?.name).toBe('Starter Miner');
+    expect(findPyBotScriptByName('starter-miner')?.name).toBe('Auto-Miner & Port Seller');
     expect(findPyBotScriptByName('Recon Probe Default')?.id).toBe('starter-recon-probe');
     expect(findPyBotScriptByName('   ')).toBeUndefined();
     for (const starter of STARTER_SCRIPTS) {

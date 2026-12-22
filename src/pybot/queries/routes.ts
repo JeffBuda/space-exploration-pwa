@@ -107,3 +107,21 @@ function routeEntry([id, reach]: readonly [string, Reach]): readonly [string, Ro
 export function firstHopTo(map: KnownMap, from: string, target: string): string | undefined {
   return reachesFrom(map, from).get(target)?.first;
 }
+
+/** A map view excluding lanes already known by the player to be pirated. */
+export function withoutPirateLanes(map: KnownMap): KnownMap {
+  return {
+    systems: map.systems,
+    lanes: map.lanes.filter((lane) => lane.pirated !== true),
+  };
+}
+
+/** The cheapest route from `from` to every system reachable without crossing a known pirated lane. */
+export function cheapestSafeRoutes(map: KnownMap, from: string): ReadonlyMap<string, Route> {
+  return cheapestRoutes(withoutPirateLanes(map), from);
+}
+
+/** The first hop on the cheapest route avoiding known pirated lanes; undefined when none exists. */
+export function firstSafeHopTo(map: KnownMap, from: string, target: string): string | undefined {
+  return firstHopTo(withoutPirateLanes(map), from, target);
+}

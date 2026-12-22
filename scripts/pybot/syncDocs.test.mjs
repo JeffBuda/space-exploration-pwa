@@ -16,7 +16,7 @@ describe('pybot:docs:sync generates runtime-reference.md directly from live sour
 
   it('parses all ship verbs, native queries, and probe tiers from TypeScript sources', () => {
     expect(parseVerbTable(sources.verbTable).length).toBeGreaterThanOrEqual(35);
-    expect(parseQuerySpecs(sources.querySpec)).toHaveLength(8);
+    expect(parseQuerySpecs(sources.querySpec)).toHaveLength(13);
     expect(parseProbeSpecs(sources.probeBearing).map((tier) => tier.tierId)).toEqual([
       'recon_mk1',
       'recon_mk2',

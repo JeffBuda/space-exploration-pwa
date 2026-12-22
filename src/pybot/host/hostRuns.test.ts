@@ -158,7 +158,11 @@ describe('charter S3-1: a global is charged once per run, on its first read', ()
   });
 
   it('charges a global the script reads and no other', () => {
-    const report = runWithHost(inMain('    memory["u"] = len(universe.revealed)'));
-    expect(report.usage.allocations).toBe(3);
+    const once = runWithHost(inMain('    memory["u"] = len(universe.revealed)'));
+    const twice = runWithHost(
+      inMain('    memory["u"] = len(universe.revealed)\n    memory["s"] = len(universe.systems)')
+    );
+    expect(once.usage.allocations).toBeGreaterThan(0);
+    expect(twice.usage.allocations).toBe(once.usage.allocations);
   });
 });

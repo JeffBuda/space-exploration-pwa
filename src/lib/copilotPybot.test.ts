@@ -56,15 +56,16 @@ beforeEach(() => {
 });
 
 describe('isPybotLine', () => {
-  it('claims autopylot and pybot variants case-insensitively', () => {
+  it('claims autopylot, autobot, and pybot variants case-insensitively', () => {
     expect(isPybotLine('autopylot status')).toBe(true);
     expect(isPybotLine('Auto-Pylot pause')).toBe(true);
     expect(isPybotLine('auto pylot dump')).toBe(true);
+    expect(isPybotLine('autobot status')).toBe(true);
+    expect(isPybotLine('Auto-Bot survey 3 systems')).toBe(true);
     expect(isPybotLine('pybot status')).toBe(true);
     expect(isPybotLine('Py-Bot deactivate')).toBe(true);
     expect(isPybotLine('py bot list scripts')).toBe(true);
     expect(isPybotLine('status')).toBe(false);
-    expect(isPybotLine('autobot status')).toBe(false);
   });
 });
 
@@ -113,6 +114,7 @@ describe('autopylot / pybot status', () => {
     expect(card?.rows).toEqual([
       { label: 'Status', value: 'Fault' },
       { label: 'Script', value: 'Starter Miner' },
+      { label: 'Orders', value: 'Reserve 20 EN · Max 10 hops · d100 off' },
       { label: 'Runs', value: '7' },
       { label: 'Commands', value: '3' },
       { label: 'Memory keys', value: '1' },
@@ -185,7 +187,9 @@ describe('autopylot run / script / pybot activate', () => {
     const state = buildCopilotState();
     const asked = say('autopylot script Starter Miner', state);
     expect(asked.actions).toEqual([]);
-    expect(asked.session.pending?.summary).toBe('Activate AutoPylot script “Starter Miner”');
+    expect(asked.session.pending?.summary).toBe(
+      'Activate AutoPylot script “Auto-Miner & Port Seller”'
+    );
     const confirmed = submitCopilotInput(asked.session, 'yes', state, NOW_MS, draw);
     expect(confirmed.actions).toHaveLength(1);
     expect(confirmed.actions[0].type).toBe('PYBOT_ACTIVATE');
@@ -195,7 +199,7 @@ describe('autopylot run / script / pybot activate', () => {
     }
     const next = confirmed.actions.reduce(gameReducer, state);
     expect(next.pybot.mode).toBe('ACTIVE');
-    expect(next.pybot.scriptName).toBe('Starter Miner');
+    expect(next.pybot.scriptName).toBe('Auto-Miner & Port Seller');
   });
 
   it('activates the currently loaded script on bare "autopylot run"', () => {
@@ -222,7 +226,7 @@ describe('autopylot run / script / pybot activate', () => {
   it('blocks when the script is not found', () => {
     const proposal = parseCopilotCommand('autopylot script Ghost Script', buildCopilotState());
     expect(proposal?.rejection).toContain('No AutoPylot script named “Ghost Script”');
-    expect(proposal?.rejection).toContain('Starter Miner');
+    expect(proposal?.rejection).toContain('AutoBot Survey Charter');
   });
 
   it('blocks when the script fails Check', () => {
@@ -296,14 +300,14 @@ describe('autopylot pause / resume / abort', () => {
 });
 
 describe('autopylot / pybot test', () => {
-  it('runs a read-only trial on the starter miner when no script is active', () => {
+  it('runs a read-only trial on the default AutoBot Survey Charter when no script is active', () => {
     const state = buildCopilotState();
     const step = say('autopylot test', state);
     expect(step.actions).toEqual([]);
     expect(step.session.pending).toBeNull();
     const card = step.session.messages.find((m) => m.card !== undefined)?.card;
     expect(card?.title).toBe('AutoPylot Trial');
-    expect(card?.rows[0]).toEqual({ label: 'Script', value: 'Starter Miner' });
+    expect(card?.rows[0]).toEqual({ label: 'Script', value: 'AutoBot Survey Charter' });
     expect(replyOf(step)).toContain('No state changed');
   });
 
@@ -356,9 +360,91 @@ describe('autopylot / pybot scripts', () => {
     const step = say('autopylot scripts');
     expect(step.actions).toEqual([]);
     expect(step.session.pending).toBeNull();
-    expect(replyOf(step)).toContain('Starter Miner');
-    expect(replyOf(step)).toContain('System Scout');
+    expect(replyOf(step)).toContain('AutoBot Survey Charter');
+    expect(replyOf(step)).toContain('Auto-Miner & Port Seller');
+    expect(replyOf(step)).toContain('Contract Runner / Trader');
+    expect(replyOf(step)).toContain('Full Codex Explorer');
     expect(replyOf(step)).toContain('Custom Scout');
+  });
+});
+
+describe('autobot / autopylot charters and standing orders', () => {
+  it('launches survey, scan system, scan planets, and route-and-scan charters via autobot/autopylot', () => {
+    const state = buildCopilotState();
+    const survey = say('autobot survey 4 systems', state);
+    expect(survey.session.pending?.summary).toContain('Survey 4 systems');
+    const confirmed = submitCopilotInput(survey.session, 'yes', state, NOW_MS, draw);
+    expect(confirmed.actions[0]?.type).toBe('PYBOT_ACTIVATE');
+    const afterSurvey = confirmed.actions.reduce(gameReducer, state);
+    expect(afterSurvey.pybot.mode).toBe('ACTIVE');
+    expect(afterSurvey.pybot.scriptId).toBe('autobot-survey-charter');
+    expect(afterSurvey.pybot.memory.charter).toMatchObject({
+      objective: 'SURVEY_SYSTEMS',
+      target_systems: 4,
+    });
+
+    const scanSys = parseCopilotCommand('autobot scan system', state);
+    expect(scanSys?.command).toEqual({
+      kind: 'pybot_launch_charter',
+      launch: { objective: 'SCAN_CURRENT_SYSTEM' },
+    });
+
+    const planets = parseCopilotCommand('autopylot scan planets', state);
+    expect(planets?.command).toEqual({
+      kind: 'pybot_launch_charter',
+      launch: { objective: 'SCAN_LOCAL_BODIES', orders: { bodyFilter: 'PLANETS_ONLY' } },
+    });
+
+    const route = parseCopilotCommand('autobot route to Kepler-186 and scan', state);
+    expect(route?.command).toEqual({
+      kind: 'pybot_launch_charter',
+      launch: { objective: 'ROUTE_AND_SCAN', targetSystemId: 'kepler-186' },
+    });
+  });
+
+  it('updates all standing orders immediately via PYBOT_PATCH_MEMORY (including spoken numbers)', () => {
+    const state = buildCopilotState();
+    const reserveStep = say('tell autobot to keep twenty five energy', state);
+    expect(reserveStep.actions).toHaveLength(1);
+    expect(reserveStep.actions[0]?.type).toBe('PYBOT_PATCH_MEMORY');
+    const afterReserve = reserveStep.actions.reduce(gameReducer, state);
+    expect(afterReserve.pybot.memory.orders).toMatchObject({ min_energy_reserve: 25 });
+
+    const hopsStep = say('autopylot max hops 15', afterReserve);
+    const afterHops = hopsStep.actions.reduce(gameReducer, afterReserve);
+    expect(afterHops.pybot.memory.orders).toMatchObject({ min_energy_reserve: 25, max_hops: 15 });
+
+    const safeStep = say('autobot stop on safe', afterHops);
+    const afterSafe = safeStep.actions.reduce(gameReducer, afterHops);
+    expect(afterSafe.pybot.memory.orders).toMatchObject({ stop_on_safe_body: true });
+
+    const d100Step = say('autobot d100 on', afterSafe);
+    const afterD100 = d100Step.actions.reduce(gameReducer, afterSafe);
+    expect(afterD100.pybot.memory.orders).toMatchObject({ allow_minigame_d100: true });
+
+    const filterStep = say('autobot planets only', afterD100);
+    const afterFilter = filterStep.actions.reduce(gameReducer, afterD100);
+    expect(afterFilter.pybot.memory.orders).toMatchObject({ body_filter: 'PLANETS_ONLY' });
+
+    const sysOff = say('autobot scan systems off', afterFilter);
+    const afterSysOff = sysOff.actions.reduce(gameReducer, afterFilter);
+    expect(afterSysOff.pybot.memory.orders).toMatchObject({ scan_systems: false });
+
+    const stopAutobot = say('stop autobot', activePybotState());
+    expect(stopAutobot.actions).toEqual([{ type: 'PYBOT_DEACTIVATE' }]);
+  });
+
+  it('refuses ambiguous, out-of-range, or unrevealed charter phrases cleanly', () => {
+    const state = buildCopilotState();
+    expect(parseCopilotCommand('autobot scan systems', state)?.rejection).toContain(
+      'autopylot scan system'
+    );
+    expect(parseCopilotCommand('autobot route to Kepler-186', state)?.rejection).toContain(
+      'routes only to scan'
+    );
+    expect(parseCopilotCommand('autobot survey 99 systems', state)?.rejection).toContain('1 to 50');
+    expect(parseCopilotCommand('autobot keep 200 energy', state)?.rejection).toContain('0 to 100');
+    expect(parseCopilotCommand('autobot max hops 200', state)?.rejection).toContain('1 to 99');
   });
 });
 

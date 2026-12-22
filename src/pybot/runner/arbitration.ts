@@ -3,7 +3,8 @@ import { pausePyBot, type PyBotState } from './state';
 
 /**
  * Actions that do not count as a captain override and therefore do not pause an ACTIVE PyBot
- * (SPEC.md section 8, PB-130).
+ * (SPEC.md section 8, PB-130). Includes passive UI/clock actions, live AutoPylot config patches,
+ * and port sub-screen actions (market, job board, bank) so AutoPylot holds and auto-resumes.
  */
 export const PASSIVE_ACTIONS: ReadonlySet<GameAction['type']> = Object.freeze(
   new Set<GameAction['type']>([
@@ -18,6 +19,18 @@ export const PASSIVE_ACTIONS: ReadonlySet<GameAction['type']> = Object.freeze(
     'SET_TUTORIAL_ENABLED',
     'RESET_TUTORIAL',
     'SET_TUTORIAL_SCREEN_UNDERSTOOD',
+    'ENTER_MARKET',
+    'LEAVE_MARKET',
+    'EXECUTE_TRADE',
+    'ENTER_JOB_BOARD',
+    'LEAVE_JOB_BOARD',
+    'ACCEPT_CONTRACT',
+    'COMPLETE_CONTRACT',
+    'ENTER_BANK',
+    'LEAVE_BANK',
+    'TAKE_LOAN',
+    'PAYOFF_LOAN',
+    'PYBOT_PATCH_MEMORY',
   ])
 );
 

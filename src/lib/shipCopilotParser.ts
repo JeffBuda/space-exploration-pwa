@@ -269,7 +269,7 @@ function preParserProposal(
   state: GameState,
   contractOrder: ContractListOrder | null
 ): ParsedCopilotProposal | null {
-  const pybot = resolvePybotLine(clause);
+  const pybot = resolvePybotLine(clause, state);
   if (pybot) {
     const audit = preParserAudit(intentIdOf(pybot));
     return proposalFromResolution(clause.trim(), pybot, state, undefined, undefined, audit);

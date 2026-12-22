@@ -38,6 +38,7 @@ const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'undock',
   'contract_complete',
   'clear_chat',
+  'pybot_orders',
   'pybot_pause',
   'pybot_resume',
   'pybot_deactivate',

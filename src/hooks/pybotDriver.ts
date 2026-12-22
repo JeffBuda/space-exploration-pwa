@@ -153,7 +153,7 @@ export function drivePyBot(
     callable: isRegistryCallable,
   });
 
-  if (result.pauseReason !== null && result.pybot.mode === 'PAUSED') {
+  if (!result.executed && result.pauseReason !== null && result.pybot.mode === 'PAUSED') {
     dispatch({ type: 'PYBOT_PAUSE', payload: { reason: result.pauseReason } });
     return true;
   }

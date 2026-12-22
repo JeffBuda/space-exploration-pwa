@@ -37,7 +37,63 @@ export const Idle: Story = {
 };
 
 export const Running: Story = {
-  args: { view: buildView('ACTIVE') },
+  args: {
+    view: buildView('ACTIVE', {
+      scriptId: 'autobot-survey-charter',
+      scriptName: 'AutoBot Survey Charter',
+      memory: {
+        charter: {
+          objective: 'SURVEY_SYSTEMS',
+          target_systems: 3,
+          target_system_id: null,
+          systems_surveyed: 1,
+          bodies_scanned: 2,
+          hops_taken: 1,
+          visited_systems: ['sol'],
+          completed: false,
+          status_reason: 'Warping safely to Alpha Centauri',
+        },
+        _status: 'Warping safely to Alpha Centauri',
+        _holding: false,
+      },
+    }),
+  },
+};
+
+export const Holding: Story = {
+  args: {
+    view: buildView('ACTIVE', {
+      scriptId: 'autobot-survey-charter',
+      scriptName: 'AutoBot Survey Charter',
+      memory: {
+        _status: 'Charging solar energy to maintain reserve',
+        _holding: true,
+      },
+    }),
+  },
+};
+
+export const Completed: Story = {
+  args: {
+    view: buildView('PAUSED', {
+      scriptId: 'autobot-survey-charter',
+      scriptName: 'AutoBot Survey Charter',
+      memory: {
+        charter: {
+          objective: 'SURVEY_SYSTEMS',
+          target_systems: 3,
+          target_system_id: null,
+          systems_surveyed: 3,
+          bodies_scanned: 5,
+          hops_taken: 2,
+          visited_systems: ['sol', 'alpha_centauri', 'sirius'],
+          completed: true,
+          status_reason: 'Surveyed 3 of 3 systems',
+        },
+        _status: 'Surveyed 3 of 3 systems',
+      },
+    }),
+  },
 };
 
 export const Paused: Story = {

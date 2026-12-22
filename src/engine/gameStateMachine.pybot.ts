@@ -12,6 +12,7 @@ import type {
   PyBotJsonObject,
   PyBotJsonValue,
   PyBotMode,
+  PyBotPatchMemoryPayload,
   PyBotRngState,
   PyBotSlice,
 } from './gameStateMachine.types';
@@ -39,7 +40,12 @@ export const INITIAL_PYBOT_SLICE: PyBotSlice = {
   counters: { runs: 0, commandsSent: 0 },
 };
 
-/** Actions that never trigger captain override when dispatched outside `PYBOT_STEP`. */
+/**
+ * Actions that never trigger captain override when dispatched outside `PYBOT_STEP`.
+ * Includes passive UI/clock actions, AutoPylot config patches, and port sub-screen actions
+ * (market, job board, bank) so AutoPylot holds cleanly while the captain visits port services
+ * and resumes automatically once they leave. Manual flight/scan/mining always pauses.
+ */
 const PASSIVE_ACTIONS: ReadonlySet<GameAction['type']> = new Set([
   'TICK',
   'TIME_SKIP_CLICK',
@@ -49,11 +55,23 @@ const PASSIVE_ACTIONS: ReadonlySet<GameAction['type']> = new Set([
   'SET_TUTORIAL_ENABLED',
   'RESET_TUTORIAL',
   'SET_TUTORIAL_SCREEN_UNDERSTOOD',
+  'ENTER_MARKET',
+  'LEAVE_MARKET',
+  'EXECUTE_TRADE',
+  'ENTER_JOB_BOARD',
+  'LEAVE_JOB_BOARD',
+  'ACCEPT_CONTRACT',
+  'COMPLETE_CONTRACT',
+  'ENTER_BANK',
+  'LEAVE_BANK',
+  'TAKE_LOAN',
+  'PAYOFF_LOAN',
   'PYBOT_ACTIVATE',
   'PYBOT_PAUSE',
   'PYBOT_RESUME',
   'PYBOT_DEACTIVATE',
   'PYBOT_RESET_MEMORY',
+  'PYBOT_PATCH_MEMORY',
   'PYBOT_STEP',
   'PROBE_STEP',
 ]);
@@ -178,6 +196,10 @@ export function handlePyBotActivate(state: GameState, payload: PyBotActivatePayl
   }
   const rng =
     payload.rng !== undefined && isValidPyBotRng(payload.rng) ? payload.rng : state.pybot.rng;
+  const baseMemory = payload.resetMemory === true ? {} : state.pybot.memory;
+  const nextMemory: PyBotJsonObject =
+    payload.initialMemory !== undefined ? { ...baseMemory, ...payload.initialMemory } : baseMemory;
+  if (!isValidPyBotMemory(nextMemory)) return state;
   return {
     ...state,
     pybot: {
@@ -188,7 +210,7 @@ export function handlePyBotActivate(state: GameState, payload: PyBotActivatePayl
       source: payload.source,
       lastVerifiedSnapshot: payload.source,
       languageVersion: payload.languageVersion,
-      memory: payload.resetMemory === true ? {} : state.pybot.memory,
+      memory: nextMemory,
       rng,
       lastFingerprint: '',
       lastRunAtSeconds: null,
@@ -245,6 +267,27 @@ export function handlePyBotResetMemory(state: GameState): GameState {
       ...state.pybot,
       memory: {},
       lastFingerprint: '',
+      lastRunAtSeconds: null,
+    },
+  };
+}
+
+/** Merge or replace validated JSON keys in `pybot.memory` without interrupting an active script. */
+export function handlePyBotPatchMemory(
+  state: GameState,
+  payload: PyBotPatchMemoryPayload
+): GameState {
+  if (!isRecord(payload) || !isValidPyBotMemory(payload.patch)) return state;
+  const nextMemory: PyBotJsonObject =
+    payload.replace === true ? payload.patch : { ...state.pybot.memory, ...payload.patch };
+  if (!isValidPyBotMemory(nextMemory)) return state;
+  return {
+    ...state,
+    pybot: {
+      ...state.pybot,
+      memory: nextMemory,
+      lastFingerprint: '',
+      lastRunAtSeconds: null,
     },
   };
 }

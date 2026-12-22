@@ -30,7 +30,7 @@ function stubQueries(): readonly StubQuery[] {
 }
 
 describe('charter S3-3: the query table matches pybot-stubs/pybot/queries.py', () => {
-  it('reads eight queries from the stubs file, so the test is not comparing nothing', () => {
+  it('reads all thirteen queries from the stubs file, so the test is not comparing nothing', () => {
     expect(stubQueries().map((query) => query.name)).toEqual([
       'route_cost',
       'route_seconds',
@@ -40,6 +40,11 @@ describe('charter S3-3: the query table matches pybot-stubs/pybot/queries.py', (
       'cargo_value',
       'energy_for',
       'next_hop',
+      'safe_reachable',
+      'safe_next_hop',
+      'safe_energy_for',
+      'safe_route_seconds',
+      'transit_expense',
     ]);
   });
 

@@ -35,6 +35,7 @@ import {
   applyPyBotArbitration,
   handlePyBotActivate,
   handlePyBotDeactivate,
+  handlePyBotPatchMemory,
   handlePyBotPause,
   handlePyBotResetMemory,
   handlePyBotResume,
@@ -310,6 +311,8 @@ const envFreeHandlers: HandlerTable = {
   PYBOT_RESUME: handlePyBotResume,
   PYBOT_DEACTIVATE: handlePyBotDeactivate,
   PYBOT_RESET_MEMORY: handlePyBotResetMemory,
+  PYBOT_PATCH_MEMORY: (state, action) =>
+    action.type === 'PYBOT_PATCH_MEMORY' ? handlePyBotPatchMemory(state, action.payload) : state,
 };
 
 // ── Reducer ──────────────────────────────────────────────────────────────────

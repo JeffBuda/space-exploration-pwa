@@ -58,11 +58,24 @@ export const INTERNAL_COMMANDS = {
   PYBOT_ACTIVATE: {
     callers: ['ui', 'starbot'],
     risk: 'internal',
-    args: ['scriptId', 'scriptName', 'source', 'languageVersion', 'resetMemory', 'rng'],
+    args: [
+      'scriptId',
+      'scriptName',
+      'source',
+      'languageVersion',
+      'resetMemory',
+      'initialMemory',
+      'rng',
+    ],
   },
   PYBOT_PAUSE: { callers: ['ui', 'starbot'], risk: 'internal', args: ['reason'] },
   PYBOT_RESUME: { callers: ['ui', 'starbot'], risk: 'internal', args: [] },
   PYBOT_DEACTIVATE: { callers: ['ui', 'starbot'], risk: 'internal', args: [] },
   PYBOT_RESET_MEMORY: { callers: ['ui', 'starbot'], risk: 'internal', args: [] },
+  PYBOT_PATCH_MEMORY: {
+    callers: ['ui', 'starbot'],
+    risk: 'internal',
+    args: ['patch', 'replace'],
+  },
   PYBOT_STEP: { callers: ['ui'], risk: 'internal', args: ['commit', 'actions'] },
 } as const;

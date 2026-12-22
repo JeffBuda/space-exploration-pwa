@@ -10,6 +10,7 @@ function makeProps(overrides: Partial<PyBotTabProps> = {}): PyBotTabProps {
   return {
     state: buildCopilotState(),
     onActivate: vi.fn(),
+    onPatchMemory: vi.fn(),
     onDeactivate: vi.fn(),
     onPause: vi.fn(),
     onResume: vi.fn(),
@@ -43,7 +44,66 @@ describe('PyBotTab', () => {
     expect(screen.getByTestId('pybot-check-badge')).toHaveTextContent('0 errors');
     fireEvent.click(screen.getByRole('button', { name: 'Activate' }));
     expect(onActivate).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'starter-miner', name: 'Starter Miner' })
+      expect.objectContaining({ id: 'starter-miner', name: 'Auto-Miner & Port Seller' })
+    );
+  });
+
+  it('defaults to AutoBot Survey Charter, launches charters, updates standing orders, and supports editing + Reset to Default', () => {
+    const onActivate = vi.fn();
+    const onPatchMemory = vi.fn();
+    const onResetMemory = vi.fn();
+    render(<PyBotTab {...makeProps({ onActivate, onPatchMemory, onResetMemory })} />);
+
+    // Default selected preset is AutoBot Survey Charter
+    expect(screen.getByRole('button', { name: 'AutoBot Survey Charter' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+
+    // Standing orders toggle dispatches PYBOT_PATCH_MEMORY
+    fireEvent.click(screen.getByRole('switch', { name: 'Stop on safe body' }));
+    expect(onPatchMemory).toHaveBeenCalledOnce();
+    const patchArg = onPatchMemory.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
+    expect(patchArg?.orders).toMatchObject({ stop_on_safe_body: true });
+
+    // Launch Charter activates AutoBot Survey Charter with charter memory
+    fireEvent.click(screen.getByTestId('pybot-launch-charter'));
+    expect(onActivate).toHaveBeenCalledOnce();
+    const activateArg = onActivate.mock.calls[0]?.[0] as
+      { readonly id: string; readonly initialMemory?: Record<string, unknown> } | undefined;
+    expect(activateArg?.id).toBe('autobot-survey-charter');
+    expect(activateArg?.initialMemory?.charter).toMatchObject({
+      objective: 'SURVEY_SYSTEMS',
+      target_systems: 3,
+    });
+
+    // Edit built-in preset in-place -> Modified badge + Save changes -> Reset to Default restores stock code
+    const editor = screen.getByTestId('pybot-source-editor');
+    fireEvent.change(editor, { target: { value: 'def main():\n    return None\n' } });
+    expect(screen.getByTestId('pybot-modified-badge')).toHaveTextContent('Modified');
+    fireEvent.click(screen.getByTestId('pybot-save-script'));
+    expect(screen.getByTestId('pybot-modified-badge')).toHaveTextContent('Modified');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to Default' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reset to Default' }));
+    expect(onResetMemory).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId('pybot-modified-badge')).not.toBeInTheDocument();
+    const restoredEditor = screen.getByTestId<HTMLTextAreaElement>('pybot-source-editor');
+    expect(restoredEditor.value).toContain('DEFAULT_OBJECTIVE = "SURVEY_SYSTEMS"');
+  });
+
+  it('clones built-in presets and creates blank custom scripts', () => {
+    render(<PyBotTab {...makeProps()} />);
+    fireEvent.click(screen.getByTestId('pybot-clone-script'));
+    expect(screen.getByRole('button', { name: 'AutoBot Survey Charter (Copy)' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    fireEvent.click(screen.getByTestId('pybot-new-script'));
+    expect(screen.getByRole('button', { name: 'Custom AutoPylot' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
     );
   });
 

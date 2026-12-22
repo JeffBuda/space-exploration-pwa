@@ -97,6 +97,8 @@ export type SemanticIntentId =
   | 'pybot_status'
   | 'pybot_dump'
   | 'pybot_activate'
+  | 'pybot_launch_charter'
+  | 'pybot_orders'
   | 'pybot_pause'
   | 'pybot_resume'
   | 'pybot_deactivate'

@@ -31,6 +31,8 @@ export interface UseStarMapViewportOptions {
   /** Canvas-px point to treat as the ship while it is mid-lane (interpolated along the
    *  active edge). When null/omitted the ship is the `currentLocationId` node. */
   shipFocus?: { x: number; y: number } | null;
+  /** While true (AutoPylot is flying the ship) the view re-centers on the ship each time it arrives. */
+  followShip?: boolean;
 }
 
 /** API surface returned by the hook. */
@@ -177,6 +179,7 @@ export function useStarMapViewport({
   currentLocationId,
   insetBottomPx = 0,
   shipFocus = null,
+  followShip = false,
 }: UseStarMapViewportOptions): StarMapViewportApi {
   const containerRef = useRef<HTMLDivElement>(null);
   const [viewportSize, setViewportSize] = useState(INITIAL_VIEWPORT_SIZE);
@@ -220,6 +223,17 @@ export function useStarMapViewport({
     if (!focus) return;
     setTransform(clampTransform(centerOnPoint(focus, transform.scale, viewportSize)));
   }, [nodes, currentLocationId, shipFocus, viewportSize, transform, clampTransform]);
+
+  // Re-centers when the ship arrives somewhere or AutoPylot starts following, never on a pan/zoom.
+  // Adjusted during render (no effect) so the view moves with the same render that shows the arrival.
+  const [followed, setFollowed] = useState({
+    locationId: currentLocationId,
+    following: followShip,
+  });
+  if (followed.locationId !== currentLocationId || followed.following !== followShip) {
+    setFollowed({ locationId: currentLocationId, following: followShip });
+    if (followShip) recenterOnShip();
+  }
 
   const focusSystem = useCallback(
     (nodeId: string) => {

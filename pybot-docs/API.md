@@ -88,16 +88,21 @@ See [Typed API Reference — Telemetry & State Records](reference/state.md) for 
 
 Import via `from pybot.queries import ...`. Implemented in TypeScript over the fog-filtered known star map for low instruction cost.
 
-| Query                      | Returns                                                                            | Cost |
-| -------------------------- | ---------------------------------------------------------------------------------- | ---- |
-| `route_cost(system_id)`    | `(energy, seconds)` tuple for cheapest known route, or `None`                      | `10` |
-| `route_seconds(system_id)` | Travel seconds along cheapest known route, or `None`                               | `10` |
-| `energy_for(system_id)`    | Energy required along cheapest known route, or `None`                              | `10` |
-| `reachable(system_id)`     | `True` if a known route exists, else `False`                                       | `10` |
-| `next_hop(system_id)`      | First system ID after `ship.location` on cheapest route, or `None`                 | `10` |
-| `nearest_port()`           | Closest known spaceport system ID (by energy, then seconds, then ID), or `None`    | `20` |
-| `best_sell(symbol)`        | `(system_id, bid)` at the current open market, or `None`                           | `10` |
-| `cargo_value()`            | Total credits current cargo would sell for at the open market (`0` outside market) | `5`  |
+| Query                           | Returns                                                                            | Cost |
+| ------------------------------- | ---------------------------------------------------------------------------------- | ---- |
+| `route_cost(system_id)`         | `(energy, seconds)` tuple for cheapest known route, or `None`                      | `10` |
+| `route_seconds(system_id)`      | Travel seconds along cheapest known route, or `None`                               | `10` |
+| `energy_for(system_id)`         | Energy required along cheapest known route, or `None`                              | `10` |
+| `reachable(system_id)`          | `True` if a known route exists, else `False`                                       | `10` |
+| `next_hop(system_id)`           | First system ID after `ship.location` on cheapest route, or `None`                 | `10` |
+| `safe_reachable(system_id)`     | `True` if reachable avoiding known pirated lanes, else `False`                     | `10` |
+| `safe_next_hop(system_id)`      | First system ID on cheapest route avoiding known pirated lanes, or `None`          | `10` |
+| `safe_energy_for(system_id)`    | Energy required along cheapest route avoiding known pirated lanes, or `None`       | `10` |
+| `safe_route_seconds(system_id)` | Travel seconds along cheapest route avoiding known pirated lanes, or `None`        | `10` |
+| `transit_expense(system_id)`    | Upfront credit expense for cheapest known route to `system_id`, or `None`          | `10` |
+| `nearest_port()`                | Closest known spaceport system ID (by energy, then seconds, then ID), or `None`    | `20` |
+| `best_sell(symbol)`             | `(system_id, bid)` at the current open market, or `None`                           | `10` |
+| `cargo_value()`                 | Total credits current cargo would sell for at the open market (`0` outside market) | `5`  |
 
 ## 4. Helper Library (`pybot.helpers`)
 

@@ -163,3 +163,44 @@ describe('charter S3-3: best_sell and cargo_value read the port the ship is in',
     expect(ask(worldAt('C', { cargo: { Fe: 3 } }), 'cargo_value')).toEqual(intValue(0));
   });
 });
+
+describe('pirate-safe route queries and transit_expense', () => {
+  const piratedWorld: QueryWorld = {
+    map: {
+      systems: [system('A'), system('B'), system('C'), system('D')],
+      lanes: [
+        { ...lane('a-b', 'A', 'B', 2, 120), pirated: true },
+        { ...lane('a-c', 'A', 'C', 4, 240), pirated: false },
+        { ...lane('c-b', 'C', 'B', 3, 180), pirated: false },
+        { ...lane('b-d', 'B', 'D', 2, 120), pirated: true },
+      ],
+    },
+    here: 'A',
+    cargo: {},
+    quotes: [],
+  };
+
+  it('detours around known pirated lanes via safe_next_hop, safe_energy_for, and safe_route_seconds', () => {
+    expect(ask(piratedWorld, 'next_hop', ['B'])).toEqual(strValue('B'));
+    expect(ask(piratedWorld, 'safe_next_hop', ['B'])).toEqual(strValue('C'));
+    expect(ask(piratedWorld, 'safe_energy_for', ['B'])).toEqual(floatValue(7));
+    expect(ask(piratedWorld, 'safe_route_seconds', ['B'])).toEqual(floatValue(420));
+    expect(ask(piratedWorld, 'safe_reachable', ['B'])).toEqual(boolValue(true));
+  });
+
+  it('treats targets reachable only through pirated lanes as unreachable for safe queries', () => {
+    expect(ask(piratedWorld, 'reachable', ['D'])).toEqual(boolValue(true));
+    expect(ask(piratedWorld, 'safe_reachable', ['D'])).toEqual(boolValue(false));
+    expect(ask(piratedWorld, 'safe_next_hop', ['D'])).toBe(NONE);
+    expect(ask(piratedWorld, 'safe_energy_for', ['D'])).toBe(NONE);
+    expect(ask(piratedWorld, 'safe_route_seconds', ['D'])).toBe(NONE);
+  });
+
+  it('computes transit_expense in whole credits (0 for staying here, >= 1 for positive hops, None if unreachable)', () => {
+    expect(ask(piratedWorld, 'transit_expense', ['A'])).toEqual(intValue(0));
+    const expense = ask(piratedWorld, 'transit_expense', ['C']);
+    expect(expense.type).toBe('int');
+    if (expense.type === 'int') expect(expense.value).toBeGreaterThanOrEqual(1);
+    expect(ask(piratedWorld, 'transit_expense', ['UNKNOWN'])).toBe(NONE);
+  });
+});

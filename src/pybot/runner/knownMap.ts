@@ -15,7 +15,7 @@ function edgeMetrics(distanceLY: number): {
   };
 }
 
-function toKnownLane(edge: ReadonlyDeep<RouteEdge>): KnownLane {
+function toKnownLane(edge: ReadonlyDeep<RouteEdge>, pirated: boolean): KnownLane {
   const { energyCost, durationSeconds } = edgeMetrics(edge.distanceLY);
   return {
     id: edge.id,
@@ -23,6 +23,7 @@ function toKnownLane(edge: ReadonlyDeep<RouteEdge>): KnownLane {
     targetId: edge.targetId,
     energyCost,
     durationSeconds,
+    pirated,
   };
 }
 
@@ -34,6 +35,7 @@ export function knownMapOf(state: RunnerGameState): KnownMap {
   const revealed = new Set(state.revealedNodeIds);
   const scanned = new Set(state.scannedSystemIds);
   const probeCharted = new Set(state.probeChartedEdgeIds);
+  const piratedEdges = new Set(state.knownPirateEdgeIds);
   const systems: readonly KnownSystem[] = Object.entries(state.universeNodes).flatMap(
     (entry: readonly [string, ReadonlyDeep<StarNode>]): readonly KnownSystem[] =>
       revealed.has(entry[0]) ? [{ id: entry[1].id, hasSpaceport: entry[1].hasSpaceport }] : []
@@ -45,6 +47,6 @@ export function knownMapOf(state: RunnerGameState): KnownMap {
         revealed.has(edge.targetId) &&
         (scanned.has(edge.sourceId) || scanned.has(edge.targetId) || probeCharted.has(edge.id))
     )
-    .map(toKnownLane);
+    .map((edge) => toKnownLane(edge, piratedEdges.has(edge.id)));
   return { systems, lanes };
 }
