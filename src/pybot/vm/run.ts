@@ -1,5 +1,6 @@
 import type { CheckedProgram } from '../check/check';
 import type { Span } from '../ast/nodes';
+import { positionalArgs } from './arguments';
 import { callFunction } from './calls';
 import {
   resolveDebugConfig,
@@ -169,7 +170,7 @@ function callMain(state: VmState, span: Span, random: RandomState, memory: Value
       memory
     );
   }
-  const called = callFunction(state, main, [], main.definition.span);
+  const called = callFunction(state, main, positionalArgs([]), main.definition.span);
   return reportOf(outcomeOf(called), called.state, random, memory);
 }
 

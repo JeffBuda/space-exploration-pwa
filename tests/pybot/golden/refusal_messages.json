@@ -35,20 +35,12 @@
   ],
   "unsupported": [
     {
-      "name": "lambda (L7)",
-      "source": "def main():\n    return lambda: 1\n",
-      "code": "unsupported.lambda",
-      "at": "lambda",
-      "ladder": "L7",
-      "message": "lambda is not supported yet in PyBot v1."
-    },
-    {
-      "name": "comprehension (L3)",
-      "source": "def main():\n    return [x for x in y]\n",
+      "name": "dict comprehension (L3)",
+      "source": "def main():\n    return {x: x for x in y}\n",
       "code": "unsupported.comprehension",
-      "at": "[x for",
+      "at": "{x: x for",
       "ladder": "L3",
-      "message": "Comprehensions are not supported yet in PyBot v1."
+      "message": "Dict/set comprehensions and generator expressions are not supported yet in PyBot v1. Use a list comprehension instead."
     },
     {
       "name": "set literal",
@@ -65,14 +57,6 @@
       "at": "1:2",
       "ladder": "L5",
       "message": "Slices like x[1:3] are not supported yet in PyBot v1."
-    },
-    {
-      "name": "keyword argument (L1)",
-      "source": "def main():\n    return len(key=1)\n",
-      "code": "unsupported.keyword_argument",
-      "at": "key=1",
-      "ladder": "L1",
-      "message": "Keyword arguments like key=value are not supported yet in PyBot v1."
     },
     {
       "name": "triple-quoted string (L6)",
@@ -285,12 +269,28 @@
       "message": "Decorators like @name are not in PyBot v1."
     },
     {
-      "name": "a default value for a parameter (L1)",
-      "source": "def main(a=1):\n    return a\n",
-      "code": "unsupported.default_argument",
-      "at": "a=1",
-      "ladder": "L1",
-      "message": "Default values for parameters are not supported yet in PyBot v1."
+      "name": "a non-default parameter after a default parameter",
+      "source": "def helper(a=1, b):\n    return a\ndef main():\n    return 1\n",
+      "code": "parameter.default_order",
+      "at": "b):",
+      "ladder": null,
+      "message": "Parameters with default values must come after parameters without defaults."
+    },
+    {
+      "name": "a duplicate keyword argument in a call",
+      "source": "def helper(a=1):\n    return a\ndef main():\n    return helper(a=1, a=2)\n",
+      "code": "call.duplicate_keyword",
+      "at": "a=2",
+      "ladder": null,
+      "message": "The keyword argument a is passed twice in this call."
+    },
+    {
+      "name": "a lambda capturing a reassigned variable",
+      "source": "def main():\n    x = 1\n    f = lambda: x\n    x = 2\n    return f()\n",
+      "code": "lambda.capture_reassigned",
+      "at": "lambda: x",
+      "ladder": "L10",
+      "message": "The lambda captures x, which is reassigned or bound in a loop. Bind x once before the lambda."
     },
     {
       "name": "an else after a loop",

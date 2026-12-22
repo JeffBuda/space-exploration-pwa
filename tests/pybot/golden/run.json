@@ -12020,6 +12020,189 @@
       "sha256": "78758a519620859d1d0d750e7c18680e0b43c92236fba862c1f6df4e78633102"
     },
     {
+      "name": "isinstance_builtin",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            },
+            {
+              "type": "bool",
+              "value": true
+            },
+            {
+              "type": "bool",
+              "value": false
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "d7285172582c75c98ebc32015a8c45e58eab10ed3953a5b6e23a5c8d850c63ee"
+    },
+    {
+      "name": "kwargs_and_defaults",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "202"
+            },
+            {
+              "type": "int",
+              "value": "207"
+            },
+            {
+              "type": "int",
+              "value": "234"
+            },
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "a"
+                    },
+                    {
+                      "type": "int",
+                      "value": "2"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "c"
+                    },
+                    {
+                      "type": "int",
+                      "value": "2"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "b"
+                    },
+                    {
+                      "type": "int",
+                      "value": "1"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "str",
+                      "value": "d"
+                    },
+                    {
+                      "type": "int",
+                      "value": "1"
+                    }
+                  ],
+                  "type": "tuple"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "type": "str",
+              "value": "fig"
+            },
+            {
+              "type": "str",
+              "value": "apple"
+            },
+            {
+              "type": "str",
+              "value": "none"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "478a65d369d78e5b29a4e5d650e205229340896991591ed23e6ec6dc0dab46fb"
+    },
+    {
+      "name": "lambda_expressions",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "type": "int",
+              "value": "7"
+            },
+            {
+              "type": "int",
+              "value": "13"
+            },
+            {
+              "type": "int",
+              "value": "33"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "4b8e62b5f07aea93d8a3aa2a14108d30089d371541785d83f800a0000703e4e7"
+    },
+    {
       "name": "list_aliasing",
       "outcome": {
         "error": null,
@@ -12075,6 +12258,167 @@
         }
       },
       "sha256": "e443b5f8aba6138fd22b9034b9a07a5c5834d62609a956672bd17c36dbddff3b"
+    },
+    {
+      "name": "list_comprehensions",
+      "outcome": {
+        "error": null,
+        "printed": "",
+        "status": "returned",
+        "value": {
+          "items": [
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "1"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "2"
+                },
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "6"
+                },
+                {
+                  "type": "int",
+                  "value": "8"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "1"
+                    },
+                    {
+                      "type": "int",
+                      "value": "20"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "2"
+                    },
+                    {
+                      "type": "int",
+                      "value": "10"
+                    }
+                  ],
+                  "type": "tuple"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "2"
+                    },
+                    {
+                      "type": "int",
+                      "value": "20"
+                    }
+                  ],
+                  "type": "tuple"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "type": "str",
+                  "value": "Fe"
+                },
+                {
+                  "type": "str",
+                  "value": "Au"
+                }
+              ],
+              "type": "list"
+            },
+            {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "1"
+                    },
+                    {
+                      "type": "int",
+                      "value": "2"
+                    },
+                    {
+                      "type": "int",
+                      "value": "3"
+                    }
+                  ],
+                  "type": "list"
+                },
+                {
+                  "items": [
+                    {
+                      "type": "int",
+                      "value": "2"
+                    },
+                    {
+                      "type": "int",
+                      "value": "4"
+                    },
+                    {
+                      "type": "int",
+                      "value": "6"
+                    }
+                  ],
+                  "type": "list"
+                }
+              ],
+              "type": "list"
+            }
+          ],
+          "type": "list"
+        }
+      },
+      "sha256": "455a9b1126e508f76049270f3d3fd25528aceeb062e4e533721fb6e7438a76ae"
     },
     {
       "name": "list_item_assignment",
@@ -16447,7 +16791,7 @@
       "sha256": "7eabcb9902fce4760a4b066b082f7c9877bfb18f181e066b0d454f21dd55144f"
     }
   ],
-  "corpusSha256": "e369f85484783d49160b6196f9af9a72c544615992d70521ad699587d8121f47",
-  "python": "3.12.3",
+  "corpusSha256": "0e19c7825873e8919b3d6750fcf12572a7de637d7ffd0ef6872cf409d33da1c5",
+  "python": "3.12.10",
   "randomSeed": 1
 }

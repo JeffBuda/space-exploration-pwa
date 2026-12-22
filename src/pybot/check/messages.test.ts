@@ -75,7 +75,6 @@ const GENERATED_LIMIT_CASES: readonly MessageCase[] = [
 ];
 
 const UNAVAILABLE_BUILTINS: readonly string[] = [
-  'isinstance',
   'type',
   'getattr',
   'eval',

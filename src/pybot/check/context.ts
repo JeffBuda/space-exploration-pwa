@@ -1,6 +1,8 @@
-import type { AliasNode, ImportFromNode, ImportNode, Statement } from '../ast/nodes';
+import type { AliasNode, ImportFromNode, ImportNode, Span, Statement } from '../ast/nodes';
 import { isImportable, isPyBotSubmodule } from './names';
-import { moduleBindings } from './scope';
+import { moduleBindings, type LocalAssignment } from './scope';
+
+export type { LocalAssignment } from './scope';
 
 /** What the module binds at its top level, and which bound names map to whitelisted modules/submodules. */
 export interface ModuleNames {
@@ -16,6 +18,7 @@ export interface Context {
   readonly names: ModuleNames;
   readonly locals: ReadonlySet<string> | undefined;
   readonly inLoop: boolean;
+  readonly localAssignments?: ReadonlyMap<string, readonly LocalAssignment[]>;
 }
 
 export function moduleContext(body: readonly Statement[]): Context {
@@ -26,8 +29,31 @@ export function moduleContext(body: readonly Statement[]): Context {
   };
 }
 
-export function bodyContext(names: ModuleNames, locals: ReadonlySet<string>): Context {
-  return { names, locals, inLoop: false };
+export function bodyContext(
+  names: ModuleNames,
+  locals: ReadonlySet<string>,
+  localAssignments?: ReadonlyMap<string, readonly LocalAssignment[]>
+): Context {
+  return localAssignments === undefined
+    ? { names, locals, inLoop: false }
+    : { names, locals, inLoop: false, localAssignments };
+}
+
+export function childScopeContext(
+  context: Context,
+  addedLocals: readonly string[],
+  loopTargets: readonly { readonly name: string; readonly span: Span }[] = []
+): Context {
+  const locals = new Set([...(context.locals ?? []), ...addedLocals]);
+  const nextAssignments = new Map(context.localAssignments ?? []);
+  const updated = loopTargets.reduce<ReadonlyMap<string, readonly LocalAssignment[]>>(
+    (map, item): ReadonlyMap<string, readonly LocalAssignment[]> => {
+      const prev = map.get(item.name) ?? [];
+      return new Map([...map, [item.name, [...prev, { span: item.span, inLoop: true }]]]);
+    },
+    nextAssignments
+  );
+  return { ...context, locals, inLoop: false, localAssignments: updated };
 }
 
 export function loopContext(context: Context): Context {

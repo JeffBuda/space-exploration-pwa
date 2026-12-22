@@ -1,4 +1,4 @@
-import type { FunctionDefNode, Span } from '../ast/nodes';
+import type { FunctionDefNode, LambdaNode, Span } from '../ast/nodes';
 import type { CommandArg } from '../verbs/table';
 import { rangeLength } from './rangeMath';
 
@@ -17,6 +17,7 @@ export type Value =
   | { readonly type: 'dict'; readonly entries: DictEntries }
   | { readonly type: 'view'; readonly kind: ViewKind; readonly entries: DictEntries }
   | FunctionValue
+  | LambdaValue
   | { readonly type: 'builtin'; readonly name: string }
   | { readonly type: 'range'; readonly start: number; readonly stop: number; readonly step: number }
   | { readonly type: 'iterator'; readonly name: IteratorName; readonly items: readonly Value[] }
@@ -56,6 +57,15 @@ export interface FunctionValue {
   readonly type: 'function';
   readonly definition: FunctionDefNode;
   readonly home?: 'pybot';
+  readonly defaults?: ReadonlyMap<string, Value>;
+}
+
+/** A lambda expression value with pre-evaluated defaults and a read-only snapshot of captured locals. */
+export interface LambdaValue {
+  readonly type: 'lambda';
+  readonly node: LambdaNode;
+  readonly defaults: ReadonlyMap<string, Value>;
+  readonly closure: ReadonlyMap<string, Value>;
 }
 
 export const NONE: Value = Object.freeze({ type: 'None' });
@@ -138,6 +148,7 @@ export function typeName(value: Value): string {
     dict: 'dict',
     view: 'dict_keys',
     function: 'function',
+    lambda: 'function',
     builtin: 'builtin_function_or_method',
     range: 'range',
     module: 'module',

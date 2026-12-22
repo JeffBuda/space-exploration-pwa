@@ -7,7 +7,6 @@ import { fail, ok, type Outcome } from './outcome';
 import { textLength } from './text';
 import { dictValue, intValue, listValue, tupleValue, typeName, type Value } from './values';
 import { rangeLength } from './rangeMath';
-import { sortValues } from './sorting';
 import { itemCount } from './sizes';
 
 function tooMany(name: string, given: number, span: Span): Outcome<never> {
@@ -62,17 +61,4 @@ export const toDict: Conversion = (args, span) => {
   }
   const merged = mergePairs(new Map(), args[0], span);
   return merged.ok ? ok(dictValue(merged.value)) : merged;
-};
-
-/** `sorted(xs)`: a new list of the items in `<` order, stable; `key=` and `reverse=` come with the ladder. */
-export const toSorted: Conversion = (args, span) => {
-  if (args.length !== 1) {
-    return fail(errorAt('TypeError', `sorted expected 1 argument, got ${args.length}`, span));
-  }
-  const items = iterate(args[0], span);
-  if (!items.ok) {
-    return items;
-  }
-  const sorted = sortValues(items.value, span);
-  return sorted.ok ? ok(listValue([...sorted.value])) : sorted;
 };

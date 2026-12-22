@@ -1199,6 +1199,22 @@
     {
       "name": "prelude_sort_by_explicit",
       "sha256": "36415d6b42a39d7a7ae8a8cf73d6abfd1d801d159ad7f8fd30639d3eef16f9ac"
+    },
+    {
+      "name": "isinstance_builtin",
+      "sha256": "d7285172582c75c98ebc32015a8c45e58eab10ed3953a5b6e23a5c8d850c63ee"
+    },
+    {
+      "name": "kwargs_and_defaults",
+      "sha256": "478a65d369d78e5b29a4e5d650e205229340896991591ed23e6ec6dc0dab46fb"
+    },
+    {
+      "name": "lambda_expressions",
+      "sha256": "4b8e62b5f07aea93d8a3aa2a14108d30089d371541785d83f800a0000703e4e7"
+    },
+    {
+      "name": "list_comprehensions",
+      "sha256": "455a9b1126e508f76049270f3d3fd25528aceeb062e4e533721fb6e7438a76ae"
     }
   ],
   "removed": [

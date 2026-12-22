@@ -7,14 +7,12 @@ import { type Detail, fixed, type MessageSpec } from './messageSpec';
  * the ladder.
  */
 export const UNSUPPORTED_MESSAGES: Readonly<Record<UnsupportedCode, MessageSpec>> = Object.freeze({
-  'unsupported.lambda': fixed('lambda is not supported yet in PyBot v1.', 'L7'),
-  'unsupported.comprehension': fixed('Comprehensions are not supported yet in PyBot v1.', 'L3'),
+  'unsupported.comprehension': fixed(
+    'Dict/set comprehensions and generator expressions are not supported yet in PyBot v1. Use a list comprehension instead.',
+    'L3'
+  ),
   'unsupported.set': fixed('Set literals like {1, 2} are not in PyBot v1. Use a list instead.'),
   'unsupported.slice': fixed('Slices like x[1:3] are not supported yet in PyBot v1.', 'L5'),
-  'unsupported.keyword_argument': fixed(
-    'Keyword arguments like key=value are not supported yet in PyBot v1.',
-    'L1'
-  ),
   'unsupported.triple_quoted_string': fixed(
     'Triple-quoted strings are not supported yet in PyBot v1.',
     'L6'
@@ -60,10 +58,6 @@ export const UNSUPPORTED_MESSAGES: Readonly<Record<UnsupportedCode, MessageSpec>
     'L10'
   ),
   'unsupported.decorator': fixed('Decorators like @name are not in PyBot v1.'),
-  'unsupported.default_argument': fixed(
-    'Default values for parameters are not supported yet in PyBot v1.',
-    'L1'
-  ),
   'unsupported.loop_else': fixed('An else after a for or while loop is not in PyBot v1.'),
   'unsupported.operator': {
     text: ({ subject }: Detail) => `The operator ${subject} is not in PyBot v1.`,

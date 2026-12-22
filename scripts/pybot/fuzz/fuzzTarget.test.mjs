@@ -64,7 +64,7 @@ describe('fuzzTarget: encodes a PyBot run in the CPython golden shape (S2-7)', (
   });
 
   it('reports a program Check refuses as refused, with the line', () => {
-    expect(runPyBot('def main():\n    return lambda: 1\n')).toMatchObject({
+    expect(runPyBot('def main():\n    return f"nope"\n')).toMatchObject({
       status: 'refused',
       line: 2,
     });
@@ -107,7 +107,7 @@ describe('fuzzTarget: a refusal that is only the aliasing rule carries what the 
   });
 
   it('reports a refusal for any other rule as refused, even when the aliasing rule also fires', () => {
-    const source = `${shared.replace('return first', 'return lambda: 1')}`;
+    const source = `${shared.replace('return first', 'return f"nope"')}`;
     expect(runPyBot(source).status).toBe('refused');
   });
 });

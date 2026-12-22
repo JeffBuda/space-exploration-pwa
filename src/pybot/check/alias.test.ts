@@ -121,10 +121,11 @@ describe('C2 loop and comprehension bindings', () => {
     expect(assertOnlyDiagnostic(source).code).toBe('alias.shared');
   });
 
-  it('refuses a comprehension before aliasing matters, because PyBot does not run it yet', () => {
+  it('accepts a list comprehension that copies items and rejects mutating a list while a comprehension iterates it', () => {
+    assertAccepted(main('grid = [[1]]', 'rows = [r for r in grid]', 'return rows'));
     assertRefusedOnly(
-      main('grid = [[1]]', 'rows = [r for r in grid]', 'return rows'),
-      'unsupported.comprehension'
+      main('xs = [1]', 'ys = [xs.append(x) for x in xs]', 'return ys'),
+      'alias.loop'
     );
   });
 

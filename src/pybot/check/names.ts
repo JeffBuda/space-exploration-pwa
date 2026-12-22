@@ -46,12 +46,12 @@ export const ALLOWED_BUILTINS: readonly string[] = Object.freeze([
   'zip',
   'reversed',
   'enumerate',
+  'isinstance',
   'print',
 ]);
 
 /** LANGUAGE.md section 5: named in the refusal, so a player who types one is told why it is not there. */
 export const UNAVAILABLE_BUILTINS: readonly string[] = Object.freeze([
-  'isinstance',
   'type',
   'getattr',
   'eval',

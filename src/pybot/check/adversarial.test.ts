@@ -52,11 +52,11 @@ describe('the chain and right-nesting limits (PB-053)', () => {
 });
 
 describe('a script at the size limits is checked in full', () => {
-  it('reports each of 1,998 lambdas in a def at the line limit, in source order, with no stack overflow', () => {
-    const lines = Array.from({ length: 1998 }, () => '    lambda: 1').join('\n');
+  it('reports each of 1,998 unsupported f-strings in a def at the line limit, in source order, with no stack overflow', () => {
+    const lines = Array.from({ length: 1998 }, () => '    f"x"').join('\n');
     const diagnostics = assertRejected(`def main():\n${lines}\n`);
     expect(diagnostics).toHaveLength(1998);
-    expect(diagnostics.every((item) => item.code === 'unsupported.lambda')).toBe(true);
+    expect(diagnostics.every((item) => item.code === 'unsupported.f_string')).toBe(true);
     expect(diagnostics[0]?.span.line).toBe(2);
     expect(diagnostics[1997]?.span.line).toBe(1999);
   });

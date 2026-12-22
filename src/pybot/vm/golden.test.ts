@@ -25,7 +25,17 @@ import { keyValue, type Value } from './values';
  */
 
 type Owner =
-  'S2-1' | 'S2-2' | 'S2-3' | 'S2-4' | 'S2-5' | 'S2-6' | 'S2-7' | 'S2-8' | 'S3-4' | 'Check';
+  | 'S2-1'
+  | 'S2-2'
+  | 'S2-3'
+  | 'S2-4'
+  | 'S2-5'
+  | 'S2-6'
+  | 'S2-7'
+  | 'S2-8'
+  | 'S3-4'
+  | 'Ladder'
+  | 'Check';
 
 /** The story that makes each golden pass; `Check` means the refusal is Check's (S1-2), not the VM's. */
 const OWNER: Readonly<Record<string, Owner>> = {
@@ -132,7 +142,11 @@ const OWNER: Readonly<Record<string, Owner>> = {
   int_float_conversions: 'S2-2',
   int_floor_div_grid: 'S2-2',
   int_modulo_grid: 'S2-2',
+  isinstance_builtin: 'Ladder',
+  kwargs_and_defaults: 'Ladder',
+  lambda_expressions: 'Ladder',
   list_aliasing: 'S2-8',
+  list_comprehensions: 'Ladder',
   list_item_assignment: 'S2-3',
   list_methods: 'S2-3',
   list_methods_every: 'S2-3',
@@ -213,7 +227,7 @@ const REFUSED_ON_PURPOSE: Readonly<Record<string, ErrorKind>> = {
   refused_tuple_dict_key: 'NotYetSupported',
 };
 
-const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3', 'S2-4', 'S2-5', 'S2-7', 'S3-4'];
+const LANDED: readonly Owner[] = ['S2-1', 'S2-2', 'S2-3', 'S2-4', 'S2-5', 'S2-7', 'S3-4', 'Ladder'];
 
 /** Cases the differential fuzzer wrote (S2-7): a sample of its programs and every minimised difference. */
 const FUZZ_PREFIX = 'fuzz_';
@@ -270,6 +284,7 @@ function normalizeValue(value: Value): Normal {
     case 'view':
       return { type: 'view' };
     case 'function':
+    case 'lambda':
       return { type: 'function' };
     case 'builtin':
       return { type: 'builtin', value: value.name };

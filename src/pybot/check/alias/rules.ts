@@ -1,6 +1,6 @@
 import { diagnostic, type Diagnostic } from '../diagnostic';
 import type { AnalysedDef } from './analysis';
-import { textOf } from './exprs';
+import { ownExpressions, subexpressions, textOf } from './exprs';
 import { exprKind, isImmutableKind } from './kinds';
 import { conflicts, liveRefs } from './live';
 import { statementKept } from './kept';
@@ -105,9 +105,26 @@ function loopRule(item: PlacedSite, context: Context): readonly Diagnostic[] | u
   const loop = placed.loops.find((candidate) =>
     liveRefs(candidate.iter, scope).some((ref) => conflicts(site, ref))
   );
-  return loop === undefined || site.root === undefined
+  if (loop !== undefined && site.root !== undefined) {
+    return [diagnostic('alias.loop', site.span, site.root, String(loop.span.line))];
+  }
+  const call = site.call;
+  const compLoop =
+    call === undefined
+      ? undefined
+      : ownExpressions(placed.statement)
+          .flatMap(subexpressions)
+          .find(
+            (expr) =>
+              expr.kind === 'ListComp' &&
+              subexpressions(expr).includes(call) &&
+              expr.generators.some((clause) =>
+                liveRefs(clause.iter, scope).some((ref) => conflicts(site, ref))
+              )
+          );
+  return compLoop === undefined || site.root === undefined
     ? undefined
-    : [diagnostic('alias.loop', site.span, site.root, String(loop.span.line))];
+    : [diagnostic('alias.loop', site.span, site.root, String(compLoop.span.line))];
 }
 
 /**

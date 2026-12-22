@@ -1,4 +1,5 @@
 import type { FunctionDefNode, ParamNode } from '../ast/nodes';
+import type { Context } from './context';
 import { diagnostic, type Diagnostic } from './diagnostic';
 import { checkStore } from './resolve';
 
@@ -9,17 +10,31 @@ export function decoratorDiagnostics(definition: FunctionDefNode): readonly Diag
   );
 }
 
-/** A parameter has no default (L1), is not a host name (PB-144) and is given once. */
-export function parameterDiagnostics(definition: FunctionDefNode): readonly Diagnostic[] {
-  return definition.params.flatMap((param, index): readonly Diagnostic[] => [
-    ...defaultDiagnostics(param),
+/**
+ * Validates parameter names and default ordering for both `def` and `lambda`: no reserved host names (PB-144),
+ * no duplicate names, and non-default parameters cannot follow a parameter with a default value.
+ */
+export function parameterDiagnostics(
+  params: readonly ParamNode[],
+  checkDefault: (param: ParamNode) => readonly Diagnostic[]
+): readonly Diagnostic[] {
+  const firstDefault = params.findIndex((param) => param.default !== null);
+  return params.flatMap((param, index): readonly Diagnostic[] => [
+    ...defaultOrderDiagnostics(param, index, firstDefault),
     ...checkStore(param.name, param.span),
-    ...duplicateDiagnostics(param, index, definition.params),
+    ...duplicateDiagnostics(param, index, params),
+    ...(param.default === null ? [] : checkDefault(param)),
   ]);
 }
 
-function defaultDiagnostics(param: ParamNode): readonly Diagnostic[] {
-  return param.default === null ? [] : [diagnostic('unsupported.default_argument', param.span)];
+function defaultOrderDiagnostics(
+  param: ParamNode,
+  index: number,
+  firstDefault: number
+): readonly Diagnostic[] {
+  return firstDefault !== -1 && index > firstDefault && param.default === null
+    ? [diagnostic('parameter.default_order', param.span)]
+    : [];
 }
 
 function duplicateDiagnostics(
@@ -29,4 +44,15 @@ function duplicateDiagnostics(
 ): readonly Diagnostic[] {
   const firstIndex = params.findIndex((other) => other.name === param.name);
   return firstIndex === index ? [] : [diagnostic('parameter.duplicate', param.span, param.name)];
+}
+
+/** Convenience signature keeping `context` explicit when checking def parameters. */
+export function defParameterDiagnostics(
+  definition: FunctionDefNode,
+  context: Context,
+  checkExpr: (expr: NonNullable<ParamNode['default']>, ctx: Context) => readonly Diagnostic[]
+): readonly Diagnostic[] {
+  return parameterDiagnostics(definition.params, (param) =>
+    param.default === null ? [] : checkExpr(param.default, context)
+  );
 }

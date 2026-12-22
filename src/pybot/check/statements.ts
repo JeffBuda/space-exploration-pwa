@@ -3,12 +3,12 @@ import { checkAssign } from './assignments';
 import { bodyContext, type Context, loopContext } from './context';
 import { diagnostic, type Diagnostic } from './diagnostic';
 import { checkExpression } from './expressions';
-import { decoratorDiagnostics, parameterDiagnostics } from './definitions';
+import { decoratorDiagnostics, defParameterDiagnostics } from './definitions';
 import { importDiagnostics } from './imports';
 import { isAugmentedV1, augmentedSymbol } from './operators';
 import { checkStore } from './resolve';
 import { checkTarget } from './targets';
-import { functionScope } from './scope';
+import { functionScope, localAssignmentMap } from './scope';
 import { unsupportedDiagnostic } from './unsupported';
 
 type StatementRule = (statement: Statement, context: Context) => readonly Diagnostic[] | undefined;
@@ -146,11 +146,15 @@ function functionRule(statement: Statement, context: Context): readonly Diagnost
 
 function checkDefinition(definition: FunctionDefNode, context: Context): readonly Diagnostic[] {
   const scope = functionScope(definition);
-  const body = bodyContext(context.names, new Set(scope.locals));
+  const body = bodyContext(
+    context.names,
+    new Set(scope.locals),
+    localAssignmentMap(definition.body)
+  );
   return [
     ...decoratorDiagnostics(definition),
     ...checkStore(definition.name, definition.span),
-    ...parameterDiagnostics(definition),
+    ...defParameterDiagnostics(definition, context, checkExpression),
     ...checkStatements(definition.body, body),
   ];
 }

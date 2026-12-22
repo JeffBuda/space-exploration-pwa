@@ -38,6 +38,8 @@ export function plain(value: Value): Plain {
         ),
       };
     case 'function':
+    case 'lambda':
+      return { other: 'function' };
     case 'builtin':
     case 'range':
     case 'iterator':

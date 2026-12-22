@@ -99,6 +99,7 @@ const SAME_KIND: Readonly<Record<Value['type'], SameKind>> = Object.freeze({
   view: sameViews,
   function: (left, right) =>
     left.type === 'function' && right.type === 'function' && right.definition === left.definition,
+  lambda: (left, right) => left === right,
   builtin: (left, right) =>
     left.type === 'builtin' && right.type === 'builtin' && right.name === left.name,
   range: (left, right) => sameRange(left, right),

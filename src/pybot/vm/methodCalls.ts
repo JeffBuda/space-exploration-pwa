@@ -1,7 +1,9 @@
 import type { AttributeNode, CallNode, Span } from '../ast/nodes';
+import { evalKeywords, type CallArgs } from './arguments';
 import { callValue } from './calls';
 import { errorAt } from './errors';
 import { evalAll } from './evaluation';
+import { callListSort } from './keyedOps';
 import { callInPlace } from './randomCalls';
 import { isInPlaceFunction } from './random/randomTable';
 import { isStateMember, moduleMember } from './modules';
@@ -12,7 +14,7 @@ import { commitPlace, evalPlace, readPlace, writePlace, type Place } from './pla
 import { resolveStateValue } from './scope';
 import { done, failure, type Step, type VmState } from './state';
 import { itemCount } from './sizes';
-import type { Value } from './values';
+import { listValue, NONE, type Value } from './values';
 
 interface MethodCall {
   readonly place: Place;
@@ -20,6 +22,23 @@ interface MethodCall {
   readonly bound: BoundMethod;
   readonly args: readonly Value[];
   readonly name: string;
+}
+
+interface SortTarget {
+  readonly place: Place;
+  readonly receiver: Extract<Value, { readonly type: 'list' }>;
+  readonly span: Span;
+}
+
+function evalCallArgs(state: VmState, node: CallNode): Step<CallArgs> {
+  const args = evalAll(state, node.args);
+  if (!args.ok) {
+    return args;
+  }
+  const keywords = evalKeywords(args.state, node.keywords);
+  return keywords.ok
+    ? done(keywords.state, { positional: args.value, keywords: keywords.value })
+    : keywords;
 }
 
 /**
@@ -39,24 +58,73 @@ export function evalMethodCall(state: VmState, node: CallNode, method: Attribute
   if (receiver.value.type === 'module') {
     return callModuleMember(place.state, receiver.value.name, method.attr, node);
   }
-  const bound = findMethod(receiver.value, method.attr, node.span);
+  return evalBoundMethod(place.state, place.value, receiver.value, { node, attr: method.attr });
+}
+
+function evalBoundMethod(
+  state: VmState,
+  place: Place,
+  receiver: Value,
+  target: { readonly node: CallNode; readonly attr: string }
+): Step<Value> {
+  const bound = findMethod(receiver, target.attr, target.node.span);
   if (!bound.ok) {
-    return failure(place.state, bound.error);
+    return failure(state, bound.error);
   }
-  const args = evalAll(place.state, node.args);
-  return args.ok
-    ? runMethod(
-        args.state,
-        {
-          place: place.value,
-          receiver: receiver.value,
-          bound: bound.value,
-          args: args.value,
-          name: method.attr,
-        },
-        node.span
-      )
-    : args;
+  const callArgs = evalCallArgs(state, target.node);
+  if (!callArgs.ok) {
+    return callArgs;
+  }
+  if (receiver.type === 'list' && target.attr === 'sort') {
+    return runListSort(callArgs.state, { place, receiver, span: target.node.span }, callArgs.value);
+  }
+  if (callArgs.value.keywords.size > 0) {
+    return failure(
+      callArgs.state,
+      errorAt('TypeError', `${target.attr}() takes no keyword arguments`, target.node.span)
+    );
+  }
+  return runMethod(
+    callArgs.state,
+    { place, receiver, bound: bound.value, args: callArgs.value.positional, name: target.attr },
+    target.node.span
+  );
+}
+
+function runListSort(state: VmState, target: SortTarget, callArgs: CallArgs): Step<Value> {
+  const sorted = callListSort(state, target.receiver.items, callArgs, {
+    span: target.span,
+    invoke: callValue,
+  });
+  if (!sorted.ok) {
+    return sorted;
+  }
+  const charged = chargeWork(
+    sorted.state,
+    [target.receiver, ...callArgs.positional],
+    true,
+    target.span
+  );
+  if (!charged.ok) {
+    return charged;
+  }
+  return storeUpdate(
+    charged.state,
+    target.place,
+    { updated: listValue(sorted.value), value: NONE },
+    target.span
+  );
+}
+
+function callStateMember(state: VmState, attr: string, node: CallNode): Step<Value> {
+  const resolved = resolveStateValue(state, attr, node.span);
+  if (!resolved.ok) {
+    return resolved;
+  }
+  const callArgs = evalCallArgs(resolved.state, node);
+  return callArgs.ok
+    ? callValue(callArgs.state, resolved.value, callArgs.value, node.span)
+    : callArgs;
 }
 
 /** `module.name(args)`: the member is found before the arguments are evaluated, as an attribute is. */
@@ -67,23 +135,22 @@ function callModuleMember(
   node: CallNode
 ): Step<Value> {
   if (isStateMember(module, attr)) {
-    const resolved = resolveStateValue(state, attr, node.span);
-    if (!resolved.ok) {
-      return resolved;
-    }
-    const args = evalAll(resolved.state, node.args);
-    return args.ok ? callValue(args.state, resolved.value, args.value, node.span) : args;
+    return callStateMember(state, attr, node);
   }
   const member = moduleMember(module, attr);
   if (member === undefined) {
-    const message = `module '${module}' has no attribute '${attr}'`;
-    return failure(state, errorAt('AttributeError', message, node.span));
+    return failure(
+      state,
+      errorAt('AttributeError', `module '${module}' has no attribute '${attr}'`, node.span)
+    );
   }
   if (member.type === 'builtin' && isInPlaceFunction(member.name)) {
-    return callInPlace(state, member.name, node);
+    return node.keywords.length > 0
+      ? failure(state, errorAt('TypeError', `${attr}() takes no keyword arguments`, node.span))
+      : callInPlace(state, member.name, node);
   }
-  const args = evalAll(state, node.args);
-  return args.ok ? callValue(args.state, member, args.value, node.span) : args;
+  const callArgs = evalCallArgs(state, node);
+  return callArgs.ok ? callValue(callArgs.state, member, callArgs.value, node.span) : callArgs;
 }
 
 function runMethod(state: VmState, call: MethodCall, span: Span): Step<Value> {

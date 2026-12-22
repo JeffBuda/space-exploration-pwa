@@ -14,8 +14,7 @@ import {
 } from './methodTypes';
 import { both, fail, ok, type Outcome } from './outcome';
 import { reprValue } from './repr';
-import { sortValues } from './sorting';
-import { intValue, listValue, type Value } from './values';
+import { intValue, listValue, NONE, type Value } from './values';
 
 type ListValue = Extract<Value, { readonly type: 'list' }>;
 type ListMethod = Method<ListValue>;
@@ -133,18 +132,15 @@ const count = (): ListMethod =>
       : plain(intValue(answers.filter((answer) => answer === true).length));
   });
 
-const sort = (): ListMethod =>
-  withArity('sort', [0, 0], (items, _args, span) => {
-    const sorted = sortValues(items, span);
-    return sorted.ok ? updates(listValue(sorted.value)) : sorted;
-  });
+/** `list.sort(key=None, reverse=False)` is dispatched in `methodCalls.ts`; kept here so `findMethod` sees it. */
+const sort: ListMethod = () => plain(NONE);
 
 const reverse = (): ListMethod =>
   withArity('reverse', [0, 0], (items) =>
     updates(listValue(items.map((_, at) => items[items.length - 1 - at])))
   );
 
-/** The list methods PyBot runs (PB-050), by Python name. `sort()` takes no key until the ladder (LANGUAGE.md section 10). */
+/** The list methods PyBot runs (PB-050), by Python name. */
 export const LIST_METHODS: Readonly<Record<string, ListMethod>> = Object.freeze({
   append: append(),
   extend: extend(),
@@ -153,6 +149,6 @@ export const LIST_METHODS: Readonly<Record<string, ListMethod>> = Object.freeze(
   remove: remove(),
   index: index(),
   count: count(),
-  sort: sort(),
+  sort,
   reverse: reverse(),
 });

@@ -7,7 +7,7 @@ import { lookupHosted } from './hostGlobals';
 import { MEMORY_NAME } from './names';
 import { preludeNames } from './prelude';
 import { done, failure, type Step, type VmState } from './state';
-import type { FunctionValue, Value } from './values';
+import type { FunctionValue, LambdaValue, Value } from './values';
 
 /** Resolves an explicitly imported state record (`ship`, `system`, ..., `memory`). */
 export function resolveStateValue(state: VmState, stateName: string, span: Span): Step<Value> {
@@ -109,12 +109,11 @@ export function bindImportedState(state: VmState, localName: string, stateName: 
 export function enterFunction(
   state: VmState,
   fn: FunctionValue,
-  args: readonly Value[],
+  bound: ReadonlyMap<string, Value>,
   span: Span
 ): VmState {
   const { definition, home } = fn;
   const scope = functionScope(definition);
-  const bound = new Map(scope.params.map((param, index) => [param, args[index]] as const));
   const at = home === 'pybot' ? span : definition.span;
   const tag = home === undefined ? {} : { home };
   const frames = [...state.frames, { name: definition.name, at, locals: bound, ...tag }];
@@ -123,5 +122,25 @@ export function enterFunction(
     frames,
     peakStack: Math.max(state.peakStack, frames.length),
     scope: { values: bound, locals: new Set(scope.locals), ...tag },
+  };
+}
+
+/**
+ * The state a lambda's body starts in: captured enclosing locals overridden by bound lambda parameters,
+ * with a `<lambda>` stack frame for debugger inspection and recursion metering.
+ */
+export function enterLambda(
+  state: VmState,
+  fn: LambdaValue,
+  bound: ReadonlyMap<string, Value>
+): VmState {
+  const values = new Map([...fn.closure, ...bound]);
+  const locals = new Set([...fn.closure.keys(), ...fn.node.params.map((param) => param.name)]);
+  const frames = [...state.frames, { name: '<lambda>', at: fn.node.span, locals: values }];
+  return {
+    ...state,
+    frames,
+    peakStack: Math.max(state.peakStack, frames.length),
+    scope: { values, locals },
   };
 }

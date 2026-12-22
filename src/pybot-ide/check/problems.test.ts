@@ -15,7 +15,7 @@ describe('problemsOf (what Check reports to the IDE)', () => {
   });
 
   it('lists several refusals in source order', () => {
-    const source = 'def main():\n    a = lambda: 1\n    b = lambda: 2\n';
+    const source = 'def main():\n    a = f"one"\n    b = f"two"\n';
     const lines = problemsOf(source).map((problem) => problem.line);
     expect(lines).toEqual([...lines].sort((a, b) => a - b));
     expect(lines.length).toBeGreaterThanOrEqual(2);

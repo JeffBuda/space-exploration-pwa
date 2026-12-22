@@ -197,7 +197,7 @@ describe('charter S2-6: rows Check refuses are refused by name, before any run',
     ['getattr', withState('ship', '    return getattr(ship, "energy")'), 'name.unavailable'],
     ['eval', inMain('    return eval("1")'), 'name.unavailable'],
     ['__import__("os")', inMain('    return __import__("os")'), 'name.unavailable'],
-    ['a comprehension', inMain('    return [x for x in [1]]'), 'unsupported.comprehension'],
+    ['a dict comprehension', inMain('    return {x: x for x in [1]}'), 'unsupported.comprehension'],
     ['assigning the host name memory', inMain('    memory = {}\n    return None'), 'name.reserved'],
   ];
 
