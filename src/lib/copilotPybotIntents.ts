@@ -26,10 +26,40 @@ export const PYBOT_INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'pybot_activate',
-    examples: ['autopylot run', 'autopylot script Starter Miner', 'pybot activate Starter Miner'],
+    examples: [
+      'autopylot run',
+      'autopylot script AutoBot Survey Charter',
+      'pybot activate Auto-Miner & Port Seller',
+    ],
     aliases: [],
     readOnly: false,
     commandKind: 'pybot_activate',
+    exactOnly: true,
+  },
+  {
+    id: 'pybot_launch_charter',
+    examples: [
+      'autopylot survey 3 systems',
+      'autobot scan system',
+      'autobot scan planets',
+      'autobot route to Alpha Centauri and scan',
+    ],
+    aliases: [],
+    readOnly: false,
+    commandKind: 'pybot_launch_charter',
+    exactOnly: true,
+  },
+  {
+    id: 'pybot_orders',
+    examples: [
+      'autopylot keep 25 energy',
+      'autobot max hops 12',
+      'autobot stop on safe',
+      'autobot d100 on',
+    ],
+    aliases: [],
+    readOnly: false,
+    commandKind: 'pybot_orders',
     exactOnly: true,
   },
   {

@@ -1,12 +1,28 @@
-import type { Observation } from '@/playkit/types';
-import { flag, intsOf, recordOf, stringsOf } from './fields';
+import type { Observation, ObservedSystemSummary } from '@/playkit/types';
+import { count, flag, intsOf, listOf, recordOf, stringsOf, text } from './fields';
 import type { Value } from '../vm/values';
 
-/** `universe` (API.md section 2). `neighbours(id)` and `lanes_from(id)` need methods on a record, which the VM does not have yet. */
+function systemSummaryRecord(summary: ObservedSystemSummary): Value {
+  return recordOf('system_summary', {
+    id: text(summary.id),
+    name: text(summary.name),
+    has_spaceport: flag(summary.hasSpaceport),
+    scanned: flag(summary.scanned),
+    body_count: count(summary.bodyCount),
+    scanned_body_count: count(summary.scannedBodyCount),
+    planet_count: count(summary.planetCount),
+    scanned_planet_count: count(summary.scannedPlanetCount),
+    resource_hints: stringsOf(summary.resourceHints),
+  });
+}
+
+/** `universe` (API.md section 2): revealed systems, scan flags, fog-safe system summaries, and known pirate edges. */
 export function universeRecord(observation: Observation): Value {
   return recordOf('universe', {
     revealed: stringsOf(observation.revealedNodeIds),
     scanned_systems: stringsOf(observation.scannedSystemIds),
+    systems: listOf(observation.revealedSystems, systemSummaryRecord),
+    known_pirate_edges: stringsOf(observation.knownPirateEdgeIds),
   });
 }
 

@@ -25,10 +25,11 @@ describe('arbitration', () => {
     'SCAN_CURRENT_SYSTEM',
     'ENTER_SPACEPORT',
     'UNDOCK_TO_ORBIT',
-    'EXECUTE_TRADE',
     'CLEAR_ROUTE',
     'PLOT_ROUTE_NODE',
-  ])('pauses ACTIVE PyBot on manual action %s', (actionType) => {
+    'APPROACH_LANDING',
+    'TAKE_OFF',
+  ])('pauses ACTIVE PyBot on manual flight action %s', (actionType) => {
     const bot = activeBot();
     expect(isPassiveAction(actionType)).toBe(false);
     expect(applyCaptainOverride(bot, actionType).mode).toBe('PAUSED');

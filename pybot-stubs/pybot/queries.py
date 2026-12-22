@@ -116,3 +116,79 @@ def next_hop(system_id: str) -> str | None:
         First hop system identifier, or `None` if already there or unreachable.
     """
     ...
+
+
+def safe_reachable(system_id: str) -> bool:
+    """Check whether a known hyperlane path avoiding known pirated lanes reaches `system_id`.
+
+    Args:
+        system_id: Target star system identifier.
+
+    Example:
+        if safe_reachable("sirius"):
+            hop = safe_next_hop("sirius")
+
+    Returns:
+        `True` if reachable without crossing a known pirated lane, else `False`.
+    """
+    ...
+
+
+def safe_next_hop(system_id: str) -> str | None:
+    """Return the first hop on the cheapest known route to `system_id` avoiding known pirated lanes.
+
+    Args:
+        system_id: Target star system identifier.
+
+    Example:
+        hop = safe_next_hop("sirius")
+
+    Returns:
+        First safe hop system identifier, or `None` if already there or blocked by pirates.
+    """
+    ...
+
+
+def safe_energy_for(system_id: str) -> float | None:
+    """Compute total energy for the cheapest known pirate-safe route to `system_id`.
+
+    Args:
+        system_id: Target star system identifier.
+
+    Example:
+        cost = safe_energy_for("sirius")
+
+    Returns:
+        Energy required, or `None` if unreachable without crossing a known pirated lane.
+    """
+    ...
+
+
+def safe_route_seconds(system_id: str) -> float | None:
+    """Compute travel seconds for the cheapest known pirate-safe route to `system_id`.
+
+    Args:
+        system_id: Target star system identifier.
+
+    Example:
+        eta = safe_route_seconds("sirius")
+
+    Returns:
+        Duration in seconds, or `None` if unreachable without crossing a known pirated lane.
+    """
+    ...
+
+
+def transit_expense(system_id: str) -> int | None:
+    """Compute upfront transit credit expense for the cheapest known route to `system_id`.
+
+    Args:
+        system_id: Target star system identifier.
+
+    Example:
+        fee = transit_expense("sirius")
+
+    Returns:
+        Whole credits required for the transit, or `None` if unreachable or hidden.
+    """
+    ...

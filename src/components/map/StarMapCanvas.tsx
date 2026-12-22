@@ -55,6 +55,10 @@ export interface StarMapCanvasProps {
   floatingControls?: boolean;
 }
 
+function isAutoPylotFollowing(pybot: PyBotPillView | null): boolean {
+  return pybot?.badge === 'RUNNING' || pybot?.badge === 'HOLDING';
+}
+
 /** Interactive Star Map: pan/pinch, wheel-zoom, auto-center, mode switcher, re-center button. */
 export function StarMapCanvas(props: StarMapCanvasProps) {
   const {
@@ -87,6 +91,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     () => (activeTransit ? (computeTransitPose(nodes, activeTransit)?.position ?? null) : null),
     [activeTransit, nodes]
   );
+  const followShip = isAutoPylotFollowing(pybot);
   const {
     containerRef,
     handlePointerDown,
@@ -102,7 +107,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     transform,
     viewportSize,
     zoomBy,
-  } = useStarMapViewport({ nodes, currentLocationId, insetBottomPx, shipFocus });
+  } = useStarMapViewport({ nodes, currentLocationId, insetBottomPx, shipFocus, followShip });
 
   const handleNodeTap = useCallback(
     (nodeId: string) => {

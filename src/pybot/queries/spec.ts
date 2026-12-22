@@ -15,6 +15,11 @@ const QUERY_SPECS: Readonly<Record<string, QuerySpec>> = Object.freeze({
   cargo_value: { params: [], cost: 5 },
   energy_for: { params: ['system_id'], cost: 10 },
   next_hop: { params: ['system_id'], cost: 10 },
+  safe_reachable: { params: ['system_id'], cost: 10 },
+  safe_next_hop: { params: ['system_id'], cost: 10 },
+  safe_energy_for: { params: ['system_id'], cost: 10 },
+  safe_route_seconds: { params: ['system_id'], cost: 10 },
+  transit_expense: { params: ['system_id'], cost: 10 },
 });
 
 export function findQuery(name: string): QuerySpec | undefined {

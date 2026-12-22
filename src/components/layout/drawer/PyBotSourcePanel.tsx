@@ -1,4 +1,7 @@
+import { ActionButton } from '@/components/elements/ActionButton';
+import { ConfirmAction } from '@/components/elements/ConfirmAction';
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { Textarea as SourceTextBox } from '@/components/ui/textarea';
 import type { PyBotTrialOutcome } from '@/lib/pybotRuntime';
 import type { Diagnostic } from '@/pybot/check/diagnostic';
 import { SettingsGroup } from './SettingsGroup';
@@ -6,8 +9,17 @@ import { SettingsGroup } from './SettingsGroup';
 export interface PyBotSourcePanelProps {
   readonly scriptName: string;
   readonly source: string;
+  readonly isBuiltIn: boolean;
+  readonly isModified: boolean;
+  readonly hasUnsavedChanges: boolean;
+  readonly saveError: string | null;
   readonly diagnostics: readonly Diagnostic[];
   readonly trial: PyBotTrialOutcome | null;
+  readonly onChangeSource: (next: string) => void;
+  readonly onSave: () => void;
+  readonly onClone: () => void;
+  readonly onCreateNew: () => void;
+  readonly onResetDefault: () => void;
 }
 
 function DiagnosticsList({ diagnostics }: { readonly diagnostics: readonly Diagnostic[] }) {
@@ -72,22 +84,87 @@ function TrialResultView({ trial }: { readonly trial: PyBotTrialOutcome }) {
   );
 }
 
-/** Read-only source view, static check diagnostics, and latest trial run readout. */
-export function PyBotSourcePanel({
-  scriptName,
-  source,
-  diagnostics,
-  trial,
-}: PyBotSourcePanelProps) {
+/** Editable Python source editor, static check diagnostics, Save/Clone/New/Reset to Default, and trial readout. */
+export function PyBotSourcePanel(props: PyBotSourcePanelProps) {
+  const {
+    scriptName,
+    source,
+    isBuiltIn,
+    isModified,
+    hasUnsavedChanges,
+    saveError,
+    diagnostics,
+    trial,
+    onChangeSource,
+    onSave,
+    onClone,
+    onCreateNew,
+    onResetDefault,
+  } = props;
+
   return (
-    <SettingsGroup label={`Source: ${scriptName}`}>
-      <DiagnosticsList diagnostics={diagnostics} />
-      <pre
-        data-testid="pybot-source-pre"
-        className="max-h-48 overflow-auto rounded-lg border border-border bg-background/80 p-2 font-mono text-xs leading-relaxed text-foreground"
-      >
-        {source}
-      </pre>
+    <SettingsGroup label={`Editor: ${scriptName}`} cardClassName="space-y-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <DiagnosticsList diagnostics={diagnostics} />
+        {isModified ? (
+          <StatusBadge tone="caution" compact data-testid="pybot-modified-badge">
+            Modified
+          </StatusBadge>
+        ) : null}
+        {hasUnsavedChanges ? (
+          <StatusBadge tone="neutral" compact data-testid="pybot-unsaved-badge">
+            Unsaved
+          </StatusBadge>
+        ) : null}
+      </div>
+      <SourceTextBox
+        value={source}
+        onChange={(event) => onChangeSource(event.target.value)}
+        aria-label={`Python source for ${scriptName}`}
+        spellCheck={false}
+        rows={12}
+        data-testid="pybot-source-editor"
+        className="max-h-72 overflow-auto font-mono text-xs leading-relaxed"
+      />
+      {saveError ? <p className="text-xs text-destructive">{saveError}</p> : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <ActionButton
+          type="button"
+          variant="secondary"
+          onClick={onSave}
+          disabled={!hasUnsavedChanges}
+          data-testid="pybot-save-script"
+        >
+          Save changes
+        </ActionButton>
+        <ActionButton
+          type="button"
+          variant="outline"
+          onClick={onClone}
+          data-testid="pybot-clone-script"
+        >
+          Clone
+        </ActionButton>
+        <ActionButton
+          type="button"
+          variant="outline"
+          onClick={onCreateNew}
+          data-testid="pybot-new-script"
+        >
+          New script
+        </ActionButton>
+        {isBuiltIn ? (
+          <ConfirmAction
+            label="Reset to Default"
+            variant="destructive"
+            tone="danger"
+            title={`Reset ${scriptName} to default?`}
+            description="Restores the original stock Python script and resets AutoPylot config to defaults."
+            confirmLabel="Reset to Default"
+            onConfirm={onResetDefault}
+          />
+        ) : null}
+      </div>
       {trial ? <TrialResultView trial={trial} /> : null}
     </SettingsGroup>
   );

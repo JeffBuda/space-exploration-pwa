@@ -14,6 +14,8 @@ export interface KnownLane {
   readonly targetId: string;
   readonly energyCost: number;
   readonly durationSeconds: number;
+  /** True only when the player has already discovered pirates on this lane (fog-of-war safe). */
+  readonly pirated?: boolean;
 }
 
 export interface KnownMap {

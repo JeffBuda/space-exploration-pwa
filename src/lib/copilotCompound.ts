@@ -19,6 +19,7 @@ import { extractCopilotEntities } from './copilotEntityExtractor';
 import { buyTotalCredits } from './copilotFlightPlanner';
 import { normalizeCopilotInput } from './copilotNormalization';
 import { planCopilotCommand } from './copilotPlanner';
+import { isPybotLine, resolvePybotLine } from './copilotPybotParser';
 import { isAnswerableNow, isReadOnlyCommand } from './copilotReadOnly';
 import { auditEntryOf, type Action, type Item } from './copilotAudit';
 import type { CopilotCommand, CopilotReply, StarbotAuditEntry } from './copilotTypes';
@@ -325,6 +326,10 @@ export function planCompoundRequest(
   state: GameState,
   nowMs?: number
 ): CompoundPlan | null {
+  if (isPybotLine(text)) {
+    const whole = resolvePybotLine(text, state);
+    if (whole !== null && 'command' in whole) return null;
+  }
   const segmentation = segmentRequest(text);
   const items = segmentation.clauses.map((clause) => readClause(clause, state));
   if (!items.some(isCommandItem)) return null;

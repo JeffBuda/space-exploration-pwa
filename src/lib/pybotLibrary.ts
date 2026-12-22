@@ -5,7 +5,26 @@
  * `useSyncExternalStore` so UI components need zero `useEffect` calls.
  */
 import { PYBOT_SOURCE_MAX_BYTES, utf8Bytes } from '@/engine/gameStateMachine.pybot';
-import { isRecord } from '@/lib/records';
+import { isRecord, lookup } from '@/lib/records';
+import {
+  AUTOBOT_SURVEY_CHARTER_ID,
+  AUTOBOT_SURVEY_CHARTER_SOURCE,
+  BLANK_CUSTOM_SCRIPT_SOURCE,
+  CONTRACT_TRADER_SOURCE,
+  FULL_CODEX_EXPLORER_SOURCE,
+  RECON_PROBE_STARTER_SOURCE,
+  STARTER_MINER_SOURCE,
+} from './pybotPresets';
+
+export {
+  AUTOBOT_SURVEY_CHARTER_ID,
+  AUTOBOT_SURVEY_CHARTER_SOURCE,
+  BLANK_CUSTOM_SCRIPT_SOURCE,
+  CONTRACT_TRADER_SOURCE,
+  FULL_CODEX_EXPLORER_SOURCE,
+  RECON_PROBE_STARTER_SOURCE,
+  STARTER_MINER_SOURCE,
+};
 
 export const PYBOT_LANGUAGE_VERSION = 1;
 
@@ -18,75 +37,35 @@ export interface PyBotLibraryScript {
   readonly builtIn?: boolean;
 }
 
-export const STARTER_MINER_SOURCE = `from pybot import dock, mine_step, minigame_step, nearest_port, ship, survey_step, system, trade_step, travel_step
-
-SYMBOL = "Fe"
-TARGET_UNITS = 6
-
-def main():
-    step = minigame_step()
-    if step is not None:
-        return step
-
-    held = ship.cargo.get(SYMBOL, 0)
-    if held >= TARGET_UNITS and system.has_spaceport:
-        if ship.phase == "STAR_SYSTEM_HUB":
-            return dock()
-        return trade_step(SYMBOL)
-
-    if held < TARGET_UNITS:
-        return mine_step(SYMBOL, TARGET_UNITS)
-
-    port = nearest_port()
-    if port is None:
-        return survey_step()
-    return travel_step(port)
-`;
-
-export const SURVEY_SCOUT_SOURCE = `from pybot import legal, minigame_step, ship, survey_step, undock
-
-def main():
-    step = minigame_step()
-    if step is not None:
-        return step
-    if ship.phase == "SPACEPORT_WELCOME" and "undock" in legal:
-        return undock()
-    survey = survey_step()
-    if survey is not None:
-        return survey
-    return None
-`;
-
-export const RECON_PROBE_STARTER_SOURCE = `from pybot.telemetry import current_node, remaining_range
-from pybot.sensors import catalog_elements, known_bodies, scan_body, scan_system
-from pybot.nav import available_bearings, next_hop_toward
-from pybot.log import emit
-
-def main():
-    scan_system()
-    for body in known_bodies():
-        scan_body(body)
-    catalog_elements()
-    emit("Scanned " + str(current_node()) + " (" + str(remaining_range()) + " LY left)")
-    bearings = available_bearings()
-    if len(bearings) > 0:
-        return next_hop_toward(bearings[0])
-    return None
-`;
-
 export const STARTER_SCRIPTS: readonly PyBotLibraryScript[] = Object.freeze([
   {
+    id: AUTOBOT_SURVEY_CHARTER_ID,
+    name: 'AutoBot Survey Charter',
+    source: AUTOBOT_SURVEY_CHARTER_SOURCE,
+    languageVersion: PYBOT_LANGUAGE_VERSION,
+    updatedAtMs: 0,
+    builtIn: true,
+  },
+  {
     id: 'starter-miner',
-    name: 'Starter Miner',
+    name: 'Auto-Miner & Port Seller',
     source: STARTER_MINER_SOURCE,
     languageVersion: PYBOT_LANGUAGE_VERSION,
     updatedAtMs: 0,
     builtIn: true,
   },
   {
-    id: 'starter-survey',
-    name: 'System Scout',
-    source: SURVEY_SCOUT_SOURCE,
+    id: 'preset-contract-trader',
+    name: 'Contract Runner / Trader',
+    source: CONTRACT_TRADER_SOURCE,
+    languageVersion: PYBOT_LANGUAGE_VERSION,
+    updatedAtMs: 0,
+    builtIn: true,
+  },
+  {
+    id: 'preset-codex-explorer',
+    name: 'Full Codex Explorer',
+    source: FULL_CODEX_EXPLORER_SOURCE,
     languageVersion: PYBOT_LANGUAGE_VERSION,
     updatedAtMs: 0,
     builtIn: true,
@@ -152,7 +131,10 @@ function isValidStoredScript(value: unknown): value is PyBotLibraryScript {
 function mergeWithStarters(stored: readonly PyBotLibraryScript[]): readonly PyBotLibraryScript[] {
   const byId = new Map<string, PyBotLibraryScript>();
   for (const starter of STARTER_SCRIPTS) byId.set(starter.id, starter);
-  for (const script of stored) byId.set(script.id, script);
+  for (const script of stored) {
+    const starter = byId.get(script.id);
+    byId.set(script.id, starter?.builtIn ? { ...script, builtIn: true } : script);
+  }
   return [...byId.values()].slice(0, MAX_SCRIPTS);
 }
 
@@ -205,13 +187,65 @@ export function getPyBotLibrarySnapshot(): readonly PyBotLibraryScript[] {
   return cachedScripts;
 }
 
+const LEGACY_SCRIPT_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  'starter miner': 'starter-miner',
+  'system scout': AUTOBOT_SURVEY_CHARTER_ID,
+  autobot: AUTOBOT_SURVEY_CHARTER_ID,
+  'survey charter': AUTOBOT_SURVEY_CHARTER_ID,
+});
+
 export function findPyBotScriptByName(name: string): PyBotLibraryScript | undefined {
   const needle = name.trim().toLowerCase();
   if (needle === '') return undefined;
+  const aliasId = lookup(LEGACY_SCRIPT_ALIASES, needle);
   return (
     cachedScripts.find((script) => script.name.toLowerCase() === needle) ??
-    cachedScripts.find((script) => script.id.toLowerCase() === needle)
+    cachedScripts.find((script) => script.id.toLowerCase() === needle) ??
+    (aliasId !== undefined ? cachedScripts.find((script) => script.id === aliasId) : undefined)
   );
+}
+
+/** Return the stock built-in definition for `id`, or undefined for custom scripts. */
+export function getDefaultBuiltInScript(id: string): PyBotLibraryScript | undefined {
+  return STARTER_SCRIPTS.find((starter) => starter.id === id);
+}
+
+/** True when a built-in preset's source differs from its stock default source. */
+export function isPyBotScriptModified(script: PyBotLibraryScript): boolean {
+  const stock = getDefaultBuiltInScript(script.id);
+  return stock !== undefined && script.source !== stock.source;
+}
+
+/** Restore a built-in preset back to its stock default Python source. */
+export function resetBuiltInPyBotScript(id: string): PyBotLibraryScript | null {
+  const stock = getDefaultBuiltInScript(id);
+  if (stock === undefined) return null;
+  cachedScripts = cachedScripts.map((existing) => (existing.id === id ? stock : existing));
+  removePersistedScript(id);
+  notify();
+  return stock;
+}
+
+/** Clone any library script (built-in or custom) into a new editable custom copy. */
+export function clonePyBotScript(id: string, customName?: string): SaveScriptResult {
+  const sourceScript = cachedScripts.find((script) => script.id === id);
+  if (!sourceScript) return { ok: false, error: 'Script not found.' };
+  const trimmed = customName?.trim();
+  const name = trimmed !== undefined && trimmed !== '' ? trimmed : `${sourceScript.name} (Copy)`;
+  return savePyBotScript({
+    name,
+    source: sourceScript.source,
+    languageVersion: sourceScript.languageVersion,
+  });
+}
+
+/** Create a brand-new editable custom Python script from a clean starter template. */
+export function createBlankPyBotScript(name = 'Custom AutoPylot'): SaveScriptResult {
+  return savePyBotScript({
+    name,
+    source: BLANK_CUSTOM_SCRIPT_SOURCE,
+    languageVersion: PYBOT_LANGUAGE_VERSION,
+  });
 }
 
 export type SaveScriptResult =
@@ -246,17 +280,20 @@ export function savePyBotScript(input: {
     explicitId !== undefined && explicitId !== ''
       ? explicitId
       : `script-${slug !== '' ? slug : 'custom'}-${Date.now()}`;
+  const isBuiltIn = STARTER_SCRIPTS.some((starter) => starter.id === id);
   const script: PyBotLibraryScript = {
     id,
     name,
     source: normalizedSource,
     languageVersion: version,
     updatedAtMs: Date.now(),
+    ...(isBuiltIn ? { builtIn: true } : {}),
   };
-  cachedScripts = [...cachedScripts.filter((existing) => existing.id !== id), script].slice(
-    0,
-    MAX_SCRIPTS
-  );
+  const existingIndex = cachedScripts.findIndex((existing) => existing.id === id);
+  cachedScripts =
+    existingIndex >= 0
+      ? cachedScripts.map((existing, idx) => (idx === existingIndex ? script : existing))
+      : [...cachedScripts, script].slice(0, MAX_SCRIPTS);
   persistScript(script);
   notify();
   return { ok: true, script };

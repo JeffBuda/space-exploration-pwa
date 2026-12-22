@@ -67,6 +67,52 @@ describe('PyBotStatusPill', () => {
     expect(onAction).toHaveBeenCalledWith('resume');
   });
 
+  it('renders HOLDING and COMPLETED charter states with progress and status reason', () => {
+    const holding = pillView('ACTIVE', {
+      memory: {
+        charter: {
+          objective: 'SURVEY_SYSTEMS',
+          target_systems: 3,
+          target_system_id: null,
+          systems_surveyed: 1,
+          bodies_scanned: 2,
+          hops_taken: 1,
+          visited_systems: ['sol'],
+          completed: false,
+          status_reason: 'Charging solar energy to maintain reserve',
+        },
+        _status: 'Charging solar energy to maintain reserve',
+        _holding: true,
+      },
+    });
+    const { rerender } = render(holding && <PyBotStatusPill view={holding} onAction={vi.fn()} />);
+    expect(screen.getByText('AUTOPYLOT HOLDING')).toBeInTheDocument();
+    expect(screen.getByText(/Survey systems · 1\/3 sys · 1\/10 hops/)).toBeInTheDocument();
+    expect(screen.getByText('Charging solar energy to maintain reserve')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pause AutoPylot' })).toBeInTheDocument();
+
+    const completed = pillView('PAUSED', {
+      memory: {
+        charter: {
+          objective: 'SURVEY_SYSTEMS',
+          target_systems: 3,
+          target_system_id: null,
+          systems_surveyed: 3,
+          bodies_scanned: 5,
+          hops_taken: 2,
+          visited_systems: ['sol', 'alpha', 'sirius'],
+          completed: true,
+          status_reason: 'Surveyed 3 of 3 systems',
+        },
+        _status: 'Surveyed 3 of 3 systems',
+      },
+    });
+    rerender(completed ? <PyBotStatusPill view={completed} onAction={vi.fn()} /> : null);
+    expect(screen.getByText('AUTOPYLOT COMPLETED')).toBeInTheDocument();
+    expect(screen.getByText('Surveyed 3 of 3 systems')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('stops pointerDown propagation so map panning does not start', () => {
     const view = pillView('ACTIVE');
     const parentPointerDown = vi.fn();

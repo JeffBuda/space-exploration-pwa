@@ -1,6 +1,6 @@
 import type { GameState } from '@/engine/gameStateMachine';
 import type { StarNode } from '@/engine/mapTypes';
-import type { GameDispatch } from '@/engine/gameStateMachine.types';
+import type { GameDispatch, PyBotJsonObject } from '@/engine/gameStateMachine.types';
 import { Screen } from '@/components/layout/Screen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { createLogNames } from '@/components/layout/drawer/logFormat';
@@ -64,6 +64,7 @@ export function renderShell(
           readonly name: string;
           readonly source: string;
           readonly languageVersion: number;
+          readonly initialMemory?: PyBotJsonObject;
         }) =>
           dispatch?.({
             type: 'PYBOT_ACTIVATE',
@@ -72,9 +73,12 @@ export function renderShell(
               scriptName: script.name,
               source: script.source,
               languageVersion: script.languageVersion,
+              initialMemory: script.initialMemory,
               rng: seedPyBotRng(state.originalSeed),
             },
           }),
+        onPatchMemory: (patch: PyBotJsonObject) =>
+          dispatch?.({ type: 'PYBOT_PATCH_MEMORY', payload: { patch } }),
         onDeactivate: () => dispatch?.({ type: 'PYBOT_DEACTIVATE' }),
         onPause: () => dispatch?.({ type: 'PYBOT_PAUSE' }),
         onResume: () => dispatch?.({ type: 'PYBOT_RESUME' }),

@@ -156,7 +156,7 @@ describe('charter S3-1: the field list equals API.md section 2', () => {
       'system',
       ['id', 'has_spaceport', 'scanned', 'bodies', 'selected_body', 'destination_has_spaceport'],
     ],
-    ['universe', ['revealed', 'scanned_systems']],
+    ['universe', ['revealed', 'scanned_systems', 'systems', 'known_pirate_edges']],
     ['market', ['open', 'prices']],
     ['contracts', ['offers', 'active', 'deliverable', 'expired_notices']],
     ['loans', ['active_count', 'active']],

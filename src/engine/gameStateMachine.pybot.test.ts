@@ -60,6 +60,39 @@ describe('S8-1: PyBot lifecycle actions in gameReducer', () => {
     expect(idle.pybot.mode).toBe('IDLE');
   });
 
+  it('patches memory via PYBOT_PATCH_MEMORY (merge, replace, size limit) and supports initialMemory on activate', () => {
+    const active = gameReducer(started(), {
+      type: 'PYBOT_ACTIVATE',
+      payload: {
+        scriptId: 'autobot-survey-charter',
+        scriptName: 'AutoBot Survey Charter',
+        source: 'def main():\n    return None\n',
+        languageVersion: 1,
+        initialMemory: { orders: { min_energy_reserve: 25 }, custom: 'keep' },
+      },
+    });
+    expect(active.pybot.memory).toEqual({ orders: { min_energy_reserve: 25 }, custom: 'keep' });
+
+    const patched = gameReducer(active, {
+      type: 'PYBOT_PATCH_MEMORY',
+      payload: { patch: { orders: { min_energy_reserve: 30 } } },
+    });
+    expect(patched.pybot.mode).toBe('ACTIVE');
+    expect(patched.pybot.memory).toEqual({ orders: { min_energy_reserve: 30 }, custom: 'keep' });
+
+    const replaced = gameReducer(patched, {
+      type: 'PYBOT_PATCH_MEMORY',
+      payload: { patch: { fresh: true }, replace: true },
+    });
+    expect(replaced.pybot.memory).toEqual({ fresh: true });
+
+    const oversized = gameReducer(replaced, {
+      type: 'PYBOT_PATCH_MEMORY',
+      payload: { patch: { huge: 'x'.repeat(PYBOT_MEMORY_MAX_BYTES + 10) } },
+    });
+    expect(oversized).toBe(replaced);
+  });
+
   it('rejects activation during INSTALL_GATE, END_GAME, or with oversized source', () => {
     const install = createInitialGameState(SEED);
     expect(activated(install)).toBe(install);
@@ -152,11 +185,15 @@ describe('S8-1: atomic PYBOT_STEP reducer action', () => {
 });
 
 describe('S8-1: captain override, END_GAME, reset, and offline wake', () => {
-  it('pauses ACTIVE AutoPylot on any non-passive gameplay action outside PYBOT_STEP', () => {
+  it('pauses ACTIVE AutoPylot on manual flight actions, while holding across port sub-screens', () => {
     const state = activated();
     const afterManualMarket = gameReducer(state, { type: 'ENTER_MARKET' });
     expect(afterManualMarket.gamePhase).toBe('SPACEPORT_MARKET');
-    expect(afterManualMarket.pybot.mode).toBe('PAUSED');
+    expect(afterManualMarket.pybot.mode).toBe('ACTIVE');
+
+    const afterLeaveMarket = gameReducer(afterManualMarket, { type: 'LEAVE_MARKET' });
+    expect(afterLeaveMarket.gamePhase).toBe('SPACEPORT_WELCOME');
+    expect(afterLeaveMarket.pybot.mode).toBe('ACTIVE');
 
     const activeInPort = activated();
     const afterUndock = gameReducer(activeInPort, { type: 'UNDOCK_TO_ORBIT' });

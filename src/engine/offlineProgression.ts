@@ -20,6 +20,16 @@ import { advanceContractsBySeconds, newlyExpiredNotices } from './gameStateMachi
 import { advanceProbesBySeconds } from './probeEngine';
 import type { ProbeTurnEvaluator } from './probe.types';
 import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
+
+/**
+ * Pure language-blind hook that simulates `elapsedSeconds` of AutoPylot + TICK progression
+ * offline (injected by the shell/driver so `src/engine/` never imports `src/pybot/`).
+ */
+export type PyBotOfflineAdvancer = (
+  state: GameState,
+  elapsedSeconds: number,
+  evaluateProbeTurn?: ProbeTurnEvaluator
+) => GameState;
 import { advanceColonyBuild } from './colony';
 import { advanceHourlyEconomy } from './hourlyEconomy';
 import { applyDockingFee, recordSystemVisit } from './financials';
@@ -178,6 +188,73 @@ function applyOfflineMining(
 
 // ── Offline resolution ────────────────────────────────────────────────────────
 
+function summarizeOfflineLedgerDelta(before: GameState, after: GameState): Partial<OfflineSummary> {
+  const newEntries = after.financialLedger.slice(before.financialLedger.length);
+  const maintenance = newEntries
+    .filter((entry) => entry.kind === 'MAINTENANCE_BILL')
+    .reduce((sum, entry) => sum + Math.abs(entry.deltaCredits), 0);
+  const hoursBilled = newEntries.filter((entry) => entry.kind === 'MAINTENANCE_BILL').length;
+  const colonyIncome = newEntries
+    .filter((entry) => entry.kind === 'COLONY_PAYOUT')
+    .reduce((sum, entry) => sum + Math.max(0, entry.deltaCredits), 0);
+  const loanPaid = newEntries
+    .filter((entry) => entry.kind === 'LOAN_HOURLY_PAYMENT')
+    .reduce((sum, entry) => sum + Math.abs(entry.deltaCredits), 0);
+  return {
+    ...(hoursBilled > 0 ? { hoursBilled, maintenanceBilledCredits: maintenance } : {}),
+    ...(colonyIncome > 0 ? { colonyIncomeCredits: colonyIncome } : {}),
+    ...(loanPaid > 0 ? { loanPaidCredits: loanPaid } : {}),
+  };
+}
+
+function resolveWithActivePyBot(
+  state: GameState,
+  elapsedMs: number,
+  elapsedSeconds: number,
+  showWelcomeBack: boolean,
+  evaluateProbeTurn: ProbeTurnEvaluator | undefined,
+  advancePyBotOffline: PyBotOfflineAdvancer
+): OfflineResolution {
+  const next = advancePyBotOffline(state, elapsedSeconds, evaluateProbeTurn);
+  const expired = newlyExpiredNotices(state, next);
+  const codexVictory =
+    next.gamePhase === 'END_GAME' &&
+    state.gamePhase !== 'END_GAME' &&
+    next.endGameOutcome?.outcome === 'CODEX_VICTORY';
+  const bankruptcy =
+    next.gamePhase === 'END_GAME' &&
+    state.gamePhase !== 'END_GAME' &&
+    next.endGameOutcome?.outcome === 'BANKRUPTCY';
+  const summary: OfflineSummary = {
+    energyRecharged: Math.max(0, Math.round(next.currentEnergy - state.currentEnergy)),
+    ...(next.currentLocationId !== state.currentLocationId
+      ? { arrivedAt: next.currentLocationId }
+      : {}),
+    ...(next.gamePhase === 'IN_TRANSIT' && next.activeHop
+      ? { transitRemainingSeconds: next.activeHop.remainingSeconds }
+      : {}),
+    ...(codexVictory ? { codexVictory: true } : {}),
+    ...(bankruptcy ? { bankruptcy: true } : {}),
+    ...(expired.length > 0 ? { expiredContracts: expired } : {}),
+    ...summarizeOfflineLedgerDelta(state, next),
+  };
+  return { state: next, showWelcomeBack, elapsedMs, elapsedSeconds, summary };
+}
+
+function canRunOfflinePyBot(
+  state: GameState,
+  elapsedSeconds: number,
+  advancePyBotOffline: PyBotOfflineAdvancer | undefined
+): advancePyBotOffline is PyBotOfflineAdvancer {
+  return (
+    advancePyBotOffline !== undefined &&
+    state.pybot.mode === 'ACTIVE' &&
+    elapsedSeconds > 0 &&
+    state.gamePhase !== 'INSTALL_GATE' &&
+    state.gamePhase !== 'END_GAME'
+  );
+}
+
 /**
  * Resolve one deterministic offline pass over `state`.
  *
@@ -194,11 +271,23 @@ export function resolveOfflineProgression(
   nowMs: number,
   lastSavedMs: number,
   destinationHasSpaceport = false,
-  evaluateProbeTurn?: ProbeTurnEvaluator
+  evaluateProbeTurn?: ProbeTurnEvaluator,
+  advancePyBotOffline?: PyBotOfflineAdvancer
 ): OfflineResolution {
   const elapsedMs = lastSavedMs > FRESH_RUN_LAST_SAVED_MS ? Math.max(0, nowMs - lastSavedMs) : 0;
   const elapsedSeconds = elapsedMs / 1000;
   const showWelcomeBack = elapsedMs > OFFLINE_WELCOME_BACK_THRESHOLD_MS;
+
+  if (canRunOfflinePyBot(state, elapsedSeconds, advancePyBotOffline)) {
+    return resolveWithActivePyBot(
+      state,
+      elapsedMs,
+      elapsedSeconds,
+      showWelcomeBack,
+      evaluateProbeTurn,
+      advancePyBotOffline
+    );
+  }
 
   // next is reassigned through phase-specific branches; the OfflineSummary below is a mutable
   // accumulator built up over the offline pass (both are intentional, encapsulated side effects).

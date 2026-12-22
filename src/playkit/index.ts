@@ -5,6 +5,7 @@ export type {
   Observation,
   ObservedBody,
   ObservedPrice,
+  ObservedSystemSummary,
   FirstLeg,
   RiskClass,
   Turn,

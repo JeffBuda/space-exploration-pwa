@@ -44,18 +44,23 @@ This page is generated directly from the TypeScript source of truth (`src/pybot/
 | `acknowledge_result()`                    | `MINIGAME_ACKNOWLEDGE_RESULT`                             |
 | `acknowledge_toll()`                      | `ACKNOWLEDGE_PIRATE_LOSS`                                 |
 
-## Native Queries (8)
+## Native Queries (13)
 
-| Query Signature                 | Instruction Cost |
-| ------------------------------- | ---------------- |
-| `route_cost(system_id: str)`    | `10`             |
-| `route_seconds(system_id: str)` | `10`             |
-| `reachable(system_id: str)`     | `10`             |
-| `nearest_port()`                | `20`             |
-| `best_sell(symbol: str)`        | `10`             |
-| `cargo_value()`                 | `5`              |
-| `energy_for(system_id: str)`    | `10`             |
-| `next_hop(system_id: str)`      | `10`             |
+| Query Signature                      | Instruction Cost |
+| ------------------------------------ | ---------------- |
+| `route_cost(system_id: str)`         | `10`             |
+| `route_seconds(system_id: str)`      | `10`             |
+| `reachable(system_id: str)`          | `10`             |
+| `nearest_port()`                     | `20`             |
+| `best_sell(symbol: str)`             | `10`             |
+| `cargo_value()`                      | `5`              |
+| `energy_for(system_id: str)`         | `10`             |
+| `next_hop(system_id: str)`           | `10`             |
+| `safe_reachable(system_id: str)`     | `10`             |
+| `safe_next_hop(system_id: str)`      | `10`             |
+| `safe_energy_for(system_id: str)`    | `10`             |
+| `safe_route_seconds(system_id: str)` | `10`             |
+| `transit_expense(system_id: str)`    | `10`             |
 
 ## Whitelisted Modules & Exported Members (10 `pybot.*` submodules + `math`, `random`)
 
@@ -65,7 +70,7 @@ This page is generated directly from the TypeScript source of truth (`src/pybot/
 | `random`          | `random`, `uniform`, `randint`, `randrange`, `choice`, `shuffle`, `sample`                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `pybot.state`     | `ship`, `system`, `universe`, `market`, `contracts`, `loans`, `probes`, `codex`, `finances`, `clock`, `minigame`, `legal`, `memory`                                                                                                                                                                                                                                                                                                                                                                        |
 | `pybot.commands`  | `warp`, `dock`, `undock`, `skip_time`, `plot_route`, `clear_route`, `save_route`, `load_route`, `scan_system`, `chart_edge`, `close_discovery`, `orbit`, `scan_body`, `land`, `mine`, `take_off`, `back_to_system`, `enter_market`, `leave_market`, `buy`, `sell`, `enter_job_board`, `leave_job_board`, `accept_contract`, `complete_contract`, `enter_bank`, `leave_bank`, `take_loan`, `payoff_loan`, `buy_probe`, `launch_probe`, `dismiss_notice`, `assist`, `acknowledge_result`, `acknowledge_toll` |
-| `pybot.queries`   | `route_cost`, `route_seconds`, `reachable`, `nearest_port`, `best_sell`, `cargo_value`, `energy_for`, `next_hop`                                                                                                                                                                                                                                                                                                                                                                                           |
+| `pybot.queries`   | `route_cost`, `route_seconds`, `reachable`, `nearest_port`, `best_sell`, `cargo_value`, `energy_for`, `next_hop`, `safe_reachable`, `safe_next_hop`, `safe_energy_for`, `safe_route_seconds`, `transit_expense`                                                                                                                                                                                                                                                                                            |
 | `pybot.helpers`   | `sort_by`, `max_by`, `min_by`, `survey_step`, `mine_step`, `trade_step`, `travel_step`, `minigame_step`                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `pybot.telemetry` | `ping_status`, `remaining_range`, `visited_systems`, `current_node`                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `pybot.sensors`   | `scan_system`, `scan_body`, `catalog_elements`, `known_bodies`                                                                                                                                                                                                                                                                                                                                                                                                                                             |

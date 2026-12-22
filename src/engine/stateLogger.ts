@@ -20,6 +20,7 @@ const AUTOPYLOT_ACTION_TYPES: ReadonlySet<GameAction['type']> = new Set([
   'PYBOT_RESUME',
   'PYBOT_DEACTIVATE',
   'PYBOT_RESET_MEMORY',
+  'PYBOT_PATCH_MEMORY',
   'PYBOT_STEP',
 ]);
 

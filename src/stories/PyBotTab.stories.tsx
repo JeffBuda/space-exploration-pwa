@@ -9,6 +9,7 @@ const meta: Meta<typeof PyBotTab> = {
   tags: ['autodocs'],
   args: {
     onActivate: () => undefined,
+    onPatchMemory: () => undefined,
     onDeactivate: () => undefined,
     onPause: () => undefined,
     onResume: () => undefined,
@@ -32,8 +33,23 @@ export const Running: Story = {
       pybot: {
         ...INITIAL_PYBOT_SLICE,
         mode: 'ACTIVE',
-        scriptId: 'starter-miner',
-        scriptName: 'Starter Miner',
+        scriptId: 'autobot-survey-charter',
+        scriptName: 'AutoBot Survey Charter',
+        memory: {
+          charter: {
+            objective: 'SURVEY_SYSTEMS',
+            target_systems: 3,
+            target_system_id: null,
+            systems_surveyed: 1,
+            bodies_scanned: 2,
+            hops_taken: 1,
+            visited_systems: ['sol'],
+            completed: false,
+            status_reason: 'Warping safely to Alpha Centauri',
+          },
+          _status: 'Warping safely to Alpha Centauri',
+          _holding: false,
+        },
         counters: { runs: 21, commandsSent: 9 },
       },
     }),

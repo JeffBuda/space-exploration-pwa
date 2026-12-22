@@ -70,5 +70,13 @@ export interface PyBotActivatePayload {
   readonly source: string;
   readonly languageVersion: number;
   readonly resetMemory?: boolean;
+  /** Optional JSON keys merged into persistent `memory` on activation (e.g. charter/orders). */
+  readonly initialMemory?: PyBotJsonObject;
   readonly rng?: PyBotRngState;
+}
+
+export interface PyBotPatchMemoryPayload {
+  readonly patch: PyBotJsonObject;
+  /** When true, replaces `memory` outright instead of shallow-merging keys. */
+  readonly replace?: boolean;
 }

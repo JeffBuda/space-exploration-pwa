@@ -40,6 +40,7 @@ import type {
   PyBotJsonValue,
   PyBotMemoryKeySize,
   PyBotMode,
+  PyBotPatchMemoryPayload,
   PyBotRngState,
   PyBotSlice,
   PyBotStackFrame,
@@ -78,6 +79,7 @@ export type {
   PyBotJsonValue,
   PyBotMemoryKeySize,
   PyBotMode,
+  PyBotPatchMemoryPayload,
   PyBotRngState,
   PyBotSlice,
   PyBotStackFrame,
@@ -416,6 +418,7 @@ export type GameAction =
   | { type: 'PYBOT_RESUME' }
   | { type: 'PYBOT_DEACTIVATE' }
   | { type: 'PYBOT_RESET_MEMORY' }
+  | { type: 'PYBOT_PATCH_MEMORY'; payload: PyBotPatchMemoryPayload }
   | { type: 'PYBOT_STEP'; payload: { commit: PyBotSlice; actions?: readonly GameAction[] } };
 
 /** Dispatch signature shared by the hooks layer and screen components. */

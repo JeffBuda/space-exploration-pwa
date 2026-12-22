@@ -157,17 +157,22 @@ same thing; the first is the canonical form.
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
-| **autopylot status**<br>`pybot_status` | Mode, script name, runs, commands, memory keys, and fault if any. Changes nothing. | — | No. Answers at once. | `autopylot status` · `pybot status` · `is autopylot running?` · `is pybot running?` · `autopylot` · `pybot` |
-| **autopylot dump**<br>`pybot_dump` | Formatted summary of AutoPylot persistent memory keys and byte size. Changes nothing. | — | No. Answers at once. | `autopylot dump` · `pybot dump` · `autopylot memory` · `pybot memory` |
-| **autopylot run**<br>`pybot_activate` | Activates the current/selected AutoPylot script (or Starter Miner when idle). Asks first. | `PYBOT_ACTIVATE` | Yes. Asks "Proceed?". | `autopylot run` · `pybot activate` |
-| **autopylot script**<br>`pybot_activate` | Checks a named library script and activates it. Asks first. | `PYBOT_ACTIVATE` | Yes. Asks "Proceed?". | `autopylot script Starter Miner` · `pybot activate Starter Miner` · `pybot run Starter Miner` |
-| **autopylot pause**<br>`pybot_pause` | Pauses the running AutoPylot script while keeping manual flight enabled. | `PYBOT_PAUSE` | No. Runs at once. | `autopylot pause` · `pause autopylot` · `pybot pause` |
-| **autopylot resume**<br>`pybot_resume` | Resumes a paused or faulted AutoPylot script. | `PYBOT_RESUME` | No. Runs at once. | `autopylot resume` · `resume autopylot` · `pybot resume` |
-| **autopylot abort**<br>`pybot_deactivate` | Aborts and deactivates the running AutoPylot script. | `PYBOT_DEACTIVATE` | No. Runs at once. | `autopylot abort` · `pybot deactivate` · `autopylot stop` · `pybot stop` |
-| **autopylot test**<br>`pybot_test` | Runs a read-only trial on the active script (or Starter Miner) without mutating state. | — | No. Answers at once. | `autopylot test` · `pybot test` · `autopylot trial` · `pybot dry run` |
-| **autopylot reset memory**<br>`pybot_reset_memory` | Clears all keys in AutoPylot persistent memory. Asks first. | `PYBOT_RESET_MEMORY` | Yes. Asks "Proceed?". | `autopylot reset memory` · `pybot reset memory` · `pybot clear memory` |
-| **autopylot scripts**<br>`pybot_list_scripts` | Lists scripts currently available in the AutoPylot library. | — | No. Answers at once. | `autopylot scripts` · `pybot scripts` · `pybot list scripts` |
-| **autopylot log**<br>`pybot_log` | Shows the last 10 lines of the AutoPylot console (or reports that it is empty). | — | No. Answers at once. | `autopylot log` · `pybot log` · `autopylot console` · `pybot console` |
+| **autopylot status**<br>`pybot_status` | Mode, script name, charter progress, runs, commands, memory keys, and fault if any. Changes nothing. | — | No. Answers at once. | `autopylot status` · `autobot status` · `pybot status` · `is autopylot running?` · `is autobot running?` · `autopylot` · `autobot` · `pybot` |
+| **autopylot survey**<br>`pybot_launch_charter` | Launches the editable AutoBot Survey Charter script to survey N reachable systems safely. Asks first. | `PYBOT_ACTIVATE` | Yes. Asks "Proceed?". | `autopylot survey 3 systems` · `autobot survey 3 systems` · `autobot survey` |
+| **autopylot scan system**<br>`pybot_launch_charter` | Launches a single-system scan charter on the current star system. Asks first. | `PYBOT_ACTIVATE` | Yes. Asks "Proceed?". | `autopylot scan system` · `autobot scan system` · `autobot scan this system` |
+| **autopylot scan bodies**<br>`pybot_launch_charter` | Launches a local body or planet scan charter in the current system. Asks first. | `PYBOT_ACTIVATE` | Yes. Asks "Proceed?". | `autopylot scan planets` · `autobot scan planets` |
+| **autopylot route and scan**<br>`pybot_launch_charter` | Routes safely around known pirate lanes to a revealed system and scans it. Asks first. | `PYBOT_ACTIVATE` | Yes. Asks "Proceed?". | `autopylot route to Kepler-186 and scan` · `autobot route to Kepler-186 and scan` |
+| **autopylot standing orders**<br>`pybot_orders` | Updates live AutoPylot standing orders in memory (energy reserve, max hops, body filter, stop rules, d100 assist) without overwriting custom Python. | `PYBOT_PATCH_MEMORY` | No. Runs at once. | `autopylot keep 25 energy` · `autobot keep 25 energy` · `autobot reserve 25 en` |
+| **autopylot dump**<br>`pybot_dump` | Formatted summary of AutoPylot persistent memory keys and byte size. Changes nothing. | — | No. Answers at once. | `autopylot dump` · `autobot dump` · `pybot dump` · `autopylot memory` · `pybot memory` |
+| **autopylot run**<br>`pybot_activate` | Activates the current/selected AutoPylot script (or AutoBot Survey Charter when idle). Asks first. | `PYBOT_ACTIVATE` | Yes. Asks "Proceed?". | `autopylot run` · `autobot run` · `pybot activate` |
+| **autopylot script**<br>`pybot_activate` | Checks a named library script and activates it. Asks first. | `PYBOT_ACTIVATE` | Yes. Asks "Proceed?". | `autopylot script Auto-Miner & Port Seller` · `pybot activate Auto-Miner & Port Seller` |
+| **autopylot pause**<br>`pybot_pause` | Pauses the running AutoPylot script while keeping manual flight enabled. | `PYBOT_PAUSE` | No. Runs at once. | `autopylot pause` · `pause autopylot` · `autobot pause` · `pause autobot` · `pybot pause` |
+| **autopylot resume**<br>`pybot_resume` | Resumes a paused or faulted AutoPylot script. | `PYBOT_RESUME` | No. Runs at once. | `autopylot resume` · `resume autopylot` · `autobot resume` · `pybot resume` |
+| **autopylot abort**<br>`pybot_deactivate` | Aborts and deactivates the running AutoPylot script. | `PYBOT_DEACTIVATE` | No. Runs at once. | `autopylot abort` · `autobot stop` · `stop autobot` · `pybot deactivate` · `autopylot stop` · `pybot stop` |
+| **autopylot test**<br>`pybot_test` | Runs a read-only trial on the active script (or AutoBot Survey Charter) without mutating state. | — | No. Answers at once. | `autopylot test` · `autobot test` · `pybot test` · `autopylot trial` · `pybot dry run` |
+| **autopylot reset memory**<br>`pybot_reset_memory` | Clears all keys in AutoPylot persistent memory. Asks first. | `PYBOT_RESET_MEMORY` | Yes. Asks "Proceed?". | `autopylot reset memory` · `autobot reset memory` · `pybot reset memory` · `pybot clear memory` |
+| **autopylot scripts**<br>`pybot_list_scripts` | Lists scripts currently available in the AutoPylot library. | — | No. Answers at once. | `autopylot scripts` · `autobot scripts` · `pybot scripts` · `pybot list scripts` |
+| **autopylot log**<br>`pybot_log` | Shows the last 10 lines of the AutoPylot console (or reports that it is empty). | — | No. Answers at once. | `autopylot log` · `autobot log` · `pybot log` · `autopylot console` · `pybot console` |
 
 ## Contracts
 

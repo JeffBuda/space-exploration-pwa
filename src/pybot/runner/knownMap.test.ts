@@ -32,6 +32,7 @@ describe('knownMapOf', () => {
             targetId: e.targetId,
             energyCost: metrics.energyCost,
             durationSeconds: metrics.durationSeconds,
+            pirated: false,
           };
         }),
       });
@@ -78,6 +79,7 @@ describe('knownMapOf', () => {
             targetId: e.targetId,
             energyCost: metrics.energyCost,
             durationSeconds: metrics.durationSeconds,
+            pirated: false,
           };
         }),
       });

@@ -1,25 +1,30 @@
 import { useState, useSyncExternalStore } from 'react';
-import { ActionButton } from '@/components/elements/ActionButton';
-import { ConfirmAction } from '@/components/elements/ConfirmAction';
-import type { GameState, PyBotMode } from '@/engine/gameStateMachine.types';
+import type { GameState, PyBotJsonObject } from '@/engine/gameStateMachine.types';
 import {
   clearPyBotConsole,
   getPyBotConsoleSnapshot,
   subscribePyBotConsole,
 } from '@/lib/pybotConsole';
 import {
+  AUTOBOT_SURVEY_CHARTER_ID,
+  clonePyBotScript,
+  createBlankPyBotScript,
   deletePyBotScript,
   getPyBotLibrarySnapshot,
+  isPyBotScriptModified,
+  resetBuiltInPyBotScript,
+  savePyBotScript,
   subscribePyBotLibrary,
   type PyBotLibraryScript,
 } from '@/lib/pybotLibrary';
 import { checkPyBotScript, runPyBotTrial, type PyBotTrialOutcome } from '@/lib/pybotRuntime';
+import { PyBotCharterPanel } from './PyBotCharterPanel';
 import { PyBotConsolePanel } from './PyBotConsolePanel';
 import { PyBotEditorErrorBoundary } from './PyBotEditorErrorBoundary';
 import { PyBotImportPanel } from './PyBotImportPanel';
+import { PyBotControls, PyBotScriptLibrary } from './PyBotLibrarySection';
 import { PyBotSourcePanel } from './PyBotSourcePanel';
 import { PyBotStatusPanel } from './PyBotStatusPanel';
-import { SettingsGroup } from './SettingsGroup';
 
 export interface PyBotTabProps {
   readonly state: GameState;
@@ -28,114 +33,36 @@ export interface PyBotTabProps {
     readonly name: string;
     readonly source: string;
     readonly languageVersion: number;
+    readonly initialMemory?: PyBotJsonObject;
   }) => void;
+  readonly onPatchMemory?: (patch: PyBotJsonObject) => void;
   readonly onDeactivate: () => void;
   readonly onPause: () => void;
   readonly onResume: () => void;
   readonly onResetMemory: () => void;
 }
 
-interface PyBotControlsProps {
-  readonly mode: PyBotMode;
-  readonly canActivate: boolean;
-  readonly onActivate: () => void;
-  readonly onPause: () => void;
-  readonly onResume: () => void;
-  readonly onDeactivate: () => void;
-  readonly onTest: () => void;
-  readonly onResetMemory: () => void;
+interface DraftEdit {
+  readonly id: string;
+  readonly source: string;
 }
 
-function PyBotControls({ mode, canActivate, ...actions }: PyBotControlsProps) {
-  return (
-    <SettingsGroup label="Controls" cardClassName="flex flex-wrap items-center gap-2 space-y-0">
-      <ActionButton type="button" onClick={actions.onActivate} disabled={!canActivate}>
-        Activate
-      </ActionButton>
-      {mode === 'ACTIVE' ? (
-        <ActionButton type="button" variant="secondary" onClick={actions.onPause}>
-          Pause
-        </ActionButton>
-      ) : null}
-      {mode === 'PAUSED' || mode === 'FAULT' ? (
-        <ActionButton type="button" variant="secondary" onClick={actions.onResume}>
-          Resume
-        </ActionButton>
-      ) : null}
-      {mode !== 'IDLE' && mode !== 'ENDED' ? (
-        <ActionButton type="button" variant="outline" onClick={actions.onDeactivate}>
-          Deactivate
-        </ActionButton>
-      ) : null}
-      <ActionButton type="button" variant="outline" onClick={actions.onTest}>
-        Test now
-      </ActionButton>
-      <ConfirmAction
-        label="Reset memory"
-        variant="destructive"
-        tone="danger"
-        title="Reset PyBot memory?"
-        description="This clears all saved keys in PyBot memory for this run."
-        confirmLabel="Reset memory"
-        onConfirm={actions.onResetMemory}
-      />
-    </SettingsGroup>
-  );
+function pickScript(scripts: readonly PyBotLibraryScript[], id: string): PyBotLibraryScript {
+  return scripts.find((script) => script.id === id) ?? scripts[0];
 }
 
-function ScriptLibraryGroup(props: {
-  readonly scripts: readonly PyBotLibraryScript[];
-  readonly selectedId: string;
-  readonly onSelect: (id: string) => void;
-  readonly onDelete: (id: string) => void;
-}) {
-  return (
-    <SettingsGroup label="Library">
-      <ul className="space-y-2">
-        {props.scripts.map((script) => {
-          const isSelected = script.id === props.selectedId;
-          return (
-            <li key={script.id} className="flex items-center gap-2">
-              <ActionButton
-                type="button"
-                variant={isSelected ? 'secondary' : 'outline'}
-                className="flex-1 justify-start lg:max-w-none"
-                onClick={() => props.onSelect(script.id)}
-                aria-pressed={isSelected}
-              >
-                {script.name}
-              </ActionButton>
-              {script.builtIn ? null : (
-                <ActionButton
-                  type="button"
-                  variant="ghost"
-                  aria-label={`Delete ${script.name}`}
-                  onClick={() => props.onDelete(script.id)}
-                >
-                  Delete
-                </ActionButton>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </SettingsGroup>
-  );
-}
-
-function pickSelectedScript(
-  scripts: readonly PyBotLibraryScript[],
-  selectedId: string
-): PyBotLibraryScript {
-  return scripts.find((script) => script.id === selectedId) ?? scripts[0];
+function sourceOf(script: PyBotLibraryScript, draft: DraftEdit | null): string {
+  return draft?.id === script.id ? draft.source : script.source;
 }
 
 /**
- * PyBot drawer tab: runtime status, script library, paste/file import, read-only source
- * with static Check diagnostics, Trial runner, and console ring buffer. Zero `useEffect`.
+ * AutoPylot drawer tab: runtime status, Charter & Standing Orders controls, editable built-in
+ * presets with Reset to Default, custom script library, import, Trial runner, and console.
+ * Zero `useEffect`.
  */
 export function PyBotTab(props: PyBotTabProps) {
-  const { state, onActivate, onDeactivate, onPause, onResume, onResetMemory } = props;
+  const { state, onActivate, onPatchMemory, onDeactivate, onPause, onResume, onResetMemory } =
+    props;
   const scripts = useSyncExternalStore(
     subscribePyBotLibrary,
     getPyBotLibrarySnapshot,
@@ -146,29 +73,83 @@ export function PyBotTab(props: PyBotTabProps) {
     getPyBotConsoleSnapshot,
     getPyBotConsoleSnapshot
   );
-  const [selectedId, setSelectedId] = useState(state.pybot.scriptId);
+  const [selectedId, setSelectedId] = useState(state.pybot.scriptId || AUTOBOT_SURVEY_CHARTER_ID);
+  const [draft, setDraft] = useState<DraftEdit | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [trial, setTrial] = useState<PyBotTrialOutcome | null>(null);
 
-  const selectedScript = pickSelectedScript(scripts, selectedId);
-  const checkOutcome = checkPyBotScript(selectedScript.source);
+  const selectedScript = pickScript(scripts, selectedId);
+  const activeSource = sourceOf(selectedScript, draft);
+  const hasUnsavedChanges = activeSource !== selectedScript.source;
+  const checkOutcome = checkPyBotScript(activeSource);
   const diagnostics = checkOutcome.ok ? [] : checkOutcome.diagnostics;
+
+  const charterScript = pickScript(scripts, AUTOBOT_SURVEY_CHARTER_ID);
+  const charterSource = sourceOf(charterScript, draft);
+  const charterCheck = checkPyBotScript(charterSource);
 
   const handleSelect = (id: string) => {
     setSelectedId(id);
+    setDraft(null);
+    setSaveError(null);
     setTrial(null);
+  };
+
+  const handleSave = () => {
+    const result = savePyBotScript({
+      id: selectedScript.id,
+      name: selectedScript.name,
+      source: activeSource,
+      languageVersion: selectedScript.languageVersion,
+    });
+    if (!result.ok) {
+      setSaveError(result.error);
+      return;
+    }
+    setSaveError(null);
+    setDraft(null);
   };
 
   const handleActivate = () => {
     if (!checkOutcome.ok) return;
-    const { id, name, source, languageVersion } = selectedScript;
-    onActivate({ id, name, source, languageVersion });
+    if (hasUnsavedChanges) handleSave();
+    onActivate({
+      id: selectedScript.id,
+      name: selectedScript.name,
+      source: activeSource,
+      languageVersion: selectedScript.languageVersion,
+    });
   };
 
-  const handleDelete = (id: string) => {
-    deletePyBotScript(id);
-    if (selectedId === id) {
-      setSelectedId('');
-      setTrial(null);
+  const handleLaunchCharter = (initialMemory: PyBotJsonObject) => {
+    if (!charterCheck.ok) return;
+    if (charterSource !== charterScript.source) {
+      savePyBotScript({
+        id: charterScript.id,
+        name: charterScript.name,
+        source: charterSource,
+        languageVersion: charterScript.languageVersion,
+      });
+      setDraft(null);
+    }
+    setSelectedId(charterScript.id);
+    onActivate({
+      id: charterScript.id,
+      name: charterScript.name,
+      source: charterSource,
+      languageVersion: charterScript.languageVersion,
+      initialMemory,
+    });
+  };
+
+  const handleResetDefault = () => {
+    const restored = resetBuiltInPyBotScript(selectedScript.id);
+    setDraft(null);
+    setSaveError(null);
+    setTrial(null);
+    onResetMemory();
+    if (restored?.id === state.pybot.scriptId && state.pybot.mode !== 'IDLE') {
+      onDeactivate();
     }
   };
 
@@ -182,21 +163,50 @@ export function PyBotTab(props: PyBotTabProps) {
         onPause={onPause}
         onResume={onResume}
         onDeactivate={onDeactivate}
-        onTest={() => setTrial(runPyBotTrial(state, selectedScript.source))}
+        onTest={() => setTrial(runPyBotTrial(state, activeSource))}
         onResetMemory={onResetMemory}
       />
-      <ScriptLibraryGroup
+      {onPatchMemory ? (
+        <PyBotCharterPanel
+          state={state}
+          canLaunch={charterCheck.ok}
+          onLaunchCharter={handleLaunchCharter}
+          onPatchMemory={onPatchMemory}
+        />
+      ) : null}
+      <PyBotScriptLibrary
         scripts={scripts}
         selectedId={selectedScript.id}
         onSelect={handleSelect}
-        onDelete={handleDelete}
+        onDelete={(id) => {
+          deletePyBotScript(id);
+          if (selectedId === id) handleSelect(AUTOBOT_SURVEY_CHARTER_ID);
+        }}
       />
       <PyBotEditorErrorBoundary label="Python Code Editor" resetKey={selectedScript.id}>
         <PyBotSourcePanel
           scriptName={selectedScript.name}
-          source={selectedScript.source}
+          source={activeSource}
+          isBuiltIn={selectedScript.builtIn === true}
+          isModified={isPyBotScriptModified(selectedScript) || hasUnsavedChanges}
+          hasUnsavedChanges={hasUnsavedChanges}
+          saveError={saveError}
           diagnostics={diagnostics}
           trial={trial}
+          onChangeSource={(next) => {
+            setDraft({ id: selectedScript.id, source: next });
+            setSaveError(null);
+          }}
+          onSave={handleSave}
+          onClone={() => {
+            const cloned = clonePyBotScript(selectedScript.id);
+            if (cloned.ok) handleSelect(cloned.script.id);
+          }}
+          onCreateNew={() => {
+            const created = createBlankPyBotScript();
+            if (created.ok) handleSelect(created.script.id);
+          }}
+          onResetDefault={handleResetDefault}
         />
         <PyBotImportPanel onImported={handleSelect} />
       </PyBotEditorErrorBoundary>

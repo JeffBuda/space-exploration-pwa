@@ -54,7 +54,17 @@ test.describe('PyBot mobile integration (390×844)', () => {
     await page.getByRole('radio', { name: 'PyBot', exact: true }).click();
     const tab = page.getByTestId('pybot-tab');
     await expect(tab).toBeVisible();
-    await expect(tab).toContainText('Starter Miner');
+    await expect(tab).toContainText('AutoBot Survey Charter');
+    await expect(tab).toContainText('Auto-Miner & Port Seller');
+    await expect(tab.getByTestId('pybot-charter-panel')).toBeVisible();
+
+    // Edit preset source in-place -> Modified badge -> Reset to Default restores stock source
+    const editor = tab.getByTestId('pybot-source-editor');
+    await editor.fill('def main():\n    return None\n');
+    await expect(tab.getByTestId('pybot-modified-badge')).toBeVisible();
+    await tab.getByRole('button', { name: 'Reset to Default' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Reset to Default' }).click();
+    await expect(tab.getByTestId('pybot-modified-badge')).toBeHidden();
 
     // Run Trial ("Test now") and verify it produces a preview without crashing
     await tab.getByRole('button', { name: 'Test now' }).click();

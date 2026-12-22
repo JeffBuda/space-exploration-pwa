@@ -157,6 +157,7 @@ const PAYLOAD_ARBS: Readonly<Record<ActionType, fc.Arbitrary<unknown>>> = {
   PYBOT_RESUME: noPayload,
   PYBOT_DEACTIVATE: noPayload,
   PYBOT_RESET_MEMORY: noPayload,
+  PYBOT_PATCH_MEMORY: hostileAny,
   PYBOT_STEP: hostileAny,
 };
 
