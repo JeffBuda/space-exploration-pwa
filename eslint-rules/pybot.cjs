@@ -173,9 +173,9 @@ const CORE_IMPORT_PATTERNS = [
 const IDE_IMPORT_PATTERNS = [
   {
     regex:
-      '^@/(hooks|app|minigames|stories|db|starbot|playkit|test)(/|$)|^@/(App|main)$|^@/components/(?!(elements|ui)(/|$))|^@/engine/(?!(constants|mapTypes)$|.*\\.types$)|^@/lib/(?!persistence$)|^@/game/(?!gameReducer$)',
+      '^@/(hooks|app|minigames|stories|db|starbot|playkit|test)(/|$)|^@/(App|main)$|^@/components/(?!(elements|ui)(/|$))|^@/engine/(?!(constants|mapTypes)$|.*\\.types$)|^@/lib/(?!(persistence|copilot.*|shipCopilotParser|pybotVmLog)$)|^@/game/(?!gameReducer$)',
     message:
-      'The PyBot IDE may import pybot, components/elements, components/ui, game/gameReducer, lib/persistence and engine types and constants only (docs/pybot/SAFETY.md).',
+      'The PyBot IDE may import pybot, components/elements, components/ui, game/gameReducer, lib/persistence, lib/copilot*, lib/pybotVmLog, and engine types and constants only.',
   },
   {
     regex: '^(?!\\.|@/|react$|react-dom(/|$)|@codemirror/|@lezer/)',

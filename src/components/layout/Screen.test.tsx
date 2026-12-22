@@ -268,6 +268,7 @@ describe('Screen shell', () => {
   const expandedSubTabCases: readonly DrawerTabId[] = [
     'cargo',
     'chat',
+    'drones',
     'log',
     'financials',
     'game',

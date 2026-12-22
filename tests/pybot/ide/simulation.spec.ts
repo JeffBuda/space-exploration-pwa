@@ -83,7 +83,7 @@ test.describe('PyBotIDE simulation, truth pane, fork and accessibility', () => {
       'from pybot.state import memory\ndef main():\n    n = memory.get("n", 0) + 1\n    memory["n"] = n\n    return None\n'
     );
 
-    const stepButton = page.getByRole('button', { name: 'Step' });
+    const stepButton = page.getByRole('button', { name: 'Step', exact: true });
     for (let i = 0; i < 10; i += 1) {
       await stepButton.click();
     }
@@ -121,7 +121,7 @@ test.describe('PyBotIDE simulation, truth pane, fork and accessibility', () => {
 
     await page.goto('./');
     await replaceEditorText(page, 'def main():\n    x = 1 // 0\n    return None\n');
-    await page.getByRole('button', { name: 'Step' }).click();
+    await page.getByRole('button', { name: 'Step', exact: true }).click();
 
     const consolePanel = page.getByRole('region', { name: 'Console and last command' });
     await expect(consolePanel.getByText('FAULT', { exact: true })).toBeVisible();

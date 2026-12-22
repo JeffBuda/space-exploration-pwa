@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderDrawerPanel, type BottomDrawerTabData } from './drawerPanels';
 import { noop } from '@/lib/noop';
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
+import { createInitialGameState } from '@/engine/gameStateMachine';
 import { selectAchievementsViewModel } from '@/lib/achievements';
 
 const debugData = (onStart: (kind: MinigameKind) => void): BottomDrawerTabData => ({
@@ -65,5 +66,27 @@ describe('the Missions panels in the flat drawer', () => {
     render(<>{renderDrawerPanel('elements', MISSIONS, noop)}</>);
     expect(screen.getByRole('region', { name: 'Discovery Codex' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Where next?' })).not.toBeInTheDocument();
+  });
+
+  it('renders the Drones panel when drones data is provided and null otherwise', () => {
+    const { unmount } = render(<>{renderDrawerPanel('drones', {}, noop)}</>);
+    expect(screen.queryByTestId('drones-tab')).not.toBeInTheDocument();
+    unmount();
+    render(
+      <>
+        {renderDrawerPanel(
+          'drones',
+          {
+            drones: {
+              state: createInitialGameState('drawer-panel-drones'),
+              onUpdateProbeScript: vi.fn(),
+              onClearProbeFault: vi.fn(),
+            },
+          },
+          noop
+        )}
+      </>
+    );
+    expect(screen.getByTestId('drones-tab')).toBeInTheDocument();
   });
 });

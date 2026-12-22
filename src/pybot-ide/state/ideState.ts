@@ -1,72 +1,22 @@
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { createIdlePyBot, type PyBotState } from '@/pybot/runner';
-import { problemsOf, type IdeProblem } from '../check/problems';
+import { createIdlePyBot } from '@/pybot/runner';
+import { problemsOf } from '../check/problems';
 import { applyPatch, type ScriptRecord } from '../library/schema';
 import type { OpenedLibrary } from '../library/scriptStore';
+import { createIdeChatSession } from '../sim/ideChat';
+import { createSeedGameState, DEFAULT_SEED } from '../sim/session';
 import {
-  createSeedGameState,
-  DEFAULT_SEED,
-  type RunSummary,
-  type StepSessionResult,
-  type TrialOutcome,
-} from '../sim/session';
-import { stepSummary, trialSummary } from './runState';
+  applyChatResolved,
+  applyChatSubmitted,
+  applyDebugFrameSelected,
+  applyDebugUpdated,
+  applyLogFilter,
+  applyStepCompleted,
+  applyTrialCompleted,
+} from './debugReducers';
+import type { BottomTab, IdeAction, IdeDialog, IdeState, LibraryScript } from './ideTypes';
 
-export type BottomTab = 'problems' | 'console' | 'memory' | 'reference';
-
-export interface LibraryScript {
-  readonly record: ScriptRecord;
-  readonly problems: readonly IdeProblem[];
-}
-
-export type IdeDialog =
-  | { readonly kind: 'rename'; readonly draft: string }
-  | { readonly kind: 'import'; readonly problem: string | null }
-  | { readonly kind: 'forkSave'; readonly problem: string | null };
-
-export interface IdeState {
-  readonly scripts: readonly LibraryScript[];
-  readonly activeId: string;
-  readonly revision: number;
-  readonly dialog: IdeDialog | null;
-  readonly notices: readonly string[];
-  readonly persistent: boolean;
-  readonly seed: string;
-  readonly seedDraft: string;
-  readonly gameState: GameState;
-  readonly pybot: PyBotState;
-  readonly lastTrial: TrialOutcome | null;
-  readonly lastRunSummary: RunSummary | null;
-  readonly lastCommands: readonly string[];
-  readonly consoleLines: readonly string[];
-  readonly showWhitespace: boolean;
-  readonly bottomTab: BottomTab;
-}
-
-export type IdeAction =
-  | { readonly type: 'edited'; readonly source: string }
-  | { readonly type: 'selected'; readonly id: string }
-  | { readonly type: 'added'; readonly record: ScriptRecord }
-  | { readonly type: 'renamed'; readonly id: string; readonly name: string }
-  | { readonly type: 'dialogOpened'; readonly kind: 'rename' | 'import' | 'forkSave' }
-  | { readonly type: 'renameDrafted'; readonly draft: string }
-  | { readonly type: 'importProblem'; readonly message: string }
-  | { readonly type: 'forkSaveProblem'; readonly message: string }
-  | { readonly type: 'dialogClosed' }
-  | { readonly type: 'noticed'; readonly message: string }
-  | { readonly type: 'noticesCleared' }
-  | { readonly type: 'seedDrafted'; readonly draft: string }
-  | {
-      readonly type: 'sessionForked';
-      readonly seed: string;
-      readonly gameState: GameState;
-      readonly notice?: string;
-    }
-  | { readonly type: 'checkedNow' }
-  | { readonly type: 'trialCompleted'; readonly outcome: TrialOutcome }
-  | { readonly type: 'stepCompleted'; readonly result: StepSessionResult }
-  | { readonly type: 'whitespaceToggled' }
-  | { readonly type: 'bottomTabSelected'; readonly tab: BottomTab };
+export type { BottomTab, IdeAction, IdeDialog, IdeState, LibraryScript };
 
 const entryOf = (record: ScriptRecord): LibraryScript => ({
   record,
@@ -85,10 +35,16 @@ export function createIdeState(library: OpenedLibrary): IdeState {
     seedDraft: DEFAULT_SEED,
     gameState: createSeedGameState(DEFAULT_SEED),
     pybot: createIdlePyBot(0),
+    debugSession: null,
     lastTrial: null,
     lastRunSummary: null,
     lastCommands: [],
     consoleLines: [],
+    chat: createIdeChatSession(),
+    chatDraft: '',
+    ideLogs: [],
+    logFilter: 'all',
+    logSeq: 1,
     showWhitespace: false,
     bottomTab: 'problems',
   };
@@ -112,12 +68,16 @@ const mapScript = (
 function editActive(state: IdeState, source: string): IdeState {
   const active = activeScript(state);
   if (active === undefined || active.record.source === source) return state;
-  return { ...state, scripts: mapScript(state, state.activeId, (r) => applyPatch(r, { source })) };
+  return {
+    ...state,
+    debugSession: null,
+    scripts: mapScript(state, state.activeId, (r) => applyPatch(r, { source })),
+  };
 }
 
 function selectScript(state: IdeState, id: string): IdeState {
   if (id === state.activeId || !state.scripts.some((entry) => entry.record.id === id)) return state;
-  return { ...state, activeId: id, revision: state.revision + 1 };
+  return { ...state, activeId: id, revision: state.revision + 1, debugSession: null };
 }
 
 function openDialog(state: IdeState, kind: 'rename' | 'import' | 'forkSave'): IdeState {
@@ -132,38 +92,6 @@ function dialogProblem(state: IdeState, kind: 'import' | 'forkSave', message: st
   return state.dialog?.kind === kind
     ? { ...state, dialog: { kind, problem: message } }
     : { ...state, notices: [...state.notices, message] };
-}
-
-function applyRunAction(
-  state: IdeState,
-  action: Extract<IdeAction, { readonly type: 'checkedNow' | 'trialCompleted' | 'stepCompleted' }>
-): IdeState {
-  if (action.type === 'checkedNow') {
-    return {
-      ...state,
-      scripts: state.scripts.map((entry) => entryOf(entry.record)),
-      bottomTab: 'problems',
-    };
-  }
-  if (action.type === 'trialCompleted') {
-    return {
-      ...state,
-      lastTrial: action.outcome,
-      lastRunSummary: trialSummary(action.outcome),
-      consoleLines: action.outcome.status === 'check-error' ? [] : action.outcome.consoleLines,
-      bottomTab: 'console',
-    };
-  }
-  return {
-    ...state,
-    gameState: action.result.state,
-    pybot: action.result.pybot,
-    lastTrial: null,
-    lastRunSummary: stepSummary(action.result),
-    lastCommands: action.result.lastCommands,
-    consoleLines: action.result.consoleLines,
-    bottomTab: 'console',
-  };
 }
 
 function applyDialogAction(
@@ -192,10 +120,15 @@ function forkSession(s: IdeState, seed: string, gameState: GameState, notice?: s
     seedDraft: seed,
     gameState,
     pybot: createIdlePyBot(0),
+    debugSession: null,
     lastTrial: null,
     lastRunSummary: null,
     lastCommands: [],
     consoleLines: [],
+    chat: createIdeChatSession(),
+    chatDraft: '',
+    ideLogs: [],
+    logSeq: 1,
     dialog: null,
     notices: notice === undefined ? s.notices : [...s.notices, notice],
   };
@@ -213,6 +146,7 @@ const REDUCERS: Readonly<Record<IdeAction['type'], ReducerStep>> = Object.freeze
           scripts: [...s.scripts, entryOf(a.record)],
           activeId: a.record.id,
           revision: s.revision + 1,
+          debugSession: null,
           dialog: null,
         }
       : s,
@@ -230,9 +164,23 @@ const REDUCERS: Readonly<Record<IdeAction['type'], ReducerStep>> = Object.freeze
   seedDrafted: (s, a) => (a.type === 'seedDrafted' ? { ...s, seedDraft: a.draft } : s),
   sessionForked: (s, a) =>
     a.type === 'sessionForked' ? forkSession(s, a.seed, a.gameState, a.notice) : s,
-  checkedNow: (s, a) => (a.type === 'checkedNow' ? applyRunAction(s, a) : s),
-  trialCompleted: (s, a) => (a.type === 'trialCompleted' ? applyRunAction(s, a) : s),
-  stepCompleted: (s, a) => (a.type === 'stepCompleted' ? applyRunAction(s, a) : s),
+  checkedNow: (s) => ({
+    ...s,
+    scripts: s.scripts.map((entry) => entryOf(entry.record)),
+    bottomTab: 'problems',
+  }),
+  trialCompleted: (s, a) => (a.type === 'trialCompleted' ? applyTrialCompleted(s, a.outcome) : s),
+  stepCompleted: (s, a) => (a.type === 'stepCompleted' ? applyStepCompleted(s, a.result) : s),
+  debugUpdated: (s, a) => (a.type === 'debugUpdated' ? applyDebugUpdated(s, a.result) : s),
+  debugFrameSelected: (s, a) =>
+    a.type === 'debugFrameSelected' ? applyDebugFrameSelected(s, a.index) : s,
+  debugCleared: (s) => ({ ...s, debugSession: null }),
+  chatDrafted: (s, a) => (a.type === 'chatDrafted' ? { ...s, chatDraft: a.draft } : s),
+  chatSubmitted: (s, a) =>
+    a.type === 'chatSubmitted' ? applyChatSubmitted(s, a.input, a.result) : s,
+  chatResolved: (s, a) => (a.type === 'chatResolved' ? applyChatResolved(s, a.label, a.result) : s),
+  logFilterSelected: (s, a) => (a.type === 'logFilterSelected' ? applyLogFilter(s, a.filter) : s),
+  logsCleared: (s) => ({ ...s, ideLogs: [] }),
   whitespaceToggled: (s) => ({ ...s, showWhitespace: !s.showWhitespace }),
   bottomTabSelected: (s, a) => (a.type === 'bottomTabSelected' ? { ...s, bottomTab: a.tab } : s),
 });

@@ -1,3 +1,4 @@
+import type { DebugRunResult } from '../sim/debugSession';
 import type { RunSummary, StepSessionResult, TrialOutcome } from '../sim/session';
 
 export function trialSummary(outcome: TrialOutcome): RunSummary {
@@ -28,6 +29,19 @@ export function stepSummary(result: StepSessionResult): RunSummary {
     mode: 'step',
     status: result.status,
     commandText: result.commandText,
+    actionTypes: result.plannedActions.map((a) => a.type),
+    usage: result.usage,
+    fault: result.fault,
+    diagnostics: result.diagnostics,
+  };
+}
+
+export function debugSummary(result: DebugRunResult): RunSummary {
+  const status: RunSummary['status'] = result.status === 'completed' ? 'ok' : result.status;
+  return {
+    mode: 'debug',
+    status,
+    commandText: result.commandText || 'None',
     actionTypes: result.plannedActions.map((a) => a.type),
     usage: result.usage,
     fault: result.fault,

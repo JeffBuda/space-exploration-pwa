@@ -58,8 +58,8 @@ export interface StepSessionResult {
 }
 
 export interface RunSummary {
-  readonly mode: 'trial' | 'step';
-  readonly status: 'check-error' | 'ok' | 'fault' | 'idle';
+  readonly mode: 'trial' | 'step' | 'debug';
+  readonly status: 'check-error' | 'ok' | 'fault' | 'idle' | 'paused';
   readonly commandText: string;
   readonly actionTypes: readonly string[];
   readonly usage: Usage | null;

@@ -1,16 +1,33 @@
+import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import type { PyBotTrialOutcome } from '@/lib/pybotRuntime';
 import type { Diagnostic } from '@/pybot/check/diagnostic';
-import { SettingsGroup } from './SettingsGroup';
 
-export interface PyBotSourcePanelProps {
-  readonly scriptName: string;
-  readonly source: string;
-  readonly diagnostics: readonly Diagnostic[];
-  readonly trial: PyBotTrialOutcome | null;
+const MAX_DIFF_LINES = 24;
+
+interface DiffLine {
+  readonly kind: 'add' | 'remove';
+  readonly lineNumber: number;
+  readonly text: string;
 }
 
-function DiagnosticsList({ diagnostics }: { readonly diagnostics: readonly Diagnostic[] }) {
+/** Compact line-by-line drift summary comparing the last verified snapshot to the current draft. */
+function computeLineDrift(baseline: string, current: string): readonly DiffLine[] {
+  const prev = baseline.split('\n');
+  const next = current.split('\n');
+  const maxLen = Math.max(prev.length, next.length);
+  const diff: DiffLine[] = [];
+  for (let i = 0; i < maxLen; i += 1) {
+    const hasPrev = i < prev.length;
+    const hasNext = i < next.length;
+    if (hasPrev && hasNext && prev[i] === next[i]) continue;
+    if (hasPrev) diff.push({ kind: 'remove', lineNumber: i + 1, text: prev[i] });
+    if (hasNext) diff.push({ kind: 'add', lineNumber: i + 1, text: next[i] });
+  }
+  return diff;
+}
+
+export function DiagnosticsList({ diagnostics }: { readonly diagnostics: readonly Diagnostic[] }) {
   if (diagnostics.length === 0) {
     return (
       <StatusBadge tone="success" compact data-testid="pybot-check-badge">
@@ -34,7 +51,72 @@ function DiagnosticsList({ diagnostics }: { readonly diagnostics: readonly Diagn
   );
 }
 
-function TrialResultView({ trial }: { readonly trial: PyBotTrialOutcome }) {
+export interface DriftDiffPanelProps {
+  readonly baseline: string;
+  readonly current: string;
+  readonly canApply: boolean;
+  readonly onRevert: () => void;
+  readonly onApplyPatch: () => void;
+}
+
+/** Displays line-level drift from `lastVerifiedSnapshot` with Revert and Apply Patch actions. */
+export function DriftDiffPanel({
+  baseline,
+  current,
+  canApply,
+  onRevert,
+  onApplyPatch,
+}: DriftDiffPanelProps) {
+  const lines = computeLineDrift(baseline, current);
+  if (lines.length === 0) return null;
+  const added = lines.filter((line) => line.kind === 'add').length;
+  const removed = lines.length - added;
+  const shown = lines.slice(0, MAX_DIFF_LINES);
+  const hiddenCount = lines.length - shown.length;
+
+  return (
+    <div
+      data-testid="pybot-drift-diff"
+      className="space-y-2 rounded-lg border border-warning/50 bg-warning-bg/20 p-2 text-xs"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium text-foreground">Modified since last verified snapshot</span>
+        <StatusBadge tone="caution" compact>
+          +{added} / -{removed}
+        </StatusBadge>
+      </div>
+      <pre className="max-h-32 overflow-auto rounded bg-background/80 p-1.5 font-mono text-xs leading-snug">
+        {shown.map((line, index) => (
+          <span
+            key={`${line.kind}-${line.lineNumber}-${index}`}
+            className={line.kind === 'add' ? 'block text-success' : 'block text-destructive'}
+          >
+            {line.kind === 'add' ? '+' : '-'} L{line.lineNumber}: {line.text}
+          </span>
+        ))}
+        {hiddenCount > 0 ? (
+          <span className="block text-muted-foreground">… +{hiddenCount} more changes</span>
+        ) : null}
+      </pre>
+      <div className="flex flex-wrap items-center gap-2">
+        <ActionButton type="button" variant="outline" size="sm" onClick={onRevert}>
+          Revert
+        </ActionButton>
+        <ActionButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={!canApply}
+          onClick={onApplyPatch}
+        >
+          Apply Patch
+        </ActionButton>
+      </div>
+    </div>
+  );
+}
+
+export function TrialResultView({ trial }: { readonly trial: PyBotTrialOutcome }) {
   const commandLabel = trial.commandText ?? 'None';
   const planned =
     trial.plannedActionTypes.length > 0 ? trial.plannedActionTypes.join(', ') : 'None';
@@ -69,26 +151,5 @@ function TrialResultView({ trial }: { readonly trial: PyBotTrialOutcome }) {
         </pre>
       ) : null}
     </div>
-  );
-}
-
-/** Read-only source view, static check diagnostics, and latest trial run readout. */
-export function PyBotSourcePanel({
-  scriptName,
-  source,
-  diagnostics,
-  trial,
-}: PyBotSourcePanelProps) {
-  return (
-    <SettingsGroup label={`Source: ${scriptName}`}>
-      <DiagnosticsList diagnostics={diagnostics} />
-      <pre
-        data-testid="pybot-source-pre"
-        className="max-h-48 overflow-auto rounded-lg border border-border bg-background/80 p-2 font-mono text-xs leading-relaxed text-foreground"
-      >
-        {source}
-      </pre>
-      {trial ? <TrialResultView trial={trial} /> : null}
-    </SettingsGroup>
   );
 }

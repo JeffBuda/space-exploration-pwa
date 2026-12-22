@@ -54,8 +54,30 @@ export function renderShell(
 
   const pybotEnabled = isPyBotEnabled(showWipFeatures);
   const tabs: DrawerTabId[] = pybotEnabled
-    ? ['cargo', 'chat', 'pybot', 'log', 'financials', 'loans', 'game', 'achievements', 'debug']
-    : ['cargo', 'chat', 'log', 'financials', 'loans', 'game', 'achievements', 'debug'];
+    ? [
+        'cargo',
+        'chat',
+        'pybot',
+        'drones',
+        'log',
+        'financials',
+        'loans',
+        'game',
+        'achievements',
+        'debug',
+      ]
+    : ['cargo', 'chat', 'drones', 'log', 'financials', 'loans', 'game', 'achievements', 'debug'];
+  const dronesTabProps = {
+    state,
+    onUpdateProbeScript: (payload: {
+      readonly probeId: string;
+      readonly scriptName: string;
+      readonly source: string;
+      readonly lastVerifiedSnapshot?: string;
+    }) => dispatch?.({ type: 'UPDATE_PROBE_SCRIPT', payload }),
+    onClearProbeFault: (probeId: string) =>
+      dispatch?.({ type: 'PROBE_CLEAR_FAULT', payload: { probeId } }),
+  };
   const pybotTabProps = pybotEnabled
     ? {
         state,
@@ -132,6 +154,7 @@ export function renderShell(
           onGoToDestination: view.onGoToDestination,
           chat: view.drawer.chat,
           pybot: pybotTabProps,
+          drones: dronesTabProps,
           // Log: state-transition entries from the live logStorage mirror (synchronous —
           // no IndexedDB await during render), worded with the run's system and body names.
           logEntries: buildLogEntries(

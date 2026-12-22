@@ -10,13 +10,14 @@ import {
 import {
   deletePyBotScript,
   getPyBotLibrarySnapshot,
+  savePyBotScript,
   subscribePyBotLibrary,
   type PyBotLibraryScript,
 } from '@/lib/pybotLibrary';
 import { checkPyBotScript, runPyBotTrial, type PyBotTrialOutcome } from '@/lib/pybotRuntime';
 import { PyBotConsolePanel } from './PyBotConsolePanel';
+import { PyBotEditorShell } from './PyBotEditorShell';
 import { PyBotImportPanel } from './PyBotImportPanel';
-import { PyBotSourcePanel } from './PyBotSourcePanel';
 import { PyBotStatusPanel } from './PyBotStatusPanel';
 import { SettingsGroup } from './SettingsGroup';
 
@@ -130,8 +131,9 @@ function pickSelectedScript(
 }
 
 /**
- * PyBot drawer tab: runtime status, script library, paste/file import, read-only source
- * with static Check diagnostics, Trial runner, and console ring buffer. Zero `useEffect`.
+ * PyBot drawer tab: runtime status, script library, paste/file import, inline CodeMirror
+ * editor with Check diagnostics, drift diff/Revert/Apply Patch, Full-Screen toggle,
+ * Trial runner, and console ring buffer. Zero `useEffect`.
  */
 export function PyBotTab(props: PyBotTabProps) {
   const { state, onActivate, onDeactivate, onPause, onResume, onResetMemory } = props;
@@ -146,29 +148,49 @@ export function PyBotTab(props: PyBotTabProps) {
     getPyBotConsoleSnapshot
   );
   const [selectedId, setSelectedId] = useState(state.pybot.scriptId);
+  const [draft, setDraft] = useState<{ readonly id: string; readonly text: string } | null>(null);
   const [trial, setTrial] = useState<PyBotTrialOutcome | null>(null);
 
   const selectedScript = pickSelectedScript(scripts, selectedId);
-  const checkOutcome = checkPyBotScript(selectedScript.source);
-  const diagnostics = checkOutcome.ok ? [] : checkOutcome.diagnostics;
+  const activeSource =
+    draft !== null && draft.id === selectedScript.id ? draft.text : selectedScript.source;
+  const checkOutcome = checkPyBotScript(activeSource);
+  const isShipScript = state.pybot.scriptId === selectedScript.id;
+  const baselineSnapshot =
+    isShipScript && state.pybot.lastVerifiedSnapshot !== ''
+      ? state.pybot.lastVerifiedSnapshot
+      : selectedScript.source;
 
   const handleSelect = (id: string) => {
     setSelectedId(id);
+    setDraft(null);
     setTrial(null);
   };
 
   const handleActivate = () => {
     if (!checkOutcome.ok) return;
-    const { id, name, source, languageVersion } = selectedScript;
-    onActivate({ id, name, source, languageVersion });
+    const { id, name, languageVersion } = selectedScript;
+    onActivate({ id, name, source: activeSource, languageVersion });
+  };
+
+  const handleApplyPatch = (nextSource: string) => {
+    const result = savePyBotScript({
+      id: selectedScript.builtIn ? undefined : selectedScript.id,
+      name: selectedScript.builtIn ? `${selectedScript.name} (Custom)` : selectedScript.name,
+      source: nextSource,
+      languageVersion: selectedScript.languageVersion,
+    });
+    if (!result.ok) return;
+    setSelectedId(result.script.id);
+    setDraft({ id: result.script.id, text: result.script.source });
+    if (isShipScript && state.pybot.mode !== 'IDLE' && state.pybot.mode !== 'ENDED') {
+      onActivate(result.script);
+    }
   };
 
   const handleDelete = (id: string) => {
     deletePyBotScript(id);
-    if (selectedId === id) {
-      setSelectedId('');
-      setTrial(null);
-    }
+    if (selectedId === id) handleSelect('');
   };
 
   return (
@@ -181,7 +203,7 @@ export function PyBotTab(props: PyBotTabProps) {
         onPause={onPause}
         onResume={onResume}
         onDeactivate={onDeactivate}
-        onTest={() => setTrial(runPyBotTrial(state, selectedScript.source))}
+        onTest={() => setTrial(runPyBotTrial(state, activeSource))}
         onResetMemory={onResetMemory}
       />
       <ScriptLibraryGroup
@@ -190,11 +212,16 @@ export function PyBotTab(props: PyBotTabProps) {
         onSelect={handleSelect}
         onDelete={handleDelete}
       />
-      <PyBotSourcePanel
+      <PyBotEditorShell
+        editorKey={`ship-${selectedScript.id}`}
         scriptName={selectedScript.name}
-        source={selectedScript.source}
-        diagnostics={diagnostics}
+        source={activeSource}
+        lastVerifiedSnapshot={baselineSnapshot}
+        memory={state.pybot.memory}
+        fault={isShipScript ? state.pybot.fault : null}
         trial={trial}
+        onChange={(text) => setDraft({ id: selectedScript.id, text })}
+        onApplyPatch={handleApplyPatch}
       />
       <PyBotImportPanel onImported={handleSelect} />
       <PyBotConsolePanel entries={consoleEntries} onClear={clearPyBotConsole} />

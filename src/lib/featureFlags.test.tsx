@@ -150,6 +150,7 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(FEATURE_REGISTRY.drawerTabs.cargo.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.chat.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.pybot.readiness).toBe('verified');
+    expect(FEATURE_REGISTRY.drawerTabs.drones.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.log.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.financials.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.loans.readiness).toBe('verified');
@@ -160,6 +161,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'cargo',
       'chat',
       'pybot',
+      'drones',
       'log',
       'financials',
       'loans',
@@ -171,6 +173,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'cargo',
       'chat',
       'pybot',
+      'drones',
       'log',
       'financials',
       'loans',
@@ -237,6 +240,7 @@ describe('BottomDrawer tabs', () => {
       cargo: 'Cargo Hold',
       chat: 'StarBot online',
       pybot: 'PyBot status',
+      drones: 'Recon Probes',
       log: 'Log Empty',
       financials: 'No financial data yet',
       loans: 'No bank loans',
@@ -261,7 +265,15 @@ describe('BottomDrawer tabs', () => {
                   onResetMemory: () => undefined,
                 },
               }
-            : {};
+            : tab === 'drones'
+              ? {
+                  drones: {
+                    state: createInitialGameState('flag-test'),
+                    onUpdateProbeScript: () => undefined,
+                    onClearProbeFault: () => undefined,
+                  },
+                }
+              : {};
       const html = await renderAsync(
         <BottomDrawer
           tabs={getVisibleDrawerTabs(false)}

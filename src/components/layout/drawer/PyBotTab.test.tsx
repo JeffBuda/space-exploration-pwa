@@ -172,4 +172,15 @@ describe('PyBotTab', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reset memory' }));
     expect(onResetMemory).toHaveBeenCalledOnce();
   });
+
+  it('toggles Full-Screen Editor purely in local UI state without triggering activation', () => {
+    const onActivate = vi.fn();
+    render(<PyBotTab {...makeProps({ onActivate })} />);
+    const toggle = screen.getByTestId('pybot-fullscreen-toggle');
+    fireEvent.click(toggle);
+    expect(screen.getByTestId('pybot-fullscreen-overlay')).toBeInTheDocument();
+    expect(onActivate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('pybot-fullscreen-toggle'));
+    expect(screen.queryByTestId('pybot-fullscreen-overlay')).not.toBeInTheDocument();
+  });
 });

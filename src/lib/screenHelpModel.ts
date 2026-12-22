@@ -23,6 +23,7 @@ export type ScreenHelpId =
   | 'tab-hold'
   | 'tab-starbot'
   | 'tab-pybot'
+  | 'tab-drones'
   | 'tab-log'
   | 'tab-financials'
   | 'tab-loans'

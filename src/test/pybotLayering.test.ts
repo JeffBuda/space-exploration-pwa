@@ -51,6 +51,8 @@ const IDE_IMPORTS: readonly [string, boolean][] = [
   ['src/components/ui/button.tsx', false],
   ['src/game/gameReducer.ts', false],
   ['src/lib/persistence.ts', false],
+  ['src/lib/copilotSession.ts', false],
+  ['src/lib/pybotVmLog.ts', false],
   ['src/engine/constants.ts', false],
   ['src/engine/gameState.types.ts', false],
   ['src/components/screens/ActionScreen.tsx', true],

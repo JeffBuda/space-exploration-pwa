@@ -30,6 +30,7 @@ export const SHELL_SUBTABS: Readonly<Record<ShellTabId, readonly ShellSubTab[]>>
   comms: [
     { panel: 'chat', label: 'StarBot' },
     { panel: 'pybot', label: 'PyBot', pybotOnly: true },
+    { panel: 'drones', label: 'Drones' },
     { panel: 'log', label: 'Log' },
     { panel: 'financials', label: 'Financials' },
     { panel: 'loans', label: 'Loans' },
@@ -41,6 +42,7 @@ const PANEL_TO_TAB: Readonly<Record<DrawerTabId, ShellTabId>> = {
   cargo: 'hold',
   chat: 'comms',
   pybot: 'comms',
+  drones: 'comms',
   log: 'comms',
   financials: 'comms',
   loans: 'comms',

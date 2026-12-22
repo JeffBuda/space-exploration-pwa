@@ -56,6 +56,11 @@ function FaultDetails({
   );
 }
 
+function modeLabel(mode: RunSummary['mode']): string {
+  if (mode === 'trial') return 'Trial run';
+  return mode === 'debug' ? 'Debug' : 'Step';
+}
+
 function SummaryDetails({
   summary,
   onCopyDump,
@@ -63,7 +68,7 @@ function SummaryDetails({
   readonly summary: RunSummary;
   readonly onCopyDump: () => void;
 }): IdeElement {
-  const label = summary.mode === 'trial' ? 'Trial run' : 'Step';
+  const label = modeLabel(summary.mode);
   const actionsText = summary.actionTypes.length > 0 ? summary.actionTypes.join(', ') : 'none';
   return (
     <div className="flex flex-col gap-1 text-xs">

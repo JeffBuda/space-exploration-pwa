@@ -97,6 +97,7 @@ describe('drawer sub-tab help', () => {
     ['cargo', 'tab-hold'],
     ['chat', 'tab-starbot'],
     ['pybot', 'tab-pybot'],
+    ['drones', 'tab-drones'],
     ['log', 'tab-log'],
     ['financials', 'tab-financials'],
     ['loans', 'tab-loans'],
