@@ -17,6 +17,7 @@ import {
 import type {
   ActiveProbe,
   ProbeDirection,
+  ProbeSpec,
   ProbeTierId,
   RetiredProbeNotice,
 } from '@/engine/probe.types';
@@ -57,8 +58,24 @@ export interface ProbeMarkerView {
 export const PROBE_DIRECTION_OPTIONS: readonly { value: ProbeDirection; label: string }[] =
   PROBE_DIRECTIONS.map((direction) => ({ value: direction, label: direction }));
 
-export function probeName(tierId: ProbeTierId): string {
-  return PROBE_SPECS[tierId].name;
+/**
+ * Maps retired pre-Phase-1 probe tier ids (`recon`, `survey`) onto their current specs so
+ * historical Captain's Log entries persisted in IndexedDB before the rename still format
+ * cleanly instead of throwing during render.
+ */
+const LEGACY_PROBE_TIER_ALIASES: Readonly<Record<string, ProbeTierId>> = {
+  recon: 'recon_mk1',
+  survey: 'recon_mk2',
+};
+
+function resolveProbeSpec(tierId: unknown): ProbeSpec | undefined {
+  if (typeof tierId !== 'string') return undefined;
+  const canonical = lookup(LEGACY_PROBE_TIER_ALIASES, tierId) ?? tierId;
+  return lookup(PROBE_SPECS, canonical);
+}
+
+export function probeName(tierId: string): string {
+  return resolveProbeSpec(tierId)?.name ?? 'Recon Probe';
 }
 
 function plural(count: number, singular: string, pluralWord = `${singular}s`): string {
@@ -85,13 +102,15 @@ export function formatProbeDiscovery(newSystemCount: number): string {
   return `Probe charted ${plural(newSystemCount, 'system')}`;
 }
 
-export function formatProbePurchase(tierId: ProbeTierId): string {
-  const { name, costCredits } = PROBE_SPECS[tierId];
-  return `Bought ${name} (${formatWholeNumber(costCredits)} CR)`;
+export function formatProbePurchase(tierId: string): string {
+  const spec = resolveProbeSpec(tierId);
+  if (!spec) return 'Bought Recon Probe';
+  return `Bought ${spec.name} (${formatWholeNumber(spec.costCredits)} CR)`;
 }
 
-export function formatProbeLaunch(tierId: ProbeTierId, direction: ProbeDirection): string {
-  return `Launched ${probeName(tierId)} toward ${direction}`;
+export function formatProbeLaunch(tierId: string, direction: string): string {
+  const name = probeName(tierId);
+  return direction !== '' ? `Launched ${name} toward ${direction}` : `Launched ${name}`;
 }
 
 const LAUNCH_ERRORS: Readonly<Record<ProbeLaunchBlocker, (systemName: string) => string>> = {
@@ -120,10 +139,9 @@ export function getLaunchError(
 }
 
 function legProgress(probe: ActiveProbe): number {
-  const total = Math.max(
-    1,
-    Math.round(probe.legDistanceLY * PROBE_SPECS[probe.tierId].secondsPerLY)
-  );
+  const secondsPerLY =
+    resolveProbeSpec(probe.tierId)?.secondsPerLY ?? PROBE_SPECS.recon_mk1.secondsPerLY;
+  const total = Math.max(1, Math.round(probe.legDistanceLY * secondsPerLY));
   return Math.min(1, Math.max(0, 1 - probe.legRemainingSeconds / total));
 }
 
