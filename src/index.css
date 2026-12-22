@@ -226,8 +226,8 @@
     background: hsl(var(--muted-foreground));
   }
 
-  /* Viewport diagnostics probes (useViewportDiagnostics): invisible, inert, zero width, so they
-     measure CSS viewport units and the fixed-box bottom without affecting layout or scroll. */
+  /* Transient probe for measureLargeViewportHeight (viewportGapRecovery): invisible, inert,
+     zero width, so it measures 100lvh without affecting layout or scroll. */
   [data-viewport-probe] {
     position: fixed;
     top: 0;
@@ -237,24 +237,8 @@
     visibility: hidden;
     pointer-events: none;
   }
-  [data-viewport-probe='dvh'] {
-    height: 100dvh;
-  }
-  [data-viewport-probe='svh'] {
-    height: 100svh;
-  }
   [data-viewport-probe='lvh'] {
     height: 100lvh;
-  }
-  [data-viewport-probe='fixedBottom'] {
-    top: auto;
-    bottom: 0;
-  }
-  [data-viewport-probe='safeArea'] {
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-right: env(safe-area-inset-right, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    padding-left: env(safe-area-inset-left, 0px);
   }
 }
 
@@ -425,23 +409,9 @@
 }
 
 /*
- * Viewport experiments (Comms > Log > Debug): attempts to refresh iOS's stale viewport after the
- * keyboard closes. Unlayered on purpose so they override the layered `h-dvh` utility on <main>.
+ * Brief scroll-room override used by useViewportGapRecovery to nudge iOS into refreshing a stale
+ * visual viewport after a keyboard or picker closes.
  */
-html[data-viewport-experiment='tall'] {
+html[data-viewport-nudge='tall'] {
   min-height: 100lvh;
-}
-html[data-viewport-experiment='lvh-strip'] main {
-  height: 100lvh;
-}
-html[data-viewport-experiment='lvh-strip']::after {
-  content: '';
-  position: absolute;
-  top: calc(100lvh - 6rem);
-  left: 0;
-  right: 0;
-  height: 6rem;
-  background: hsl(var(--destructive));
-  pointer-events: none;
-  z-index: 2147483647;
 }

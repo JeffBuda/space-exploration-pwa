@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearDebugLog, getDebugLog } from '@/lib/debugLog';
 import { KEYBOARD_OPEN_DATA_ATTR, useKeyboardTracker } from './useKeyboardTracker';
 
@@ -21,12 +21,6 @@ function installVisualViewport(height: number, offsetTop = 0): FakeVisualViewpor
 
 function keyboardOpen(): boolean {
   return document.documentElement.hasAttribute(KEYBOARD_OPEN_DATA_ATTR);
-}
-
-function keyboardLines(): string[] {
-  return getDebugLog()
-    .filter((entry) => entry.label === 'keyboard')
-    .map((entry) => entry.text);
 }
 
 /** A focused text field: the only state in which a shrunk viewport means "keyboard up". */
@@ -52,6 +46,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   document.documentElement.removeAttribute(KEYBOARD_OPEN_DATA_ATTR);
   document.body.innerHTML = '';
 });
@@ -65,6 +60,7 @@ describe('useKeyboardTracker', () => {
 
     resizeViewport(viewport, 844);
     expect(keyboardOpen()).toBe(false);
+    expect(getDebugLog()).toEqual([]);
   });
 
   it('never touches the shell size: it writes no layout variables', () => {
@@ -97,49 +93,54 @@ describe('useKeyboardTracker', () => {
   });
 
   it('forgets the baseline on a window resize with nothing focused', () => {
+    const viewport = installVisualViewport(844);
     renderHook(useKeyboardTracker);
     Object.defineProperty(window, 'innerHeight', { value: 390, configurable: true });
+    viewport.height = 390;
     act(() => {
       window.dispatchEvent(new Event('resize'));
     });
-    expect(keyboardLines().at(-1)).toContain('baseline=390');
-    expect(keyboardLines().at(-1)).toContain('via window resize');
+    // With the new 390px baseline, focusing a field at 390px is not a keyboard opening.
+    focusTextInput();
+    act(() => {
+      document.dispatchEvent(new Event('focusin'));
+    });
+    expect(keyboardOpen()).toBe(false);
+    expect(getDebugLog()).toEqual([]);
   });
 
   it('relearns the baseline after an orientation change', () => {
+    vi.useFakeTimers();
+    const viewport = installVisualViewport(844);
     renderHook(useKeyboardTracker);
     Object.defineProperty(window, 'innerHeight', { value: 390, configurable: true });
+    viewport.height = 390;
     act(() => {
       window.dispatchEvent(new Event('orientationchange'));
+      vi.advanceTimersToNextFrame();
     });
-    expect(keyboardLines().at(-1)).toContain('baseline=390');
+    focusTextInput();
+    act(() => {
+      document.dispatchEvent(new Event('focusin'));
+    });
+    expect(keyboardOpen()).toBe(false);
+    expect(getDebugLog()).toEqual([]);
   });
 
-  it('logs a keyboard line only when the flag or baseline changes', () => {
-    const viewport = installVisualViewport(844);
-    focusTextInput();
+  it('clears the keyboard flag after focusout settles', () => {
+    vi.useFakeTimers();
+    installVisualViewport(520);
+    const input = focusTextInput();
     renderHook(useKeyboardTracker);
-    expect(keyboardLines()).toHaveLength(1);
+    expect(keyboardOpen()).toBe(true);
 
-    resizeViewport(viewport, 840, 'scroll');
-    expect(keyboardLines()).toHaveLength(1);
-    resizeViewport(viewport, 520);
-    expect(keyboardLines()).toHaveLength(2);
-    expect(keyboardLines().at(-1)).toContain('open=true baseline=844 vvh=520');
-  });
-
-  it('logs the trigger, before/after flag and the true->false flip on dismissal', () => {
-    const viewport = installVisualViewport(520);
-    focusTextInput();
-    renderHook(useKeyboardTracker);
-    resizeViewport(viewport, 844);
-    const last = keyboardLines().at(-1) ?? '';
-    expect(last).toContain('trigger=vv.resize');
-    expect(last).toContain('beforeOpen=true');
-    expect(last).toContain('flip=true->false');
-    expect(last).toContain('afterOpen=false');
-    expect(last).toContain('dataKb=closed');
-    expect(last).toContain('focus=INPUT:text');
+    input.blur();
+    act(() => {
+      document.dispatchEvent(new Event('focusout'));
+      vi.advanceTimersByTime(400);
+    });
+    expect(keyboardOpen()).toBe(false);
+    expect(getDebugLog()).toEqual([]);
   });
 
   it('removes the flag and stops listening on unmount', () => {
@@ -150,8 +151,8 @@ describe('useKeyboardTracker', () => {
 
     unmount();
     expect(keyboardOpen()).toBe(false);
-    const lines = keyboardLines().length;
-    resizeViewport(viewport, 844);
-    expect(keyboardLines()).toHaveLength(lines);
+    resizeViewport(viewport, 400);
+    expect(keyboardOpen()).toBe(false);
+    expect(getDebugLog()).toEqual([]);
   });
 });

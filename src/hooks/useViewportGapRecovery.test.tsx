@@ -2,8 +2,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { clearDebugLog, getDebugLog } from '@/lib/debugLog';
-import { EXPERIMENT_ATTR, NUDGE_SCROLL_PX } from '@/lib/viewportExperiments';
-import { GAP_RECOVERY_SETTLE_MS, MAX_RECOVERY_ATTEMPTS } from '@/lib/viewportGapRecovery';
+import {
+  GAP_RECOVERY_SETTLE_MS,
+  MAX_RECOVERY_ATTEMPTS,
+  NUDGE_SCROLL_PX,
+  VIEWPORT_NUDGE_ATTR,
+} from '@/lib/viewportGapRecovery';
 import { KEYBOARD_OPEN_DATA_ATTR } from './useKeyboardTracker';
 import { useViewportGapRecovery } from './useViewportGapRecovery';
 
@@ -35,12 +39,6 @@ function settle(): void {
 
 function nudges(): number {
   return scrollTo.mock.calls.filter(([, y]) => y === NUDGE_SCROLL_PX).length;
-}
-
-function recoveryLog(): string[] {
-  return getDebugLog()
-    .filter((entry) => entry.label === 'gap-recovery')
-    .map((entry) => entry.text);
 }
 
 function focusField(tag: 'input' | 'select'): HTMLElement {
@@ -86,12 +84,12 @@ afterEach(() => {
   setInstalled(false);
   document.body.innerHTML = '';
   document.documentElement.removeAttribute(KEYBOARD_OPEN_DATA_ATTR);
-  document.documentElement.removeAttribute(EXPERIMENT_ATTR);
+  document.documentElement.removeAttribute(VIEWPORT_NUDGE_ATTR);
   Reflect.deleteProperty(document, 'visibilityState');
 });
 
 describe('useViewportGapRecovery', () => {
-  it('nudges the scroll when the keyboard closes with the viewport stuck short', async () => {
+  it('nudges the scroll when the keyboard closes with the viewport stuck short without logging', async () => {
     fakeVisualViewport(FULL);
     renderHook(useViewportGapRecovery);
     const field = focusField('input');
@@ -103,8 +101,8 @@ describe('useViewportGapRecovery', () => {
 
     settle();
     expect(scrollTo).toHaveBeenCalledWith(0, NUDGE_SCROLL_PX);
-    expect(document.documentElement.getAttribute(EXPERIMENT_ATTR)).toBe('tall');
-    expect(recoveryLog()[0]).toContain('viewport 793 of 852 (short 59px); nudging scroll 1/2');
+    expect(document.documentElement.getAttribute(VIEWPORT_NUDGE_ATTR)).toBe('tall');
+    expect(getDebugLog()).toEqual([]);
 
     // The nudge returns the scroll and removes the tall root two frames later.
     act(() => {
@@ -112,7 +110,8 @@ describe('useViewportGapRecovery', () => {
       vi.advanceTimersToNextFrame();
     });
     expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
-    expect(document.documentElement.hasAttribute(EXPERIMENT_ATTR)).toBe(false);
+    expect(document.documentElement.hasAttribute(VIEWPORT_NUDGE_ATTR)).toBe(false);
+    expect(getDebugLog()).toEqual([]);
   });
 
   it('heals a viewport that is already stuck at launch, with no keyboard involved', () => {
@@ -130,7 +129,7 @@ describe('useViewportGapRecovery', () => {
     resizeViewport(FULL);
     settle();
     expect(scrollTo).not.toHaveBeenCalled();
-    expect(recoveryLog()).toEqual([]);
+    expect(getDebugLog()).toEqual([]);
   });
 
   it('does nothing in a browser tab, where toolbars keep the viewport shorter than lvh', () => {
@@ -167,20 +166,16 @@ describe('useViewportGapRecovery', () => {
     expect(nudges()).toBe(1);
   });
 
-  it('stops after the attempt cap and says the viewport is still stuck', () => {
+  it('stops after the attempt cap', () => {
     fakeVisualViewport(STUCK);
     renderHook(useViewportGapRecovery);
     for (let i = 0; i < MAX_RECOVERY_ATTEMPTS + 2; i += 1) settle();
 
     expect(nudges()).toBe(MAX_RECOVERY_ATTEMPTS);
-    const log = recoveryLog();
-    expect(log.filter((line) => line.includes('nudging scroll'))).toHaveLength(
-      MAX_RECOVERY_ATTEMPTS
-    );
-    expect(log.filter((line) => line.includes('still stuck'))).toHaveLength(1);
+    expect(getDebugLog()).toEqual([]);
   });
 
-  it('reports a heal and re-arms the attempt count for the next episode', () => {
+  it('re-arms the attempt count for the next episode once healed', () => {
     fakeVisualViewport(STUCK);
     renderHook(useViewportGapRecovery);
     settle();
@@ -188,12 +183,11 @@ describe('useViewportGapRecovery', () => {
 
     resizeViewport(FULL);
     settle();
-    expect(recoveryLog().at(-1)).toContain('healed: viewport 852 of 852 after 1 nudge(s)');
 
     resizeViewport(STUCK);
     settle();
     expect(nudges()).toBe(2);
-    expect(recoveryLog().at(-1)).toContain('nudging scroll 1/2');
+    expect(getDebugLog()).toEqual([]);
   });
 
   it('leaves a pinch zoom alone', () => {

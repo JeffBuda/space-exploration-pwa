@@ -8,7 +8,7 @@ export interface DebugFilterSelectProps {
   readonly className?: string;
 }
 
-/** The Debug subtype select: All logs, Render (viewport/keyboard), Voice API, or StarBot lines. */
+/** The Debug subtype select: All logs, Voice API, or StarBot lines. */
 export function DebugFilterSelect({ filter, onChange, className }: DebugFilterSelectProps) {
   const handleChange = (next: string): void => {
     const option = DEBUG_LOG_FILTER_OPTIONS.find((candidate) => candidate.value === next);

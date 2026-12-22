@@ -16,6 +16,12 @@ export const GAP_RECOVERY_SETTLE_MS = 600;
 /** Nudges per stuck episode; the count resets once the viewport is full again. */
 export const MAX_RECOVERY_ATTEMPTS = 2;
 
+/** `<html>` attribute that `index.css` reads to give the root scroll room during a nudge. */
+export const VIEWPORT_NUDGE_ATTR = 'data-viewport-nudge';
+
+/** How far the recovery nudge scrolls the page before returning it. */
+export const NUDGE_SCROLL_PX = 20;
+
 /** A pinch zoom shrinks the visual viewport legitimately; scales within this of 1 are not zoom. */
 const SCALE_TOLERANCE = 0.01;
 
@@ -51,4 +57,52 @@ export function shouldRecoverBottomGap(input: BottomGapRecoveryInput): boolean {
   const { standalone, inputFocused, keyboardOpen, visible } = input;
   if (!standalone || inputFocused || keyboardOpen || !visible) return false;
   return viewportShortfallPx(input) > BOTTOM_GAP_TOLERANCE_PX;
+}
+
+/** Running as an installed app (home-screen launch), not as a browser tab. */
+export function isStandalone(win: Window): boolean {
+  const iosStandalone = 'standalone' in win.navigator && win.navigator.standalone === true;
+  const displayModeStandalone =
+    typeof win.matchMedia === 'function' && win.matchMedia('(display-mode: standalone)').matches;
+  return iosStandalone || displayModeStandalone;
+}
+
+/**
+ * `100lvh` in CSS px right now, read from a transient probe (0 where the unit is unsupported or
+ * nothing is laid out). It stays right while `100dvh`, `innerHeight` and `visualViewport.height`
+ * are stale after a keyboard cycle.
+ */
+export function measureLargeViewportHeight(doc: Document): number {
+  const probe = doc.createElement('div');
+  probe.setAttribute('data-viewport-probe', 'lvh');
+  probe.setAttribute('aria-hidden', 'true');
+  doc.body.append(probe);
+  const height = probe.getBoundingClientRect().height;
+  probe.remove();
+  return height;
+}
+
+function afterFrames(win: Window, frames: number, then: () => void): void {
+  if (frames <= 0) {
+    then();
+    return;
+  }
+  win.requestAnimationFrame(() => {
+    afterFrames(win, frames - 1, then);
+  });
+}
+
+/**
+ * A real finger pan refreshes a stale iOS viewport; this is the scripted equivalent. The root is
+ * briefly given `100lvh` min-height so there is room to scroll, scrolled by `NUDGE_SCROLL_PX`,
+ * then returned two frames later.
+ */
+export function nudgeViewportScroll(win: Window, doc: Document): void {
+  const root = doc.documentElement;
+  root.setAttribute(VIEWPORT_NUDGE_ATTR, 'tall');
+  win.scrollTo(0, NUDGE_SCROLL_PX);
+  afterFrames(win, 2, () => {
+    win.scrollTo(0, 0);
+    root.removeAttribute(VIEWPORT_NUDGE_ATTR);
+  });
 }
