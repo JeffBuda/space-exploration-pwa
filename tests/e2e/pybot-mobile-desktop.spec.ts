@@ -18,6 +18,7 @@ const pybotActiveSeed = {
     scriptId: 'starter-survey',
     scriptName: 'System Scout',
     source: 'def main():\n    return None\n',
+    lastVerifiedSnapshot: '',
     languageVersion: 1,
     memory: {},
     rng: { words: [], index: 0 },
@@ -74,18 +75,18 @@ test.describe('PyBot mobile integration (390×844)', () => {
 
     const pill = page.getByTestId('pybot-status-pill');
     await expect(pill).toBeVisible();
-    await expect(pill).toContainText('PYBOT RUNNING');
+    await expect(pill).toContainText('AUTOPYLOT RUNNING');
     await expect(pill).toContainText('System Scout');
 
-    const pauseBtn = pill.getByRole('button', { name: 'Pause PyBot' });
+    const pauseBtn = pill.getByRole('button', { name: 'Pause AutoPylot' });
     const box = await pauseBtn.boundingBox();
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX - 0.5);
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX - 0.5);
 
     await pauseBtn.click();
-    await expect(pill).toContainText('PYBOT PAUSED');
-    await pill.getByRole('button', { name: 'Resume PyBot' }).click();
-    await expect(pill).toContainText('PYBOT RUNNING');
+    await expect(pill).toContainText('AUTOPYLOT PAUSED');
+    await pill.getByRole('button', { name: 'Resume AutoPylot' }).click();
+    await expect(pill).toContainText('AUTOPYLOT RUNNING');
     expect(errors).toEqual([]);
   });
 });
@@ -100,7 +101,7 @@ test.describe('PyBot desktop integration (1280×800)', () => {
 
     const pill = page.getByTestId('pybot-status-pill');
     await expect(pill).toBeVisible();
-    await expect(pill).toContainText('PYBOT RUNNING');
+    await expect(pill).toContainText('AUTOPYLOT RUNNING');
 
     await page.getByRole('tab', { name: 'PyBot', exact: true }).click();
     await expect(page.getByTestId('pybot-tab')).toBeVisible();
