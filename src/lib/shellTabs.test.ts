@@ -13,6 +13,8 @@ describe('shell tabs', () => {
     expect(shellTabFor('cargo')).toBe('hold');
     expect(shellTabFor('achievements')).toBe('missions');
     expect(shellTabFor('chat')).toBe('comms');
+    expect(shellTabFor('pybot')).toBe('comms');
+    expect(shellTabFor('drones')).toBe('comms');
     expect(shellTabFor('log')).toBe('comms');
     expect(shellTabFor('financials')).toBe('comms');
     expect(shellTabFor('game')).toBe('game');
@@ -46,6 +48,7 @@ describe('shell tabs', () => {
     expect(subTabsFor('hold', false).map((sub) => sub.label)).toEqual(['Hold']);
     expect(subTabsFor('comms', false, false).map((sub) => sub.label)).toEqual([
       'StarBot',
+      'Drones',
       'Log',
       'Financials',
       'Loans',
@@ -53,6 +56,7 @@ describe('shell tabs', () => {
     expect(subTabsFor('comms', false, true).map((sub) => sub.label)).toEqual([
       'StarBot',
       'PyBot',
+      'Drones',
       'Log',
       'Financials',
       'Loans',

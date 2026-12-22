@@ -21,6 +21,7 @@ export type DrawerTabId =
   | 'cargo'
   | 'chat'
   | 'pybot'
+  | 'drones'
   | 'log'
   | 'financials'
   | 'loans'
@@ -67,6 +68,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     cargo: { readiness: 'verified', label: 'Hold' },
     chat: { readiness: 'verified', label: 'StarBot' },
     pybot: { readiness: PYBOT_FEATURE_FLAG, label: 'PyBot' },
+    drones: { readiness: 'verified', label: 'Drones' },
     log: { readiness: 'verified', label: 'Log' },
     financials: { readiness: 'verified', label: 'Financials' },
     loans: { readiness: 'verified', label: 'Loans' },
@@ -157,6 +159,7 @@ const DRAWER_TAB_ORDER: readonly DrawerTabId[] = [
   'cargo',
   'chat',
   'pybot',
+  'drones',
   'log',
   'financials',
   'loans',

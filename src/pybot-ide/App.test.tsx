@@ -238,4 +238,68 @@ describe('PyBotIDE library workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fork save' }));
     expect(screen.getByRole('dialog', { name: 'Fork from save' })).toBeInTheDocument();
   });
+
+  it('runs VS-style debugger breakpoint, frame switching, Next Step, StarBot chat, and Log filtering', async () => {
+    const { container } = await renderIde(libraryWith());
+    typeIntoEditor(
+      container,
+      [
+        'from pybot.debug import breakpoint',
+        'from pybot.memory import set',
+        'def double(n):',
+        '    doubled = n * 2',
+        '    breakpoint()',
+        '    return doubled',
+        'def main():',
+        '    x = 7',
+        '    set("last", x)',
+        '    y = double(x)',
+        '    return None',
+        '',
+      ].join('\n')
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    const locals = screen.getByRole('region', { name: 'Locals' });
+    const stack = screen.getByRole('region', { name: 'Call Stack' });
+    expect(locals).toHaveTextContent('doubled');
+    expect(locals).toHaveTextContent('14');
+    expect(stack).toHaveTextContent('#0 double — Mining:L5:5');
+    expect(stack).toHaveTextContent('#1 main — Mining:L10:9');
+    expect(container.querySelector('.cm-debug-active-line')).toHaveAttribute(
+      'data-debug-active-line',
+      '5'
+    );
+
+    fireEvent.click(within(stack).getByRole('button', { name: /#1 main/ }));
+    expect(locals).toHaveTextContent('x');
+    expect(locals).not.toHaveTextContent('doubled');
+    expect(container.querySelector('.cm-debug-active-line')).toHaveAttribute(
+      'data-debug-active-line',
+      '10'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }));
+    expect(container.querySelector('.cm-debug-active-line')).toHaveAttribute(
+      'data-debug-active-line',
+      '6'
+    );
+
+    const chatInput = screen.getByRole('textbox', { name: 'StarBot command' });
+    fireEvent.change(chatInput, { target: { value: 'market' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(screen.getByLabelText('Engine truth JSON')).toHaveTextContent(
+      '"gamePhase": "SPACEPORT_MARKET"'
+    );
+
+    fireEvent.change(chatInput, { target: { value: 'buy 1 recon probe' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    const logFilter = screen.getByLabelText('Log category filter');
+    fireEvent.change(logFilter, { target: { value: 'pythonvm' } });
+    expect(screen.getByRole('log', { name: 'Log entries' })).toHaveTextContent('debug.breakpoint');
+    fireEvent.change(logFilter, { target: { value: 'probe' } });
+    expect(screen.getByRole('log', { name: 'Log entries' })).toHaveTextContent('BUY_PROBE');
+  });
 });

@@ -9,6 +9,7 @@ import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameSt
 import type { FinancialsView } from '@/lib/financialsView';
 import type { ActiveLoanView } from '@/lib/loanView';
 import type { ChatTabProps } from './ChatTab';
+import type { DronesTabProps } from './DronesTab';
 import type { GameTabProps } from './GameTab';
 import type { PyBotTabProps } from './PyBotTab';
 
@@ -32,6 +33,7 @@ export interface BottomDrawerTabData {
   onGoToDestination?: (nodeId: string) => void;
   chat?: ChatTabProps;
   pybot?: PyBotTabProps;
+  drones?: DronesTabProps;
   logEntries?: LogEntry[];
   contractAlerts?: ContractAlertEntry[];
   onDismissContractAlert?: (alertId: string) => void;

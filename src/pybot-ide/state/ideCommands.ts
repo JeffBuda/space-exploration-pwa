@@ -10,13 +10,14 @@ import {
 import { newRecord, type ScriptPatch, type ScriptRecord } from '../library/schema';
 import type { OpenedLibrary, ScriptShell, ScriptStore } from '../library/scriptStore';
 import { STARTER_SOURCE } from '../samples/starter';
+import { debugAndChatCommands, type DebugAndChatCommands } from './debugCommands';
 import { activeScript, nextOrder, type BottomTab, type IdeAction, type IdeState } from './ideState';
 import { forkCommands, runCommands } from './simCommands';
 
 const SAVE_FAILED = 'This script could not be saved. Export it to keep a copy.';
 const READ_FAILED = 'That file could not be read.';
 
-export interface IdeCommands {
+export interface IdeCommands extends DebugAndChatCommands {
   readonly edit: (source: string) => void;
   readonly select: (id: string) => void;
   readonly newScript: () => void;
@@ -175,6 +176,7 @@ export function ideCommands(
     ...importCommands(session),
     ...forkCommands(session),
     ...runCommands(session),
+    ...debugAndChatCommands(state, dispatch),
     ...uiCommands(dispatch),
   };
 }

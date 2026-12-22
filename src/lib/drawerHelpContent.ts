@@ -69,6 +69,17 @@ export const TAB_PYBOT_HELP = screenHelpEntry(
   ]
 );
 
+export const TAB_DRONES_HELP = screenHelpEntry(
+  'tab-drones',
+  'Drones',
+  'Your Recon Probe fleet: filter units by state, inspect live telemetry, edit attached Python scripts, and read each unit’s own emitted log.',
+  [
+    'Filter Fleet: Switch between Active, Traveling, At port, Faulted, or All views.',
+    'Inspect a Unit: Tap any active or faulted Recon Probe to edit its script, clear faults, or review its own log stream.',
+    'Watch Retirements: Out-of-energy probes retire automatically while keeping all cataloged systems and elements.',
+  ]
+);
+
 export const TAB_LOG_HELP = screenHelpEntry(
   'tab-log',
   'Log',
@@ -128,6 +139,7 @@ export const TAB_HELP_CONTENT: Readonly<Record<DrawerTabId, ScreenHelpContent>> 
   cargo: TAB_HOLD_HELP,
   chat: TAB_STARBOT_HELP,
   pybot: TAB_PYBOT_HELP,
+  drones: TAB_DRONES_HELP,
   log: TAB_LOG_HELP,
   financials: TAB_FINANCIALS_HELP,
   loans: TAB_LOANS_HELP,

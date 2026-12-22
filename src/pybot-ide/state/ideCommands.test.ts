@@ -219,4 +219,47 @@ describe('PyBotIDE commands', () => {
       'sessionForked',
     ]);
   });
+
+  it('drives debug run, pause, step into, next step, frame selection, StarBot chat, and log filters', () => {
+    const { now, dispatch } = harness();
+    now().edit(
+      [
+        'from pybot.debug import breakpoint',
+        'def helper(v):',
+        '    out = v + 1',
+        '    breakpoint()',
+        '    return out',
+        'def main():',
+        '    x = helper(3)',
+        '    return None',
+        '',
+      ].join('\n')
+    );
+    now().debugRun();
+    now().selectDebugFrame(0);
+    now().debugNextStep();
+    now().debugStepInto();
+    now().debugRun();
+    now().debugPause();
+
+    now().draftChat('market');
+    now().sendChat();
+    now().draftChat('buy 1 recon probe');
+    now().sendChat();
+    now().confirmChat();
+    now().draftChat('buy 1 recon probe');
+    now().sendChat();
+    now().cancelChat();
+
+    now().selectLogFilter('pythonvm');
+    now().clearLogs();
+
+    const types = dispatch.mock.calls.map(([action]) => action.type);
+    expect(types).toContain('debugUpdated');
+    expect(types).toContain('debugFrameSelected');
+    expect(types).toContain('chatSubmitted');
+    expect(types).toContain('chatResolved');
+    expect(types).toContain('logFilterSelected');
+    expect(types).toContain('logsCleared');
+  });
 });

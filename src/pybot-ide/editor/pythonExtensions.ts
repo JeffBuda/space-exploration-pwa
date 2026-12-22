@@ -7,8 +7,14 @@ import {
   syntaxHighlighting,
 } from '@codemirror/language';
 import { linter } from '@codemirror/lint';
-import type { EditorState, Extension, TransactionSpec } from '@codemirror/state';
 import {
+  RangeSet,
+  type EditorState,
+  type Extension,
+  type TransactionSpec,
+} from '@codemirror/state';
+import {
+  Decoration,
   EditorView,
   highlightActiveLine,
   highlightWhitespace,
@@ -23,6 +29,7 @@ const CHECK_DELAY_MS = 300;
 
 export interface PythonIdeOptions {
   readonly showWhitespace?: boolean;
+  readonly activeLine?: number | null;
 }
 
 function editorTheme(): Extension {
@@ -30,6 +37,10 @@ function editorTheme(): Extension {
     '&': { color: '#0f172a', backgroundColor: '#ffffff' },
     '.cm-content': { caretColor: '#0f172a' },
     '.cm-activeLine': { backgroundColor: '#f1f5f9' },
+    '.cm-debug-active-line': {
+      backgroundColor: '#fef08a',
+      outline: '1px solid #ca8a04',
+    },
     '.cm-gutters': {
       backgroundColor: '#f8fafc',
       color: '#334155',
@@ -37,6 +48,27 @@ function editorTheme(): Extension {
     },
     '.cm-activeLineGutter': { backgroundColor: '#e2e8f0', color: '#0f172a' },
   });
+}
+
+function debugActiveLineExtension(activeLine: number | null | undefined): readonly Extension[] {
+  if (activeLine === undefined || activeLine === null || activeLine < 1) {
+    return [];
+  }
+  const lineMark = Decoration.line({
+    attributes: {
+      class: 'cm-debug-active-line',
+      'data-debug-active-line': String(activeLine),
+    },
+  });
+  return [
+    EditorView.decorations.compute(['doc'], (state) => {
+      if (activeLine > state.doc.lines) {
+        return RangeSet.empty;
+      }
+      const line = state.doc.line(activeLine);
+      return RangeSet.of([lineMark.range(line.from)]);
+    }),
+  ];
 }
 
 function pasteTabsAsSpaces(): Extension {
@@ -81,6 +113,7 @@ export function pythonIdeExtensions(
   options: PythonIdeOptions = {}
 ): Extension {
   const whitespace = options.showWhitespace === true ? [highlightWhitespace()] : [];
+  const activeLine = debugActiveLineExtension(options.activeLine);
   return [
     editorTheme(),
     EditorView.contentAttributes.of({ 'aria-label': 'Script editor' }),
@@ -88,6 +121,7 @@ export function pythonIdeExtensions(
     highlightActiveLine(),
     bracketMatching(),
     ...whitespace,
+    ...activeLine,
     pasteTabsAsSpaces(),
     python(),
     indentUnit.of(INDENT),
