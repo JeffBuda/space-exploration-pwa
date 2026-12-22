@@ -1,6 +1,7 @@
 /** Small shared helpers for the Log's message builders (kept pure, no React). */
 import { formatWholeNumber } from '@/lib/formatNumber';
 import { getElementBySymbol } from '@/lib/game';
+import { isRecord } from '@/lib/records';
 import type { LogCategory, LogNames, RawLogEntry } from './logTypes';
 
 export interface DescribedEntry {
@@ -31,9 +32,9 @@ export const firstNonEmpty = (...values: (string | null | undefined)[]): string 
 
 /** Per-element change in the hold (positive = gained); empty when the entry has no cargo detail. */
 export function cargoDeltas(diff: StateDiff | undefined): Record<string, number> {
-  const side = (value: unknown): Record<string, number> => {
-    const items = (value as { items?: unknown } | null)?.items;
-    return items && typeof items === 'object' ? (items as Record<string, number>) : {};
+  const side = (value: unknown): Readonly<Record<string, unknown>> => {
+    if (!isRecord(value) || !isRecord(value.items)) return {};
+    return value.items;
   };
   const before = side(diff?.cargo?.prev);
   const after = side(diff?.cargo?.next);
@@ -61,8 +62,8 @@ export function numberChange(entry: RawLogEntry, key: string): number {
 
 export function addedIds(diff: StateDiff[string] | undefined): string[] {
   if (!diff || !Array.isArray(diff.next)) return [];
-  const before = new Set(Array.isArray(diff.prev) ? (diff.prev as unknown[]) : []);
-  return (diff.next as unknown[]).filter((id) => !before.has(id)).map(String);
+  const before = new Set<unknown>(Array.isArray(diff.prev) ? diff.prev : []);
+  return diff.next.filter((id) => !before.has(id)).map(String);
 }
 
 export interface ContractLike {
@@ -75,6 +76,28 @@ export interface ContractLike {
   originSystemId?: string;
   bidCredits?: number;
   title?: string;
+}
+
+const optStr = (value: unknown): string | undefined =>
+  typeof value === 'string' ? value : undefined;
+
+const optNum = (value: unknown): number | undefined =>
+  typeof value === 'number' ? value : undefined;
+
+/** Narrow an untrusted persisted object into a `ContractLike` view without type assertions. */
+export function toContractLike(value: unknown): ContractLike {
+  if (!isRecord(value)) return {};
+  return {
+    id: optStr(value.id),
+    kind: optStr(value.kind),
+    passengerName: optStr(value.passengerName),
+    elementSymbol: optStr(value.elementSymbol),
+    elementQuantity: optNum(value.elementQuantity),
+    destinationSystemId: optStr(value.destinationSystemId),
+    originSystemId: optStr(value.originSystemId),
+    bidCredits: optNum(value.bidCredits),
+    title: optStr(value.title),
+  };
 }
 
 export function contractSubject(contract: ContractLike): string {

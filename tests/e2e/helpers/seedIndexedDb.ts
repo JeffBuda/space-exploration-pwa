@@ -5,6 +5,22 @@ export interface SeedGameRunOptions {
   lastTimestampMs: number;
   /** Off by default, so a seeded journey's controls never sit under a first-visit help dialog. */
   tutorialEnabled?: boolean;
+  /** Optional legacy/persisted auxiliary stores to seed before booting the app. */
+  logs?: readonly unknown[];
+  pybotLibrary?: readonly unknown[];
+  pybotConsole?: readonly unknown[];
+  pybotVmLog?: readonly unknown[];
+  desktopPrefs?: string;
+}
+
+interface SeedStoresPayload {
+  state: unknown;
+  lastTimestampMs: number;
+  logs?: readonly unknown[];
+  pybotLibrary?: readonly unknown[];
+  pybotConsole?: readonly unknown[];
+  pybotVmLog?: readonly unknown[];
+  desktopPrefs?: string;
 }
 
 function withTutorial(state: unknown, enabled: boolean): unknown {
@@ -13,40 +29,71 @@ function withTutorial(state: unknown, enabled: boolean): unknown {
 }
 
 /**
- * Writes `{ state, lastTimestampMs }` into `space_idle_db` / `gameState` /
- * `current_run` (matching src/lib/persistence.ts) in the page's main world.
+ * Writes `space_idle_db` (plus any optional auxiliary IndexedDB stores and `desktopPrefs`)
+ * in the page's main world before the app boots.
  */
-async function seedIndexedDbInPage(payload: {
-  state: unknown;
-  lastTimestampMs: number;
-}): Promise<boolean> {
-  // Inlined constants: page.evaluate serializes function source, not closure scope.
-  const DB_NAME = 'space_idle_db';
-  const STORE_NAME = 'gameState';
-  const KEY = 'current_run';
-  const VERSION = 1;
-
-  const request = indexedDB.open(DB_NAME, VERSION);
-  return new Promise((resolve, reject) => {
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    request.onsuccess = () => {
-      const db = request.result;
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      store.put({ state: payload.state, lastTimestampMs: payload.lastTimestampMs }, KEY);
-      tx.oncomplete = () => {
-        db.close();
-        resolve(true);
+async function seedIndexedDbInPage(payload: SeedStoresPayload): Promise<boolean> {
+  const putKeyValue = (
+    dbName: string,
+    storeName: string,
+    entries: readonly [string, unknown][],
+    keyPath?: string
+  ): Promise<void> =>
+    new Promise((resolve, reject) => {
+      const request = indexedDB.open(dbName, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(storeName)) {
+          if (keyPath) db.createObjectStore(storeName, { keyPath });
+          else db.createObjectStore(storeName);
+        }
       };
-      tx.onerror = () => reject(tx.error ?? new Error('transaction failed'));
-    };
-    request.onerror = () => reject(request.error ?? new Error('request failed'));
-  });
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        for (const [key, value] of entries) {
+          if (keyPath) store.put(value);
+          else store.put(value, key);
+        }
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error ?? new Error(`transaction failed: ${dbName}`));
+      };
+      request.onerror = () => reject(request.error ?? new Error(`open failed: ${dbName}`));
+    });
+
+  await putKeyValue('space_idle_db', 'gameState', [
+    ['current_run', { state: payload.state, lastTimestampMs: payload.lastTimestampMs }],
+  ]);
+
+  if (payload.logs !== undefined) {
+    await putKeyValue('space_idle_logs', 'space_idle_logs', [['ring_buffer', payload.logs]]);
+  }
+  if (payload.pybotLibrary !== undefined) {
+    const validKeyed = payload.pybotLibrary.filter(
+      (item): item is Record<string, unknown> =>
+        typeof item === 'object' && item !== null && 'id' in item
+    );
+    await putKeyValue(
+      'pybot_library_db',
+      'scripts',
+      validKeyed.map((item, idx) => [String(idx), item]),
+      'id'
+    );
+  }
+  if (payload.pybotConsole !== undefined) {
+    await putKeyValue('pybot_console_db', 'entries', [['ring', payload.pybotConsole]]);
+  }
+  if (payload.pybotVmLog !== undefined) {
+    await putKeyValue('pybot_vmlog_db', 'entries', [['ring', payload.pybotVmLog]]);
+  }
+  if (payload.desktopPrefs !== undefined) {
+    window.localStorage.setItem('space-exploration:desktop-prefs-v2', payload.desktopPrefs);
+  }
+  return true;
 }
 
 function isMinigameRun(state: unknown): boolean {
@@ -80,6 +127,11 @@ export async function seedGameRun(page: Page, options: SeedGameRunOptions): Prom
   await page.evaluate(seedIndexedDbInPage, {
     state: withTutorial(options.state, options.tutorialEnabled ?? false),
     lastTimestampMs: options.lastTimestampMs,
+    logs: options.logs,
+    pybotLibrary: options.pybotLibrary,
+    pybotConsole: options.pybotConsole,
+    pybotVmLog: options.pybotVmLog,
+    desktopPrefs: options.desktopPrefs,
   });
   await page.unroute(`**${SEED_STUB_PATH}`);
   await page.goto('/');

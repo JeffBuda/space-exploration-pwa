@@ -45,11 +45,10 @@ Playwright already follows the same idea: `playwright.config.ts` honours `E2E_PO
 
 ## PR / Handoff Rule
 
-Whenever opening a PR, preparing a handoff, or finishing a feature/bugfix task for review, invoke and follow the `pr-audit-handoff` skill before concluding the turn, and include the resulting **Code Review Bundle** in the response/PR description.
+Whenever opening a PR, preparing a handoff, or finishing a feature/bugfix task for review, invoke and follow the `pr-audit-handoff` skill before concluding the turn.
 
 - Skill: `.claude/skills/pr-audit-handoff/SKILL.md` (mirrored at `.agents/skills/pr-audit-handoff/SKILL.md`)
-- The skill runs `tsc --noEmit`, `npm run lint`, `npm run test:coverage`, `npm run diff-coverage`, `npm run knip` / `knip:prod`, `npm run depcruise`, `npm run format:check`, `npm run build`, performs the AI-slop audit, and emits the compact `## 🔍 Code Review Bundle` that must be the last substantive section of the PR description.
-- PR descriptions also include a **Pull Request Explanation** before the bundle: pseudocode for the changed logic, at least one Mermaid diagram, and the risks and gaps (see `CLAUDE.md` PR rule 4).
+- The skill runs all required quality gates and the Anti-Slop audit, and formats the PR description using the **progressive disclosure** template in `.github/PULL_REQUEST_TEMPLATE.md`: TL;DR → What Changed → Verification → Risks & Gaps → collapsible `<details>` Deep Dive (pseudocode + Mermaid diagram) at the bottom. Do **not** include verbatim diff dumps or changed-file listings in the PR body.
 - On successful completion of work, always create a Draft PR (or push to the existing one) without being asked.
 - PRs are created as Draft; immediately after creation, arm `gh pr merge --auto --squash` and do not poll CI (see `CLAUDE.md` § PR Workflow Instructions). Never manually merge or bypass required checks without explicit user approval.
 - **Screenshots are never committed to Git.** When a PR changes UI, capture mobile (390×844) and desktop (1280×800) screenshots of the changed game areas into the session scratchpad, outside the repo, and attach them with `gh pr create|edit|comment --attach` (requires `gh` v2.99.0+; warn the user if unavailable). Nemotron and Baidu models skip this entirely. Full steps: `CLAUDE.md` PR rule 5.

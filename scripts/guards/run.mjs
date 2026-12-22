@@ -2,6 +2,7 @@
 import { runDocPaths } from './docPaths.mjs';
 import { runCommentDensity } from './commentDensity.mjs';
 import { runMinigameScopeGuard } from './minigameScopeGuard.mjs';
+import { runLegacyFixturesGuard } from './legacyFixturesGuard.mjs';
 import { runProtectedConfigGuard } from './protectedConfigGuard.mjs';
 import { registryProblems } from '../minigameRegistry.mjs';
 import { resolveBaseRef } from '../baseRef.mjs';
@@ -42,6 +43,10 @@ const results = [
   report('comment policy (playkit and starbot)', runCommentDensity()),
   report('docs name paths that exist', runDocPaths()),
   report(`game scope (${branch} vs ${base})`, runMinigameScopeGuard({ branch, base })),
+  report(
+    `legacy fixtures append-only (${branch} vs ${base})`,
+    runLegacyFixturesGuard({ branch, base })
+  ),
   report(`protected config (${branch} vs ${base})`, runProtectedConfigGuard({ branch, base })),
   report(`pybot scope (${branch} vs ${base})`, scopeProblems({ branch, base })),
   report(

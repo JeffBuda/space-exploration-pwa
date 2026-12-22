@@ -1,23 +1,52 @@
 /** Log lines of a game whose def declares them, read from the kind the entry's state diff names. */
+import { isRecord } from '@/lib/records';
 import { bodyName, made, type DescribedEntry } from './logMessageParts';
 import type { LogNames, RawLogEntry } from './logTypes';
 import type { MinigameLogText } from '@/engine/minigames/outcome.types';
 
-interface DiffSide {
-  active?: { kind?: unknown } | null;
-  lastResult?: { won?: unknown } | null;
-  lastAssist?: { roll: number; threshold: number; succeeded: boolean } | null;
+interface AssistRoll {
+  readonly roll: number;
+  readonly threshold: number;
+  readonly succeeded: boolean;
 }
 
-const sideOf = (entry: RawLogEntry, side: 'prev' | 'next'): DiffSide | undefined =>
-  entry.stateDiff?.minigames?.[side] as DiffSide | undefined;
+const sideOf = (
+  entry: RawLogEntry,
+  side: 'prev' | 'next'
+): Readonly<Record<string, unknown>> | undefined => {
+  const raw = entry.stateDiff?.minigames?.[side];
+  return isRecord(raw) ? raw : undefined;
+};
 
 const asKind = (value: unknown): string | undefined =>
   typeof value === 'string' ? value : undefined;
 
+function activeKindOf(entry: RawLogEntry, side: 'prev' | 'next'): string | undefined {
+  const active = sideOf(entry, side)?.active;
+  return isRecord(active) ? asKind(active.kind) : undefined;
+}
+
+function lastResultWon(entry: RawLogEntry, side: 'prev' | 'next'): boolean | undefined {
+  const result = sideOf(entry, side)?.lastResult;
+  return isRecord(result) && typeof result.won === 'boolean' ? result.won : undefined;
+}
+
+function lastAssistRoll(entry: RawLogEntry, side: 'prev' | 'next'): AssistRoll | undefined {
+  const assist = sideOf(entry, side)?.lastAssist;
+  if (
+    !isRecord(assist) ||
+    typeof assist.roll !== 'number' ||
+    typeof assist.threshold !== 'number' ||
+    typeof assist.succeeded !== 'boolean'
+  ) {
+    return undefined;
+  }
+  return { roll: assist.roll, threshold: assist.threshold, succeeded: assist.succeeded };
+}
+
 /** The game the entry is about: named by a submit, else by the run that began or ended. */
 function kindOf(entry: RawLogEntry, side: 'prev' | 'next'): string | undefined {
-  return asKind(entry.action?.payload?.kind) ?? asKind(sideOf(entry, side)?.active?.kind);
+  return asKind(entry.action?.payload?.kind) ?? activeKindOf(entry, side);
 }
 
 function textOf(entry: RawLogEntry, names: LogNames, side: 'prev' | 'next') {
@@ -60,8 +89,8 @@ export function describeGameResult(
   names: LogNames
 ): DescribedEntry | undefined {
   const text = textOf(entry, names, 'prev');
-  const won = sideOf(entry, 'next')?.lastResult?.won;
-  if (!text || typeof won !== 'boolean') return undefined;
+  const won = lastResultWon(entry, 'next');
+  if (!text || won === undefined) return undefined;
   return line(text, fill(won ? text.won : text.lost, entry, names));
 }
 
@@ -72,7 +101,7 @@ export function describeGameAssist(
 ): DescribedEntry | undefined {
   const text = textOf(entry, names, 'prev');
   if (!text) return undefined;
-  const rolled = sideOf(entry, 'next')?.lastAssist;
+  const rolled = lastAssistRoll(entry, 'next');
   if (!rolled) return line(text, 'Rolled the d100');
   const verdict = rolled.succeeded ? text.assistWon : text.assistLost;
   return line(text, `Rolled d100: ${rolled.roll} (needed ${rolled.threshold}+), ${verdict}`);

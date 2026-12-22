@@ -20,6 +20,7 @@ import {
 } from '@/lib/saveMigrations';
 import { migrateSave } from '@/lib/saveMigrationChain';
 import { isValidLoanState } from '@/lib/saveLoanState';
+import { isRecord } from '@/lib/records';
 import { isValidColonyState } from '@/lib/saveColonyState';
 
 const DB_NAME = 'space_idle_db';
@@ -112,11 +113,10 @@ export function loadSavedRun(): Promise<PersistedRun | null> {
  * the app boots a fresh seeded run instead of crashing on undefined fields.
  */
 function toValidPersistedRun(value: unknown): PersistedRun | null {
-  const run = value as { state?: unknown; lastTimestampMs?: unknown } | null | undefined;
-  if (run === null || run === undefined || typeof run !== 'object') return null;
-  const state = migrateSave(run.state);
-  return isValidGameState(state) && isValidTimestamp(run.lastTimestampMs)
-    ? ({ ...run, state } as PersistedRun)
+  if (!isRecord(value)) return null;
+  const state = migrateSave(value.state);
+  return isValidGameState(state) && isValidTimestamp(value.lastTimestampMs)
+    ? { state, lastTimestampMs: value.lastTimestampMs }
     : null;
 }
 
@@ -150,30 +150,19 @@ export function importSave(json: string): PersistedRun | null {
   } catch {
     return null;
   }
-  if (parsed === null || typeof parsed !== 'object') return null;
-  const migrated = {
-    ...parsed,
-    state: migrateSave((parsed as { state?: unknown }).state),
-  };
-  return isValidSavePayload(migrated) ? migrated : null;
+  if (!isRecord(parsed) || parsed.schema !== 'space_idle_save_v1') return null;
+  const state = migrateSave(parsed.state);
+  return isValidGameState(state) && isValidTimestamp(parsed.lastTimestampMs)
+    ? { state, lastTimestampMs: parsed.lastTimestampMs }
+    : null;
 }
 
-/** Type guard: `value` is a fully valid persisted run payload. */
-function isValidSavePayload(value: unknown): value is PersistedRun {
-  const run = value as { schema?: unknown; state?: unknown; lastTimestampMs?: unknown } | null;
-  if (run === null || typeof run !== 'object') return false;
-  if (run.schema !== 'space_idle_save_v1') return false;
-  return isValidGameState(run.state) && isValidTimestamp(run.lastTimestampMs);
-}
-
-function isValidUniverseState(state: Partial<GameState>): boolean {
+function isValidUniverseState(state: Readonly<Record<string, unknown>>): boolean {
   return (
     isString(state.originalSeed) &&
     isPlainRecord(state.universeNodes) &&
     Array.isArray(state.universeEdges) &&
-    state.universeEdges.every((edge) =>
-      isBoolean((edge as { hasPirates?: unknown } | null)?.hasPirates)
-    ) &&
+    state.universeEdges.every((edge) => isRecord(edge) && isBoolean(edge.hasPirates)) &&
     isPlainRecord(state.universeBodies) &&
     isPlainRecord(state.portMarkets) &&
     isStringArray(state.revealedNodeIds) &&
@@ -181,7 +170,7 @@ function isValidUniverseState(state: Partial<GameState>): boolean {
   );
 }
 
-function isValidRunState(state: Partial<GameState>): boolean {
+function isValidRunState(state: Readonly<Record<string, unknown>>): boolean {
   return (
     isFiniteNumber(state.credits) &&
     isValidFinancialState(state) &&
@@ -205,11 +194,11 @@ function isValidRunState(state: Partial<GameState>): boolean {
   );
 }
 
-function isValidLoansAndColonies(state: Partial<GameState>): boolean {
+function isValidLoansAndColonies(state: Readonly<Record<string, unknown>>): boolean {
   return isValidLoanState(state) && isValidColonyState(state);
 }
 
-function isValidContractState(state: Partial<GameState>): boolean {
+function isValidContractState(state: Readonly<Record<string, unknown>>): boolean {
   return (
     Array.isArray(state.activeContracts) &&
     state.activeContracts.every(isActiveContractShape) &&
@@ -218,41 +207,38 @@ function isValidContractState(state: Partial<GameState>): boolean {
   );
 }
 
-function isValidProbeState(state: Partial<GameState>): boolean {
+function isValidProbeState(state: Readonly<Record<string, unknown>>): boolean {
   return isValidProbeStateSlice(state);
 }
 
 function isActiveContractShape(value: unknown): boolean {
-  const contract = value as Record<string, unknown> | null;
   return (
-    contract !== null &&
-    typeof contract === 'object' &&
-    isString(contract.id) &&
-    isString(contract.destinationSystemId) &&
-    (contract.remainingSeconds === null || typeof contract.remainingSeconds === 'number') &&
-    (contract.timeLimitSeconds === null || typeof contract.timeLimitSeconds === 'number') &&
-    isString(contract.deadlineBucket) &&
-    typeof contract.bidCredits === 'number' &&
-    typeof contract.depositCredits === 'number'
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.destinationSystemId) &&
+    (value.remainingSeconds === null || typeof value.remainingSeconds === 'number') &&
+    (value.timeLimitSeconds === null || typeof value.timeLimitSeconds === 'number') &&
+    isString(value.deadlineBucket) &&
+    typeof value.bidCredits === 'number' &&
+    typeof value.depositCredits === 'number'
   );
 }
 
 function isValidGameState(value: unknown): value is GameState {
-  if (value === null || typeof value !== 'object') return false;
-  const state = value as Partial<GameState>;
-  if (typeof state.gamePhase !== 'string' || !VALID_PHASES.has(state.gamePhase)) return false;
+  if (!isRecord(value)) return false;
+  if (typeof value.gamePhase !== 'string' || !VALID_PHASES.has(value.gamePhase)) return false;
   return (
-    isValidUniverseState(state) &&
-    isValidRunState(state) &&
-    isValidMilestoneState(state) &&
-    isValidMinigamesState(state.minigames, MINIGAME_KINDS) &&
-    isValidDebugState(state.debug, MINIGAME_KINDS) &&
-    isValidTutorialState(state.tutorial)
+    isValidUniverseState(value) &&
+    isValidRunState(value) &&
+    isValidMilestoneState(value) &&
+    isValidMinigamesState(value.minigames, MINIGAME_KINDS) &&
+    isValidDebugState(value.debug, MINIGAME_KINDS) &&
+    isValidTutorialState(value.tutorial)
   );
 }
 
 /** Milestone fields are optional so pre-US-018 saves still load; hydration defaults them. */
-function isValidMilestoneState(state: Partial<GameState>): boolean {
+function isValidMilestoneState(state: Readonly<Record<string, unknown>>): boolean {
   const milestonesValid =
     state.milestones === undefined || isValidMilestoneCounters(state.milestones);
   const unlockedValid =
@@ -263,21 +249,20 @@ function isValidMilestoneState(state: Partial<GameState>): boolean {
 }
 
 function isValidMilestoneCounters(value: unknown): value is MilestoneCounters {
-  if (value === null || typeof value !== 'object') return false;
-  const m = value as Partial<MilestoneCounters>;
+  if (!isRecord(value)) return false;
   return (
-    typeof m.totalWarpSeconds === 'number' &&
-    typeof m.piratesEvadedCount === 'number' &&
-    typeof m.tradesCompletedCount === 'number' &&
-    typeof m.safeLandingsCount === 'number' &&
-    typeof m.frontierEdgesChartedCount === 'number' &&
-    typeof m.multiHopCompleted === 'boolean' &&
-    typeof m.minedExoticOrRare === 'boolean' &&
-    typeof m.visitedNonSolSystem === 'boolean'
+    typeof value.totalWarpSeconds === 'number' &&
+    typeof value.piratesEvadedCount === 'number' &&
+    typeof value.tradesCompletedCount === 'number' &&
+    typeof value.safeLandingsCount === 'number' &&
+    typeof value.frontierEdgesChartedCount === 'number' &&
+    typeof value.multiHopCompleted === 'boolean' &&
+    typeof value.minedExoticOrRare === 'boolean' &&
+    typeof value.visitedNonSolSystem === 'boolean'
   );
 }
 
-function isValidTimestamp(value: unknown): boolean {
+function isValidTimestamp(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
@@ -343,13 +328,11 @@ function isActiveHop(
   value: unknown
 ): value is { fromNodeId: string; toNodeId: string; remainingSeconds: number; energyCost: number } {
   return (
-    value !== null &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    typeof (value as Record<string, unknown>).fromNodeId === 'string' &&
-    typeof (value as Record<string, unknown>).toNodeId === 'string' &&
-    typeof (value as Record<string, unknown>).remainingSeconds === 'number' &&
-    typeof (value as Record<string, unknown>).energyCost === 'number'
+    isRecord(value) &&
+    typeof value.fromNodeId === 'string' &&
+    typeof value.toNodeId === 'string' &&
+    typeof value.remainingSeconds === 'number' &&
+    typeof value.energyCost === 'number'
   );
 }
 

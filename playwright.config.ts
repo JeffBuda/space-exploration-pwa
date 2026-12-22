@@ -29,6 +29,7 @@ const APP_PORT = process.env.E2E_PORT ?? '4173';
 const APP_URL = `http://localhost:${APP_PORT}/space-exploration-pwa/`;
 const APP_MATCH = [
   'tests/e2e/uat-core-loops.spec.ts',
+  'tests/e2e/upgrade-compatibility.spec.ts',
   'tests/e2e/browser-controls.spec.ts',
   'tests/e2e/drawer-height-toggle.spec.ts',
   'tests/e2e/layout-audit.spec.ts',

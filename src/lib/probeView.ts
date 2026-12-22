@@ -82,8 +82,17 @@ function plural(count: number, singular: string, pluralWord = `${singular}s`): s
   return count === 1 ? `1 ${singular}` : `${formatWholeNumber(count)} ${pluralWord}`;
 }
 
+export interface ProbeNoticeLike {
+  readonly tierId: string;
+  readonly direction: string;
+  readonly lastSystemName: string;
+  readonly systemsRevealedCount: number;
+  readonly bodiesScannedCount?: number;
+  readonly elementsCatalogedCount?: number;
+}
+
 /** The help-slot report and the Captain's Log line for a probe that lost contact. */
-export function formatProbeNotice(notice: RetiredProbeNotice): string {
+export function formatProbeNotice(notice: RetiredProbeNotice | ProbeNoticeLike): string {
   const bodies = notice.bodiesScannedCount ?? 0;
   const elements = notice.elementsCatalogedCount ?? 0;
   const extras = [

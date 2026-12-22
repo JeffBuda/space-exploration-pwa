@@ -15,6 +15,8 @@
  * `src/engine/stateLogger.ts`; the hooks layer casts at the boundary.
  */
 
+import { isRecord } from '@/lib/records';
+
 const DB_NAME = 'space_idle_logs';
 const STORE_NAME = 'space_idle_logs';
 const VERSION = 1;
@@ -81,6 +83,26 @@ function openDatabase(): Promise<IDBDatabase | null> {
     request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
     request.onblocked = () => resolve(null);
   });
+}
+
+function isLogEntryRecord(value: unknown): value is LogEntry {
+  return (
+    isRecord(value) &&
+    typeof value.seq === 'number' &&
+    typeof value.timestampMs === 'number' &&
+    typeof value.fromPhase === 'string' &&
+    typeof value.toPhase === 'string' &&
+    isRecord(value.stateDiff)
+  );
+}
+
+function isRuntimeErrorRecord(value: unknown): value is RuntimeError {
+  return (
+    isRecord(value) &&
+    typeof value.timestampMs === 'number' &&
+    typeof value.message === 'string' &&
+    (value.type === 'error' || value.type === 'unhandledrejection')
+  );
 }
 
 export function createLogStorage(): LogStorage {
@@ -188,7 +210,8 @@ export function createLogStorage(): LogStorage {
             }
           };
           requests.entries.onsuccess = () => {
-            entries = (requests.entries.result as LogEntry[] | undefined) ?? [];
+            const raw: unknown = requests.entries.result;
+            entries = Array.isArray(raw) ? raw.filter(isLogEntryRecord) : [];
             done();
           };
           requests.snapshot.onsuccess = () => {
@@ -196,7 +219,8 @@ export function createLogStorage(): LogStorage {
             done();
           };
           requests.errors.onsuccess = () => {
-            errors = (requests.errors.result as RuntimeError[] | undefined) ?? [];
+            const raw: unknown = requests.errors.result;
+            errors = Array.isArray(raw) ? raw.filter(isRuntimeErrorRecord) : [];
             done();
           };
           [requests.entries, requests.snapshot, requests.errors].forEach((request) => {

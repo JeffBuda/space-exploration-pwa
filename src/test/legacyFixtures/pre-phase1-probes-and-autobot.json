@@ -1,0 +1,356 @@
+{
+  "fixtureVersion": 1,
+  "description": "Frozen pre-Phase-1 (pre-PR #404) snapshot: legacy recon/survey probes, legacy AutoBot charter, missing pybot/nextNpcSeqId, and historical space_idle_logs containing retired probe tier ids and AutoBot actions.",
+  "expected": {
+    "credits": 2450,
+    "gamePhase": "STAR_SYSTEM_HUB",
+    "currentLocationId": "sol",
+    "migratedProbes": {
+      "recon_mk1": 2,
+      "recon_mk2": 1,
+      "recon_mk3": 0
+    },
+    "expectedLogSubstrings": [
+      "Bought Recon Probe Mk I (45 CR)",
+      "Bought Recon Probe Mk II (110 CR)",
+      "Launched Recon Probe Mk I toward NE",
+      "Launched Recon Probe Mk II toward SW",
+      "Recon Probe Mk I (NE) lost contact at Alpha Centauri"
+    ]
+  },
+  "space_idle_db": {
+    "schema": "space_idle_save_v1",
+    "lastTimestampMs": 1797900000000,
+    "state": {
+      "gamePhase": "STAR_SYSTEM_HUB",
+      "originalSeed": "legacy-pre-phase1-seed",
+      "credits": 2450,
+      "currentEnergy": 84,
+      "maxEnergy": 100,
+      "cargo": {
+        "Fe": 6,
+        "Au": 2
+      },
+      "discoveredElementIds": [26, 79],
+      "endlessMode": false,
+      "currentLocationId": "sol",
+      "lastSpaceportSystemId": "sol",
+      "activeRoute": ["alpha"],
+      "routeLegsDone": 0,
+      "activeHop": null,
+      "selectedBodyId": null,
+      "scannedBodyIds": ["sol:earth"],
+      "miningElement": null,
+      "miningProgressSeconds": 0,
+      "ambushTriggeredThisLeg": false,
+      "routeSlots": {
+        "slot1": ["alpha"]
+      },
+      "systemMenuOpen": false,
+      "debugConsoleOpen": false,
+      "universeNodes": {
+        "sol": {
+          "id": "sol",
+          "name": "Sol",
+          "x": 0,
+          "y": 0,
+          "hasSpaceport": true,
+          "dockingFeeCredits": 5,
+          "resourceHints": ["Fe", "Si"],
+          "spectralClass": "G"
+        },
+        "alpha": {
+          "id": "alpha",
+          "name": "Alpha Centauri",
+          "x": 4,
+          "y": -3,
+          "hasSpaceport": true,
+          "dockingFeeCredits": 10,
+          "resourceHints": ["Au", "Cu"],
+          "spectralClass": "G"
+        },
+        "sirius": {
+          "id": "sirius",
+          "name": "Sirius",
+          "x": 9,
+          "y": -6,
+          "hasSpaceport": false,
+          "dockingFeeCredits": 0,
+          "resourceHints": ["Ti"],
+          "spectralClass": "A"
+        }
+      },
+      "universeEdges": [
+        {
+          "id": "alpha--sol",
+          "sourceId": "sol",
+          "targetId": "alpha",
+          "distanceLY": 5,
+          "hasPirates": false
+        },
+        {
+          "id": "alpha--sirius",
+          "sourceId": "alpha",
+          "targetId": "sirius",
+          "distanceLY": 6,
+          "hasPirates": true
+        }
+      ],
+      "universeBodies": {
+        "sol": [
+          {
+            "id": "sol:earth",
+            "name": "Earth",
+            "kind": "planet",
+            "safety": "Safe",
+            "resourceHints": ["Fe"],
+            "minableElements": ["Fe", "Si"],
+            "orbitIndex": 0
+          }
+        ],
+        "alpha": [
+          {
+            "id": "alpha:b",
+            "name": "Alpha b",
+            "kind": "planet",
+            "safety": "Unsafe",
+            "resourceHints": ["Au"],
+            "minableElements": ["Au", "Cu"],
+            "orbitIndex": 0
+          }
+        ],
+        "sirius": []
+      },
+      "portMarkets": {
+        "sol": {
+          "Fe": { "bid": 10, "ask": 14 },
+          "Au": { "bid": 120, "ask": 150 }
+        },
+        "alpha": {
+          "Fe": { "bid": 12, "ask": 16 },
+          "Au": { "bid": 140, "ask": 170 }
+        }
+      },
+      "revealedNodeIds": ["sol", "alpha"],
+      "scannedSystemIds": ["sol"],
+      "knownPirateEdgeIds": [],
+      "knownClearEdgeIds": ["alpha--sol"],
+      "probeChartedEdgeIds": ["alpha--sol"],
+      "probes": {
+        "recon": 2,
+        "survey": 1
+      },
+      "activeProbes": [
+        {
+          "id": "probe-legacy-1",
+          "tierId": "recon",
+          "direction": "NE",
+          "originNodeId": "sol",
+          "currentNodeId": "sol",
+          "legToNodeId": "alpha",
+          "legEdgeId": "alpha--sol",
+          "legDistanceLY": 5,
+          "legRemainingSeconds": 45,
+          "remainingRangeLY": 35,
+          "visitedNodeIds": ["sol"],
+          "discoveredCount": 0
+        },
+        {
+          "id": "probe-legacy-2",
+          "tierId": "survey",
+          "direction": "E",
+          "originNodeId": "sol",
+          "currentNodeId": "alpha",
+          "legToNodeId": "sirius",
+          "legEdgeId": "alpha--sirius",
+          "legDistanceLY": 6,
+          "legRemainingSeconds": 120,
+          "remainingRangeLY": 50,
+          "visitedNodeIds": ["sol", "alpha"],
+          "discoveredCount": 1
+        }
+      ],
+      "latestRetiredProbeNotice": {
+        "id": "retired-legacy-1",
+        "tierId": "survey",
+        "direction": "NE",
+        "systemsRevealedCount": 2,
+        "lastSystemId": "alpha",
+        "lastSystemName": "Alpha Centauri",
+        "reason": "dead_end"
+      },
+      "autobot": {
+        "mode": "ACTIVE",
+        "id": "legacy-charter-1",
+        "orders": ["mine", "trade"]
+      },
+      "activeContracts": [],
+      "recentExpiredContracts": [],
+      "elapsedSeconds": 3600,
+      "totalElapsedSeconds": 3600,
+      "pendingMaintenanceCredits": 12,
+      "hourlyRemainderSeconds": 900,
+      "financialLedger": [
+        {
+          "id": "fin-1",
+          "timestampElapsedSeconds": 120,
+          "kind": "TRADE_SELL",
+          "deltaCredits": 250,
+          "balanceAfter": 2450,
+          "description": "Sold 5 Iron"
+        }
+      ],
+      "triggeredFinancialAlertIds": [],
+      "financialAlerts": [],
+      "bankruptcyCreditLimit": -500,
+      "totalCreditsEarned": 2450,
+      "visitedSystemIds": ["sol"],
+      "landedBodyIds": ["sol:earth"],
+      "contractsCompletedCount": 1,
+      "colonies": [],
+      "colonyEstablishment": null,
+      "activeLoans": [],
+      "totalLoanBorrowedCredits": 0,
+      "lastDiscovery": null,
+      "milestones": {
+        "totalWarpSeconds": 180,
+        "piratesEvadedCount": 1,
+        "tradesCompletedCount": 3,
+        "safeLandingsCount": 2,
+        "frontierEdgesChartedCount": 1,
+        "multiHopCompleted": false,
+        "minedExoticOrRare": true,
+        "visitedNonSolSystem": true
+      },
+      "unlockedAchievementIds": [],
+      "minigames": {
+        "attempts": {},
+        "active": null,
+        "lastAssist": null,
+        "lastResult": null
+      },
+      "debug": {
+        "tuned": false,
+        "commandUsed": false,
+        "minigameTuning": {}
+      },
+      "tutorial": {
+        "enabled": false,
+        "dismissedScreenIds": ["INSTALL_GATE"]
+      }
+    }
+  },
+  "space_idle_logs": [
+    {
+      "seq": 1,
+      "timestampMs": 1797899000000,
+      "action": { "type": "BUY_PROBE", "payload": { "tierId": "recon" } },
+      "fromPhase": "SPACEPORT_MARKET",
+      "toPhase": "SPACEPORT_MARKET",
+      "stateDiff": {}
+    },
+    {
+      "seq": 2,
+      "timestampMs": 1797899010000,
+      "action": { "type": "BUY_PROBE", "payload": { "tierId": "survey" } },
+      "fromPhase": "SPACEPORT_MARKET",
+      "toPhase": "SPACEPORT_MARKET",
+      "stateDiff": {}
+    },
+    {
+      "seq": 3,
+      "timestampMs": 1797899020000,
+      "action": { "type": "LAUNCH_PROBE", "payload": { "tierId": "recon", "direction": "NE" } },
+      "fromPhase": "STAR_SYSTEM_HUB",
+      "toPhase": "STAR_SYSTEM_HUB",
+      "stateDiff": {}
+    },
+    {
+      "seq": 4,
+      "timestampMs": 1797899030000,
+      "action": { "type": "LAUNCH_PROBE", "payload": { "tierId": "survey", "direction": "SW" } },
+      "fromPhase": "STAR_SYSTEM_HUB",
+      "toPhase": "STAR_SYSTEM_HUB",
+      "stateDiff": {}
+    },
+    {
+      "seq": 5,
+      "timestampMs": 1797899040000,
+      "action": { "type": "TICK", "payload": { "deltaMs": 1000, "deltaSeconds": 1 } },
+      "fromPhase": "STAR_SYSTEM_HUB",
+      "toPhase": "STAR_SYSTEM_HUB",
+      "stateDiff": {
+        "latestRetiredProbeNotice": {
+          "prev": null,
+          "next": {
+            "id": "retired-log-1",
+            "tierId": "recon",
+            "direction": "NE",
+            "systemsRevealedCount": 2,
+            "lastSystemId": "alpha",
+            "lastSystemName": "Alpha Centauri",
+            "reason": "dead_end"
+          }
+        }
+      }
+    },
+    {
+      "seq": 6,
+      "timestampMs": 1797899050000,
+      "action": { "type": "SET_AUTOBOT_MODE", "payload": { "mode": "ACTIVE" } },
+      "fromPhase": "STAR_SYSTEM_HUB",
+      "toPhase": "STAR_SYSTEM_HUB",
+      "stateDiff": {}
+    },
+    {
+      "seq": 7,
+      "timestampMs": 1797899060000,
+      "action": { "type": "RECORD_AUTOBOT_STEP", "payload": { "action": "MINE" } },
+      "fromPhase": "STAR_SYSTEM_HUB",
+      "toPhase": "STAR_SYSTEM_HUB",
+      "stateDiff": {}
+    }
+  ],
+  "pybot_library_db": [
+    {
+      "id": "legacy-user-script",
+      "name": "Old Miner",
+      "source": "def main():\n    return None\n",
+      "languageVersion": 1,
+      "updatedAtMs": 1797899000000
+    },
+    {
+      "corrupted": true,
+      "id": 123
+    }
+  ],
+  "pybot_console_db": [
+    {
+      "id": "pybot-log-1",
+      "seq": 1,
+      "timestampMs": 1797899000000,
+      "elapsedSeconds": 12,
+      "kind": "print",
+      "message": "legacy console entry"
+    },
+    "corrupted-entry"
+  ],
+  "pybot_vmlog_db": [
+    {
+      "id": "pybot-vm-1",
+      "seq": 1,
+      "timestampMs": 1797899000000,
+      "elapsedSeconds": 12,
+      "entityKind": "ship",
+      "entityId": "autopylot",
+      "instructions": 10,
+      "peakStack": 2,
+      "allocations": 1,
+      "memoryBytes": 16,
+      "elapsedMs": 0.4,
+      "message": "legacy vm entry"
+    },
+    null
+  ],
+  "desktopPrefs": "{\"density\":\"compact\",\"unknownLegacyFlag\":true}"
+}

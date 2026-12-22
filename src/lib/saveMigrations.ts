@@ -36,11 +36,13 @@ const PHASE_AFTER_LOST_GAME: Readonly<Record<string, string>> = {
 
 function repairAttempts(value: unknown): Readonly<Record<string, number>> {
   if (!isRecord(value)) return {};
-  return Object.fromEntries(
-    Object.entries(value).filter(
-      ([, count]) => typeof count === 'number' && Number.isInteger(count) && count >= 0
-    )
-  ) as Record<string, number>;
+  const pairs: [string, number][] = [];
+  for (const [key, count] of Object.entries(value)) {
+    if (typeof count === 'number' && Number.isInteger(count) && count >= 0) {
+      pairs.push([key, count]);
+    }
+  }
+  return Object.fromEntries(pairs);
 }
 
 const isWholeNumber = (value: unknown): boolean =>
@@ -234,12 +236,11 @@ export function isValidMinigamesState(value: unknown, kinds: KnownKinds): boolea
 
 /** Save migration: runs saved before pirate lane intel know no lanes either way. */
 export function withLaneIntelDefaults(state: unknown): unknown {
-  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const legacy = state as Record<string, unknown>;
+  if (!isRecord(state)) return state;
   return {
-    ...legacy,
-    knownPirateEdgeIds: legacy.knownPirateEdgeIds ?? [],
-    knownClearEdgeIds: legacy.knownClearEdgeIds ?? [],
+    ...state,
+    knownPirateEdgeIds: state.knownPirateEdgeIds ?? [],
+    knownClearEdgeIds: state.knownClearEdgeIds ?? [],
   };
 }
 
@@ -267,9 +268,8 @@ export function withScanTimerRemoved(state: unknown): unknown {
 
 /** Save migration: runs saved before the discovery reveal have no `lastDiscovery`. */
 export function withDiscoveryDefaults(state: unknown): unknown {
-  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const legacy = state as Record<string, unknown>;
-  return { ...legacy, lastDiscovery: legacy.lastDiscovery ?? null };
+  if (!isRecord(state)) return state;
+  return { ...state, lastDiscovery: state.lastDiscovery ?? null };
 }
 
 function isStarNodeMap(value: unknown): value is Readonly<Record<string, StarNode>> {
@@ -309,9 +309,8 @@ export function withPortMarketDefaults(state: unknown): unknown {
 function migrateActiveContracts(value: unknown): unknown {
   if (!Array.isArray(value)) return value ?? [];
   return value.map((entry: unknown) => {
-    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return entry;
-    const contract: Record<string, unknown> = { ...(entry as Record<string, unknown>) };
-    delete contract.riskTier;
+    if (!isRecord(entry)) return entry;
+    const contract = omitKey(entry, 'riskTier');
     if (typeof contract.deadlineBucket === 'string') return contract;
     const limit = typeof contract.timeLimitSeconds === 'number' ? contract.timeLimitSeconds : null;
     return { ...contract, deadlineBucket: deadlineBucketForSeconds(limit) };
@@ -323,13 +322,12 @@ function migrateActiveContracts(value: unknown): unknown {
  * Default them so those saves keep loading instead of resetting to a fresh run.
  */
 export function withContractDefaults(state: unknown): unknown {
-  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const legacy = state as Record<string, unknown>;
+  if (!isRecord(state)) return state;
   return {
-    ...legacy,
-    activeContracts: migrateActiveContracts(legacy.activeContracts),
-    recentExpiredContracts: legacy.recentExpiredContracts ?? [],
-    elapsedSeconds: legacy.elapsedSeconds ?? 0,
+    ...state,
+    activeContracts: migrateActiveContracts(state.activeContracts),
+    recentExpiredContracts: state.recentExpiredContracts ?? [],
+    elapsedSeconds: state.elapsedSeconds ?? 0,
   };
 }
 
@@ -347,8 +345,8 @@ export function withAutobotRemoved(state: unknown): unknown {
  * fields and `nextNpcSeqId` while preserving invalid payloads for the validator to reject.
  */
 export function withProbeDefaults(state: unknown): unknown {
-  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  return migrateProbeSlice(state as Record<string, unknown>);
+  if (!isRecord(state)) return state;
+  return migrateProbeSlice(state);
 }
 
 /** Saves from before departure moved the destination out of the saved course kept it as the first stop. */

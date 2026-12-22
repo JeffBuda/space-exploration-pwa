@@ -1,7 +1,7 @@
 import { lookup } from '@/lib/records';
 import { useMemo, useState } from 'react';
 import type { GameState } from '@/engine/gameStateMachine';
-import type { ExpiredContractNotice, GameDispatch } from '@/engine/gameStateMachine.types';
+import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import type { LogEntry as LogEntryRecord } from '@/lib/logStorage';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { formatContractExpiredEntries } from '@/components/layout/drawer/logFormat';
@@ -32,7 +32,7 @@ export function useContractsShell(
     setDismissedAlertIds((ids) => [...ids, alertId]);
   const contractAlerts = getLogSnapshotSync()
     .entries.flatMap((entry) =>
-      formatContractExpiredEntries<ExpiredContractNotice>(entry, (notice) =>
+      formatContractExpiredEntries(entry, (notice) =>
         formatExpiredContractMessage(notice, nameOf, activeCount)
       )
     )
