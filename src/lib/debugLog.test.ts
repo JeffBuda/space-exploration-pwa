@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEBUG_LOG_FILTER_OPTIONS,
   MAX_DEBUG_ENTRIES,
   appendDebugLog,
   clearDebugLog,
@@ -64,28 +65,27 @@ describe('debug log store', () => {
 });
 
 describe('debug log categories', () => {
+  it('exposes All logs, Voice API and StarBot filter options without Render', () => {
+    expect(DEBUG_LOG_FILTER_OPTIONS).toEqual([
+      { value: 'all', label: 'All logs' },
+      { value: 'voice', label: 'Voice API' },
+      { value: 'starbot', label: 'StarBot' },
+    ]);
+  });
+
   it('keeps an explicit category and derives one from the label when absent', () => {
     appendDebugLog('voice-api', 's1 start', 1000, 'voice');
-    appendDebugLog('vv.resize', 'vv 390x464', 2000);
-    appendDebugLog('StarBot', '"help" -> help', 3000);
-    appendDebugLog('voice-api', 'derived voice', 4000);
-    appendDebugLog('mystery', 'unclassified', 5000);
-    expect(getDebugLog().map(debugEntryCategory)).toEqual([
-      'voice',
-      'render',
-      'starbot',
-      'voice',
-      'other',
-    ]);
+    appendDebugLog('StarBot', '"help" -> help', 2000);
+    appendDebugLog('voice-api', 'derived voice', 3000);
+    appendDebugLog('mystery', 'unclassified', 4000);
+    expect(getDebugLog().map(debugEntryCategory)).toEqual(['voice', 'starbot', 'voice', 'other']);
   });
 
   it('filters to one subcategory and keeps everything under all', () => {
     appendDebugLog('voice-api', 's1 start', 1000, 'voice');
-    appendDebugLog('keyboard', 'open=true', 2000, 'render');
-    appendDebugLog('StarBot', '"help" -> help', 3000, 'starbot');
-    expect(filterDebugLog(getDebugLog(), 'all')).toHaveLength(3);
+    appendDebugLog('StarBot', '"help" -> help', 2000, 'starbot');
+    expect(filterDebugLog(getDebugLog(), 'all')).toHaveLength(2);
     expect(filterDebugLog(getDebugLog(), 'voice').map((e) => e.text)).toEqual(['s1 start']);
-    expect(filterDebugLog(getDebugLog(), 'render').map((e) => e.text)).toEqual(['open=true']);
     expect(filterDebugLog(getDebugLog(), 'starbot').map((e) => e.text)).toEqual(['"help" -> help']);
     expect(filterDebugLog(getDebugLog(), 'other')).toEqual([]);
   });
@@ -105,8 +105,8 @@ describe('debug log text', () => {
   });
 
   it('formats a line as time, label and text', () => {
-    expect(formatDebugLine({ id: 1, timestampMs: at, label: 'vv.resize', text: 'h=464' })).toBe(
-      '09:05:07.042 [vv.resize] h=464'
+    expect(formatDebugLine({ id: 1, timestampMs: at, label: 'voice-api', text: 's1 start' })).toBe(
+      '09:05:07.042 [voice-api] s1 start'
     );
   });
 

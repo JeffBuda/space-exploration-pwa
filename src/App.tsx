@@ -8,7 +8,6 @@ import {
 } from 'react';
 import { useKeyboardTracker } from '@/hooks/useKeyboardTracker';
 import { useViewportGapRecovery } from '@/hooks/useViewportGapRecovery';
-import { useViewportDiagnostics } from '@/hooks/useViewportDiagnostics';
 import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { useWallClockMs } from '@/hooks/useWallClockMs';
 import { useRouteHandlers } from '@/hooks/useRouteHandlers';
@@ -80,7 +79,6 @@ export const App = () => {
   useViewportGapRecovery();
   // Warm the Developer menu and minigame chunks at idle for a fresh device.
   useEffect(() => scheduleDemoChunkPreload(), []);
-  useViewportDiagnostics();
   const {
     state,
     dispatch,

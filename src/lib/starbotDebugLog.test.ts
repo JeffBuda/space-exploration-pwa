@@ -75,9 +75,9 @@ describe('appendStarbotAuditEntries', () => {
   });
 
   it('clearDebugLogLabel drops only that subtype', () => {
-    appendDebugLog('vv.resize', 'vv line');
+    appendDebugLog('voice-api', 's1 start requested', undefined, 'voice');
     appendStarbotAuditEntries([OK_ENTRY]);
     clearDebugLogLabel(STARBOT_DEBUG_LABEL);
-    expect(getDebugLog().map((entry) => entry.label)).toEqual(['vv.resize']);
+    expect(getDebugLog().map((entry) => entry.label)).toEqual(['voice-api']);
   });
 });

@@ -196,14 +196,14 @@ describe('LogTab', () => {
   });
 
   it('shows the Debug trace only under its own filter, never in All types', async () => {
-    appendDebugLog('vv.resize', 'vv 390x464 t=380');
+    appendDebugLog('voice-api', 's1 start requested', undefined, 'voice');
     render(<LogTab logEntries={entries} />);
     expect(screen.queryByTestId('debug-log')).not.toBeInTheDocument();
     expect(rows()).toHaveLength(3);
 
     await pickFilter('debug');
     expect(screen.getByText('Loading Debug log…')).toBeInTheDocument();
-    expect(await screen.findByTestId('debug-log')).toHaveTextContent('vv 390x464 t=380');
+    expect(await screen.findByTestId('debug-log')).toHaveTextContent('s1 start requested');
     expect(screen.queryAllByTestId('log-entry')).toHaveLength(0);
 
     await pickFilter('all');
@@ -212,25 +212,23 @@ describe('LogTab', () => {
   });
 
   // After the lazy-load test above: picking Debug here must not warm the chunk for it.
-  it('puts the Debug subtype select beside the type select, with experiments below it', async () => {
+  it('puts the Debug subtype select beside the type select without viewport experiments', async () => {
     render(<LogTab logEntries={entries} />);
     await pickFilter('debug');
     const typeSelect = filterSelect();
     const subtypeSelect = await screen.findByLabelText('Filter debug logs by category');
-    const experiments = await screen.findByTestId('viewport-experiments');
+    await screen.findByTestId('debug-log');
     // Both selects share the same filter row (side by side, not stacked):
     // select -> SelectField wrapper div -> the row.
     expect(typeSelect.parentElement?.parentElement).toBe(
       subtypeSelect.parentElement?.parentElement
     );
-    expect(
-      subtypeSelect.compareDocumentPosition(experiments) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    expect(screen.queryByTestId('viewport-experiments')).not.toBeInTheDocument();
   });
 
   it('shows only StarBot lines under the StarBot filter and clears just those', async () => {
     appendDebugLog('StarBot', '"scan Ghost" -> ERROR Unknown or unrevealed target "Ghost".');
-    appendDebugLog('vv.resize', 'vv 390x464 t=380');
+    appendDebugLog('voice-api', 's1 start requested', undefined, 'voice');
     render(<LogTab logEntries={entries} />);
     expect(screen.queryByTestId('starbot-log')).not.toBeInTheDocument();
     expect(rows()).toHaveLength(3);
@@ -238,7 +236,7 @@ describe('LogTab', () => {
     await pickFilter('starbot');
     const panel = await screen.findByTestId('starbot-log');
     expect(panel).toHaveTextContent('"scan Ghost" -> ERROR Unknown or unrevealed target "Ghost".');
-    expect(panel).not.toHaveTextContent('vv 390x464');
+    expect(panel).not.toHaveTextContent('s1 start requested');
     expect(screen.queryAllByTestId('log-entry')).toHaveLength(0);
     // The row's Copy Logs icon stays and copies just the StarBot lines.
     expect(screen.getByRole('button', { name: 'Copy Logs' })).toBeInTheDocument();
@@ -247,7 +245,7 @@ describe('LogTab', () => {
     expect(screen.getByText('No StarBot lines yet')).toBeInTheDocument();
 
     await pickFilter('debug');
-    expect(await screen.findByTestId('debug-log')).toHaveTextContent('vv 390x464 t=380');
+    expect(await screen.findByTestId('debug-log')).toHaveTextContent('s1 start requested');
   });
 
   it('keeps the icon-only Copy Logs on the filter row while Debug is selected (no Copy Debug Log)', async () => {
@@ -288,7 +286,7 @@ describe('LogTab', () => {
 
   it('Copy Logs in the Debug view copies only the subtype-filtered debug lines', async () => {
     const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => {});
-    appendDebugLog('vv.resize', 'vv 390x464 t=380', undefined, 'render');
+    appendDebugLog('StarBot', '"help" -> help', undefined, 'starbot');
     appendDebugLog('voice-api', 's1 start requested', undefined, 'voice');
     appendDebugLog('voice-api', 's1 onend', undefined, 'voice');
     render(<LogTab logEntries={entries} />);
@@ -299,7 +297,7 @@ describe('LogTab', () => {
     const text = copy.mock.calls[0]?.[0] ?? '';
     expect(text.split('\n')).toHaveLength(2);
     expect(text).toContain('[voice-api] s1 start requested');
-    expect(text).not.toContain('vv 390x464');
+    expect(text).not.toContain('"help" -> help');
     copy.mockRestore();
   });
 
