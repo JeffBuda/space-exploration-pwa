@@ -338,6 +338,26 @@ jobs:
           include-hidden-files: true
 
   # -----------------------------------------------------------------------
+  # Engine & Fuzz Tests (required-check gate)
+  # The ruleset requires a check named `Engine & Fuzz Tests`; the matrix above
+  # only reports `(shard n/3)`, so this job reports the combined result under the
+  # required name. Skipped shards (docs-only PRs) count as passing.
+  # -----------------------------------------------------------------------
+  engine-tests-gate:
+    name: Engine & Fuzz Tests
+    needs: engine-tests
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every Engine & Fuzz Tests shard passed
+        env:
+          SHARDS_RESULT: ${{ needs.engine-tests.result }}
+        run: |
+          echo "Engine & Fuzz Tests shards: $SHARDS_RESULT"
+          [ "$SHARDS_RESULT" = "success" ] || [ "$SHARDS_RESULT" = "skipped" ]
+
+  # -----------------------------------------------------------------------
   # UI Component Tests (Vitest jsdom project)
   # Runs for application source, unit test and tooling/configuration changes.
   # A unit-test-only PR must not skip these.

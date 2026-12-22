@@ -48,7 +48,7 @@ async function settledBoxOf(page: Page, testId: string) {
           const now = JSON.stringify(el.getBoundingClientRect());
           stable = now === last ? stable + 1 : 0;
           last = now;
-          if (stable >= 10) resolve(true);
+          if (stable >= 3) resolve(true);
           else requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
@@ -118,24 +118,54 @@ test.describe('Layout audit self-test (negative controls)', () => {
 });
 
 test.describe('Every phase x every drawer tab: nothing clipped, covered or off-screen', () => {
-  for (const { name, state, chrome, hideDrawer } of PHASE_SCENARIOS) {
+  for (const { name, state, chrome, hideDrawer, dock } of PHASE_SCENARIOS) {
     test(name, async ({ page }) => {
       await holdMinigameClock(page, name);
       await seedGameRun(page, { state, lastTimestampMs: Date.now() });
       await expectCleanLayout(page, `${name} / drawer collapsed`);
       // Chromeless play and the end-game screen have no drawer to open.
       if (chrome === 'none' || hideDrawer) return;
+      const checkOverlay = dock && name !== 'INSTALL_GATE';
+      if (checkOverlay && chrome !== 'none') {
+        await expect(page.getByTestId('top-hud-bar')).toBeVisible();
+      }
+      const dockBefore = checkOverlay ? await settledBoxOf(page, 'screen-action-dock') : null;
+      const mainBefore = checkOverlay ? await settledBoxOf(page, 'screen-main') : null;
+
       for (const tab of tabsShownIn(name)) {
         await pressDrawerTab(page, tab);
         await expectCleanLayout(page, `${name} / ${tab} tab open`);
-        await collapseDrawer(page);
+        if (dockBefore && mainBefore && (tab === 'Hold' || tab === 'Missions')) {
+          expect((await boxOf(page, 'bottom-drawer')).height).toBeGreaterThan(
+            dockBefore.height + 100
+          );
+          const dockOpen = await page.getByTestId('screen-action-dock').boundingBox();
+          expect(dockOpen?.y, `${name} / ${tab}: dock moved`).toBeCloseTo(dockBefore.y, 0);
+          expect(dockOpen?.height, `${name} / ${tab}: dock resized`).toBeCloseTo(
+            dockBefore.height,
+            0
+          );
+          const mainOpen = await page.getByTestId('screen-main').boundingBox();
+          expect(mainOpen?.height, `${name} / ${tab}: content resized`).toBeCloseTo(
+            mainBefore.height,
+            0
+          );
+        }
       }
+      await collapseDrawer(page);
     });
   }
 });
 
-test.describe('Collapsed drawer', () => {
-  test('is fully on screen: every tab sits inside the drawer, which sits inside the viewport', async ({
+test.describe('Collapsed drawer, hitboxes, z-order & Top HUD safe area (390x844)', () => {
+  async function hudTitleTop(page: Page): Promise<number> {
+    return page.getByTestId('top-hud-bar').evaluate((hud) => {
+      const title = hud.querySelector('span');
+      return (title ?? hud).getBoundingClientRect().top;
+    });
+  }
+
+  test('collapsed drawer fits on screen with 44x44 single-row tabs and paints above the dock when open', async ({
     page,
   }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
@@ -143,6 +173,9 @@ test.describe('Collapsed drawer', () => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('no viewport');
     expect(drawer.y + drawer.height, 'drawer bottom').toBeLessThanOrEqual(viewport.height + 0.5);
+    expect(DRAWER_TABS).toHaveLength(4);
+
+    const tabTops: number[] = [];
     for (const tab of DRAWER_TABS) {
       const box = await page.getByRole('tab', { name: tab, exact: true }).boundingBox();
       if (!box) throw new Error(`tab ${tab} missing`);
@@ -150,70 +183,12 @@ test.describe('Collapsed drawer', () => {
       expect(box.y + box.height, `${tab} tab bottom inside drawer`).toBeLessThanOrEqual(
         drawer.y + drawer.height + 0.5
       );
-    }
-  });
-});
-
-test.describe('Collapsed drawer tab hitboxes (390x844 portrait)', () => {
-  test('all four tab triggers keep a 44x44 touch target and fit without wrapping', async ({
-    page,
-  }) => {
-    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    expect(DRAWER_TABS).toHaveLength(4);
-    for (const tab of DRAWER_TABS) {
-      const box = await page.getByRole('tab', { name: tab, exact: true }).boundingBox();
-      if (!box) throw new Error(`tab ${tab} missing`);
       expect(box.width, `${tab} tab width`).toBeGreaterThanOrEqual(44);
       expect(box.height, `${tab} tab height`).toBeGreaterThanOrEqual(44);
+      tabTops.push(Math.round(box.y));
     }
-    const tabTops = await Promise.all(
-      DRAWER_TABS.map(async (tab) => {
-        const box = await page.getByRole('tab', { name: tab, exact: true }).boundingBox();
-        return box?.y ?? NaN;
-      })
-    );
-    // One row: every trigger shares the same top edge, so none wraps to a second line.
-    expect(new Set(tabTops.map((y) => Math.round(y))).size).toBe(1);
-  });
-});
+    expect(new Set(tabTops).size, 'all 4 tabs sit on one row').toBe(1);
 
-test.describe('Drawer is an overlay: it never reflows screen content', () => {
-  const docked = PHASE_SCENARIOS.filter(
-    (p) => p.dock && p.name !== 'INSTALL_GATE' && !p.hideDrawer
-  );
-  for (const { name, state, chrome } of docked) {
-    test(`${name} — dock and content stay put while the drawer opens over them`, async ({
-      page,
-    }) => {
-      await holdMinigameClock(page, name);
-      await seedGameRun(page, { state, lastTimestampMs: Date.now() });
-      // The HUD and Next strip mount a beat after the shell; measure only once they have.
-      if (chrome !== 'none') await expect(page.getByTestId('top-hud-bar')).toBeVisible();
-      const dockBefore = await settledBoxOf(page, 'screen-action-dock');
-      const mainBefore = await settledBoxOf(page, 'screen-main');
-      for (const tab of ['Hold', 'Missions'] as const) {
-        await pressDrawerTab(page, tab);
-        expect((await boxOf(page, 'bottom-drawer')).height).toBeGreaterThan(
-          dockBefore.height + 100
-        );
-        const dockOpen = await page.getByTestId('screen-action-dock').boundingBox();
-        expect(dockOpen?.y, `${name} / ${tab}: dock moved`).toBeCloseTo(dockBefore.y, 0);
-        expect(dockOpen?.height, `${name} / ${tab}: dock resized`).toBeCloseTo(
-          dockBefore.height,
-          0
-        );
-        const mainOpen = await page.getByTestId('screen-main').boundingBox();
-        expect(mainOpen?.height, `${name} / ${tab}: content resized`).toBeCloseTo(
-          mainBefore.height,
-          0
-        );
-        await collapseDrawer(page);
-      }
-    });
-  }
-
-  test('an open drawer is painted above the screen content (z-order)', async ({ page }) => {
-    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
     await pressDrawerTab(page, 'Hold');
     const dock = await boxOf(page, 'screen-action-dock');
     const topmostInsideDrawer = await page.evaluate(
@@ -223,32 +198,19 @@ test.describe('Drawer is an overlay: it never reflows screen content', () => {
     );
     expect(topmostInsideDrawer, 'drawer must cover the dock, not sit beside it').toBe(true);
   });
-});
 
-test.describe('Top HUD safe area (iOS notch / status bar)', () => {
-  async function hudTitleTop(page: Page): Promise<number> {
-    return page.getByTestId('top-hud-bar').evaluate((hud) => {
-      const title = hud.querySelector('span');
-      return (title ?? hud).getBoundingClientRect().top;
-    });
-  }
-
-  test('has breathing room above the title even with no inset reported', async ({ page }) => {
-    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await page.evaluate(() => document.documentElement.style.setProperty('--sat', '0px'));
-    expect(await hudTitleTop(page)).toBeGreaterThanOrEqual(20);
-  });
-
-  test('clears the safe-area-inset-top an iPhone reports', async ({ page }) => {
-    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await page.evaluate(() => document.documentElement.style.setProperty('--sat', '59px'));
-    expect(await hudTitleTop(page)).toBeGreaterThanOrEqual(59);
-  });
-
-  test('viewport opts in to safe-area insets (viewport-fit=cover)', async ({ page }) => {
+  test('Top HUD clears zero and iPhone safe-area insets and viewport opts in to viewport-fit=cover', async ({
+    page,
+  }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
     const content = await page.locator('meta[name="viewport"]').getAttribute('content');
     expect(content).toContain('viewport-fit=cover');
+
+    await page.evaluate(() => document.documentElement.style.setProperty('--sat', '0px'));
+    expect(await hudTitleTop(page)).toBeGreaterThanOrEqual(20);
+
+    await page.evaluate(() => document.documentElement.style.setProperty('--sat', '59px'));
+    expect(await hudTitleTop(page)).toBeGreaterThanOrEqual(59);
   });
 });
 

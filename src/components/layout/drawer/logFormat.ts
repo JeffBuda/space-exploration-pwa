@@ -167,15 +167,38 @@ export interface ContractAlertEntry {
   message: string;
 }
 
-interface ExpiredNoticeLike {
-  id: string;
-  expiredAtTick: number;
+export interface ExpiredNoticeLike {
+  readonly id: string;
+  readonly expiredAtTick: number;
+  readonly title: string;
+  readonly originSystemId: string;
+  readonly destinationSystemId: string;
+  readonly bidCredits: number;
+  readonly depositCredits: number;
+}
+
+function toExpiredNotice(value: unknown): ExpiredNoticeLike | null {
+  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.expiredAtTick !== 'number') {
+    return null;
+  }
+  return {
+    id: value.id,
+    expiredAtTick: value.expiredAtTick,
+    title: typeof value.title === 'string' ? value.title : 'Delivery',
+    originSystemId: typeof value.originSystemId === 'string' ? value.originSystemId : '',
+    destinationSystemId:
+      typeof value.destinationSystemId === 'string' ? value.destinationSystemId : '',
+    bidCredits: typeof value.bidCredits === 'number' ? value.bidCredits : 0,
+    depositCredits: typeof value.depositCredits === 'number' ? value.depositCredits : 0,
+  };
 }
 
 function asNotices(value: unknown): ExpiredNoticeLike[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is ExpiredNoticeLike => isRecord(item))
-    : [];
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    const notice = toExpiredNotice(item);
+    return notice ? [notice] : [];
+  });
 }
 
 /**
@@ -184,15 +207,14 @@ function asNotices(value: unknown): ExpiredNoticeLike[] {
  * it with system names and the live slot count), so the Log and the in-screen
  * alert always read the same.
  */
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- N is the caller's notice shape, narrowed from the untyped persisted log diff
-export function formatContractExpiredEntries<N extends ExpiredNoticeLike>(
+export function formatContractExpiredEntries(
   entry: Pick<RawLogEntry, 'timestampMs' | 'stateDiff'>,
-  describe: (notice: N) => string
+  describe: (notice: ExpiredNoticeLike) => string
 ): ContractAlertEntry[] {
   const diff = entry.stateDiff?.recentExpiredContracts;
   if (!diff) return [];
   const before = asNotices(diff.prev);
-  return (asNotices(diff.next) as N[])
+  return asNotices(diff.next)
     .filter((n) => !before.some((p) => p.id === n.id && p.expiredAtTick === n.expiredAtTick))
     .map((notice) => ({
       id: `${notice.id}@${notice.expiredAtTick}`,

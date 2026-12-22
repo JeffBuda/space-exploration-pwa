@@ -962,6 +962,33 @@ export default tseslint.config(
       ],
     },
   },
+  // ---- Ban unsafe type assertions at persistence and persisted-log read boundaries ----
+  {
+    files: [
+      'src/components/layout/drawer/logMessages.ts',
+      'src/components/layout/drawer/logDiffMessages.ts',
+      'src/components/layout/drawer/logFormat.ts',
+      'src/components/layout/drawer/logMessageParts.ts',
+      'src/components/layout/drawer/logMinigame.ts',
+      'src/components/layout/drawer/logPybot.ts',
+      'src/lib/persistence.ts',
+      'src/lib/saveMigrations.ts',
+      'src/lib/saveMigrations.tutorial.ts',
+      'src/lib/saveMigrationChain.ts',
+      'src/lib/saveLoanState.ts',
+      'src/lib/saveColonyState.ts',
+      'src/lib/saveDockingFees.ts',
+      'src/lib/pybotSave.ts',
+      'src/lib/pybotLibrary.ts',
+      'src/lib/pybotConsole.ts',
+      'src/lib/pybotVmLog.ts',
+      'src/lib/desktopPrefs.ts',
+      'src/lib/logStorage.ts',
+    ],
+    rules: {
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
+    },
+  },
   // Tests and Storybook demos may log.
   {
     files: ['src/**/*.test.{ts,tsx}', 'src/stories/**/*.{ts,tsx}'],

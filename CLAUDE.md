@@ -121,7 +121,7 @@ Full gates, Playwright, Storybook builds, screenshots and the audit bundle are t
    - Fix all FAILs as one batch, then run `npm run verify` once more. To check a fixed file first, use that gate's own command, such as `npx eslint <file>` or `npx prettier --check <file>`.
    - For a stacked PR, run `npm run verify -- --base=<base branch>`.
 3. **UI-only checks.** If the PR changes UI (`src/components/`, `src/app/`, `src/stories/`, `src/App*.tsx`, `src/index.css`, `tests/e2e/` or `.storybook/`), run `npm run test:e2e`, `npm run build-storybook` and `npm run test:e2e:storybook` once at PR creation, then capture screenshots (PR rule 5). Otherwise leave Playwright and Storybook builds to CI, and skip screenshots.
-4. **Audit bundle once per PR.** Invoke `pr-audit-handoff` when you open the PR or hand it over for review, not after each push or fix. Where its steps repeat `npm run verify`, quote that run's results instead of re-running them. Skip its Storybook steps unless the PR changes UI. Its production build (`npm run build`, `npm run check:bundle`) runs once, for the bundle. Never run mutation tests locally during PR development — `npm run test:mutation` runs only in CI (the advisory `mutation.yml` / `mutation-weekly.yml` workflows) to save local compute; in the bundle, report it as CI-only.
+4. **Audit once per PR.** Invoke `pr-audit-handoff` when you open the PR or hand it over for review, not after each push or fix. Where its steps repeat `npm run verify`, quote that run's results instead of re-running them. Skip its Storybook steps unless the PR changes UI. Its production build (`npm run build`, `npm run check:bundle`) runs once, before opening the PR. Never run mutation tests locally during PR development — `npm run test:mutation` runs only in CI (the advisory `mutation.yml` / `mutation-weekly.yml` workflows) to save local compute.
 
 Expected cost per PR: one `npm run verify` (plus one re-run after a batch of fixes), one audit bundle, and screenshots only for UI PRs.
 
@@ -211,25 +211,22 @@ tests/e2e/            # Playwright journeys against the built PWA
 
 **Every agent MUST follow these rules when creating/managing PRs:**
 
-1. **Invoke `pr-audit-handoff` once per PR, before review** — when opening the PR or handing it over for review (not after each push or fix; see Verification Budget step 4), invoke and follow the `pr-audit-handoff` skill (`.claude/skills/pr-audit-handoff/SKILL.md`, mirrored at `.agents/skills/pr-audit-handoff/SKILL.md`) before concluding the turn, and include the resulting Code Review Bundle as the last substantive section of the PR description.
+1. **Invoke `pr-audit-handoff` once per PR, before review** — when opening the PR or handing it over for review (not after each push or fix; see Verification Budget step 4), invoke and follow the `pr-audit-handoff` skill (`.claude/skills/pr-audit-handoff/SKILL.md`, mirrored at `.agents/skills/pr-audit-handoff/SKILL.md`) before concluding the turn.
 
 2. **Always create PRs as Draft** — never open a PR as "ready for review" by default. Use `gh pr create --draft` or the equivalent API call.
    - **On successful completion of any work, always create a Draft PR** (after the pre-completion checklist passes and `pr-audit-handoff` has run), then arm auto-merge per rule 3. Do not stop at a local commit or ask whether to open one; if a PR for the branch already exists, push to it instead.
 
 3. **Arm auto-merge immediately; never poll CI** — right after creating the PR, arm `gh pr merge --auto --squash` (or the equivalent API call) so GitHub merges it once every required check passes, then end the turn. **Before arming:** if `origin/main` moved since the branch forked, update the branch first and re-run `npm run check:fast` plus the relevant tests — green checks on a stale head prove nothing about the combined tree (this is how `main` went red on 2026-12-15; see punchlist P-00 in `docs/implementation-punchlist.md`). Never burn turns polling CI (`gh pr checks --watch`, sleep loops, repeated status reads). Do not manually merge, bypass required checks, or merge a red PR without explicit user approval; if auto-merge cannot be armed (permissions, branch protection, draft restrictions), say so in the handoff instead of polling.
 
-4. **Structure every PR description as: natural-language summary → Pull Request Explanation → Code Review Bundle (last).** After completing implementation work:
-   - Open with a natural-language summary of what changed in the PR.
-   - Add a **Pull Request Explanation** section that explains the PR to a reviewer who has not read the diff. It must:
+4. **Structure every PR description with progressive disclosure (`.github/PULL_REQUEST_TEMPLATE.md`):**
+   - **TL;DR**: 1–2 sentences on what changed and why.
+   - **What Changed**: 3–5 concise bullets on behavior and user/developer impact.
+   - **Verification**: short gate summary (`npm run verify`, diff coverage, build/E2E/Storybook, Anti-Slop audit).
+   - **Risks & Gaps**: upgrade/save impact, untested paths, assumptions, known limitations, or deferred work.
+   - **Deep Dive (at the bottom, inside `<details>`)**:
      - Walk through the new or changed logic in **pseudocode**.
-     - Include at least one **diagram** in Mermaid (GitHub renders it) showing the flow, state transitions, or component relationships the PR touches. Use a flowchart, sequence, or state diagram, whichever fits.
-     - **Call out risks and gaps**: untested paths, behavior changes that could affect existing saves or flows, assumptions, known limitations, and anything deliberately deferred.
-   - Then invoke the `pr-audit-handoff` skill and append its entire output (the Code Review Bundle in the exact format specified by that skill). The bundle **must be the last substantive section** in the PR description so reviewers can cross-check against the Living Design & Architecture Bible via the GitHub app without hunting past unrelated text.
-   - The Code Review Bundle must include:
-     - Verification Gate Results (`tsc`, `vitest`, `build`, Anti-Slop Audit)
-     - Changed & Created Files (`git diff --stat`)
-     - Engine & Type Diffs (verbatim diffs for `src/engine/`, which also holds the shared state and map types)
-     - UI / Component Summary (files touched, state consumed, actions dispatched, intentional omissions)
+     - Include at least one **Mermaid diagram** (flowchart, sequence, or state) showing the flow, state transitions, or component relationships touched.
+   - Do **not** paste verbatim `git diff` dumps, `git diff --stat` file listings, or boilerplate code-review-bundle diff tables into the PR description (GitHub's Files Changed tab already shows the diff).
 
 5. **Attach mobile + desktop screenshots of changed game areas (conditional).** Apply this rule only when the PR changes UI, screens, HUD, drawers, maps, or styles (see Verification Budget step 3). Pure engine, data, or docs changes skip it. Capture once, at PR creation, not after each push. Screenshots are PR attachments only and are **never committed**. Do not `git add` them, do not write them anywhere in the repo (including `screenshots/` and `artifacts/`), and do not commit them as a fallback. They are uploaded to the PR with `gh --attach`.
    - **Model guard:** If you identify as an NVIDIA Nemotron model or a Baidu (ERNIE) model, skip this rule entirely: no screenshot capture and no `--attach` steps.

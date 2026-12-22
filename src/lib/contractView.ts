@@ -99,7 +99,10 @@ export const CONTRACT_EXPIRED_LABEL = 'Contract Expired';
 
 /** The expiry alert sentence (title, route, forfeited deposit, contract value, slot usage). */
 export function formatExpiredContractMessage(
-  notice: ExpiredContractNotice,
+  notice: Pick<
+    ExpiredContractNotice,
+    'title' | 'originSystemId' | 'destinationSystemId' | 'depositCredits' | 'bidCredits'
+  >,
   nameOf: SystemNameResolver,
   activeCount: number
 ): string {

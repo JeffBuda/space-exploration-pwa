@@ -1,7 +1,6 @@
 /** Time-driven Log lines: read from the state diff and context snapshot of TICK-style entries. */
-import { formatProbeDiscovery, formatProbeNotice } from '@/lib/probeView';
+import { formatProbeDiscovery, formatProbeNotice, type ProbeNoticeLike } from '@/lib/probeView';
 import { isRecord } from '@/lib/records';
-import type { RetiredProbeNotice } from '@/engine/probe.types';
 import { traitsOfPhaseId } from '@/engine/phaseTraits';
 import {
   addedIds,
@@ -9,20 +8,33 @@ import {
   cargoDeltas,
   describeUnits,
   made,
+  num,
   str,
-  type ContractLike,
+  toContractLike,
   type DescribedEntry,
 } from './logMessageParts';
 import { describeGameEntered, describeGameResumed } from './logMinigame';
 import type { LogNames, RawLogEntry } from './logTypes';
 
+function toProbeNoticeLike(value: unknown): ProbeNoticeLike | null {
+  if (!isRecord(value)) return null;
+  return {
+    tierId: str(value.tierId),
+    direction: str(value.direction),
+    lastSystemName: str(value.lastSystemName),
+    systemsRevealedCount: num(value.systemsRevealedCount),
+    bodiesScannedCount:
+      typeof value.bodiesScannedCount === 'number' ? value.bodiesScannedCount : undefined,
+    elementsCatalogedCount:
+      typeof value.elementsCatalogedCount === 'number' ? value.elementsCatalogedCount : undefined,
+  };
+}
+
 function describeProbeMilestone(entry: RawLogEntry): DescribedEntry | null {
   const diff = entry.stateDiff;
   if (!diff) return null;
-  const notice = diff.latestRetiredProbeNotice?.next;
-  if (isRecord(notice)) {
-    return made('probe', formatProbeNotice(notice as unknown as RetiredProbeNotice));
-  }
+  const notice = toProbeNoticeLike(diff.latestRetiredProbeNotice?.next);
+  if (notice) return made('probe', formatProbeNotice(notice));
   const shipMoved = 'currentLocationId' in diff || entry.fromPhase !== entry.toPhase;
   const charted = addedIds(diff.revealedNodeIds).length;
   return charted > 0 && !shipMoved ? made('probe', formatProbeDiscovery(charted)) : null;
@@ -47,10 +59,10 @@ function describeLaneMarked(entry: RawLogEntry, names: LogNames): DescribedEntry
 function describeContractExpiry(entry: RawLogEntry, names: LogNames): DescribedEntry | null {
   const diff = entry.stateDiff?.recentExpiredContracts;
   if (!diff || !Array.isArray(diff.next)) return null;
-  const before = Array.isArray(diff.prev) ? (diff.prev as ContractLike[]) : [];
-  const added = (diff.next as (ContractLike & { expiredAtTick?: number })[]).find(
-    (n) => !before.some((p) => p.id === n.id)
-  );
+  const before = Array.isArray(diff.prev) ? diff.prev.map(toContractLike) : [];
+  const added = diff.next
+    .map(toContractLike)
+    .find((n) => n.id !== undefined && !before.some((p) => p.id === n.id));
   if (!added) return null;
   const route = `${names.system(str(added.originSystemId))} → ${names.system(str(added.destinationSystemId))}`;
   return made('contracts', `Contract expired: ${added.title ?? 'delivery'}, ${route}`);

@@ -29,6 +29,7 @@ const APP_PORT = process.env.E2E_PORT ?? '4173';
 const APP_URL = `http://localhost:${APP_PORT}/space-exploration-pwa/`;
 const APP_MATCH = [
   'tests/e2e/uat-core-loops.spec.ts',
+  'tests/e2e/upgrade-compatibility.spec.ts',
   'tests/e2e/browser-controls.spec.ts',
   'tests/e2e/drawer-height-toggle.spec.ts',
   'tests/e2e/layout-audit.spec.ts',
@@ -71,6 +72,27 @@ const APP_MATCH = [
   'tests/e2e/critical-content.spec.ts',
 ];
 
+/**
+ * WebKit runs the iOS/Safari-sensitive specs (PWA/SW lifecycle, multi-store upgrades,
+ * iOS viewport/safe-area/keyboard, touch/drawer geometry, SVG/Canvas rendering, core loops
+ * and stress). Desktop-only specs, WCAG axe audits, and engine-agnostic feature journeys run
+ * once on Chromium so the suite stays fast without sacrificing WebKit coverage.
+ */
+const WEBKIT_APP_MATCH = [
+  'tests/e2e/uat-core-loops.spec.ts',
+  'tests/e2e/upgrade-compatibility.spec.ts',
+  'tests/e2e/iphone15-full-height.spec.ts',
+  'tests/e2e/mobile-viewport.spec.ts',
+  'tests/e2e/chat-keyboard.spec.ts',
+  'tests/e2e/layout-audit.spec.ts',
+  'tests/e2e/drawer-height-toggle.spec.ts',
+  'tests/e2e/pybot-mobile-desktop.spec.ts',
+  'tests/e2e/chaos.spec.ts',
+  'tests/e2e/celestial-parity.spec.ts',
+  'tests/e2e/lander-layout.spec.ts',
+  'tests/e2e/type-floor.spec.ts',
+];
+
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: '**/*.spec.ts',
@@ -103,7 +125,7 @@ export default defineConfig({
     {
       name: 'webkit-app-ci',
       use: { ...BASE_USE, browserName: 'webkit', baseURL: APP_URL },
-      testMatch: APP_MATCH,
+      testMatch: WEBKIT_APP_MATCH,
     },
   ],
   webServer: {

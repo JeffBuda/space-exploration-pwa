@@ -20,7 +20,7 @@ import {
   numberChange,
   place,
   str,
-  type ContractLike,
+  toContractLike,
   type DescribedEntry,
   firstNonEmpty,
 } from './logMessageParts';
@@ -58,11 +58,13 @@ function describeTrade(entry: RawLogEntry, p: Payload, names: LogNames): Describ
 }
 
 function describeWarp(entry: RawLogEntry, p: Payload, names: LogNames): DescribedEntry {
-  const hop = entry.stateDiff?.activeHop?.next as
-    (ContractLike & { fromNodeId?: string; toNodeId?: string }) | undefined;
-  const route = hop?.fromNodeId
-    ? `${names.system(hop.fromNodeId)} → ${names.system(str(hop.toNodeId))}`
-    : 'route under way';
+  const hop = entry.stateDiff?.activeHop?.next;
+  const fromNodeId = isRecord(hop) ? str(hop.fromNodeId) : '';
+  const toNodeId = isRecord(hop) ? str(hop.toNodeId) : '';
+  const route =
+    fromNodeId !== ''
+      ? `${names.system(fromNodeId)} → ${names.system(toNodeId)}`
+      : 'route under way';
   const expense = Math.abs(numberChange(entry, 'credits'));
   const charge = expense > 0 ? `, -${formatWholeNumber(expense)} CR transit expense` : '';
   return made(
@@ -72,7 +74,7 @@ function describeWarp(entry: RawLogEntry, p: Payload, names: LogNames): Describe
 }
 
 function describeAcceptContract(_entry: RawLogEntry, p: Payload, names: LogNames): DescribedEntry {
-  const contract = (p.contract ?? {}) as ContractLike;
+  const contract = toContractLike(p.contract);
   const route = `${names.system(str(contract.originSystemId))} → ${names.system(str(contract.destinationSystemId))}`;
   return made(
     'contracts',
@@ -82,7 +84,7 @@ function describeAcceptContract(_entry: RawLogEntry, p: Payload, names: LogNames
 
 function describeCompleteContract(entry: RawLogEntry, p: Payload, names: LogNames): DescribedEntry {
   const before = entry.stateDiff?.activeContracts?.prev;
-  const contract = (Array.isArray(before) ? (before as ContractLike[]) : []).find(
+  const contract = (Array.isArray(before) ? before.map(toContractLike) : []).find(
     (c) => c.id === p.contractId
   );
   if (!contract) return made('contracts', 'Delivered a contract');

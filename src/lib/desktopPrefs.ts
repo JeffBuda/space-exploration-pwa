@@ -1,3 +1,5 @@
+import { isRecord } from '@/lib/records';
+
 /** Desktop-only UX preferences (layout only — never game state). */
 export type DesktopDensity = 'compact' | 'dense';
 
@@ -72,20 +74,21 @@ export function drawerHeightFromDrag(
 export function parseDesktopPrefs(raw: string | null): DesktopPrefs {
   if (!raw) return DEFAULT_DESKTOP_PREFS;
   try {
-    const data = JSON.parse(raw) as Partial<Record<keyof DesktopPrefs, unknown>>;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return DEFAULT_DESKTOP_PREFS;
     return {
       splitPercent:
-        typeof data.splitPercent === 'number'
-          ? clampSplitPercent(data.splitPercent)
+        typeof parsed.splitPercent === 'number'
+          ? clampSplitPercent(parsed.splitPercent)
           : DEFAULT_DESKTOP_PREFS.splitPercent,
-      density: data.density === 'dense' ? 'dense' : 'compact',
+      density: parsed.density === 'dense' ? 'dense' : 'compact',
       drawerHeightPx:
-        typeof data.drawerHeightPx === 'number'
-          ? clampDrawerHeight(data.drawerHeightPx)
+        typeof parsed.drawerHeightPx === 'number'
+          ? clampDrawerHeight(parsed.drawerHeightPx)
           : DEFAULT_DESKTOP_PREFS.drawerHeightPx,
       starbotHeightPx:
-        typeof data.starbotHeightPx === 'number'
-          ? clampDrawerHeight(data.starbotHeightPx)
+        typeof parsed.starbotHeightPx === 'number'
+          ? clampDrawerHeight(parsed.starbotHeightPx)
           : DEFAULT_DESKTOP_PREFS.starbotHeightPx,
     };
   } catch {
