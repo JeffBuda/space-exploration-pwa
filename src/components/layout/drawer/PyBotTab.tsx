@@ -15,6 +15,7 @@ import {
 } from '@/lib/pybotLibrary';
 import { checkPyBotScript, runPyBotTrial, type PyBotTrialOutcome } from '@/lib/pybotRuntime';
 import { PyBotConsolePanel } from './PyBotConsolePanel';
+import { PyBotEditorErrorBoundary } from './PyBotEditorErrorBoundary';
 import { PyBotImportPanel } from './PyBotImportPanel';
 import { PyBotSourcePanel } from './PyBotSourcePanel';
 import { PyBotStatusPanel } from './PyBotStatusPanel';
@@ -190,13 +191,15 @@ export function PyBotTab(props: PyBotTabProps) {
         onSelect={handleSelect}
         onDelete={handleDelete}
       />
-      <PyBotSourcePanel
-        scriptName={selectedScript.name}
-        source={selectedScript.source}
-        diagnostics={diagnostics}
-        trial={trial}
-      />
-      <PyBotImportPanel onImported={handleSelect} />
+      <PyBotEditorErrorBoundary label="Python Code Editor" resetKey={selectedScript.id}>
+        <PyBotSourcePanel
+          scriptName={selectedScript.name}
+          source={selectedScript.source}
+          diagnostics={diagnostics}
+          trial={trial}
+        />
+        <PyBotImportPanel onImported={handleSelect} />
+      </PyBotEditorErrorBoundary>
       <PyBotConsolePanel entries={consoleEntries} onClear={clearPyBotConsole} />
     </div>
   );

@@ -13,7 +13,15 @@ def sort_by(items: list[Any], fn: Callable[[Any], Any]) -> list[Any]:
         fn: Key projection function.
 
     Example:
-        ordered = sort_by(market.prices, lambda p: p.bid)
+        ```python
+        from pybot.helpers import sort_by
+        from pybot.state import market
+
+        def bid_of(price):
+            return price.bid
+
+        ordered = sort_by(market.prices, bid_of)
+        ```
 
     Returns:
         A new list sorted in ascending key order.
@@ -29,7 +37,15 @@ def max_by(items: list[Any], fn: Callable[[Any], Any]) -> Any:
         fn: Key projection function.
 
     Example:
-        richest = max_by(market.prices, lambda p: p.bid)
+        ```python
+        from pybot.helpers import max_by
+        from pybot.state import market
+
+        def bid_of(price):
+            return price.bid
+
+        richest = max_by(market.prices, bid_of)
+        ```
 
     Returns:
         The winning item, or `None` when `items` is empty.
@@ -45,7 +61,15 @@ def min_by(items: list[Any], fn: Callable[[Any], Any]) -> Any:
         fn: Key projection function.
 
     Example:
-        cheapest = min_by(market.prices, lambda p: p.ask)
+        ```python
+        from pybot.helpers import min_by
+        from pybot.state import market
+
+        def ask_of(price):
+            return price.ask
+
+        cheapest = min_by(market.prices, ask_of)
+        ```
 
     Returns:
         The winning item, or `None` when `items` is empty.

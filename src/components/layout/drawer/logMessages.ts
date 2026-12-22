@@ -6,7 +6,6 @@
 import { isRecord, lookup } from '@/lib/records';
 import { formatWholeNumber } from '@/lib/formatNumber';
 import { formatProbeLaunch, formatProbePurchase } from '@/lib/probeView';
-import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { describeFromDiff } from './logDiffMessages';
 import { PYBOT_ACTION_BUILDERS } from './logPybot';
 import { describeGameAssist, describeGameResult } from './logMinigame';
@@ -157,9 +156,8 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   SCAN_CURRENT_SYSTEM: (e, _p, n) => made('exploration', `Scanned System ${place(e, n)}`),
   CHART_FRONTIER_EDGE: (_e, p, n) =>
     made('exploration', `Charted the lane to ${n.system(str(p.frontierNodeId))}`),
-  BUY_PROBE: (_e, p) => made('probe', formatProbePurchase(p.tierId as ProbeTierId)),
-  LAUNCH_PROBE: (_e, p) =>
-    made('probe', formatProbeLaunch(p.tierId as ProbeTierId, p.direction as ProbeDirection)),
+  BUY_PROBE: (_e, p) => made('probe', formatProbePurchase(str(p.tierId))),
+  LAUNCH_PROBE: (_e, p) => made('probe', formatProbeLaunch(str(p.tierId), str(p.direction))),
   DISMISS_PROBE_NOTICE: () => made('probe', 'Dismissed probe report'),
   UPDATE_PROBE_SCRIPT: (_e, p) =>
     made(

@@ -53,6 +53,10 @@ export function renderManifest(source) {
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
+export function manifestMatches(committed, rendered) {
+  return committed !== null && committed.replace(/\r\n/g, '\n') === rendered.replace(/\r\n/g, '\n');
+}
+
 function run(argv) {
   const rendered = renderManifest(readFileSync(REGISTRY_PATH, 'utf8'));
   if (!argv.includes('--check')) {
@@ -62,7 +66,7 @@ function run(argv) {
     return 0;
   }
   const committed = existsSync(MANIFEST_PATH) ? readFileSync(MANIFEST_PATH, 'utf8') : null;
-  if (committed === rendered) {
+  if (manifestMatches(committed, rendered)) {
     console.log('pybot:manifest: pybot-stubs/manifest.json matches the command registry.');
     return 0;
   }

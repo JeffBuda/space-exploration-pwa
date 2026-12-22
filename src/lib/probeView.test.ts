@@ -78,6 +78,31 @@ describe('probe wording', () => {
     expect(formatProbeDiscovery(1)).toBe('Probe charted 1 system');
   });
 
+  it('resolves legacy pre-Phase-1 tier ids (recon/survey) and falls back for unknown ids', () => {
+    expect(formatProbePurchase('recon')).toBe('Bought Recon Probe Mk I (45 CR)');
+    expect(formatProbePurchase('survey')).toBe('Bought Recon Probe Mk II (110 CR)');
+    expect(formatProbePurchase('unknown_tier')).toBe('Bought Recon Probe');
+    expect(formatProbeLaunch('recon', 'NE')).toBe('Launched Recon Probe Mk I toward NE');
+    expect(formatProbeLaunch('survey', 'S')).toBe('Launched Recon Probe Mk II toward S');
+    expect(formatProbeLaunch('unknown_tier', '')).toBe('Launched Recon Probe');
+    expect(
+      formatProbeNotice({
+        ...NOTICE,
+        tierId: 'recon' as unknown as RetiredProbeNotice['tierId'],
+      })
+    ).toContain('Recon Probe Mk I (NE) lost contact at Kepler');
+    expect(
+      formatProbeNotice({
+        ...NOTICE,
+        tierId: 'survey' as unknown as RetiredProbeNotice['tierId'],
+      })
+    ).toContain('Recon Probe Mk II (NE) lost contact at Kepler');
+    const [legacyMarker] = buildProbeMarkers([
+      { ...FLYING, tierId: 'unknown' as unknown as ActiveProbe['tierId'] },
+    ]);
+    expect(legacyMarker.progressRatio).toBe(0.5);
+  });
+
   it('offers the eight compass headings as picker options', () => {
     expect(PROBE_DIRECTION_OPTIONS.map((o) => o.value)).toEqual([
       'N',

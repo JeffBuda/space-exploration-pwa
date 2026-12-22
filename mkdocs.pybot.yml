@@ -1,10 +1,68 @@
-site_name: PyBot docs
+site_name: PyBot Documentation
+site_description: Player guide and typed API reference for programming AutoPylot and Recon Probes in Space Exploration PWA.
 site_url: https://jeffbuda.github.io/space-exploration-pwa/pybot-docs/
-docs_dir: docs/pybot
+docs_dir: pybot-docs
 site_dir: dist-pybot-docs
 theme:
   name: material
+  palette:
+    - scheme: slate
+      primary: cyan
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - scheme: default
+      primary: cyan
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+plugins:
+  - search
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [pybot-stubs]
+          options:
+            docstring_style: google
+            show_source: false
+            show_root_heading: true
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            members_order: source
+            separate_signature: true
+            show_signature_annotations: true
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
 nav:
-  - Overview: README.md
-  - Implementation Plan: PLAN.md
-  - Gates: GATES.md
+  - Home: index.md
+  - Language & Keywords: LANGUAGE.md
+  - PyBotVM Runtime: VM.md
+  - PlayKit & Game API: API.md
+  - Example Scripts: EXAMPLES.md
+  - PyBot IDE & Controls: IDE.md
+  - Typed API Reference:
+      - Ship Commands: reference/commands.md
+      - Telemetry & State Records: reference/state.md
+      - Queries & Helpers: reference/queries-and-helpers.md
+      - Probes, Logging, Memory & Debug: reference/probes-and-debug.md
+      - Live Runtime Tables: reference/runtime-reference.md

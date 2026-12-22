@@ -55,7 +55,7 @@ function ProbeMarkerGlyph({
       <MapGlyph scale={glyphScale}>
         <circle r="13" fill="hsl(var(--color-warning))" opacity="0.18" />
         <path
-          d={TIER_SHAPE_PATH[marker.tierId]}
+          d={lookup(TIER_SHAPE_PATH, marker.tierId) ?? TIER_SHAPE_PATH.recon_mk1}
           fill="hsl(var(--color-warning))"
           stroke="hsl(var(--background))"
           strokeWidth="1.5"

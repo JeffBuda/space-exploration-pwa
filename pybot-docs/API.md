@@ -1,0 +1,138 @@
+# PlayKit & Game API
+
+PyBot interacts with Space Exploration PWA through the **PlayKit** layer (`src/playkit/`), the same pure, fog-safe read model (`observe()`) and command registry (`COMMANDS` in `src/engine/commands.ts`) shared by StarBot and the game UI.
+
+- **Fog-safe by construction:** Every telemetry record and native query is projected from `observe()` or the fog-filtered known subgraph. Unrevealed systems behave identically to nonexistent IDs, and unscanned bodies never expose safety or minable elements.
+- **Player verbs only:** Scripts never supply prices, toll amounts, or raw engine payloads—the PlayKit intent ledger derives authoritative payloads from game state and rejects illegal or no-op commands with `CommandRejected`.
+- **Explicit imports everywhere:** Import every state record, command, query, helper, or probe virtual function explicitly from `pybot.*`.
+
+## 1. Ship Commands (`pybot.commands`)
+
+Import ship verbs via `from pybot.commands import <verb>` (or `from pybot import <verb>`). Calling a verb constructs an inert command value; **returning it from `main()`** asks the host to plan and execute it.
+
+For full typed signatures and docstrings, see [Typed API Reference — Ship Commands](reference/commands.md).
+
+### Navigation & Star Map
+
+| Verb                    | Engine Action         | When Legal                                                          |
+| ----------------------- | --------------------- | ------------------------------------------------------------------- |
+| `plot_route(system_id)` | `PLOT_ROUTE_NODE`     | In a system with `system_id` revealed and reachable                 |
+| `clear_route()`         | `CLEAR_ROUTE`         | A route is currently plotted                                        |
+| `save_route()`          | `SAVE_ROUTE_SLOT`     | A route is currently plotted                                        |
+| `load_route()`          | `LOAD_ROUTE_SLOT`     | A saved course exists                                               |
+| `warp()`                | `ENGAGE_WARP`         | Route plotted, sufficient drive energy, warp-ready phase            |
+| `scan_system()`         | `SCAN_CURRENT_SYSTEM` | In current system, not yet scanned                                  |
+| `chart_edge(system_id)` | `CHART_FRONTIER_EDGE` | Revealed frontier neighbour edge available to chart                 |
+| `close_discovery()`     | `ACK_DISCOVERY`       | A new-element discovery card is pending (`codex.pending_discovery`) |
+
+### Celestial Bodies, Mining & Flight
+
+| Verb                 | Engine Action           | When Legal                                                      |
+| -------------------- | ----------------------- | --------------------------------------------------------------- |
+| `orbit(body_id)`     | `SELECT_BODY`           | Body `body_id` exists in `system.bodies`                        |
+| `scan_body(body_id)` | `START_OR_ADVANCE_SCAN` | In orbit around an unscanned body                               |
+| `land()`             | `APPROACH_LANDING`      | In orbit around a scanned `"Safe"` body                         |
+| `mine(symbol)`       | `SELECT_MINING_ELEMENT` | Landed on a body where `symbol in system.selected_body.minable` |
+| `take_off()`         | `TAKE_OFF`              | Currently landed (`LANDED_MINING`)                              |
+| `back_to_system()`   | `BACK_TO_SYSTEM`        | Currently orbiting a body (`ORBITING_BODY`)                     |
+| `skip_time(tier)`    | `TIME_SKIP_CLICK`       | In transit or landed mining; `tier` is clamped to `0..20`       |
+
+### Spaceport, Market, Contracts, Bank & Probes
+
+| Verb                                      | Engine Action                                              | When Legal                                                                                                            |
+| ----------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `dock()`                                  | `ENTER_SPACEPORT`                                          | In `STAR_SYSTEM_HUB` at a system with `system.has_spaceport`                                                          |
+| `undock()`                                | `UNDOCK_TO_ORBIT`                                          | In `SPACEPORT_WELCOME` concourse                                                                                      |
+| `enter_market()` / `leave_market()`       | `ENTER_MARKET` / `LEAVE_MARKET`                            | Entering from concourse / leaving market                                                                              |
+| `buy(symbol, qty)` / `sell(symbol, qty)`  | `EXECUTE_TRADE`                                            | In `SPACEPORT_MARKET` with credits or cargo                                                                           |
+| `enter_job_board()` / `leave_job_board()` | `ENTER_JOB_BOARD` / `LEAVE_JOB_BOARD`                      | Entering from concourse / leaving job board                                                                           |
+| `accept_contract(id)`                     | `ACCEPT_CONTRACT`                                          | Listing `id` is in `contracts.offers`                                                                                 |
+| `complete_contract(id)`                   | `COMPLETE_CONTRACT`                                        | Contract `id` is in `contracts.deliverable`                                                                           |
+| `enter_bank()` / `leave_bank()`           | `ENTER_BANK` / `LEAVE_BANK`                                | Entering from concourse / leaving bank                                                                                |
+| `take_loan(offer_id)` / `payoff_loan(id)` | `TAKE_LOAN` / `PAYOFF_LOAN`                                | In `SPACEPORT_BANK`                                                                                                   |
+| `buy_probe(tier)`                         | `BUY_PROBE`                                                | In market with sufficient credits (`"recon_mk1"`, `"recon_mk2"`, `"recon_mk3"`)                                       |
+| `launch_probe(tier, direction)`           | `LAUNCH_PROBE`                                             | Free flight with owned probe stock and compass direction (`"N"`, `"NE"`, `"E"`, `"SE"`, `"S"`, `"SW"`, `"W"`, `"NW"`) |
+| `dismiss_notice()`                        | `DISMISS_EXPIRED_CONTRACT_NOTICE` / `DISMISS_PROBE_NOTICE` | An expired contract or retired probe notice is present                                                                |
+
+### Minigames & Hazards
+
+| Verb                   | Engine Action                 | When Legal                                                                              |
+| ---------------------- | ----------------------------- | --------------------------------------------------------------------------------------- |
+| `assist()`             | `MINIGAME_ASSIST`             | A minigame is active (`minigame.active is not None`); resolves using seeded d100 assist |
+| `acknowledge_result()` | `MINIGAME_ACKNOWLEDGE_RESULT` | A minigame result is pending (`minigame.result_pending`)                                |
+| `acknowledge_toll()`   | `ACKNOWLEDGE_PIRATE_LOSS`     | Ship is in `PIRATE_LOSS` after a pirate ambush                                          |
+
+## 2. Ship Telemetry & State Records (`pybot.state`)
+
+Import read-only state records (and persistent `memory`) via `from pybot.state import ship, system, legal, memory`. Records are materialized lazily on first read and are strictly read-only.
+
+See [Typed API Reference — Telemetry & State Records](reference/state.md) for full field-level types and invariants.
+
+| Name        | Key Fields                                                                                                                                                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ship`      | `phase`, `credits`, `energy`, `max_energy`, `location`, `last_port`, `cargo` (`dict[str, int]`), `cargo_used`, `route`, `saved_course`, `hop` (`to`, `remaining_seconds`, `total_seconds` or `None`), `mining_element`, `endless` |
+| `system`    | `id`, `has_spaceport`, `scanned`, `bodies` (each has `id`, `name`, `kind`, `scanned`, `resource_hints`, `safety`, `minable`), `selected_body`, `destination_has_spaceport`                                                        |
+| `universe`  | `revealed` (system IDs), `scanned_systems` (system IDs)                                                                                                                                                                           |
+| `market`    | `open` (`bool`), `prices` (each has `symbol`, `atomic_number`, `bid`, `ask`; empty outside market)                                                                                                                                |
+| `contracts` | `offers`, `active` (includes `remaining_seconds`), `deliverable` (IDs), `expired_notices`                                                                                                                                         |
+| `loans`     | `active_count`, `active` (`id`, `offer_id`, `system_id`, `principal`, `interest_rate`, `term_hours`, `total_owed`, `remaining_principal`, `hours_billed`, `pending_payment`)                                                      |
+| `probes`    | `stock` (`dict[tier, count]`), `active` (`id`, `tier`, `direction`, `current_system`, `destination`), `retired_notice` (`id`, `tier`, `direction`, `systems_revealed`, `last_system`, `reason` or `None`)                         |
+| `codex`     | `discovered_elements` (atomic numbers `1..118`), `pending_discovery` (`bool`)                                                                                                                                                     |
+| `finances`  | `maintenance_due`, `loan_payment_due`, `bankruptcy_limit`                                                                                                                                                                         |
+| `clock`     | `elapsed_seconds`, `offline_seconds`, `run_count`                                                                                                                                                                                 |
+| `minigame`  | `active` (kind string or `None`), `result_pending` (`bool`), `attempt` (`int                                                                                                                                                      | None`) |
+| `legal`     | `list[str]` of verb names currently legal to issue                                                                                                                                                                                |
+| `memory`    | Persistent per-script JSON dict (`64 KB` cap)                                                                                                                                                                                     |
+
+## 3. Native Queries (`pybot.queries`)
+
+Import via `from pybot.queries import ...`. Implemented in TypeScript over the fog-filtered known star map for low instruction cost.
+
+| Query                      | Returns                                                                            | Cost |
+| -------------------------- | ---------------------------------------------------------------------------------- | ---- |
+| `route_cost(system_id)`    | `(energy, seconds)` tuple for cheapest known route, or `None`                      | `10` |
+| `route_seconds(system_id)` | Travel seconds along cheapest known route, or `None`                               | `10` |
+| `energy_for(system_id)`    | Energy required along cheapest known route, or `None`                              | `10` |
+| `reachable(system_id)`     | `True` if a known route exists, else `False`                                       | `10` |
+| `next_hop(system_id)`      | First system ID after `ship.location` on cheapest route, or `None`                 | `10` |
+| `nearest_port()`           | Closest known spaceport system ID (by energy, then seconds, then ID), or `None`    | `20` |
+| `best_sell(symbol)`        | `(system_id, bid)` at the current open market, or `None`                           | `10` |
+| `cargo_value()`            | Total credits current cargo would sell for at the open market (`0` outside market) | `5`  |
+
+## 4. Helper Library (`pybot.helpers`)
+
+Written in PyBot Python (`src/pybot/prelude/helpers.py`) and imported explicitly via `from pybot.helpers import ...`. Step helpers inspect the current game state and return the next single legal command (or `None`).
+
+| Helper                     | Purpose                                                                                      |
+| -------------------------- | -------------------------------------------------------------------------------------------- |
+| `sort_by(items, fn)`       | Stable sort returning a new list ordered by `fn(item)`                                       |
+| `max_by(items, fn)`        | Item with largest `fn(item)` (or `None` if empty)                                            |
+| `min_by(items, fn)`        | Item with smallest `fn(item)` (or `None` if empty)                                           |
+| `minigame_step()`          | Returns `acknowledge_result()` or `assist()` when a minigame needs action                    |
+| `survey_step()`            | Scans current system and orbits/scans any unscanned celestial bodies                         |
+| `mine_step(symbol, units)` | Orbits a safe body, lands, mines `symbol` until `units` are held, then takes off             |
+| `trade_step(symbol)`       | Enters market, sells held `symbol` or buys affordable units up to hold capacity, then leaves |
+| `travel_step(system_id)`   | Handles tolls/discoveries, plots next hop toward `system_id`, and warps                      |
+
+## 5. Phase 1 Recon Probe & Virtual Libraries
+
+Recon Probes run with strict fog projection and use six dedicated virtual modules instead of ship globals. See [Typed API Reference — Probes, Logging, Memory & Debug](reference/probes-and-debug.md) for complete signatures.
+
+| Module            | Functions                                                                     | Behaviour                                                                                                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pybot.telemetry` | `ping_status()`, `remaining_range()`, `visited_systems()`, `current_node()`   | Fog-safe probe telemetry snapshot (`id`, `tier`, `status`, `direction`, `resolved_direction`, `current_node`, `system_scanned`, `remaining_range`, `max_range`, `turn_index`) |
+| `pybot.sensors`   | `scan_system()`, `scan_body(body_id)`, `catalog_elements()`, `known_bodies()` | Sensor commands and fog-safe body summaries (`elements` and `safety` stay hidden until scanned)                                                                               |
+| `pybot.nav`       | `next_hop_toward(bearing)`, `available_bearings()`, `can_afford_hop(edge_id)` | Compass navigation (`"N"`, `"NE"`, `"E"`, `"SE"`, `"S"`, `"SW"`, `"W"`, `"NW"`) and pre-flight range checks                                                                   |
+| `pybot.log`       | `emit(message, level="info")`                                                 | Writes structured logs (`"info"`, `"warn"`, `"error"`, `"debug"`) to the probe log and **Comms → Log (Probe)**                                                                |
+| `pybot.memory`    | `get(key, default=None)`, `set(key, value)`                                   | Reads/writes bounded `64 KB` JSON memory for either probes or ship scripts                                                                                                    |
+| `pybot.debug`     | `breakpoint()`, `watch(expr)`, `dump_memory()`                                | Pauses/inspects in PyBot IDE; safe no-op logged to **Comms → Log (PythonVM)** in the live game                                                                                |
+
+### Recon Probe Hardware Tiers
+
+| Tier ID     | Display Name       | Market Cost   | Max Range | Speed     | Capabilities                                   |
+| ----------- | ------------------ | ------------- | --------- | --------- | ---------------------------------------------- |
+| `recon_mk1` | Recon Probe Mk I   | `45` credits  | `40` LY   | `20` s/LY | Scans systems, scans bodies, catalogs elements |
+| `recon_mk2` | Recon Probe Mk II  | `110` credits | `65` LY   | `20` s/LY | Scans systems, scans bodies, catalogs elements |
+| `recon_mk3` | Recon Probe Mk III | `220` credits | `100` LY  | `20` s/LY | Scans systems, scans bodies, catalogs elements |
+
+When a requested compass bearing has no unvisited outgoing hyperlane, the engine resolves the closest available bearing deterministically by angular delta with lexicographic tie-breaking (`status.resolved_direction`).
