@@ -28,8 +28,13 @@ export function buildLogEntries(entries: readonly LogEntryRecord[], names: LogNa
     action: entry.action as RawLogEntry['action'],
   }));
   return raw.flatMap((entry) => {
-    const row = formatLogEntry(entry, names);
-    return row ? [row] : [];
+    try {
+      const row = formatLogEntry(entry, names);
+      return row ? [row] : [];
+    } catch {
+      // Historical log entries persisted before a schema change must never crash the shell.
+      return [];
+    }
   });
 }
 

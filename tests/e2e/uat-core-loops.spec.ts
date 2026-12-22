@@ -942,3 +942,101 @@ test.describe('UAT 7 — PWA Cache Invalidation Preserves IndexedDB', () => {
     await context.setOffline(false);
   });
 });
+
+test.describe('PWA legacy log upgrade', () => {
+  test('loads cleanly after updating with pre-Phase-1 probe entries in persisted IndexedDB logs', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    const seed = buildSeedState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      credits: 1337,
+      currentEnergy: 100,
+      maxEnergy: 100,
+      cargo: {},
+      discoveredElementIds: [],
+      endlessMode: false,
+      currentLocationId: 'sol',
+      lastSpaceportSystemId: 'sol',
+      activeRoute: [],
+      activeHop: null,
+      selectedBodyId: null,
+      scannedBodyIds: [],
+      miningElement: null,
+      ambushTriggeredThisLeg: false,
+      routeSlots: {},
+      systemMenuOpen: false,
+      debugConsoleOpen: false,
+    });
+    await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
+
+    // Seed historical pre-Phase-1 log entries using retired `recon` / `survey` probe tier ids.
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('space_idle_logs', 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains('space_idle_logs')) {
+            req.result.createObjectStore('space_idle_logs');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error ?? new Error('open failed'));
+      });
+      const tx = db.transaction('space_idle_logs', 'readwrite');
+      tx.objectStore('space_idle_logs').put(
+        [
+          {
+            seq: 1,
+            timestampMs: Date.now() - 120_000,
+            action: { type: 'BUY_PROBE', payload: { tierId: 'recon' } },
+            fromPhase: 'SPACEPORT_MARKET',
+            toPhase: 'SPACEPORT_MARKET',
+            stateDiff: {},
+          },
+          {
+            seq: 2,
+            timestampMs: Date.now() - 90_000,
+            action: { type: 'LAUNCH_PROBE', payload: { tierId: 'survey', direction: 'NE' } },
+            fromPhase: 'STAR_SYSTEM_HUB',
+            toPhase: 'STAR_SYSTEM_HUB',
+            stateDiff: {},
+          },
+          {
+            seq: 3,
+            timestampMs: Date.now() - 60_000,
+            action: { type: 'TICK', payload: {} },
+            fromPhase: 'STAR_SYSTEM_HUB',
+            toPhase: 'STAR_SYSTEM_HUB',
+            stateDiff: {
+              latestRetiredProbeNotice: {
+                prev: null,
+                next: {
+                  id: 'p-legacy',
+                  tierId: 'recon',
+                  direction: 'NE',
+                  systemsRevealedCount: 2,
+                  lastSystemId: 'sys-1',
+                  lastSystemName: 'Kepler',
+                  reason: 'dead_end',
+                },
+              },
+            },
+          },
+        ],
+        'ring_buffer'
+      );
+      await new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error ?? new Error('tx failed'));
+      });
+      db.close();
+    });
+
+    await page.reload();
+    await expect.poll(() => topHudCredits(page)).toBe(1337);
+    expect(pageErrors).toEqual([]);
+    await expect(page.getByTestId('app-error-fallback')).toHaveCount(0);
+  });
+});

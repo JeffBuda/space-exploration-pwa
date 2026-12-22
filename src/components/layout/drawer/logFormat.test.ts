@@ -531,6 +531,46 @@ describe('probe log messages', () => {
     expect(arrival).toBeNull();
   });
 
+  it('formats legacy pre-Phase-1 probe log entries (recon/survey) without throwing', () => {
+    expect(probe({ action: { type: 'BUY_PROBE', payload: { tierId: 'recon' } } })).toMatchObject({
+      message: 'Bought Recon Probe Mk I (45 CR)',
+      category: 'probe',
+    });
+    expect(probe({ action: { type: 'BUY_PROBE', payload: { tierId: 'survey' } } })).toMatchObject({
+      message: 'Bought Recon Probe Mk II (110 CR)',
+      category: 'probe',
+    });
+    expect(
+      probe({
+        action: { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: 'NE' } },
+      })
+    ).toMatchObject({
+      message: 'Launched Recon Probe Mk I toward NE',
+      category: 'probe',
+    });
+    expect(
+      probe({
+        action: { type: 'TICK', payload: {} },
+        stateDiff: {
+          latestRetiredProbeNotice: {
+            prev: null,
+            next: { ...notice, tierId: 'survey' },
+          },
+        },
+      })
+    ).toMatchObject({
+      category: 'probe',
+      message:
+        'Recon Probe Mk II (NE) lost contact at Kepler after mapping 2 systems (3 bodies scanned, 1 element cataloged).',
+    });
+    expect(
+      probe({
+        action: { type: 'TICK', payload: {} },
+        stateDiff: { latestRetiredProbeNotice: { prev: null, next: 'corrupted' } },
+      })
+    ).toBeNull();
+  });
+
   it('ignores diffs that hold no probe milestone', () => {
     const tick = { type: 'TICK' };
     expect(probe({ action: tick, stateDiff: {} })).toBeNull();
@@ -601,5 +641,8 @@ describe('formatContractExpiredEntries', () => {
     expect(formatContractExpiredEntries(raw(), (n) => n.id)).toEqual([]);
     expect(formatContractExpiredEntries({ timestampMs: 1 }, (n) => n.id)).toEqual([]);
     expect(formatContractExpiredEntries(raw({ prev: 'x', next: 'y' }), (n) => n.id)).toEqual([]);
+    expect(
+      formatContractExpiredEntries(raw({ prev: [null], next: [null, 'bad'] }), (n) => n.id)
+    ).toEqual([]);
   });
 });
