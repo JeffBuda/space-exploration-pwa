@@ -23,6 +23,8 @@ const KB = 1024;
 export const THRESHOLDS = {
   /** The entry chunk, gzipped: what a first visit transfers before any game opens. */
   entryGzippedMax: 500 * KB,
+  /** The lazy-loaded in-game CodeMirror editor chunk, gzipped (never in the entry chunk). */
+  editorChunkGzippedMax: 180 * KB,
   /** Any other JS chunk, gzipped: a lazy game screen or a split-out library. */
   chunkGzippedMax: 40 * KB,
   cssGzippedMax: 50 * KB,
@@ -31,12 +33,17 @@ export const THRESHOLDS = {
 };
 
 export const isEntry = (file) => /^index-.*\.js$/.test(file);
+export const isEditorChunk = (file) => /^PyBotCodeEditor-.*\.js$/.test(file);
 
 export function budgetFor(file) {
   if (!file.endsWith('.js')) {
     return { gzippedMax: THRESHOLDS.cssGzippedMax, rawMax: THRESHOLDS.cssRawMax };
   }
-  const gzippedMax = isEntry(file) ? THRESHOLDS.entryGzippedMax : THRESHOLDS.chunkGzippedMax;
+  const gzippedMax = isEntry(file)
+    ? THRESHOLDS.entryGzippedMax
+    : isEditorChunk(file)
+      ? THRESHOLDS.editorChunkGzippedMax
+      : THRESHOLDS.chunkGzippedMax;
   return { gzippedMax, rawMax: THRESHOLDS.jsRawMax };
 }
 
