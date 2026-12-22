@@ -11,7 +11,7 @@ import {
 } from '@/lib/debugLog';
 import { STARBOT_DEBUG_LABEL } from '@/lib/starbotDebugLog';
 import type { PyBotVmLogEntry } from '@/lib/pybotVmLog';
-import { lookup } from '@/lib/records';
+import { isRecord, lookup } from '@/lib/records';
 import type { CelestialBody, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 import type { StarNode } from '@/engine/mapTypes';
 import { formatWholeNumber } from '@/lib/formatNumber';
@@ -173,7 +173,9 @@ interface ExpiredNoticeLike {
 }
 
 function asNotices(value: unknown): ExpiredNoticeLike[] {
-  return Array.isArray(value) ? (value as ExpiredNoticeLike[]) : [];
+  return Array.isArray(value)
+    ? value.filter((item): item is ExpiredNoticeLike => isRecord(item))
+    : [];
 }
 
 /**

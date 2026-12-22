@@ -4,6 +4,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
+import { AppErrorBoundary } from './components/layout/AppErrorBoundary';
 import { installConsoleBuffer } from './lib/consoleBuffer';
 import { pwaUpdateStore } from './lib/pwaUpdateStore';
 import { startServiceWorker } from './lib/registerServiceWorker';
@@ -19,7 +20,9 @@ if (!rootEl) {
 }
 ReactDOM.createRoot(rootEl).render(
   <React.StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </React.StrictMode>
 );
 
