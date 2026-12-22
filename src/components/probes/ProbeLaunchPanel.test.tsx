@@ -3,10 +3,15 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ProbeLaunchPanel } from './ProbeLaunchPanel';
 import type { ProbeLaunchView } from '@/lib/probeView';
+import type { ProbeDirection } from '@/engine/probe.types';
 
-function renderPanel(overrides: Partial<ProbeLaunchView> = {}) {
-  const props: ProbeLaunchView = {
-    owned: { recon: 1, survey: 2 },
+function renderPanel(
+  overrides: Partial<ProbeLaunchView> & {
+    getBearingFallback?: (direction: ProbeDirection) => ProbeDirection | null;
+  } = {}
+) {
+  const props = {
+    owned: { recon_mk1: 1, recon_mk2: 2, recon_mk3: 3 },
     activeCount: 0,
     getLaunchError: () => null,
     onLaunch: vi.fn(),
@@ -34,16 +39,17 @@ describe('ProbeLaunchPanel', () => {
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getAllByRole('radio')).toHaveLength(10);
+    expect(screen.getAllByRole('radio')).toHaveLength(11);
     await userEvent.click(toggle);
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
 
-  it('shows owned counts per tier and the in-flight count', async () => {
+  it('shows owned counts per Recon Probe tier and the in-flight count', async () => {
     renderPanel({ activeCount: 3 });
     await openPanel();
-    expect(screen.getByRole('radio', { name: 'Recon (1)' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Survey (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Recon Mk I (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Recon Mk II (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Recon Mk III (3)' })).toBeInTheDocument();
     expect(screen.getByText('In flight: 3')).toBeInTheDocument();
   });
 
@@ -58,17 +64,27 @@ describe('ProbeLaunchPanel', () => {
   it('launches the chosen tier and heading', async () => {
     const { onLaunch } = renderPanel();
     await openPanel();
-    await userEvent.click(screen.getByRole('radio', { name: 'Survey (2)' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Recon Mk II (2)' }));
     await userEvent.click(screen.getByRole('radio', { name: 'SW' }));
     await userEvent.click(screen.getByRole('button', { name: /Launch SW/ }));
-    expect(onLaunch).toHaveBeenCalledWith('survey', 'SW');
+    expect(onLaunch).toHaveBeenCalledWith('recon_mk2', 'SW');
   });
 
-  it('defaults to a Recon probe heading north', async () => {
+  it('defaults to a Recon Mk I probe heading north', async () => {
     const { onLaunch } = renderPanel();
     await openPanel();
     await userEvent.click(screen.getByRole('button', { name: /Launch N/ }));
-    expect(onLaunch).toHaveBeenCalledWith('recon', 'N');
+    expect(onLaunch).toHaveBeenCalledWith('recon_mk1', 'N');
+  });
+
+  it('shows a bearing fallback readout when fallback triggers', async () => {
+    renderPanel({
+      getBearingFallback: (dir) => (dir === 'N' ? 'NE' : null),
+    });
+    await openPanel();
+    expect(screen.getByTestId('probe-bearing-fallback')).toHaveTextContent(
+      'No lane N — closest fallback bearing: NE'
+    );
   });
 
   it('keeps the current pick when the selected pill is tapped again', async () => {
@@ -89,7 +105,7 @@ describe('ProbeLaunchPanel', () => {
 
   it('points to the Spaceport when the chosen tier is not owned', async () => {
     renderPanel({
-      owned: { recon: 0, survey: 1 },
+      owned: { recon_mk1: 0, recon_mk2: 1, recon_mk3: 0 },
       getLaunchError: () => 'No probe of this type. Buy one at a Spaceport.',
     });
     await openPanel();

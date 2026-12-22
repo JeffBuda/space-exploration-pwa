@@ -84,7 +84,7 @@ function playUntil(
 }
 
 const SURVEY_SOURCE = [
-  'from pybot import *',
+  'from pybot.helpers import minigame_step, survey_step',
   '',
   'def main():',
   '    step = minigame_step()',
@@ -115,7 +115,7 @@ describe('charter S3-4 (L9): a survey script built from the library scans the st
 
 const travelSource = (target: string): string =>
   [
-    'from pybot import *',
+    'from pybot.helpers import minigame_step, survey_step, travel_step',
     '',
     'def main():',
     '    step = minigame_step()',

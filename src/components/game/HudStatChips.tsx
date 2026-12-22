@@ -46,7 +46,7 @@ function CodexChip({
   );
 }
 
-/** Recon and Survey probes on board: a labelled pill per tier that has any. */
+/** Recon Probe tiers on board (Mk I / Mk II / Mk III), with legacy recon/survey fallback. */
 function ProbeChips({
   probes,
   onInfo,
@@ -54,6 +54,51 @@ function ProbeChips({
   probes: NonNullable<HudStats['probes']>;
   onInfo?: HudInfoHandler;
 }) {
+  const hasTiered =
+    probes.recon_mk1 !== undefined ||
+    probes.recon_mk2 !== undefined ||
+    probes.recon_mk3 !== undefined;
+  if (hasTiered) {
+    const tiers = [
+      {
+        id: 'recon_mk1',
+        label: 'Mk I',
+        fullName: 'Recon Probe Mk I',
+        count: probes.recon_mk1 ?? 0,
+      },
+      {
+        id: 'recon_mk2',
+        label: 'Mk II',
+        fullName: 'Recon Probe Mk II',
+        count: probes.recon_mk2 ?? 0,
+      },
+      {
+        id: 'recon_mk3',
+        label: 'Mk III',
+        fullName: 'Recon Probe Mk III',
+        count: probes.recon_mk3 ?? 0,
+      },
+    ] as const;
+    return (
+      <>
+        {tiers.map(({ id, label, fullName, count }) =>
+          count > 0 ? (
+            <HudChip
+              key={id}
+              tip={HUD_TIPS.reconProbes}
+              infoId="reconProbes"
+              onInfo={onInfo}
+              icon={<Satellite />}
+              data-testid={`hud-probe-${id}`}
+              aria-label={`${count} ${fullName}s owned`}
+            >
+              {count} {label}
+            </HudChip>
+          ) : null
+        )}
+      </>
+    );
+  }
   return (
     <>
       {probes.recon > 0 ? (

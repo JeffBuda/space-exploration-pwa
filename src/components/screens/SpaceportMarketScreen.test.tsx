@@ -44,7 +44,7 @@ describe('SpaceportMarketScreen', () => {
   const probeBuy = vi.fn();
   const probeTrade: ProbeTradeView = {
     credits: 1000,
-    owned: { recon: 2, survey: 0 },
+    owned: { recon_mk1: 2, recon_mk2: 0, recon_mk3: 0 },
     onBuy: probeBuy,
   };
 
@@ -75,7 +75,7 @@ describe('SpaceportMarketScreen', () => {
     expect(fe.getByText('Held 50 · common')).toBeInTheDocument();
     expect(fe.getByText('Bid 10 CR')).toBeInTheDocument();
     expect(fe.getByText('Ask 15 CR')).toBeInTheDocument();
-    expect(screen.getAllByTestId(/^trade-row-/)).toHaveLength(5);
+    expect(screen.getAllByTestId(/^trade-row-/)).toHaveLength(6);
     expect(screen.queryByRole('button', { name: /^Buy \d/ })).not.toBeInTheDocument();
   });
 
@@ -85,20 +85,21 @@ describe('SpaceportMarketScreen', () => {
     expect(screen.queryByRole('button', { name: 'Back to Spaceport' })).not.toBeInTheDocument();
   });
 
-  it('lists the Recon and Survey probes first with their credit cost', () => {
+  it('lists the Recon Probe tiers first with their credit cost', () => {
     renderMarket();
     const rows = screen.getAllByTestId(/^trade-row-/);
-    expect(rows[0]).toHaveAttribute('data-testid', 'trade-row-RCN');
-    expect(rows[1]).toHaveAttribute('data-testid', 'trade-row-SVY');
-    const recon = row('RCN');
-    expect(recon.getByText('Recon Probe')).toBeInTheDocument();
+    expect(rows[0]).toHaveAttribute('data-testid', 'trade-row-MK1');
+    expect(rows[1]).toHaveAttribute('data-testid', 'trade-row-MK2');
+    expect(rows[2]).toHaveAttribute('data-testid', 'trade-row-MK3');
+    const recon = row('MK1');
+    expect(recon.getByText('Recon Probe Mk I')).toBeInTheDocument();
     expect(recon.getByText('Held 2 · probe')).toBeInTheDocument();
     expect(recon.getByText('Ask 45 CR')).toBeInTheDocument();
   });
 
   it('omits the probe rows when the port has no probes to sell', () => {
     renderMarket(1000, mockCargoHold, false);
-    expect(screen.queryByTestId('trade-row-RCN')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('trade-row-MK1')).not.toBeInTheDocument();
     expect(screen.getAllByTestId(/^trade-row-/)).toHaveLength(3);
   });
 
@@ -135,7 +136,7 @@ describe('SpaceportMarketScreen', () => {
     renderMarket();
     await userEvent.click(screen.getByRole('radio', { name: 'In hold' }));
     expect(screen.getAllByTestId(/^trade-row-/).map((el) => el.dataset.testid)).toEqual([
-      'trade-row-RCN',
+      'trade-row-MK1',
       'trade-row-Fe',
       'trade-row-He',
     ]);
@@ -171,12 +172,12 @@ describe('SpaceportMarketScreen', () => {
 
   it('buys one probe per unit through the probe view and never sells a probe', async () => {
     renderMarket();
-    await userEvent.click(screen.getByTestId('trade-row-RCN'));
+    await userEvent.click(screen.getByTestId('trade-row-MK1'));
     expect(screen.queryByRole('radio', { name: 'Sell' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Increment' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Buy 2 Recon Probe · 90 CR' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Buy 2 Recon Probe Mk I · 90 CR' }));
     expect(probeBuy).toHaveBeenCalledTimes(2);
-    expect(probeBuy).toHaveBeenCalledWith('recon');
+    expect(probeBuy).toHaveBeenCalledWith('recon_mk1');
     expect(onBuy).not.toHaveBeenCalled();
     expect(onSell).not.toHaveBeenCalled();
   });

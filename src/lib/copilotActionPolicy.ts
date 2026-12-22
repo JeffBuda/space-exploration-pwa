@@ -38,16 +38,17 @@ const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'undock',
   'contract_complete',
   'clear_chat',
-  'autobot_orders',
-  'autobot_control',
+  'pybot_pause',
+  'pybot_resume',
   'pybot_deactivate',
 ]);
 
 /**
- * How a parsed line runs. A read never asks, even when it saves a file. With `confirmations`
- * off, no change asks either: the player turned the prompt off for every order. A change whose
- * verb or target was read through a typo correction always asks (while confirmations are on),
- * so the player sees the correction before anything runs.
+ * How a parsed line runs. A read never asks, even when it saves a file. Probe launches ALWAYS
+ * require 2-step confirmation (even when `confirmations` is toggled off) so silent bearing
+ * fallbacks are always surfaced to the captain before committing the probe. With `confirmations`
+ * off, other changes run at once. A change whose verb or target was read through a typo
+ * correction always asks (while confirmations are on), so the player sees the correction first.
  */
 export function getCopilotActionPolicy(
   proposal: ParsedCopilotProposal,
@@ -57,6 +58,7 @@ export function getCopilotActionPolicy(
   if (command === null) return 'clarification-required';
   if (proposal.rejection !== null) return 'not-executable';
   if (isReadOnlyCommand(command)) return 'read-only';
+  if (command.kind === 'probe') return 'requires-confirmation';
   if (proposal.verbCorrection && confirmations) return 'requires-confirmation';
   // A target found only through a typo correction ("orbit Hwking c-1") asks first,
   // so the player sees the corrected name before anything changes.

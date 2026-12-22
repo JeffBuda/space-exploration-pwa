@@ -4,7 +4,6 @@
  * live in their own planner module; this only routes by command kind.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { isAutobotCommand, planAutobotCommand } from './copilotAutobotPlanner';
 import { isPybotCommand, planPybotCommand } from './copilotPybotPlanner';
 import { planContractCommand } from './copilotContractPlanner';
 import { planExits } from './copilotExits';
@@ -151,7 +150,6 @@ export function planCopilotCommand(
   if (isOnboardingCommand(command)) return planOnboardingCommand(command, state);
   if (isLoanCommand(command)) return planLoanCommand(command, state);
   if (isContractCommand(command)) return planContractCommand(command, state);
-  if (isAutobotCommand(command)) return planAutobotCommand(command, state);
   if (isPybotCommand(command)) return planPybotCommand(command, state);
   return planFlightCommand(command, state);
 }

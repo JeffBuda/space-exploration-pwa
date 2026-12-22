@@ -5,7 +5,9 @@ import type { ReferenceEntry } from './referenceTypes';
 export const INFO_ENTRIES: readonly ReferenceEntry[] = parseReferenceTable(`
 # group | name | policy | scenario | intentId | engine | expects | after | replyIncludes | result | inputs
 Ship and chat | exits | read-only |  | check_exits |  | {"kind":"exits"} |  | Ways out | Names the current screen and sub-state, then every phrase that moves the ship out of this phase, with its destination. | exits;where can i go;what are my options;options
-Probes | probe status | read-only | flying | probe_status_one |  | {"kind":"probe_detail","index":1,"aspect":"status"} |  | Probe 1 | Where one flying probe is and what it is doing. | status of probe 1;probe 1 status
+Probes | probe status | read-only | flying | probe_status_one |  | {"kind":"probe_detail","index":1,"aspect":"status"} |  | Probe 1 | Where one active probe is, its range, turn index, and discoveries. | status of probe 1;probe 1 status
+Probes | probe catalog | read-only | flying | probe_catalog |  | {"kind":"probe_detail","index":1,"aspect":"catalog"} |  | cataloged | Systems revealed, bodies scanned, and elements cataloged by one probe. | probe 1 catalog;catalog of probe 1
+Probes | probe fault | read-only | flying | probe_fault |  | {"kind":"probe_detail","index":1,"aspect":"fault"} |  | Probe 1 | Fault diagnostics for one probe, or confirmation that it has no fault. | probe 1 fault;fault of probe 1
 Probes | probe findings | read-only | flying | probe_findings |  | {"kind":"probe_detail","index":1,"aspect":"findings"} |  | robe | What one probe has found. | what has probe 1 found;what did probe 1 find
 Probes | probe route | read-only | flying | probe_route |  | {"kind":"probe_detail","index":1,"aspect":"route"} |  | robe | Where one probe has been. | where has probe 1 been;where did probe 1 go
 Probes | probe range | read-only | flying | probe_range |  | {"kind":"probe_detail","index":1,"aspect":"range"} |  | robe | How much range one probe has left. | how much fuel does probe 1 have left;how much range does probe 1 have left

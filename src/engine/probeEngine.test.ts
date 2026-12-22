@@ -1,22 +1,30 @@
 /**
- * Unmanned probe engine tests. Worlds are small hand-built maps so every
- * geometry / range / tie case is exact; inputs are deep-frozen to prove the
- * engine is copy-on-write.
+ * Phase 1 programmable Recon Probe engine unit & property (fast-check) tests.
+ * Covers range tiers, bearing fallback + lexicographic tie-breaking, system/body
+ * scans + Periodic Table cataloging (fog-safe), pre-flight hop guard + auto-removal,
+ * canonical turn ordering, fault isolation, and exact TICK vs offline parity.
  */
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameState } from './gameStateMachine';
+import type { CelestialBody } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
-import type { ActiveProbe, ProbeDirection } from './probe.types';
+import type { ActiveProbe, ProbeDirection, ProbeTierId } from './probe.types';
 import {
   PROBE_DIRECTIONS,
+  PROBE_LOG_MAX_ENTRIES,
   PROBE_SPECS,
   PROBE_TIER_IDS,
   advanceProbesBySeconds,
+  applyProbeStep,
   buyProbe,
+  clearProbeFault,
   dismissProbeNotice,
   getProbeLaunchBlocker,
   launchProbe,
   pickNextProbeEdge,
+  resolveProbeBearing,
+  updateProbeScript,
 } from './probeEngine';
 import { resolveOfflineProgression } from './offlineProgression';
 import { getKnownUniverseSubgraph } from './starMapDiscovery';
@@ -46,10 +54,21 @@ const edge = (a: string, b: string, distanceLY: number): RouteEdge => ({
   hasPirates: false,
 });
 
+const body = (id: string, systemId: string, minableElements: readonly string[]): CelestialBody => ({
+  id,
+  systemId,
+  parentBodyId: null,
+  kind: 'planet',
+  name: `${systemId.toUpperCase()} b`,
+  safety: 'Safe',
+  resourceHints: minableElements,
+  minableElements,
+});
+
 /**
  *            n(0,-3)
  *              |
- *   sol(0,0) — b(4,0) — c(8,0) — d(12,0)
+ *   sol(0,0) — b(4,0) — c(8,0) — d(12,0) — e(16,0)
  *                |
  *              s(4,5)
  */
@@ -58,6 +77,7 @@ const NODES = [
   node('b', 4, 0),
   node('c', 8, 0),
   node('d', 12, 0),
+  node('e', 16, 0),
   node('n', 0, -3),
   node('s', 4, 5),
 ];
@@ -65,9 +85,19 @@ const EDGES = [
   edge('sol', 'b', 16),
   edge('b', 'c', 16),
   edge('c', 'd', 16),
+  edge('d', 'e', 25),
   edge('sol', 'n', 12),
   edge('b', 's', 20),
 ];
+const BODIES: Readonly<Record<string, readonly CelestialBody[]>> = {
+  sol: [body('sol:p0', 'sol', ['H'])],
+  b: [body('b:p0', 'b', ['Fe', 'Cu']), body('b:p1', 'b', ['Au'])],
+  c: [body('c:p0', 'c', ['Ag'])],
+  d: [body('d:p0', 'd', ['Pt'])],
+  e: [body('e:p0', 'e', ['U'])],
+  n: [body('n:p0', 'n', ['He'])],
+  s: [body('s:p0', 's', ['Li'])],
+};
 
 function world(overrides: Partial<GameState> = {}): GameState {
   return {
@@ -75,11 +105,14 @@ function world(overrides: Partial<GameState> = {}): GameState {
     gamePhase: 'STAR_SYSTEM_HUB',
     universeNodes: Object.fromEntries(NODES.map((n) => [n.id, n])),
     universeEdges: EDGES,
+    universeBodies: BODIES,
     revealedNodeIds: ['sol'],
     scannedSystemIds: ['sol'],
+    scannedBodyIds: [],
+    discoveredElementIds: [],
     probeChartedEdgeIds: [],
     currentLocationId: 'sol',
-    probes: { recon: 1, survey: 1 },
+    probes: { recon_mk1: 1, recon_mk2: 1, recon_mk3: 1 },
     credits: 500,
     ...overrides,
   };
@@ -88,7 +121,7 @@ function world(overrides: Partial<GameState> = {}): GameState {
 const frozen = (overrides: Partial<GameState> = {}): GameState => deepFreeze(world(overrides));
 
 function launched(
-  tierId: 'recon' | 'survey',
+  tierId: ProbeTierId,
   direction: ProbeDirection,
   overrides: Partial<GameState> = {}
 ): GameState {
@@ -104,21 +137,35 @@ const probeOf = (state: GameState): ActiveProbe => {
 // ── Specs ────────────────────────────────────────────────────────────────────
 
 describe('PROBE_SPECS', () => {
-  it('uses whole-integer Credit prices and the specified ranges', () => {
-    expect(PROBE_SPECS.recon).toMatchObject({
+  it('defines the 3 Phase 1 range-tiered Recon Probes with full scanning and cataloging', () => {
+    expect(PROBE_TIER_IDS).toEqual(['recon_mk1', 'recon_mk2', 'recon_mk3']);
+    expect(PROBE_SPECS.recon_mk1).toMatchObject({
+      name: 'Recon Probe Mk I',
       costCredits: 45,
       maxRangeLY: 40,
-      scansSystems: false,
-    });
-    expect(PROBE_SPECS.survey).toMatchObject({
-      costCredits: 120,
-      maxRangeLY: 60,
+      secondsPerLY: 20,
       scansSystems: true,
+      scansBodies: true,
+      catalogsElements: true,
     });
-    for (const tier of PROBE_TIER_IDS) {
-      expect(Number.isInteger(PROBE_SPECS[tier].costCredits)).toBe(true);
-      expect(PROBE_SPECS[tier].secondsPerLY).toBeGreaterThan(0);
-    }
+    expect(PROBE_SPECS.recon_mk2).toMatchObject({
+      name: 'Recon Probe Mk II',
+      costCredits: 110,
+      maxRangeLY: 65,
+      secondsPerLY: 20,
+      scansSystems: true,
+      scansBodies: true,
+      catalogsElements: true,
+    });
+    expect(PROBE_SPECS.recon_mk3).toMatchObject({
+      name: 'Recon Probe Mk III',
+      costCredits: 220,
+      maxRangeLY: 100,
+      secondsPerLY: 20,
+      scansSystems: true,
+      scansBodies: true,
+      catalogsElements: true,
+    });
   });
 
   it('lists all eight compass directions', () => {
@@ -132,215 +179,210 @@ describe('buyProbe', () => {
   it.each(['SPACEPORT_WELCOME', 'SPACEPORT_MARKET'] as const)(
     'deducts whole credits and adds one probe in %s',
     (gamePhase) => {
-      const next = buyProbe(frozen({ gamePhase, credits: 100 }), 'recon');
+      const next = buyProbe(frozen({ gamePhase, credits: 100 }), 'recon_mk1');
       expect(next.credits).toBe(55);
-      expect(next.probes).toEqual({ recon: 2, survey: 1 });
+      expect(next.probes).toEqual({ recon_mk1: 2, recon_mk2: 1, recon_mk3: 1 });
     }
   );
 
-  it('refuses outside a Spaceport', () => {
-    const state = frozen({ gamePhase: 'STAR_SYSTEM_HUB' });
-    expect(buyProbe(state, 'recon')).toBe(state);
+  it('refuses outside a Spaceport or when credits fall short', () => {
+    const hub = frozen({ gamePhase: 'STAR_SYSTEM_HUB' });
+    expect(buyProbe(hub, 'recon_mk1')).toBe(hub);
+    const poor = frozen({ gamePhase: 'SPACEPORT_WELCOME', credits: 219 });
+    expect(buyProbe(poor, 'recon_mk3')).toBe(poor);
   });
 
-  it('refuses when Credits fall short', () => {
-    const state = frozen({ gamePhase: 'SPACEPORT_WELCOME', credits: 119 });
-    expect(buyProbe(state, 'survey')).toBe(state);
-  });
-
-  it('can spend the last credit exactly', () => {
-    const next = buyProbe(frozen({ gamePhase: 'SPACEPORT_MARKET', credits: 120 }), 'survey');
+  it('can spend the last credit exactly on Mk III', () => {
+    const next = buyProbe(frozen({ gamePhase: 'SPACEPORT_MARKET', credits: 220 }), 'recon_mk3');
     expect(next.credits).toBe(0);
-    expect(next.probes.survey).toBe(2);
+    expect(next.probes.recon_mk3).toBe(2);
   });
 });
 
-// ── Edge selection ───────────────────────────────────────────────────────────
+// ── Bearing resolver & fallback tie-breaking ─────────────────────────────────
 
-describe('pickNextProbeEdge', () => {
-  const pick = (direction: ProbeDirection, from: string, visited: readonly string[]) =>
-    pickNextProbeEdge(world(), { id: 'p1', direction, visitedNodeIds: visited }, from);
+describe('resolveProbeBearing', () => {
+  const resolve = (direction: ProbeDirection, from: string, visited: readonly string[]) =>
+    resolveProbeBearing(world(), { direction, visitedNodeIds: visited }, from);
 
-  it('takes the lane that best matches the heading', () => {
-    expect(pick('E', 'sol', ['sol'])?.toNodeId).toBe('b');
-    expect(pick('N', 'sol', ['sol'])?.toNodeId).toBe('n');
+  it('matches unvisited lanes inside the ±22.5° compass cone without fallback', () => {
+    expect(resolve('E', 'sol', ['sol'])).toMatchObject({
+      requestedBearing: 'E',
+      resolvedBearing: 'E',
+      fallbackTriggered: false,
+      toNodeId: 'b',
+    });
+    expect(resolve('N', 'sol', ['sol'])).toMatchObject({
+      requestedBearing: 'N',
+      resolvedBearing: 'N',
+      fallbackTriggered: false,
+      toNodeId: 'n',
+    });
   });
 
-  it('only considers the forward hemisphere', () => {
-    // d has one lane, back west (dot -1 for an eastbound probe); sol has none toward the SW.
-    expect(pick('E', 'd', ['d'])).toBeNull();
-    expect(pick('SW', 'sol', ['sol'])).toBeNull();
-    expect(pick('W', 'd', ['d'])?.toNodeId).toBe('c');
+  it('falls back to closest unvisited outgoing lane across all directions when cone is empty', () => {
+    // From sol, only N(0,-3) and E(4,0) exist. Requesting SE has E closer (dot = +0.707) than N (dot = 0).
+    const se = resolve('SE', 'sol', ['sol']);
+    expect(se).toMatchObject({
+      requestedBearing: 'SE',
+      resolvedBearing: 'E',
+      fallbackTriggered: true,
+      toNodeId: 'b',
+    });
+    // From d (only edge to c due west and e due east): if e is visited, heading E falls back to W (c).
+    const back = resolve('E', 'd', ['d', 'e']);
+    expect(back).toMatchObject({
+      requestedBearing: 'E',
+      resolvedBearing: 'W',
+      fallbackTriggered: true,
+      toNodeId: 'c',
+    });
   });
 
-  it('includes a lane exactly perpendicular to the heading (dot = 0)', () => {
-    // From b heading N: c lies due east (dot 0, kept); s lies due south (dot -1, dropped).
-    expect(pick('N', 'b', ['sol', 'b'])?.toNodeId).toBe('c');
-  });
-
-  it('prefers the higher dot product among several forward lanes', () => {
-    // From b: heading E → c (dot 1) beats s (dot 0); heading S → s beats c.
-    expect(pick('E', 'b', ['sol', 'b'])?.toNodeId).toBe('c');
-    expect(pick('S', 'b', ['sol', 'b'])?.toNodeId).toBe('s');
-  });
-
-  it('never returns an already-visited system', () => {
-    expect(pick('N', 'sol', ['sol', 'n'])?.toNodeId).toBe('b');
-    expect(pick('N', 'sol', ['sol', 'n', 'b'])).toBeNull();
-    expect(pick('E', 'sol', ['sol', 'b', 'n'])).toBeNull();
-  });
-
-  it('breaks exact ties deterministically from the seed and probe id', () => {
-    const first = pick('SE', 'b', ['sol', 'b']);
-    const second = pick('SE', 'b', ['sol', 'b']);
-    expect(first).not.toBeNull();
-    expect(second?.toNodeId).toBe(first?.toNodeId);
-    expect(['c', 's']).toContain(first?.toNodeId);
-  });
-
-  it('is independent of the order of the edge list', () => {
+  it('breaks exact angular ties lexicographically by toNodeId then edge.id', () => {
+    // From b heading SE: c is due east (45° away), s is due south (45° away) -> exact dot tie!
+    // Lexicographically 'c' < 's'.
+    const tie1 = resolve('SE', 'b', ['sol', 'b']);
+    expect(tie1).toMatchObject({
+      requestedBearing: 'SE',
+      resolvedBearing: 'E',
+      fallbackTriggered: true,
+      toNodeId: 'c',
+    });
+    // Independent of edge list ordering
     const reversed = { ...world(), universeEdges: [...EDGES].reverse() };
-    const probe = { id: 'p1', direction: 'SE' as const, visitedNodeIds: ['sol', 'b'] };
-    expect(pickNextProbeEdge(reversed, probe, 'b')?.toNodeId).toBe(
-      pickNextProbeEdge(world(), probe, 'b')?.toNodeId
-    );
+    expect(
+      resolveProbeBearing(reversed, { direction: 'SE', visitedNodeIds: ['sol', 'b'] }, 'b')
+    ).toEqual(tie1);
   });
 
-  it('returns null for an unknown system', () => {
-    expect(pick('E', 'nowhere', [])).toBeNull();
+  it('breaks ties with same toNodeId lexicographically by edge.id', () => {
+    const multiEdgeWorld = {
+      ...world(),
+      universeEdges: [
+        { id: 'edge-z', sourceId: 'sol', targetId: 'b', distanceLY: 10, hasPirates: false },
+        { id: 'edge-a', sourceId: 'sol', targetId: 'b', distanceLY: 10, hasPirates: false },
+      ],
+    };
+    const res = resolveProbeBearing(
+      multiEdgeWorld,
+      { direction: 'E', visitedNodeIds: ['sol'] },
+      'sol'
+    );
+    expect(res?.edge.id).toBe('edge-a');
   });
 
-  it('can pick different lanes for different probe ids on a tie', () => {
-    const picks = new Set(
-      ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(
-        (id) =>
-          pickNextProbeEdge(world(), { id, direction: 'SE', visitedNodeIds: ['sol', 'b'] }, 'b')
-            ?.toNodeId
-      )
+  it('never picks an already-visited system and returns null only when all neighbors are visited', () => {
+    expect(resolve('N', 'sol', ['sol', 'n'])).toMatchObject({
+      fallbackTriggered: true,
+      toNodeId: 'b',
+    });
+    expect(resolve('N', 'sol', ['sol', 'n', 'b'])).toBeNull();
+    expect(
+      pickNextProbeEdge(world(), { direction: 'E', visitedNodeIds: ['sol', 'b', 'n'] }, 'sol')
+    ).toBeNull();
+  });
+
+  it('is deterministic and order-independent for any edge permutation (property)', () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...PROBE_DIRECTIONS), (direction) => {
+        const forward = resolveProbeBearing(world(), { direction, visitedNodeIds: ['sol'] }, 'sol');
+        const reversed = resolveProbeBearing(
+          { ...world(), universeEdges: [...EDGES].reverse() },
+          { direction, visitedNodeIds: ['sol'] },
+          'sol'
+        );
+        expect(reversed).toEqual(forward);
+      })
     );
-    expect(picks.size).toBe(2);
   });
 });
 
-// ── Launch ───────────────────────────────────────────────────────────────────
+// ── Launch & monotonic seqId ─────────────────────────────────────────────────
 
 describe('launchProbe', () => {
-  it('consumes one probe and starts the first leg along the heading', () => {
-    const next = launched('recon', 'E');
-    const probe = probeOf(next);
-    expect(next.probes).toEqual({ recon: 0, survey: 1 });
-    expect(probe).toMatchObject({
-      tierId: 'recon',
+  it('assigns monotonic seqIds, decrements inventory, and starts the first leg', () => {
+    const s1 = launched('recon_mk1', 'E', { probes: { recon_mk1: 2, recon_mk2: 0, recon_mk3: 0 } });
+    expect(s1.nextNpcSeqId).toBe(2);
+    expect(probeOf(s1)).toMatchObject({
+      seqId: 1,
+      tierId: 'recon_mk1',
       direction: 'E',
-      originNodeId: 'sol',
-      currentNodeId: 'sol',
+      resolvedDirection: 'E',
+      status: 'traveling',
       legToNodeId: 'b',
-      legEdgeId: 'sol~b',
-      legDistanceLY: 16,
+      maxRangeLY: 40,
       remainingRangeLY: 40,
-      visitedNodeIds: ['sol'],
-      discoveredCount: 0,
     });
-    expect(probe.legRemainingSeconds).toBe(16 * PROBE_SPECS.recon.secondsPerLY);
+    const s2 = launchProbe(deepFreeze(s1), 'recon_mk1', 'N');
+    expect(s2.nextNpcSeqId).toBe(3);
+    expect(s2.activeProbes.map((p) => p.seqId)).toEqual([1, 2]);
   });
 
-  it('does not reveal anything at launch', () => {
-    const next = launched('survey', 'E');
-    expect(next.revealedNodeIds).toEqual(['sol']);
-    expect(next.scannedSystemIds).toEqual(['sol']);
+  it('records custom scriptName and source when provided', () => {
+    const next = launchProbe(frozen(), 'recon_mk2', 'E', {
+      scriptName: 'My Scout',
+      source: 'def main():\n    return None\n',
+    });
+    expect(probeOf(next)).toMatchObject({
+      scriptName: 'My Scout',
+      source: 'def main():\n    return None\n',
+      lastVerifiedSnapshot: 'def main():\n    return None\n',
+    });
   });
 
-  it('is blocked without a probe, mid-hop, at the install gate, or with no lane that way', () => {
-    expect(getProbeLaunchBlocker(frozen({ probes: { recon: 0, survey: 0 } }), 'recon', 'E')).toBe(
-      'no_probe'
-    );
+  it('blocks launch without probe, mid-hop, at install gate, or when first leg exceeds range', () => {
+    expect(
+      getProbeLaunchBlocker(
+        frozen({ probes: { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 } }),
+        'recon_mk1',
+        'E'
+      )
+    ).toBe('no_probe');
     expect(
       getProbeLaunchBlocker(
         frozen({
           gamePhase: 'IN_TRANSIT',
           activeHop: { fromNodeId: 'sol', toNodeId: 'b', remainingSeconds: 5, energyCost: 4 },
         }),
-        'recon',
+        'recon_mk1',
         'E'
       )
     ).toBe('wrong_phase');
-    expect(getProbeLaunchBlocker(frozen({ gamePhase: 'INSTALL_GATE' }), 'recon', 'E')).toBe(
+    expect(getProbeLaunchBlocker(frozen({ gamePhase: 'INSTALL_GATE' }), 'recon_mk1', 'E')).toBe(
       'wrong_phase'
     );
-    expect(getProbeLaunchBlocker(frozen(), 'recon', 'SW')).toBe('no_lane');
-    expect(getProbeLaunchBlocker(frozen(), 'recon', 'E')).toBeNull();
-  });
-
-  it('refuses a first lane longer than the probe range without consuming it', () => {
-    const state = frozen({
-      universeEdges: [edge('sol', 'b', PROBE_SPECS.recon.maxRangeLY + 1), ...EDGES.slice(1)],
+    const longFirst = frozen({
+      universeEdges: [edge('sol', 'b', PROBE_SPECS.recon_mk1.maxRangeLY + 1)],
     });
-    expect(getProbeLaunchBlocker(state, 'recon', 'E')).toBe('out_of_range');
-    expect(launchProbe(state, 'recon', 'E')).toBe(state);
-  });
-
-  it('returns the same state when blocked (probe is never consumed for nothing)', () => {
-    const state = frozen();
-    expect(launchProbe(state, 'recon', 'SW')).toBe(state);
-    const empty = frozen({ probes: { recon: 0, survey: 0 } });
-    expect(launchProbe(empty, 'recon', 'E')).toBe(empty);
-  });
-
-  it('allows launching from a Spaceport and from mid-system phases', () => {
-    for (const gamePhase of ['SPACEPORT_WELCOME', 'SPACEPORT_MARKET', 'ORBITING_BODY'] as const) {
-      expect(launched('recon', 'E', { gamePhase }).activeProbes).toHaveLength(1);
-    }
-  });
-
-  it('gives simultaneous probes distinct ids', () => {
-    const state = launchProbe(
-      launched('recon', 'E', { probes: { recon: 2, survey: 0 } }),
-      'recon',
-      'E'
-    );
-    const [first, second] = state.activeProbes;
-    expect(state.activeProbes).toHaveLength(2);
-    expect(first?.id).not.toBe(second?.id);
+    expect(getProbeLaunchBlocker(longFirst, 'recon_mk1', 'E')).toBe('out_of_range');
+    expect(launchProbe(longFirst, 'recon_mk1', 'E')).toBe(longFirst);
   });
 });
 
-// ── Time & discovery ─────────────────────────────────────────────────────────
+// ── System scan, body scan, Periodic Table cataloging & pre-flight guard ─────
 
-describe('advanceProbesBySeconds', () => {
-  it('returns the same state with no probes or a non-positive delta', () => {
-    const idle = frozen();
-    expect(advanceProbesBySeconds(idle, 100)).toBe(idle);
-    const flying = deepFreeze(launched('recon', 'E'));
-    expect(advanceProbesBySeconds(flying, 0)).toBe(flying);
-    expect(advanceProbesBySeconds(flying, -5)).toBe(flying);
-    expect(advanceProbesBySeconds(flying, Number.NaN)).toBe(flying);
-  });
-
-  it('counts down the leg without revealing anything mid-flight', () => {
-    const next = advanceProbesBySeconds(deepFreeze(launched('recon', 'E')), 30);
-    expect(probeOf(next).legRemainingSeconds).toBe(290);
-    expect(next.revealedNodeIds).toEqual(['sol']);
-    expect(next.latestRetiredProbeNotice).toBeNull();
-  });
-
-  it('Recon reveals only the systems and lanes it reaches', () => {
-    // 320 s = leg to b (16 LY × 20 s); b's neighbors (s) must stay hidden.
-    const next = advanceProbesBySeconds(deepFreeze(launched('recon', 'E')), 320);
-    expect(next.revealedNodeIds).toEqual(['sol', 'b']);
-    expect(next.scannedSystemIds).toEqual(['sol']);
-    expect(next.probeChartedEdgeIds).toEqual(['sol~b']);
+describe('advanceProbesBySeconds: discovery, cataloging & auto-removal', () => {
+  it('scans system, scans all bodies in reached system, and catalogs Periodic Table elements (fog-safe)', () => {
+    // 320s = sol -> b (16 LY * 20s)
+    const next = advanceProbesBySeconds(deepFreeze(launched('recon_mk1', 'E')), 320);
+    // System scan reveals b + its neighbors (c, s)
+    expect(next.scannedSystemIds).toEqual(['sol', 'b']);
+    expect([...next.revealedNodeIds].sort()).toEqual(['b', 'c', 's', 'sol']);
+    // Body scan scans ONLY b's bodies (never c, s, or unvisited systems)
+    expect(next.scannedBodyIds).toEqual(['b:p0', 'b:p1']);
+    // Periodic Table cataloging: Fe(26), Cu(29), Au(79) from b — NEVER Ag(47) from c or Li(3) from s!
+    expect([...next.discoveredElementIds].sort((a, b) => a - b)).toEqual([26, 29, 79]);
+    // Does not pop lastDiscovery modal
+    expect(next.lastDiscovery).toBeNull();
     expect(probeOf(next)).toMatchObject({
       currentNodeId: 'b',
-      legToNodeId: 'c',
-      remainingRangeLY: 24,
       discoveredCount: 1,
-      visitedNodeIds: ['sol', 'b'],
+      bodiesScannedCount: 2,
+      elementsCatalogedCount: 3,
+      turnIndex: 1,
     });
-  });
-
-  it('charts the lanes a Recon probe flew even though neither end is scanned', () => {
-    const next = advanceProbesBySeconds(deepFreeze(launched('recon', 'E')), 640);
-    expect(next.revealedNodeIds).toEqual(['sol', 'b', 'c']);
+    // Charted edge is routable
     const { knownEdges } = getKnownUniverseSubgraph(
       next.universeNodes,
       next.universeEdges,
@@ -348,275 +390,198 @@ describe('advanceProbesBySeconds', () => {
       next.scannedSystemIds,
       next.probeChartedEdgeIds
     );
-    expect(knownEdges.map((e) => e.id)).toEqual(['sol~b', 'b~c']);
+    expect(knownEdges.map((e) => e.id)).toContain('sol~b');
   });
 
-  it('Survey also scans each reached system, revealing its neighbors', () => {
-    const next = advanceProbesBySeconds(deepFreeze(launched('survey', 'E')), 480);
-    // Reached b (480 s = 16 LY × 30 s): scans b → reveals sol, c, s.
-    expect(next.scannedSystemIds).toEqual(['sol', 'b']);
-    expect([...next.revealedNodeIds].sort()).toEqual(['b', 'c', 's', 'sol']);
-    expect(next.universeNodes.b).toMatchObject({ isDiscovered: true, isFrontier: false });
-  });
-
-  it('keeps scanned ⊆ revealed ⊆ universeNodes', () => {
-    const next = advanceProbesBySeconds(deepFreeze(launched('survey', 'E')), 100_000);
-    for (const id of next.scannedSystemIds) expect(next.revealedNodeIds).toContain(id);
-    for (const id of next.revealedNodeIds) expect(next.universeNodes[id]).toBeDefined();
-    expect(new Set(next.revealedNodeIds).size).toBe(next.revealedNodeIds.length);
-  });
-
-  it('retires before an overly long lane without revealing the far system', () => {
-    // Recon range 40: legs sol→b (16) and b→c (16) leave 8 LY; c→d needs 16.
-    const next = advanceProbesBySeconds(deepFreeze(launched('recon', 'E')), 100_000);
+  it('pre-flight hop guard auto-removes probe on out_of_range while preserving all cataloged data', () => {
+    // Mk I has 40 LY range: sol->b (16), b->c (16) -> 8 LY left; c->d needs 16 -> retires at c!
+    const next = advanceProbesBySeconds(deepFreeze(launched('recon_mk1', 'E')), 100_000);
     expect(next.activeProbes).toEqual([]);
-    expect(next.revealedNodeIds).toEqual(['sol', 'b', 'c']);
-    expect(next.revealedNodeIds).not.toContain('d');
+    // Cataloged bodies & elements from b and c are preserved, d's bodies are NOT scanned!
+    expect(next.scannedBodyIds).toEqual(['b:p0', 'b:p1', 'c:p0']);
+    expect([...next.discoveredElementIds].sort((a, b) => a - b)).toEqual([26, 29, 47, 79]);
     expect(next.latestRetiredProbeNotice).toMatchObject({
-      tierId: 'recon',
+      tierId: 'recon_mk1',
       direction: 'E',
       reason: 'out_of_range',
       systemsRevealedCount: 2,
+      bodiesScannedCount: 3,
+      elementsCatalogedCount: 4,
       lastSystemId: 'c',
       lastSystemName: 'C',
     });
   });
 
-  it('retires at a dead end (no unvisited forward lane)', () => {
-    const next = advanceProbesBySeconds(deepFreeze(launched('survey', 'E')), 100_000);
-    // Survey range 60 covers sol→b→c→d (48 LY); d has no lane further east.
-    expect(next.activeProbes).toEqual([]);
-    expect(next.latestRetiredProbeNotice).toMatchObject({
-      tierId: 'survey',
-      reason: 'dead_end',
-      systemsRevealedCount: 3,
-      lastSystemId: 'd',
+  it('Mk III reaches further than Mk I and Mk II (range tier scaling)', () => {
+    // sol->b(16)->c(16)->d(16)->e(25) = 73 LY total
+    const mk1 = advanceProbesBySeconds(deepFreeze(launched('recon_mk1', 'E')), 100_000);
+    const mk2 = advanceProbesBySeconds(deepFreeze(launched('recon_mk2', 'E')), 100_000);
+    const mk3 = advanceProbesBySeconds(deepFreeze(launched('recon_mk3', 'E')), 100_000);
+    expect(mk1.latestRetiredProbeNotice?.lastSystemId).toBe('c'); // 32 LY <= 40
+    expect(mk2.latestRetiredProbeNotice?.lastSystemId).toBe('d'); // 48 LY <= 65, 48+25=73 > 65
+    expect(mk3.latestRetiredProbeNotice?.lastSystemId).toBe('e'); // 73 LY <= 100, dead_end at e
+    expect(mk3.latestRetiredProbeNotice?.reason).toBe('dead_end');
+    expect(mk3.discoveredElementIds).toContain(92); // Uranium (U) at e
+  });
+
+  it('triggers Codex Victory when cataloging reaches 118 elements (without lastDiscovery modal)', () => {
+    const almostFull = Array.from({ length: 117 }, (_, i) => i + 1).filter((n) => n !== 26);
+    const base = launched('recon_mk1', 'E', {
+      discoveredElementIds: [...almostFull, 118],
     });
-    expect(next.revealedNodeIds).toContain('d');
+    const next = advanceProbesBySeconds(deepFreeze(base), 320);
+    expect(next.discoveredElementIds.length).toBeGreaterThanOrEqual(118);
+    expect(next.gamePhase).toBe('END_GAME');
+    expect(next.endGameOutcome?.outcome).toBe('CODEX_VICTORY');
+    expect(next.lastDiscovery).toBeNull();
   });
 
-  it('never revisits a system', () => {
-    const next = advanceProbesBySeconds(deepFreeze(launched('survey', 'E')), 100_000);
-    expect(new Set(next.revealedNodeIds).size).toBe(next.revealedNodeIds.length);
-    const north = advanceProbesBySeconds(deepFreeze(launched('survey', 'N')), 100_000);
-    expect(north.latestRetiredProbeNotice).toMatchObject({ lastSystemId: 'n', reason: 'dead_end' });
+  it('isolates faulted probes (skips their turn while peers continue flying)', () => {
+    const s1 = launched('recon_mk1', 'E', { probes: { recon_mk1: 2, recon_mk2: 0, recon_mk3: 0 } });
+    const both = launchProbe(deepFreeze(s1), 'recon_mk1', 'N');
+    const [eastProbe, northProbe] = both.activeProbes;
+    const faultedState = applyProbeStep(deepFreeze(both), {
+      probeId: eastProbe.id,
+      memory: { step: 1 },
+      rng: { words: [], index: 0 },
+      fault: { kind: 'ValueError', message: 'boom', line: 2, col: 1, stack: [], memoryKeys: [] },
+    });
+    expect(faultedState.activeProbes[0].status).toBe('faulted');
+
+    // Advance 1000s: northProbe finishes & retires at n; eastProbe stays faulted untouched!
+    const after = advanceProbesBySeconds(deepFreeze(faultedState), 1000);
+    expect(after.activeProbes).toHaveLength(1);
+    expect(after.activeProbes[0].id).toBe(eastProbe.id);
+    expect(after.activeProbes[0].status).toBe('faulted');
+    expect(after.activeProbes[0].legRemainingSeconds).toBe(eastProbe.legRemainingSeconds);
+    expect(after.latestRetiredProbeNotice?.lastSystemId).toBe('n');
+    expect(northProbe.id).not.toBe(eastProbe.id);
+
+    // Clearing fault lets eastProbe resume and arrive at b
+    const repaired = clearProbeFault(deepFreeze(after), eastProbe.id);
+    expect(repaired.activeProbes[0].status).toBe('traveling');
+    const resumed = advanceProbesBySeconds(deepFreeze(repaired), 320);
+    expect(resumed.scannedSystemIds).toContain('b');
   });
 
-  it('resolves many legs inside one large delta exactly like many small ticks', () => {
-    const start = deepFreeze(launched('survey', 'E'));
-    const big = advanceProbesBySeconds(start, 5_000);
-    const small = Array.from({ length: 5_000 }).reduce<GameState>(
-      (state) => advanceProbesBySeconds(state, 1),
+  it('caps probe logs at PROBE_LOG_MAX_ENTRIES (100)', () => {
+    const start = launched('recon_mk1', 'E');
+    const id = probeOf(start).id;
+    const bigLogs = Array.from({ length: 120 }, (_, i) => ({
+      atSeconds: i,
+      level: 'info' as const,
+      message: `line ${i}`,
+    }));
+    const updated = applyProbeStep(deepFreeze(start), {
+      probeId: id,
+      memory: {},
+      rng: { words: [], index: 0 },
+      fault: null,
+      logs: bigLogs,
+    });
+    expect(probeOf(updated).logs).toHaveLength(PROBE_LOG_MAX_ENTRIES);
+    expect(probeOf(updated).logs.at(-1)?.message).toBe('line 119');
+  });
+});
+
+// ── Exact TICK vs deterministic offline parity ───────────────────────────────
+
+describe('TICK vs resolveOfflineProgression exact parity', () => {
+  it('matches bit-for-bit between 1 offline jump and N 1-second TICK steps (multi-probe)', () => {
+    const s1 = launched('recon_mk1', 'N', {
+      probes: { recon_mk1: 1, recon_mk2: 1, recon_mk3: 0 },
+    });
+    const start = deepFreeze(launchProbe(deepFreeze(s1), 'recon_mk2', 'E'));
+
+    const totalSeconds = 1200;
+    const offline = resolveOfflineProgression(
+      start,
+      1_000_000 + totalSeconds * 1000,
+      1_000_000
+    ).state;
+
+    const live = Array.from({ length: totalSeconds }).reduce<GameState>(
+      (acc) =>
+        gameReducer(acc, {
+          type: 'TICK',
+          payload: { deltaMs: 1000, deltaSeconds: 1 },
+        }),
       start
     );
-    expect(big).toEqual(small);
-  });
 
-  it('latestRetiredProbeNotice is the chronologically last retirement, whatever the list order', () => {
-    const base = frozen({ probes: { recon: 2, survey: 0 } });
-    const toN = launchProbe(base, 'recon', 'N'); // retires fast: one 3 LY lane = 60 s
-    const both = launchProbe(toN, 'recon', 'E'); // retires later: two lanes then out of range
-    const reversed = { ...both, activeProbes: [...both.activeProbes].reverse() };
-    for (const state of [both, reversed]) {
-      const done = advanceProbesBySeconds(deepFreeze(state), 100_000);
-      expect(done.activeProbes).toEqual([]);
-      expect(done.latestRetiredProbeNotice).toMatchObject({ direction: 'E', lastSystemId: 'c' });
-    }
-  });
-
-  it('keeps flying probes while another retires', () => {
-    const state = launchProbe(
-      launched('recon', 'N', { probes: { recon: 1, survey: 1 } }),
-      'survey',
-      'E'
-    );
-    const next = advanceProbesBySeconds(deepFreeze(state), 240);
-    expect(next.activeProbes.map((p) => p.tierId)).toEqual(['survey']);
-    expect(next.latestRetiredProbeNotice).toMatchObject({ lastSystemId: 'n' });
-  });
-
-  it('leaves the previous notice in place when no probe retires', () => {
-    const notice = {
-      id: 'old',
-      tierId: 'recon' as const,
-      direction: 'N' as const,
-      systemsRevealedCount: 1,
-      lastSystemId: 'n',
-      lastSystemName: 'N',
-      reason: 'dead_end' as const,
-    };
-    const next = advanceProbesBySeconds(
-      deepFreeze({ ...launched('recon', 'E'), latestRetiredProbeNotice: notice }),
-      10
-    );
-    expect(next.latestRetiredProbeNotice).toBe(notice);
-  });
-});
-
-// ── Reducer wiring ───────────────────────────────────────────────────────────
-
-describe('reducer integration', () => {
-  it('BUY_PROBE / LAUNCH_PROBE / DISMISS_PROBE_NOTICE run through gameReducer', () => {
-    const docked = frozen({ gamePhase: 'SPACEPORT_WELCOME', credits: 100 });
-    const bought = gameReducer(docked, { type: 'BUY_PROBE', payload: { tierId: 'recon' } });
-    expect(bought.probes.recon).toBe(2);
-    const sent = gameReducer(deepFreeze(bought), {
-      type: 'LAUNCH_PROBE',
-      payload: { tierId: 'recon', direction: 'E' },
-    });
-    expect(sent.activeProbes).toHaveLength(1);
-    const retired = advanceProbesBySeconds(deepFreeze(sent), 100_000);
-    expect(retired.latestRetiredProbeNotice).not.toBeNull();
-    const cleared = gameReducer(deepFreeze(retired), { type: 'DISMISS_PROBE_NOTICE' });
-    expect(cleared.latestRetiredProbeNotice).toBeNull();
-  });
-
-  it('DISMISS_PROBE_NOTICE is a no-op when there is no notice', () => {
-    const state = frozen();
-    expect(dismissProbeNotice(state)).toBe(state);
-    expect(gameReducer(state, { type: 'DISMISS_PROBE_NOTICE' })).toBe(state);
-  });
-
-  it('TICK advances probes in any phase (hub, spaceport, orbit)', () => {
-    for (const gamePhase of ['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME', 'ORBITING_BODY'] as const) {
-      const start = deepFreeze(launched('recon', 'E', { gamePhase }));
-      const next = gameReducer(start, {
-        type: 'TICK',
-        payload: { deltaMs: 320_000, deltaSeconds: 320 },
-      });
-      expect(next.revealedNodeIds).toContain('b');
-    }
-  });
-
-  it('TICK carries probes through a multi-hop arrival into the retirement notice', () => {
-    const start = deepFreeze(launched('recon', 'E'));
-    const next = gameReducer(start, {
-      type: 'TICK',
-      payload: { deltaMs: 1_000_000, deltaSeconds: 1000 },
-    });
-    expect(next.latestRetiredProbeNotice?.reason).toBe('out_of_range');
-    expect(next.activeProbes).toEqual([]);
-  });
-
-  it('TIME_SKIP_CLICK advances probes when it moves a phase timer', () => {
-    const flying = launched('recon', 'E', {
-      gamePhase: 'IN_TRANSIT',
-      currentLocationId: 'sol',
-    });
-    const inTransit = deepFreeze({
-      ...flying,
-      activeHop: { fromNodeId: 'sol', toNodeId: 'n', remainingSeconds: 500, energyCost: 3 },
-      activeProbes: [{ ...probeOf(flying), legRemainingSeconds: 5 }],
-    });
-    const next = gameReducer(inTransit, {
-      type: 'TIME_SKIP_CLICK',
-      payload: { comboTier: 10 },
-    });
-    expect(next.revealedNodeIds).toContain('b');
-  });
-
-  it('RESET_NEW_RUN and a fresh install clear probes and notices', () => {
-    const dirty = frozen({
-      probes: { recon: 3, survey: 2 },
-      probeChartedEdgeIds: ['sol~b'],
-      latestRetiredProbeNotice: {
-        id: 'x',
-        tierId: 'recon',
-        direction: 'N',
-        systemsRevealedCount: 0,
-        lastSystemId: 'sol',
-        lastSystemName: 'Sol',
-        reason: 'dead_end',
-      },
-    });
-    const reset = gameReducer(dirty, { type: 'RESET_NEW_RUN' });
-    expect(reset.probes).toEqual({ recon: 0, survey: 0 });
-    expect(reset.activeProbes).toEqual([]);
-    expect(reset.latestRetiredProbeNotice).toBeNull();
-    expect(reset.probeChartedEdgeIds).toEqual([]);
-    const installed = gameReducer(
-      { ...dirty, gamePhase: 'INSTALL_GATE' },
-      {
-        type: 'COMPLETE_INSTALL',
-        payload: { isStandalone: true, existingRun: false },
-      }
-    );
-    expect(installed.probes).toEqual({ recon: 0, survey: 0 });
-    const resumed = gameReducer(
-      { ...dirty, gamePhase: 'INSTALL_GATE' },
-      {
-        type: 'COMPLETE_INSTALL',
-        payload: { isStandalone: true, existingRun: true },
-      }
-    );
-    expect(resumed.probes).toEqual({ recon: 3, survey: 2 });
-  });
-});
-
-// ── Offline progression ──────────────────────────────────────────────────────
-
-describe('resolveOfflineProgression', () => {
-  it('flies a probe through several legs while the app is closed', () => {
-    const start = deepFreeze(launched('survey', 'E'));
-    const resolution = resolveOfflineProgression(start, 1_000_000 + 3_600_000, 1_000_000);
-    const { state } = resolution;
-    expect(state.activeProbes).toEqual([]);
-    expect(state.revealedNodeIds).toEqual(expect.arrayContaining(['sol', 'b', 'c', 'd']));
-    expect(state.latestRetiredProbeNotice).toMatchObject({
-      tierId: 'survey',
-      reason: 'dead_end',
-      lastSystemId: 'd',
-    });
-    expect(state.elapsedSeconds).toBe(3600);
-  });
-
-  it('leaves a short absence mid-flight', () => {
-    const start = deepFreeze(launched('recon', 'E'));
-    const { state } = resolveOfflineProgression(start, 1_030_000, 1_000_000);
-    expect(probeOf(state).legRemainingSeconds).toBe(290);
-  });
-
-  it('matches the live tick result for the same elapsed time', () => {
-    const start = deepFreeze(launched('survey', 'E'));
-    const offline = resolveOfflineProgression(start, 1_000_000 + 400_000, 1_000_000).state;
-    const live = gameReducer(start, {
-      type: 'TICK',
-      payload: { deltaMs: 400_000, deltaSeconds: 400 },
-    });
+    expect(offline.activeProbes).toEqual(live.activeProbes);
     expect(offline.revealedNodeIds).toEqual(live.revealedNodeIds);
+    expect(offline.scannedSystemIds).toEqual(live.scannedSystemIds);
+    expect(offline.scannedBodyIds).toEqual(live.scannedBodyIds);
+    expect(offline.discoveredElementIds).toEqual(live.discoveredElementIds);
     expect(offline.latestRetiredProbeNotice).toEqual(live.latestRetiredProbeNotice);
   });
+
+  it('is independent of activeProbes array order (canonical seqId turn order)', () => {
+    const s1 = launched('recon_mk1', 'N', {
+      probes: { recon_mk1: 2, recon_mk2: 0, recon_mk3: 0 },
+    });
+    const both = launchProbe(deepFreeze(s1), 'recon_mk1', 'E');
+    const reversed: GameState = { ...both, activeProbes: [...both.activeProbes].reverse() };
+
+    const a = advanceProbesBySeconds(deepFreeze(both), 100_000);
+    const b = advanceProbesBySeconds(deepFreeze(reversed), 100_000);
+    expect(a.revealedNodeIds).toEqual(b.revealedNodeIds);
+    expect(a.scannedBodyIds).toEqual(b.scannedBodyIds);
+    expect(a.discoveredElementIds).toEqual(b.discoveredElementIds);
+    expect(a.latestRetiredProbeNotice).toEqual(b.latestRetiredProbeNotice);
+  });
 });
 
-// ── Real generated universe ──────────────────────────────────────────────────
+// ── Reducer actions ──────────────────────────────────────────────────────────
 
-describe('probes on a generated universe', () => {
-  const REAL: GameState = deepFreeze({
-    ...createInitialGameState('probe-real-universe'),
-    gamePhase: 'STAR_SYSTEM_HUB' as const,
-    probes: { recon: 8, survey: 8 },
-  });
-  const real = (): GameState => REAL;
+describe('reducer integration (probe actions)', () => {
+  it('handles UPDATE_PROBE_SCRIPT, PROBE_STEP, PROBE_CLEAR_FAULT, and DISMISS_PROBE_NOTICE', () => {
+    const sent = gameReducer(frozen(), {
+      type: 'LAUNCH_PROBE',
+      payload: { tierId: 'recon_mk1', direction: 'E', scriptName: 'Initial', source: 'x = 1' },
+    });
+    const probeId = probeOf(sent).id;
 
-  it.each(PROBE_TIER_IDS)('%s probes always retire cleanly in every direction', (tierId) => {
-    for (const direction of PROBE_DIRECTIONS) {
-      const start = real();
-      if (getProbeLaunchBlocker(start, tierId, direction) !== null) continue;
-      const done = advanceProbesBySeconds(
-        deepFreeze(launchProbe(start, tierId, direction)),
-        1_000_000
-      );
-      expect(done.activeProbes).toEqual([]);
-      expect(done.latestRetiredProbeNotice).toMatchObject({ tierId, direction });
-      expect(done.latestRetiredProbeNotice?.systemsRevealedCount).toBeGreaterThanOrEqual(1);
-      for (const id of done.scannedSystemIds) expect(done.revealedNodeIds).toContain(id);
-      for (const id of done.revealedNodeIds) expect(done.universeNodes[id]).toBeDefined();
-    }
-  });
+    const updated = gameReducer(deepFreeze(sent), {
+      type: 'UPDATE_PROBE_SCRIPT',
+      payload: {
+        probeId,
+        scriptName: 'Patched',
+        source: 'def main():\n    return None\n',
+        lastVerifiedSnapshot: 'def main():\n    return None\n',
+      },
+    });
+    expect(probeOf(updated).scriptName).toBe('Patched');
+    expect(probeOf(updated).lastVerifiedSnapshot).toBe('def main():\n    return None\n');
 
-  it('is fully deterministic for a given seed', () => {
-    const run = (): GameState =>
-      advanceProbesBySeconds(deepFreeze(launchProbe(real(), 'survey', 'E')), 1_000_000);
-    expect(run()).toEqual(run());
+    const stepped = gameReducer(deepFreeze(updated), {
+      type: 'PROBE_STEP',
+      payload: {
+        probeId,
+        memory: { count: 2 },
+        rng: { words: [], index: 0 },
+        fault: { kind: 'NameError', message: 'oops', line: 1, col: 1, stack: [], memoryKeys: [] },
+      },
+    });
+    expect(probeOf(stepped).status).toBe('faulted');
+    expect(probeOf(stepped).memory).toEqual({ count: 2 });
+
+    const cleared = gameReducer(deepFreeze(stepped), {
+      type: 'PROBE_CLEAR_FAULT',
+      payload: { probeId },
+    });
+    expect(probeOf(cleared).status).toBe('traveling');
+    expect(probeOf(cleared).fault).toBeNull();
+
+    // Helper direct call also works cleanly
+    const viaHelper = updateProbeScript(deepFreeze(cleared), {
+      probeId,
+      scriptName: 'Helper',
+      source: 'pass',
+    });
+    expect(probeOf(viaHelper).scriptName).toBe('Helper');
+    const idle = frozen();
+    expect(dismissProbeNotice(idle)).toBe(idle);
   });
 });

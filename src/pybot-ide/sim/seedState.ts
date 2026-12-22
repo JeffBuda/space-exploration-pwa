@@ -15,29 +15,6 @@ function emptyMilestones(): GameState['milestones'] {
   };
 }
 
-function emptyAutobot(): GameState['autobot'] {
-  return {
-    id: '',
-    mode: 'IDLE',
-    objective: 'SURVEY_SYSTEMS',
-    targetSystemCount: 1,
-    systemsSurveyedCount: 0,
-    bodiesScannedCount: 0,
-    hopsTakenCount: 0,
-    visitedCharterSystemIds: [],
-    statusReason: '',
-    orders: {
-      minEnergyReserve: 0,
-      scanSystems: true,
-      scanBodies: true,
-      bodyFilter: 'ALL',
-      stopOnSafeBody: false,
-      stopOnUnsafeBody: false,
-      maxHops: 1,
-    },
-  };
-}
-
 function emptyEconomyAndWorld(seed: string) {
   return {
     originalSeed: seed,
@@ -48,8 +25,9 @@ function emptyEconomyAndWorld(seed: string) {
     revealedNodeIds: [],
     scannedSystemIds: [],
     probeChartedEdgeIds: [],
-    probes: { recon: 0, survey: 0 },
+    probes: { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 },
     activeProbes: [],
+    nextNpcSeqId: 1,
     latestRetiredProbeNotice: null,
     knownPirateEdgeIds: [],
     knownClearEdgeIds: [],
@@ -77,6 +55,7 @@ function emptyPybot(): GameState['pybot'] {
     scriptId: '',
     scriptName: '',
     source: '',
+    lastVerifiedSnapshot: '',
     languageVersion: 1,
     memory: {},
     rng: { words: [], index: 0 },
@@ -120,7 +99,6 @@ function templateForSeed(seed: string): GameState {
     minigames: { attempts: {}, active: null, lastAssist: null },
     debug: { minigameTuning: {}, tuned: false },
     miningProgressSeconds: 0,
-    autobot: emptyAutobot(),
     pybot: emptyPybot(),
     tutorial: { enabled: true, dismissedScreenIds: [] },
   };

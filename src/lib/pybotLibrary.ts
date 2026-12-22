@@ -18,7 +18,7 @@ export interface PyBotLibraryScript {
   readonly builtIn?: boolean;
 }
 
-const STARTER_MINER_SOURCE = `from pybot import *
+export const STARTER_MINER_SOURCE = `from pybot import dock, mine_step, minigame_step, nearest_port, ship, survey_step, system, trade_step, travel_step
 
 SYMBOL = "Fe"
 TARGET_UNITS = 6
@@ -43,7 +43,7 @@ def main():
     return travel_step(port)
 `;
 
-const SURVEY_SCOUT_SOURCE = `from pybot import *
+export const SURVEY_SCOUT_SOURCE = `from pybot import legal, minigame_step, ship, survey_step, undock
 
 def main():
     step = minigame_step()
@@ -54,6 +54,23 @@ def main():
     survey = survey_step()
     if survey is not None:
         return survey
+    return None
+`;
+
+export const RECON_PROBE_STARTER_SOURCE = `from pybot.telemetry import current_node, remaining_range
+from pybot.sensors import catalog_elements, known_bodies, scan_body, scan_system
+from pybot.nav import available_bearings, next_hop_toward
+from pybot.log import emit
+
+def main():
+    scan_system()
+    for body in known_bodies():
+        scan_body(body)
+    catalog_elements()
+    emit("Scanned " + str(current_node()) + " (" + str(remaining_range()) + " LY left)")
+    bearings = available_bearings()
+    if len(bearings) > 0:
+        return next_hop_toward(bearings[0])
     return None
 `;
 
@@ -70,6 +87,14 @@ export const STARTER_SCRIPTS: readonly PyBotLibraryScript[] = Object.freeze([
     id: 'starter-survey',
     name: 'System Scout',
     source: SURVEY_SCOUT_SOURCE,
+    languageVersion: PYBOT_LANGUAGE_VERSION,
+    updatedAtMs: 0,
+    builtIn: true,
+  },
+  {
+    id: 'starter-recon-probe',
+    name: 'Recon Probe Default',
+    source: RECON_PROBE_STARTER_SOURCE,
     languageVersion: PYBOT_LANGUAGE_VERSION,
     updatedAtMs: 0,
     builtIn: true,

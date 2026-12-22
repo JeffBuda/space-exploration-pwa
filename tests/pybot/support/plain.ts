@@ -59,7 +59,11 @@ export function evalPlain(expression: string): Plain {
 export function runPlain(source: string): Plain {
   const outcome = runAccepted(source);
   if (outcome.status !== 'returned') {
-    throw new Error(`the script raised ${outcome.error.kind}: ${outcome.error.message}`);
+    const detail =
+      outcome.status === 'raised'
+        ? `${outcome.error.kind}: ${outcome.error.message}`
+        : `paused at line ${outcome.pause.line}`;
+    throw new Error(`the script raised ${detail}`);
   }
   return plain(outcome.value);
 }

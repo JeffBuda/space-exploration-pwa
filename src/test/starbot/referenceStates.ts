@@ -1,19 +1,11 @@
-import { INITIAL_AUTOBOT_CHARTER } from '@/engine/autobotCharter';
 import { INITIAL_PYBOT_SLICE } from '@/engine/gameStateMachine.pybot';
-import type { ActiveContract, AutoBotMode, GameState } from '@/engine/gameStateMachine.types';
+import type { ActiveContract, GameState } from '@/engine/gameStateMachine.types';
 import { STARTER_SCRIPTS } from '@/lib/pybotLibrary';
 import { isUndockGateTriggered } from '@/engine/gameStateMachine.minigames';
 import { launchProbe } from '@/engine/probeEngine';
 import { gameReducer } from '@/game/gameReducer';
 import { buildCopilotState } from '@/test/copilotFixture';
 import type { ReferenceScenario } from '@/starbot/reference/referenceTypes';
-
-/** A charter on the books in `mode`, so AutoBot's pause, resume and stop have something to change. */
-function withCharter(mode: AutoBotMode): GameState {
-  return buildCopilotState({
-    autobot: { ...INITIAL_AUTOBOT_CHARTER, mode, statusReason: 'Charter started: Survey systems' },
-  });
-}
 
 const SCANNED_EARTH = { selectedBodyId: 'sol-earth', scannedBodyIds: ['sol-earth'] } as const;
 
@@ -83,7 +75,7 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
   orbiting: () =>
     buildCopilotState({
       gamePhase: 'ORBITING_BODY',
-      probes: { recon: 2, survey: 0 },
+      probes: { recon_mk1: 2, recon_mk2: 0, recon_mk3: 0 },
       ...SCANNED_EARTH,
     }),
   landed: () => buildCopilotState({ gamePhase: 'LANDED_MINING', ...SCANNED_EARTH }),
@@ -131,7 +123,12 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
   landing: () => landingRun(),
   // A landing run already finished and held for acknowledgement: aborting it parks the loss.
   held_result: () => gameReducer(landingRun(), { type: 'MINIGAME_ABORT' }),
-  flying: () => launchProbe(buildCopilotState({ probes: { recon: 1, survey: 0 } }), 'recon', 'E'),
+  flying: () =>
+    launchProbe(
+      buildCopilotState({ probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 } }),
+      'recon_mk1',
+      'E'
+    ),
   // Flown Sol → Kepler-186 → Tesla, with two ledger movements to list.
   travelled: () =>
     buildCopilotState({
@@ -171,13 +168,23 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
       universeBodies: { ...base.universeBodies, hawking: [planet, moon] },
     });
   },
-  autobot_active: () => withCharter('ACTIVE'),
-  autobot_paused: () => withCharter('PAUSED'),
   pybot_active: () =>
     buildCopilotState({
       pybot: {
         ...INITIAL_PYBOT_SLICE,
         mode: 'ACTIVE',
+        scriptId: STARTER_SCRIPTS[0].id,
+        scriptName: STARTER_SCRIPTS[0].name,
+        source: STARTER_SCRIPTS[0].source,
+        languageVersion: STARTER_SCRIPTS[0].languageVersion,
+        memory: { step: 1 },
+      },
+    }),
+  pybot_paused: () =>
+    buildCopilotState({
+      pybot: {
+        ...INITIAL_PYBOT_SLICE,
+        mode: 'PAUSED',
         scriptId: STARTER_SCRIPTS[0].id,
         scriptName: STARTER_SCRIPTS[0].name,
         source: STARTER_SCRIPTS[0].source,

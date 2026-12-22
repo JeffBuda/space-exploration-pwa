@@ -1,11 +1,11 @@
-import type { Statement } from '../ast/nodes';
-import { isImportable } from './names';
+import type { AliasNode, ImportFromNode, ImportNode, Statement } from '../ast/nodes';
+import { isImportable, isPyBotSubmodule } from './names';
 import { moduleBindings } from './scope';
 
-/** What the module binds at its top level, and which of its names are whole-module imports. */
+/** What the module binds at its top level, and which bound names map to whitelisted modules/submodules. */
 export interface ModuleNames {
   readonly bound: ReadonlySet<string>;
-  readonly modules: ReadonlySet<string>;
+  readonly modules: ReadonlyMap<string, string>;
 }
 
 /**
@@ -20,7 +20,7 @@ export interface Context {
 
 export function moduleContext(body: readonly Statement[]): Context {
   return {
-    names: { bound: new Set(moduleBindings(body)), modules: new Set(wholeModuleImports(body)) },
+    names: { bound: new Set(moduleBindings(body)), modules: new Map(importedModuleEntries(body)) },
     locals: undefined,
     inLoop: false,
   };
@@ -34,13 +34,37 @@ export function loopContext(context: Context): Context {
   return { ...context, inLoop: true };
 }
 
-/** `import math` binds the module name, so member reads through it can be checked (PB-138). */
-function wholeModuleImports(body: readonly Statement[]): readonly string[] {
-  return body.flatMap((statement): readonly string[] =>
-    statement.kind === 'Import'
-      ? statement.names
-          .filter((alias) => alias.asname === null && isImportable(alias.name))
-          .map((alias) => alias.name)
-      : []
+function plainImportEntry(alias: AliasNode): readonly (readonly [string, string])[] {
+  if (!isImportable(alias.name)) {
+    return [];
+  }
+  if (alias.asname !== null) {
+    return [[alias.asname, alias.name]];
+  }
+  const dot = alias.name.indexOf('.');
+  const root = dot < 0 ? alias.name : alias.name.slice(0, dot);
+  return isImportable(root) ? [[root, root]] : [];
+}
+
+function plainImportEntries(statement: ImportNode): readonly (readonly [string, string])[] {
+  return statement.names.flatMap(plainImportEntry);
+}
+
+function fromImportEntries(statement: ImportFromNode): readonly (readonly [string, string])[] {
+  if (statement.level > 0 || statement.module !== 'pybot') {
+    return [];
+  }
+  return statement.names.flatMap((alias): readonly (readonly [string, string])[] =>
+    isPyBotSubmodule(alias.name) ? [[alias.asname ?? alias.name, `pybot.${alias.name}`]] : []
   );
+}
+
+/** Maps each module or submodule binding (`import math`, `from pybot import sensors as s`) to its canonical module name. */
+function importedModuleEntries(body: readonly Statement[]): readonly (readonly [string, string])[] {
+  return body.flatMap((statement): readonly (readonly [string, string])[] => {
+    if (statement.kind === 'Import') {
+      return plainImportEntries(statement);
+    }
+    return statement.kind === 'ImportFrom' ? fromImportEntries(statement) : [];
+  });
 }

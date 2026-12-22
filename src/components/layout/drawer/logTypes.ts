@@ -4,7 +4,15 @@ import type { MinigameLogText } from '@/engine/minigames/outcome.types';
 
 /** What a Log line is about; the Log tab's filter dropdown chooses among these. */
 export type LogCategory =
-  'travel' | 'mining' | 'trade' | 'contracts' | 'pirates' | 'exploration' | 'autobot' | 'system';
+  | 'travel'
+  | 'mining'
+  | 'trade'
+  | 'contracts'
+  | 'pirates'
+  | 'exploration'
+  | 'probe'
+  | 'autopylot'
+  | 'system';
 
 export const LOG_CATEGORY_LABELS: Readonly<Record<LogCategory, string>> = {
   travel: 'Travel',
@@ -13,7 +21,8 @@ export const LOG_CATEGORY_LABELS: Readonly<Record<LogCategory, string>> = {
   contracts: 'Contracts',
   pirates: 'Pirates',
   exploration: 'Exploration',
-  autobot: 'AutoBot',
+  probe: 'Probe',
+  autopylot: 'AutoPylot',
   system: 'System',
 };
 

@@ -55,7 +55,8 @@ function raisedMessage(report: RunReport): string | undefined {
   return report.outcome.status === 'raised' ? report.outcome.error.message : undefined;
 }
 
-const inMain = (body: string) => `def main():\n${body}\n    return None\n`;
+const STATE_IMPORTS = 'from pybot.state import ship, system, universe, finances, memory\n';
+const inMain = (body: string) => `${STATE_IMPORTS}def main():\n${body}\n    return None\n`;
 
 describe('charter S3-1: a script reads the projection', () => {
   it('reads ship fields through memory, with int and float tags as the engine keeps them', () => {
@@ -73,7 +74,7 @@ describe('charter S3-1: a script reads the projection', () => {
 
   it('reads a global from inside a def, the way a helper does', () => {
     const report = runWithHost(
-      'def grab():\n    memory["c"] = ship.credits\n\ndef main():\n    grab()\n    return None\n'
+      `${STATE_IMPORTS}def grab():\n    memory["c"] = ship.credits\n\ndef main():\n    grab()\n    return None\n`
     );
     expect(entry(report, 'c')).toEqual(intValue(started().credits));
   });

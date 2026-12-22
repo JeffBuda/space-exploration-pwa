@@ -2,7 +2,7 @@ import { childrenOf } from '../ast/children';
 import type { Expression, Literal, PyNode } from '../ast/nodes';
 import type { Context } from './context';
 import { diagnostic, type Diagnostic } from './diagnostic';
-import { membersOf } from './names';
+import { isImportable, membersOf } from './names';
 import { BINARY_SYMBOLS, UNARY_SYMBOLS, isBinaryV1, isUnaryV1 } from './operators';
 import { checkLoad, isBound } from './resolve';
 import { unsupportedDiagnostic } from './unsupported';
@@ -152,17 +152,34 @@ function faultUnboundName(node: Expression, context: Context): readonly Diagnost
   return node.kind === 'Name' ? checkLoad(node.id, node.span, context) : [];
 }
 
-/** A member read through a whitelisted module name must be one of its v1 members (PB-138). */
+/** Resolves `math`, `sensors`, or `pybot.sensors` to its canonical module name, or undefined if not a module. */
+function resolveModuleExpr(node: Expression, context: Context): string | undefined {
+  if (node.kind === 'Name') {
+    return context.locals?.has(node.id) === true ? undefined : context.names.modules.get(node.id);
+  }
+  if (node.kind === 'Attribute') {
+    const parent = resolveModuleExpr(node.value, context);
+    if (parent === undefined) {
+      return undefined;
+    }
+    const sub = `${parent}.${node.attr}`;
+    return isImportable(sub) ? sub : undefined;
+  }
+  return undefined;
+}
+
+/** A member read through a whitelisted module or submodule name must be one of its v1 members. */
 function faultModuleMember(node: Expression, context: Context): readonly Diagnostic[] {
-  if (node.kind !== 'Attribute' || node.value.kind !== 'Name') {
+  if (node.kind !== 'Attribute') {
     return [];
   }
-  const moduleName = node.value.id;
-  const isModule =
-    context.names.modules.has(moduleName) && context.locals?.has(moduleName) !== true;
-  return isModule && !membersOf(moduleName).includes(node.attr)
-    ? [diagnostic('import.member', node.span, node.attr, moduleName)]
-    : [];
+  const moduleName = resolveModuleExpr(node.value, context);
+  if (moduleName === undefined) {
+    return [];
+  }
+  return membersOf(moduleName).includes(node.attr)
+    ? []
+    : [diagnostic('import.member', node.span, node.attr, moduleName)];
 }
 
 function faultRoundArity(node: Expression, context: Context): readonly Diagnostic[] {

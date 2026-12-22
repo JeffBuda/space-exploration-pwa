@@ -137,7 +137,7 @@ same thing; the first is the canonical form.
 | **undock**<br>`undock` | Leaves the spaceport, unless the forgotten power-up password gates the hatch: then breach it or roll the d100 to undock. | `UNDOCK_TO_ORBIT` | No. Runs at once. | `undock` · `leave spaceport` · `leave port` · `depart spaceport` · `exit spaceport` |
 | **buy**<br>`buy` | Buys units at the port price. | `EXECUTE_TRADE` | Yes. Asks "Proceed?". | `buy 3 iron` · `purchase 3 iron` · `buy 3 Fe` |
 | **sell**<br>`sell` | Sells units from the hold. | `EXECUTE_TRADE` | Yes. Asks "Proceed?". | `sell 2 iron` · `sell 2 Fe` |
-| **buy probes**<br>`buy_probe` | Buys probes of a tier (recon or survey). | `BUY_PROBE` | Yes. Asks "Proceed?". | `buy 2 recon probes` · `buy 2 recon probe` |
+| **buy probes**<br>`buy_probe` | Buys Recon Probes of a tier (mk1/recon, mk2, or mk3). | `BUY_PROBE` | Yes. Asks "Proceed?". | `buy 2 recon probes` · `buy 2 recon probe` · `buy 2 recon mk1 probes` |
 | **element price at the market**<br>`element_price` | Live Bid/Ask for one element at the docked Spaceport Market. | — | No. Answers at once. | `what does iron cost` · `price of iron` · `how much is iron worth` |
 | **element price away from the market**<br>`element_price` | Away from the market no live Bid/Ask is quoted; StarBot says docking at a Spaceport Market is required. | — | No. Answers at once. | `what does iron cost at Sol` · `price of iron at Sol` |
 
@@ -145,40 +145,29 @@ same thing; the first is the canonical form.
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
-| **launch a probe**<br>`probe` | Launches a probe along a heading (N, NE, E, SE, S, SW, W, NW). | `LAUNCH_PROBE` | Yes. Asks "Proceed?". | `probe recon NE` · `launch probe recon NE` · `launch recon probe northeast` |
-| **probe status**<br>`probe_detail` | Where one flying probe is and what it is doing. | — | No. Answers at once. | `status of probe 1` · `probe 1 status` |
+| **launch a probe**<br>`probe` | Launches a probe along a heading (N, NE, E, SE, S, SW, W, NW). Always confirms and highlights any bearing fallback. | `LAUNCH_PROBE` | Yes. Asks "Proceed?". | `probe recon NE` · `launch probe recon NE` · `launch recon probe northeast` · `probe mk1 NE` |
+| **probe status**<br>`probe_detail` | Where one active probe is, its range, turn index, and discoveries. | — | No. Answers at once. | `status of probe 1` · `probe 1 status` |
+| **probe catalog**<br>`probe_detail` | Systems revealed, bodies scanned, and elements cataloged by one probe. | — | No. Answers at once. | `probe 1 catalog` · `catalog of probe 1` |
+| **probe fault**<br>`probe_detail` | Fault diagnostics for one probe, or confirmation that it has no fault. | — | No. Answers at once. | `probe 1 fault` · `fault of probe 1` |
 | **probe findings**<br>`probe_detail` | What one probe has found. | — | No. Answers at once. | `what has probe 1 found` · `what did probe 1 find` |
 | **probe route**<br>`probe_detail` | Where one probe has been. | — | No. Answers at once. | `where has probe 1 been` · `where did probe 1 go` |
 | **probe range**<br>`probe_detail` | How much range one probe has left. | — | No. Answers at once. | `how much fuel does probe 1 have left` · `how much range does probe 1 have left` |
 
-## AutoBot
+## AutoPylot
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
-| **survey systems**<br>`autobot_launch` | Starts a charter that scans and charts systems, then moves on. Asks first. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot survey 3 systems` · `autobot survey` |
-| **explore systems**<br>`autobot_launch` | Starts a survey charter for the number of systems named. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot explore 5 systems` |
-| **scan current system**<br>`autobot_launch` | Starts a charter that scans only the system the ship is in. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot scan system` · `autobot scan this system` |
-| **scan local bodies**<br>`autobot_launch` | Starts a charter that scans the bodies of this system. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot scan bodies` |
-| **scan local planets**<br>`autobot_launch` | Starts a charter that scans only the planets of this system. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot scan planets` · `autobot scan planets only` |
-| **route and scan**<br>`autobot_launch` | Starts a charter that routes to a known system and scans it. The system must be on the chart. | `START_AUTOBOT_CHARTER` | Yes. Asks "Proceed?". | `autobot route to Kepler-186 and scan` |
-| **keep an energy reserve**<br>`autobot_orders` | Sets how much energy AutoBot keeps back before a scan or a warp. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot keep 25 energy` · `autobot reserve 25 en` |
-| **stop on safe bodies**<br>`autobot_orders` | Tells AutoBot to pause when it finishes scanning a safe body. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot stop on safe` |
-| **stop on unsafe bodies**<br>`autobot_orders` | Tells AutoBot to pause when it finishes scanning an unsafe body. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot stop on unsafe` |
-| **bodies planets only**<br>`autobot_orders` | Sets the standing body filter to planets. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot bodies planets only` |
-| **skip the system scan**<br>`autobot_orders` | Turns system scans off in a survey charter. | `UPDATE_AUTOBOT_ORDERS` | No. Runs at once. | `autobot skip system scan` |
-| **scan systems on**<br>`autobot_orders` | Turns system scans on in a survey charter. | — | No. Runs at once. | `autobot scan systems on` |
-| **pause autobot**<br>`autobot_control` | Pauses the running charter. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot pause` · `pause autobot` |
-| **hold autobot**<br>`autobot_control` | Holds the running charter until resumed. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot hold` |
-| **resume autobot**<br>`autobot_control` | Resumes a held or paused charter. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot resume` · `resume autobot` |
-| **stop autobot**<br>`autobot_control` | Stops the charter and clears it; the standing orders are kept. | `SET_AUTOBOT_MODE` | No. Runs at once. | `autobot stop` · `autobot abort` · `stop autobot` |
-| **autobot status**<br>`autobot_status` | Mode, objective, progress, reserve, last command and reason. Changes nothing. | — | No. Answers at once. | `autobot status` · `is autobot running?` · `autobot` |
-| **pybot status**<br>`pybot_status` | Mode, script name, runs, commands, memory keys, and fault if any. Changes nothing. | — | No. Answers at once. | `pybot status` · `is pybot running?` · `pybot` |
-| **pybot activate**<br>`pybot_activate` | Checks a library script and activates it (pausing AutoBot if active). Asks first. | `PYBOT_ACTIVATE` | Yes. Asks "Proceed?". | `pybot activate Starter Miner` · `pybot run Starter Miner` |
-| **pybot deactivate**<br>`pybot_deactivate` | Stops the running PyBot script. | `PYBOT_DEACTIVATE` | No. Runs at once. | `pybot deactivate` · `pybot stop` |
-| **pybot test**<br>`pybot_test` | Runs a read-only trial on the active script (or Starter Miner) without mutating state. | — | No. Answers at once. | `pybot test` · `pybot trial` · `pybot dry run` |
-| **pybot reset memory**<br>`pybot_reset_memory` | Clears all keys in PyBot persistent memory. Asks first. | `PYBOT_RESET_MEMORY` | Yes. Asks "Proceed?". | `pybot reset memory` · `pybot clear memory` |
-| **pybot list scripts**<br>`pybot_list_scripts` | Lists scripts currently available in the PyBot library. | — | No. Answers at once. | `pybot list scripts` · `pybot scripts` |
-| **pybot log**<br>`pybot_log` | Shows the last 10 lines of the PyBot console (or reports that it is empty). | — | No. Answers at once. | `pybot log` · `pybot console` |
+| **autopylot status**<br>`pybot_status` | Mode, script name, runs, commands, memory keys, and fault if any. Changes nothing. | — | No. Answers at once. | `autopylot status` · `pybot status` · `is autopylot running?` · `is pybot running?` · `autopylot` · `pybot` |
+| **autopylot dump**<br>`pybot_dump` | Formatted summary of AutoPylot persistent memory keys and byte size. Changes nothing. | — | No. Answers at once. | `autopylot dump` · `pybot dump` · `autopylot memory` · `pybot memory` |
+| **autopylot run**<br>`pybot_activate` | Activates the current/selected AutoPylot script (or Starter Miner when idle). Asks first. | `PYBOT_ACTIVATE` | Yes. Asks "Proceed?". | `autopylot run` · `pybot activate` |
+| **autopylot script**<br>`pybot_activate` | Checks a named library script and activates it. Asks first. | `PYBOT_ACTIVATE` | Yes. Asks "Proceed?". | `autopylot script Starter Miner` · `pybot activate Starter Miner` · `pybot run Starter Miner` |
+| **autopylot pause**<br>`pybot_pause` | Pauses the running AutoPylot script while keeping manual flight enabled. | `PYBOT_PAUSE` | No. Runs at once. | `autopylot pause` · `pause autopylot` · `pybot pause` |
+| **autopylot resume**<br>`pybot_resume` | Resumes a paused or faulted AutoPylot script. | `PYBOT_RESUME` | No. Runs at once. | `autopylot resume` · `resume autopylot` · `pybot resume` |
+| **autopylot abort**<br>`pybot_deactivate` | Aborts and deactivates the running AutoPylot script. | `PYBOT_DEACTIVATE` | No. Runs at once. | `autopylot abort` · `pybot deactivate` · `autopylot stop` · `pybot stop` |
+| **autopylot test**<br>`pybot_test` | Runs a read-only trial on the active script (or Starter Miner) without mutating state. | — | No. Answers at once. | `autopylot test` · `pybot test` · `autopylot trial` · `pybot dry run` |
+| **autopylot reset memory**<br>`pybot_reset_memory` | Clears all keys in AutoPylot persistent memory. Asks first. | `PYBOT_RESET_MEMORY` | Yes. Asks "Proceed?". | `autopylot reset memory` · `pybot reset memory` · `pybot clear memory` |
+| **autopylot scripts**<br>`pybot_list_scripts` | Lists scripts currently available in the AutoPylot library. | — | No. Answers at once. | `autopylot scripts` · `pybot scripts` · `pybot list scripts` |
+| **autopylot log**<br>`pybot_log` | Shows the last 10 lines of the AutoPylot console (or reports that it is empty). | — | No. Answers at once. | `autopylot log` · `pybot log` · `autopylot console` · `pybot console` |
 
 ## Contracts
 

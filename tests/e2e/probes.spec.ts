@@ -45,8 +45,11 @@ function almostThereProbe() {
     lane,
     probe: {
       id: 'probe-e2e',
-      tierId: 'recon' as const,
+      seqId: 1,
+      tierId: 'recon_mk1' as const,
       direction: 'N' as const,
+      resolvedDirection: 'N' as const,
+      status: 'traveling' as const,
       originNodeId: 'sol',
       currentNodeId: 'sol',
       legToNodeId: lane.targetId,
@@ -54,15 +57,26 @@ function almostThereProbe() {
       legDistanceLY: lane.distanceLY,
       legRemainingSeconds: 1,
       remainingRangeLY: lane.distanceLY,
+      maxRangeLY: 40,
       visitedNodeIds: ['sol'],
       discoveredCount: 0,
+      bodiesScannedCount: 0,
+      elementsCatalogedCount: 0,
+      turnIndex: 0,
+      scriptName: 'Recon Mk I Default',
+      source: '',
+      lastVerifiedSnapshot: '',
+      memory: {},
+      rng: { words: [], index: 0 },
+      fault: null,
+      logs: [],
     },
   };
 }
 
 const NOTICE = {
   id: 'retired-e2e',
-  tierId: 'survey' as const,
+  tierId: 'recon_mk2' as const,
   direction: 'NE' as const,
   systemsRevealedCount: 3,
   lastSystemId: 'sol',
@@ -77,12 +91,12 @@ test.describe('Unmanned probes', () => {
       lastTimestampMs: Date.now(),
     });
     await expect(page.getByRole('region', { name: 'Probe Bay' })).toHaveCount(0);
-    const row = page.getByTestId('trade-row-RCN');
+    const row = page.getByTestId('trade-row-MK1');
     await expect(row).toBeVisible();
     await tap(row);
-    await tap(page.getByRole('button', { name: 'Buy 1 Recon Probe · 45 CR' }));
+    await tap(page.getByRole('button', { name: 'Buy 1 Recon Probe Mk I · 45 CR' }));
     await expect(row).toContainText('Held 1');
-    await expect(page.getByTestId('hud-recon-probes')).toHaveText('1 recon');
+    await expect(page.getByTestId('hud-probe-recon_mk1')).toHaveText('1 Mk I');
     await expect(page.getByTestId('top-hud-bar')).toContainText('955');
   });
 
@@ -96,7 +110,7 @@ test.describe('Unmanned probes', () => {
     });
     const bar = page.getByTestId('help-bar');
     await expect(bar).toContainText(
-      `Recon Probe (N) lost contact at ${nodeName(lane.targetId)} after mapping 1 system.`,
+      `Recon Probe Mk I (N) lost contact at ${nodeName(lane.targetId)} after mapping 1 system`,
       { timeout: 15_000 }
     );
   });
@@ -110,7 +124,7 @@ test.describe('Unmanned probes', () => {
     });
     const bar = page.getByTestId('help-bar');
     await expect(bar).toContainText(
-      'Survey Probe (NE) lost contact at Kepler after mapping 3 systems.'
+      'Recon Probe Mk II (NE) lost contact at Kepler after mapping 3 systems.'
     );
     await waitForDrawerSettled(page);
 

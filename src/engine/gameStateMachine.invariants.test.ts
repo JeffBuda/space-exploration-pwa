@@ -178,8 +178,17 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   LOAD_ROUTE_SLOT: { type: 'LOAD_ROUTE_SLOT' },
   SCAN_CURRENT_SYSTEM: { type: 'SCAN_CURRENT_SYSTEM' },
   CHART_FRONTIER_EDGE: { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: NODE_A } },
-  BUY_PROBE: { type: 'BUY_PROBE', payload: { tierId: 'recon' } },
-  LAUNCH_PROBE: { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: 'N' } },
+  BUY_PROBE: { type: 'BUY_PROBE', payload: { tierId: 'recon_mk1' } },
+  LAUNCH_PROBE: { type: 'LAUNCH_PROBE', payload: { tierId: 'recon_mk1', direction: 'N' } },
+  UPDATE_PROBE_SCRIPT: {
+    type: 'UPDATE_PROBE_SCRIPT',
+    payload: { probeId: 'p1', scriptName: 'Recon', source: 'def main():\n    return None\n' },
+  },
+  PROBE_STEP: {
+    type: 'PROBE_STEP',
+    payload: { probeId: 'p1', memory: {}, rng: { words: [], index: 0 }, fault: null },
+  },
+  PROBE_CLEAR_FAULT: { type: 'PROBE_CLEAR_FAULT', payload: { probeId: 'p1' } },
   DISMISS_PROBE_NOTICE: { type: 'DISMISS_PROBE_NOTICE' },
   ACK_DISCOVERY: { type: 'ACK_DISCOVERY' },
   DISMISS_FINANCIAL_ALERT: { type: 'DISMISS_FINANCIAL_ALERT' },
@@ -196,21 +205,11 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   DEBUG_RESET_MINIGAME_PARAMS: { type: 'DEBUG_RESET_MINIGAME_PARAMS', payload: {} },
   DEBUG_START_MINIGAME: { type: 'DEBUG_START_MINIGAME', payload: { kind: 'SIGNAL_JAMMER' } },
   START_MINIGAME: { type: 'START_MINIGAME', payload: { kind: 'CARGO_SNAG' } },
-  START_AUTOBOT_CHARTER: {
-    type: 'START_AUTOBOT_CHARTER',
-    payload: { objective: 'SURVEY_SYSTEMS' },
-  },
-  UPDATE_AUTOBOT_ORDERS: { type: 'UPDATE_AUTOBOT_ORDERS', payload: { minEnergyReserve: 10 } },
-  SET_AUTOBOT_MODE: { type: 'SET_AUTOBOT_MODE', payload: { mode: 'IDLE', reason: 'test' } },
   SET_TUTORIAL_ENABLED: { type: 'SET_TUTORIAL_ENABLED', payload: { enabled: false } },
   RESET_TUTORIAL: { type: 'RESET_TUTORIAL' },
   SET_TUTORIAL_SCREEN_UNDERSTOOD: {
     type: 'SET_TUTORIAL_SCREEN_UNDERSTOOD',
     payload: { screenId: 'star-system-hub', understood: true },
-  },
-  RECORD_AUTOBOT_STEP: {
-    type: 'RECORD_AUTOBOT_STEP',
-    payload: { actionType: null, reason: 'test' },
   },
   PYBOT_ACTIVATE: {
     type: 'PYBOT_ACTIVATE',
@@ -288,9 +287,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (70 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(70);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(70);
+  it('the action table covers the whole GameAction union (69 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(69);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(69);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2287,30 +2286,56 @@ describe('job board actions', () => {
 
 describe('unmanned probes', () => {
   const docked = (credits: number): GameState =>
-    make({ gamePhase: 'SPACEPORT_WELCOME', credits, probes: { recon: 0, survey: 0 } });
+    make({
+      gamePhase: 'SPACEPORT_WELCOME',
+      credits,
+      probes: { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 },
+    });
 
   it('BUY_PROBE spends whole credits and stocks the probe bay', () => {
-    const bought = run(docked(200), { type: 'BUY_PROBE', payload: { tierId: 'survey' } });
-    expect(bought.credits).toBe(80);
-    expect(bought.probes).toEqual({ recon: 0, survey: 1 });
+    const bought = run(docked(200), { type: 'BUY_PROBE', payload: { tierId: 'recon_mk2' } });
+    expect(bought.credits).toBe(90);
+    expect(bought.probes).toEqual({ recon_mk1: 0, recon_mk2: 1, recon_mk3: 0 });
     const poor = docked(10);
-    expect(run(poor, { type: 'BUY_PROBE', payload: { tierId: 'recon' } })).toBe(poor);
+    expect(run(poor, { type: 'BUY_PROBE', payload: { tierId: 'recon_mk1' } })).toBe(poor);
   });
 
-  it('LAUNCH_PROBE flies, reveals only what it reaches, and DISMISS_PROBE_NOTICE clears the banner', () => {
-    const ready = make({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 2, survey: 0 } });
+  it('LAUNCH_PROBE flies, reveals and catalogs what it reaches, and DISMISS_PROBE_NOTICE clears the banner', () => {
+    const ready = make({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      probes: { recon_mk1: 2, recon_mk2: 0, recon_mk3: 0 },
+    });
     const direction = (['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const).find(
       (d) =>
-        run(ready, { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: d } }) !== ready
+        run(ready, { type: 'LAUNCH_PROBE', payload: { tierId: 'recon_mk1', direction: d } }) !==
+        ready
     );
     expect(direction).toBeDefined();
     const sent = run(ready, {
       type: 'LAUNCH_PROBE',
-      payload: { tierId: 'recon', direction: direction ?? 'N' },
+      payload: { tierId: 'recon_mk1', direction: direction ?? 'N' },
     });
     expect(sent.activeProbes).toHaveLength(1);
-    expect(sent.probes.recon).toBe(1);
-    const done = run(sent, { type: 'TICK', payload: { deltaMs: 1_000_000, deltaSeconds: 1000 } });
+    expect(sent.probes.recon_mk1).toBe(1);
+    const probeId = sent.activeProbes[0].id;
+    const edited = run(sent, {
+      type: 'UPDATE_PROBE_SCRIPT',
+      payload: { probeId, scriptName: 'Custom', source: 'def main():\n    return None\n' },
+    });
+    const stepped = run(edited, {
+      type: 'PROBE_STEP',
+      payload: {
+        probeId,
+        memory: {},
+        rng: { words: [], index: 0 },
+        fault: { kind: 'ValueError', message: 'test', line: 1, col: 1, stack: [], memoryKeys: [] },
+      },
+    });
+    const clearedFault = run(stepped, { type: 'PROBE_CLEAR_FAULT', payload: { probeId } });
+    const done = run(clearedFault, {
+      type: 'TICK',
+      payload: { deltaMs: 1_000_000, deltaSeconds: 1000 },
+    });
     expect(done.activeProbes).toHaveLength(0);
     expect(done.latestRetiredProbeNotice).not.toBeNull();
     const cleared = run(done, { type: 'DISMISS_PROBE_NOTICE' });
@@ -2399,31 +2424,6 @@ describe('debug actions', () => {
     expect(entered.minigames.active?.practice).toBeUndefined();
     expect(start(base)).toBe(base);
     expect(start(entered)).toBe(entered);
-  });
-});
-
-describe('autobot actions', () => {
-  it('starts a charter, records its steps, changes orders and moves its mode', () => {
-    const started = run(make({ gamePhase: 'STAR_SYSTEM_HUB' }), {
-      type: 'START_AUTOBOT_CHARTER',
-      payload: { objective: 'SURVEY_SYSTEMS', targetSystemCount: 2 },
-    });
-    expect(started.autobot.mode).toBe('ACTIVE');
-    const recorded = run(started, {
-      type: 'RECORD_AUTOBOT_STEP',
-      payload: { actionType: null, reason: 'Holding for energy reserve' },
-    });
-    expect(recorded.autobot.statusReason).toBe('Holding for energy reserve');
-    const ordered = run(recorded, {
-      type: 'UPDATE_AUTOBOT_ORDERS',
-      payload: { minEnergyReserve: 30 },
-    });
-    expect(ordered.autobot.orders.minEnergyReserve).toBe(30);
-    const paused = run(ordered, {
-      type: 'SET_AUTOBOT_MODE',
-      payload: { mode: 'PAUSED', reason: 'test' },
-    });
-    expect(paused.autobot.mode).toBe('PAUSED');
   });
 });
 

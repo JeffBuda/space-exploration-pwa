@@ -1,8 +1,8 @@
 /** The ordered save migrations that bring any stored run up to the current shape. */
-import { withAutobotDefaults } from '@/lib/autobotSave';
 import { withPybotDefaults } from '@/lib/pybotSave';
 import { LEGACY_PHASES, MINIGAME_KINDS } from '@/game/minigameKinds';
 import {
+  withAutobotRemoved,
   withContractDefaults,
   withDepartedDestination,
   withDescentRemoved,
@@ -22,7 +22,7 @@ export function migrateSave(state: unknown): unknown {
   return withPybotDefaults(
     withTutorialDefaults(
       withPortMarketDefaults(
-        withAutobotDefaults(
+        withAutobotRemoved(
           withFinancialDefaults(
             withScanTimerRemoved(
               withDescentRemoved(

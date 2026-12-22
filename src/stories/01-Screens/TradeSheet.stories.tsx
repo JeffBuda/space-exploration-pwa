@@ -22,10 +22,10 @@ const GOLD: MarketRow = {
 
 const RECON: MarketRow = {
   kind: 'probe',
-  id: 'probe-recon',
-  tierId: 'recon',
-  name: 'Recon Probe',
-  abbreviation: 'RCN',
+  id: 'probe-recon_mk1',
+  tierId: 'recon_mk1',
+  name: 'Recon Probe Mk I',
+  abbreviation: 'MK1',
   rarity: 'probe',
   bid: null,
   ask: 45,

@@ -153,8 +153,6 @@ export function MapStage(props: MapStageProps) {
               probeMarkers={props.probeMarkers}
               nodeTags={props.nodeTags}
               detail={props.detail}
-              autobot={props.autobot}
-              onAutobotAction={props.onAutobotAction}
               pybot={props.pybot}
               onPyBotAction={props.onPyBotAction}
               mode={mode}

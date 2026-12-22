@@ -44,7 +44,7 @@ const rows = (): MarketRow[] =>
   buildMarketRows(
     MARKET,
     [{ symbol: 'Fe', quantity: 7 }],
-    { recon: 2, survey: 0 },
+    { recon_mk1: 2, recon_mk2: 0, recon_mk3: 0 },
     {
       discoveredIds: [26],
       neededSymbols: new Set(['Au']),
@@ -58,12 +58,19 @@ const byId = (id: string): MarketRow => {
 
 describe('buildMarketRows', () => {
   it('lists probes first (when sold), then the elements with their held counts', () => {
-    expect(rows().map((row) => row.id)).toEqual(['probe-recon', 'probe-survey', 'Fe', 'Au', 'He']);
-    expect(byId('probe-recon')).toMatchObject({
+    expect(rows().map((row) => row.id)).toEqual([
+      'probe-recon_mk1',
+      'probe-recon_mk2',
+      'probe-recon_mk3',
+      'Fe',
+      'Au',
+      'He',
+    ]);
+    expect(byId('probe-recon_mk1')).toMatchObject({
       kind: 'probe',
-      tierId: 'recon',
-      name: 'Recon Probe',
-      abbreviation: 'RCN',
+      tierId: 'recon_mk1',
+      name: 'Recon Probe Mk I',
+      abbreviation: 'MK1',
       bid: null,
       ask: 45,
       owned: 2,
@@ -142,7 +149,7 @@ describe('filterMarketRows', () => {
 
   it('keeps held rows for In hold, new elements for ★ For Codex, and epic+ for Rare+', () => {
     expect(filterMarketRows(rows(), '', 'hold').map((row) => row.id)).toEqual([
-      'probe-recon',
+      'probe-recon_mk1',
       'Fe',
     ]);
     expect(filterMarketRows(rows(), '', 'codex').map((row) => row.id)).toEqual(['Au', 'He']);
@@ -161,7 +168,7 @@ describe('isCheapAsk', () => {
   it('is true in the cheap half of the range and false above it or for probes', () => {
     expect(isCheapAsk({ ...byId('Fe'), askVsAveragePct: 30 })).toBe(true);
     expect(isCheapAsk(byId('Fe'))).toBe(false);
-    expect(isCheapAsk(byId('probe-recon'))).toBe(false);
+    expect(isCheapAsk(byId('probe-recon_mk1'))).toBe(false);
   });
 });
 
@@ -210,7 +217,7 @@ describe('quoteTrade', () => {
     expect(quoteTrade(byId('Au'), 'sell', 1, 100).blockedReason).toBe(
       'Nothing in your hold to sell.'
     );
-    expect(quoteTrade(byId('probe-recon'), 'sell', 1, 100)).toMatchObject({
+    expect(quoteTrade(byId('probe-recon_mk1'), 'sell', 1, 100)).toMatchObject({
       maxQuantity: 0,
       unitPrice: null,
       blockedReason: 'The port does not buy this.',

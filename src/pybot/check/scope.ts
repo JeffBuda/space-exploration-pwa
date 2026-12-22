@@ -7,7 +7,6 @@ import type {
   PyNode,
   Statement,
 } from '../ast/nodes';
-import { PYBOT_MEMBERS } from './names';
 import { sortedBy } from './order';
 
 /**
@@ -81,14 +80,11 @@ function importedModuleName(alias: AliasNode): string {
   return dot < 0 ? alias.name : alias.name.slice(0, dot);
 }
 
-/** The names a from-import binds. `from pybot import *` binds every pybot member; no other star import binds any. */
+/** The names a from-import binds. Wildcard star imports are rejected and bind nothing. */
 function importedFromNames(statement: ImportFromNode): readonly string[] {
-  return statement.names.flatMap((alias) => {
-    if (alias.name !== '*') {
-      return [alias.asname ?? alias.name];
-    }
-    return statement.module === 'pybot' ? PYBOT_MEMBERS : [];
-  });
+  return statement.names.flatMap((alias): readonly string[] =>
+    alias.name === '*' ? [] : [alias.asname ?? alias.name]
+  );
 }
 
 function nestedStatements(statement: Statement): readonly Statement[] {

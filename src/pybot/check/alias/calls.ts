@@ -15,7 +15,9 @@ const user = (): Callee => ({ tag: 'user' });
 
 /** The pybot helpers are PyBot source that could keep their arguments, so they count as the script's own functions. */
 function fromModule(module: string, member: string): Callee {
-  return module === 'pybot' ? user() : { tag: 'module', module, member };
+  return module === 'pybot' || module === 'pybot.helpers'
+    ? user()
+    : { tag: 'module', module, member };
 }
 
 function isLocal(name: string, scope: DefScope): boolean {
@@ -37,12 +39,12 @@ function nameCallee(name: string, scope: DefScope): Callee {
 }
 
 function attributeCallee(receiver: Expression, attr: string, scope: DefScope): Callee {
-  const isModule =
-    receiver.kind === 'Name' &&
-    scope.context.names.modules.has(receiver.id) &&
-    !isLocal(receiver.id, scope);
-  return receiver.kind === 'Name' && isModule
-    ? fromModule(receiver.id, attr)
+  const moduleName =
+    receiver.kind === 'Name' && !isLocal(receiver.id, scope)
+      ? scope.context.names.modules.get(receiver.id)
+      : undefined;
+  return moduleName !== undefined
+    ? fromModule(moduleName, attr)
     : { tag: 'method', receiver, attr };
 }
 

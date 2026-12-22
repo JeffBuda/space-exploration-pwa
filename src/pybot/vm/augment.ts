@@ -6,7 +6,16 @@ import { binaryOperation } from './operators';
 import { ok, type Outcome } from './outcome';
 import { commitPlace, evalPlace, readPlace, writePlace, type Place } from './places';
 import { bindName, lookupName } from './scope';
-import { continueWith, done, failure, faulted, type Flow, type Step, type VmState } from './state';
+import {
+  continueWith,
+  done,
+  failure,
+  faulted,
+  stepToFlow,
+  type Flow,
+  type Step,
+  type VmState,
+} from './state';
 import { listValue, type Value } from './values';
 
 /** `current op= value`. A list's `+=` extends it with any iterable, as in Python; every other operator is the plain one. */
@@ -34,7 +43,7 @@ function settled(state: VmState, result: Outcome<Value>, span: Span): Step<Value
 function augmentName(state: VmState, node: AugAssignNode, name: string): Flow {
   const current = lookupName(state, name, node.target.span);
   if (!current.ok) {
-    return faulted(state, current.error);
+    return stepToFlow(current);
   }
   return continueWith(state.evaluate(current.state, node.value), (next, value) =>
     continueWith(
@@ -68,7 +77,7 @@ function storeAugmented(state: VmState, update: ItemUpdate, node: AugAssignNode)
 function augmentItem(state: VmState, node: AugAssignNode): Flow {
   const place = evalPlace(state, node.target);
   if (!place.ok) {
-    return faulted(state, place.error);
+    return stepToFlow(place);
   }
   const current = readPlace(place.value, node.span);
   if (!current.ok) {

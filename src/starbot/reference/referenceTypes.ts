@@ -22,9 +22,8 @@ export type ReferenceScenario =
   | 'saved_route'
   | 'ambush_run'
   | 'travelled'
-  | 'autobot_active'
-  | 'autobot_paused'
   | 'pybot_active'
+  | 'pybot_paused'
   | 'bank'
   | 'borrowed';
 
@@ -36,7 +35,7 @@ export type ReferenceGroup =
   | 'Surface and mining'
   | 'Port and trading'
   | 'Probes'
-  | 'AutoBot'
+  | 'AutoPylot'
   | 'Contracts'
   | 'Inspection'
   | 'Questions and advice'

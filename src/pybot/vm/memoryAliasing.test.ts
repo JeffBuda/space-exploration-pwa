@@ -27,7 +27,7 @@ const start = (route: readonly number[]): Value =>
   );
 
 const inMain = (...lines: readonly string[]): string =>
-  `def main():\n${lines.map((line) => `    ${line}`).join('\n')}\n    return None\n`;
+  `from pybot.state import memory\ndef main():\n${lines.map((line) => `    ${line}`).join('\n')}\n    return None\n`;
 
 const run = (source: string, memory: Value): RunReport =>
   runProgram(assertAccepted(source), seededRandom(7), memory);

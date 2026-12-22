@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { assertAccepted } from '../../../tests/pybot/support/checkAssert';
 import { raisedBy, runAccepted } from '../../../tests/pybot/support/runAssert';
+import { DEFAULT_VM_LIMITS } from '../limits';
+import { DEFAULT_DEBUG_CONFIG } from './debugTypes';
+import { emptyMemory } from './memory';
 import { drawFloat, randomStateFromJson, seededRandom, type RandomState } from './random/mersenne';
 import { runRandomFunction } from './random/randomTable';
 import { callRandom } from './randomCalls';
@@ -31,7 +34,8 @@ function runOf(source: string, random?: RandomState): RunReport {
 /** The value a run returned; the test fails when the run raised. */
 function returnedValue(report: RunReport): Value {
   if (report.outcome.status !== 'returned') {
-    throw new Error(`expected a returned run, got ${report.outcome.error.kind}`);
+    const detail = report.outcome.status === 'raised' ? report.outcome.error.kind : 'paused';
+    throw new Error(`expected a returned run, got ${detail}`);
   }
   return report.outcome.value;
 }
@@ -110,7 +114,17 @@ const emptyState = (random: RandomState): VmState => ({
   instructions: 0,
   allocations: 0,
   copied: 0,
+  peakStack: 0,
+  limits: DEFAULT_VM_LIMITS,
+  memory: emptyMemory(),
+  importedState: new Map(),
   console: [],
+  probeLogs: [],
+  debugMode: 'noop',
+  debugConfig: DEFAULT_DEBUG_CONFIG,
+  debugEvents: [],
+  stepsExecuted: 0,
+  breakpointsHit: 0,
   frames: [],
   scope: { values: new Map(), locals: null },
   module: new Map(),
@@ -211,7 +225,9 @@ describe('callRandom refuses what it cannot finish in one call', () => {
       [listValue([intValue(1), intValue(2)])],
       span
     );
-    expect(outcome.ok ? undefined : outcome.error.kind).toBe('NotYetSupported');
+    expect(outcome.ok || !('error' in outcome) ? undefined : outcome.error.kind).toBe(
+      'NotYetSupported'
+    );
   });
 
   it('stops a sample whose minimum draws exceed the budget before it draws anything', () => {
@@ -222,7 +238,9 @@ describe('callRandom refuses what it cannot finish in one call', () => {
       [rangeValue(0, 5000, 1), intValue(5000)],
       span
     );
-    expect(outcome.ok ? undefined : outcome.error.kind).toBe('BudgetExceeded');
+    expect(outcome.ok || !('error' in outcome) ? undefined : outcome.error.kind).toBe(
+      'BudgetExceeded'
+    );
   });
 
   it('names the function when the name is not one of random', () => {

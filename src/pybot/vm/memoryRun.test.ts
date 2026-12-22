@@ -30,7 +30,8 @@ function entry(report: RunReport, key: DictKey): Value | undefined {
   return report.memory.type === 'dict' ? report.memory.entries.get(key) : undefined;
 }
 
-const inMain = (body: string) => `def main():\n${body}\n    return None\n`;
+const inMain = (body: string) =>
+  `from pybot.state import memory\ndef main():\n${body}\n    return None\n`;
 
 describe('charter S2-6: a returned run keeps its memory writes', () => {
   it('stores a value into memory when main returns', () => {
@@ -41,7 +42,7 @@ describe('charter S2-6: a returned run keeps its memory writes', () => {
 
   it('writes from inside a def reach memory, because memory is the one global a def may change', () => {
     const report = run(
-      'def store(v):\n    memory["x"] = v\n\ndef main():\n    store(3)\n    return None\n'
+      'from pybot.state import memory\ndef store(v):\n    memory["x"] = v\n\ndef main():\n    store(3)\n    return None\n'
     );
     expect(entry(report, 'x')).toEqual(intValue(3));
   });
@@ -64,7 +65,7 @@ describe('charter S2-6: a returned run keeps its memory writes', () => {
 
   it('shuffles a list stored in memory through the random module', () => {
     const report = run(
-      'import random\n\ndef main():\n    memory["xs"] = [1, 2, 3, 4]\n    random.shuffle(memory["xs"])\n    return None\n'
+      'import random\nfrom pybot.state import memory\n\ndef main():\n    memory["xs"] = [1, 2, 3, 4]\n    random.shuffle(memory["xs"])\n    return None\n'
     );
     expect(entry(report, 'xs')).toMatchObject({ type: 'list' });
   });
@@ -84,7 +85,7 @@ describe('charter S2-6: a returned run keeps its memory writes', () => {
 describe('charter S2-6: a faulted run leaves memory and the RNG exactly as they were', () => {
   it('discards a memory write that came before a fault', () => {
     const report = run(inMain('    memory["k"] = 2\n    return 1 // 0'));
-    expect(raisedAt(report)).toEqual({ kind: 'ZeroDivisionError', line: 3 });
+    expect(raisedAt(report)).toEqual({ kind: 'ZeroDivisionError', line: 4 });
     expect(report.memory).toEqual(start());
   });
 
@@ -107,7 +108,7 @@ describe('charter S2-6: every write path to memory is checked against the JSON-o
   it('refuses a tuple stored by a plain store, at its line', () => {
     expect(faultOf(inMain('    memory["t"] = (1, 2)'))).toEqual({
       kind: 'MemoryTypeError',
-      line: 2,
+      line: 3,
     });
   });
 
@@ -140,12 +141,12 @@ describe('charter S2-6: every write path to memory is checked against the JSON-o
   });
 
   it('refuses an int key, because memory is a dict with str keys only', () => {
-    expect(faultOf(inMain('    memory[1] = 2'))).toEqual({ kind: 'MemoryTypeError', line: 2 });
+    expect(faultOf(inMain('    memory[1] = 2'))).toEqual({ kind: 'MemoryTypeError', line: 3 });
   });
 
   it('refuses a second 40 KB string that takes memory past 64 KB, at the store that does it', () => {
     const source = inMain('    memory["a"] = "x" * 40000\n    memory["b"] = "x" * 40000');
-    expect(faultOf(source)).toEqual({ kind: 'MemoryLimit', line: 3 });
+    expect(faultOf(source)).toEqual({ kind: 'MemoryLimit', line: 4 });
   });
 });
 

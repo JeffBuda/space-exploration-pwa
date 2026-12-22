@@ -28,7 +28,7 @@ export function PyBotStatusPill({ view, onAction }: PyBotStatusPillProps) {
       onPointerDown={(event) => event.stopPropagation()}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <StatusBadge tone={TONE_BY_PILL[view.tone]}>PYBOT {view.badge}</StatusBadge>
+        <StatusBadge tone={TONE_BY_PILL[view.tone]}>AUTOPYLOT {view.badge}</StatusBadge>
         <span className="truncate text-xs font-medium text-foreground">{view.scriptName}</span>
         <span className="line-clamp-2 text-xs text-muted-foreground">{view.detail}</span>
       </div>
@@ -37,7 +37,7 @@ export function PyBotStatusPill({ view, onAction }: PyBotStatusPillProps) {
           type="button"
           variant={action.control === 'pause' ? 'secondary' : 'default'}
           onClick={() => onAction(action.control)}
-          aria-label={`${action.label} PyBot`}
+          aria-label={`${action.label} AutoPylot`}
         >
           {action.label}
         </ActionButton>

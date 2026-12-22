@@ -1191,7 +1191,24 @@
     {
       "name": "prelude_sort_by",
       "sha256": "4465c28b4619a42eaf6ec718370569928d5b700667c5362d440d2780ff4a3c74"
+    },
+    {
+      "name": "prelude_max_min_by_explicit",
+      "sha256": "8bbbcc2167a3285a48b344c5ffd11b0266207de0d694ff447ba46f59a240ebb0"
+    },
+    {
+      "name": "prelude_sort_by_explicit",
+      "sha256": "36415d6b42a39d7a7ae8a8cf73d6abfd1d801d159ad7f8fd30639d3eef16f9ac"
     }
   ],
-  "removed": []
+  "removed": [
+    {
+      "name": "prelude_max_min_by",
+      "reason": "Used wildcard `from pybot import *`, retired in P1-A explicit-import enforcement; replaced by prelude_max_min_by_explicit."
+    },
+    {
+      "name": "prelude_sort_by",
+      "reason": "Used wildcard `from pybot import *`, retired in P1-A explicit-import enforcement; replaced by prelude_sort_by_explicit."
+    }
+  ]
 }

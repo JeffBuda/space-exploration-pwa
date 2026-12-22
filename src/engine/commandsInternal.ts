@@ -26,22 +26,7 @@ export const INTERNAL_COMMANDS = {
   MINIGAME_ABORT: { callers: ['ui', 'starbot'], risk: 'internal', args: [] },
   MINIGAME_SUBMIT: { callers: ['ui'], risk: 'internal', args: ['log'] },
   PIRATE_BREACH: { callers: ['starbot'], risk: 'risky', args: [] },
-  RECORD_AUTOBOT_STEP: {
-    callers: ['autobot'],
-    risk: 'internal',
-    args: ['actionType', 'target', 'reason'],
-  },
   RESET_NEW_RUN: { callers: ['ui', 'starbot'], risk: 'risky', args: [] },
-  SET_AUTOBOT_MODE: {
-    callers: ['ui', 'starbot', 'autobot'],
-    risk: 'internal',
-    args: ['mode', 'reason'],
-  },
-  START_AUTOBOT_CHARTER: {
-    callers: ['starbot', 'autobot'],
-    risk: 'internal',
-    args: ['objective', 'targetSystemId', 'targetSystemCount', 'orders'],
-  },
   START_MINIGAME: { callers: ['ui', 'starbot'], risk: 'internal', args: ['kind'] },
   TAP_ROUTE_NODE: { callers: ['ui', 'starbot'], risk: 'navigate', args: ['nodeId'] },
   TICK: {
@@ -59,19 +44,17 @@ export const INTERNAL_COMMANDS = {
     args: ['screenId', 'understood'],
   },
   TRIGGER_PIRATE_AMBUSH: { callers: [], risk: 'internal', args: [] },
-  UPDATE_AUTOBOT_ORDERS: {
-    callers: ['starbot', 'autobot'],
+  UPDATE_PROBE_SCRIPT: {
+    callers: ['ui', 'starbot'],
     risk: 'internal',
-    args: [
-      'minEnergyReserve',
-      'scanSystems',
-      'scanBodies',
-      'bodyFilter',
-      'stopOnSafeBody',
-      'stopOnUnsafeBody',
-      'maxHops',
-    ],
+    args: ['probeId', 'scriptName', 'source', 'lastVerifiedSnapshot'],
   },
+  PROBE_STEP: {
+    callers: ['ui'],
+    risk: 'internal',
+    args: ['probeId', 'memory', 'rng', 'fault', 'status', 'logs'],
+  },
+  PROBE_CLEAR_FAULT: { callers: ['ui', 'starbot'], risk: 'internal', args: ['probeId'] },
   PYBOT_ACTIVATE: {
     callers: ['ui', 'starbot'],
     risk: 'internal',

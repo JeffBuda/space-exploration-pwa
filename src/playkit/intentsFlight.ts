@@ -24,7 +24,8 @@ type FlightKey =
 const canSkipTime = (obs: Observation): boolean =>
   (inPhase(obs, 'IN_TRANSIT') && obs.activeHop !== null) || inPhase(obs, 'LANDED_MINING');
 
-const ownedProbes = (obs: Observation): number => obs.probes.recon + obs.probes.survey;
+const ownedProbes = (obs: Observation): number =>
+  obs.probes.recon_mk1 + obs.probes.recon_mk2 + obs.probes.recon_mk3;
 
 function routeNodePlan(
   type: 'PLOT_ROUTE_NODE' | 'TAP_ROUTE_NODE',

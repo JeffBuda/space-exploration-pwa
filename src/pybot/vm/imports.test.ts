@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertAccepted } from '../../../tests/pybot/support/checkAssert';
+import { programWithoutCheck } from '../../../tests/pybot/support/bypassCheck';
 import { evaluateMain } from './run';
 import { floatValue, intValue, NONE } from './values';
 
@@ -33,8 +34,17 @@ describe('the modules PyBot does not run yet raise NotYetSupported', () => {
     expect(outcome).toMatchObject({ status: 'returned' });
   });
 
-  it('runs the pybot helper library from S3-4 on, so its star import is accepted and runs', () => {
-    const outcome = outcomeOf('from pybot import *\n\ndef main():\n    return None\n');
+  it('defensively faults on from pybot import * if Check is bypassed', () => {
+    const outcome = evaluateMain(
+      programWithoutCheck('from pybot import *\n\ndef main():\n    return None\n')
+    );
+    expect(outcome).toMatchObject({ status: 'raised', error: { kind: 'SyntaxError' } });
+  });
+
+  it('runs explicit pybot imports and aliases', () => {
+    const outcome = outcomeOf(
+      'from pybot.helpers import sort_by as s\n\ndef main():\n    return None\n'
+    );
     expect(outcome).toEqual({ status: 'returned', value: NONE });
   });
 });

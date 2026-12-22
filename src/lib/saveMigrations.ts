@@ -1,3 +1,4 @@
+import { migrateProbeSlice } from '@/engine/probeMigrations';
 import { deadlineBucketForSeconds } from '@/engine/contractEngine';
 import { INITIAL_DEBUG } from '@/engine/gameStateMachine.minigameDebug';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
@@ -333,19 +334,21 @@ export function withContractDefaults(state: unknown): unknown {
 }
 
 /**
- * Save migration: runs saved before unmanned probes shipped have no probe fields.
- * Default them so those saves keep loading instead of resetting to a fresh run.
+ * Save migration: retires legacy AutoBot charters by stripping the `autobot` key.
+ * Players migrate cleanly to AutoPylot (`pybot`, initialized IDLE / paused).
+ */
+export function withAutobotRemoved(state: unknown): unknown {
+  return isRecord(state) ? omitKey(state, 'autobot') : state;
+}
+
+/**
+ * Save migration: runs saved before unmanned probes or Phase 1 Recon tiers shipped
+ * are upgraded to `{ recon_mk1, recon_mk2, recon_mk3 }`, backfilling new `ActiveProbe`
+ * fields and `nextNpcSeqId` while preserving invalid payloads for the validator to reject.
  */
 export function withProbeDefaults(state: unknown): unknown {
   if (state === null || typeof state !== 'object' || Array.isArray(state)) return state;
-  const legacy = state as Record<string, unknown>;
-  return {
-    ...legacy,
-    probes: legacy.probes ?? { recon: 0, survey: 0 },
-    activeProbes: legacy.activeProbes ?? [],
-    latestRetiredProbeNotice: legacy.latestRetiredProbeNotice ?? null,
-    probeChartedEdgeIds: legacy.probeChartedEdgeIds ?? [],
-  };
+  return migrateProbeSlice(state as Record<string, unknown>);
 }
 
 /** Saves from before departure moved the destination out of the saved course kept it as the first stop. */

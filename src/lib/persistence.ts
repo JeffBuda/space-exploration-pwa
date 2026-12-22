@@ -11,6 +11,7 @@
  * serialization so the pure layers stay framework-free.
  */
 import type { GameState, GamePhase, MilestoneCounters } from '@/engine/gameStateMachine.types';
+import { isValidProbeStateSlice } from '@/engine/probeMigrations';
 import { MINIGAME_KINDS } from '@/game/minigameKinds';
 import {
   isValidDebugState,
@@ -218,55 +219,7 @@ function isValidContractState(state: Partial<GameState>): boolean {
 }
 
 function isValidProbeState(state: Partial<GameState>): boolean {
-  const { probes } = state;
-  return (
-    isPlainRecord(probes) &&
-    isWholeCount(probes.recon) &&
-    isWholeCount(probes.survey) &&
-    isStringArray(state.probeChartedEdgeIds) &&
-    isStringArray(state.knownPirateEdgeIds) &&
-    isStringArray(state.knownClearEdgeIds) &&
-    Array.isArray(state.activeProbes) &&
-    state.activeProbes.every(isActiveProbeShape) &&
-    (state.latestRetiredProbeNotice === null ||
-      isRetiredNoticeShape(state.latestRetiredProbeNotice))
-  );
-}
-
-function isWholeCount(value: unknown): boolean {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
-}
-
-function isActiveProbeShape(value: unknown): boolean {
-  const probe = value as Record<string, unknown> | null;
-  return (
-    probe !== null &&
-    typeof probe === 'object' &&
-    isString(probe.id) &&
-    (probe.tierId === 'recon' || probe.tierId === 'survey') &&
-    isString(probe.direction) &&
-    isString(probe.currentNodeId) &&
-    isString(probe.legToNodeId) &&
-    isString(probe.legEdgeId) &&
-    typeof probe.legRemainingSeconds === 'number' &&
-    typeof probe.legDistanceLY === 'number' &&
-    typeof probe.remainingRangeLY === 'number' &&
-    isStringArray(probe.visitedNodeIds) &&
-    isWholeCount(probe.discoveredCount)
-  );
-}
-
-function isRetiredNoticeShape(value: unknown): boolean {
-  const notice = value as Record<string, unknown> | null;
-  return (
-    notice !== null &&
-    typeof notice === 'object' &&
-    isString(notice.id) &&
-    (notice.tierId === 'recon' || notice.tierId === 'survey') &&
-    isString(notice.direction) &&
-    isWholeCount(notice.systemsRevealedCount) &&
-    isString(notice.lastSystemName)
-  );
+  return isValidProbeStateSlice(state);
 }
 
 function isActiveContractShape(value: unknown): boolean {

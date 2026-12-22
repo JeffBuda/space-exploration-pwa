@@ -89,13 +89,16 @@ def buy(symbol: str, qty: int) -> Any:
 
 
 def buy_probe(tier: str) -> Any:
-    """Purchase an unmanned probe in the spaceport market.
+    """Purchase an unmanned recon probe in the spaceport market.
 
     Args:
-        tier: Probe tier identifier (`"recon"` or `"survey"`).
+        tier: Probe tier identifier (`"recon_mk1"`, `"recon_mk2"`, or `"recon_mk3"`).
 
     Example:
-        return buy_probe("recon")
+        from pybot.commands import buy_probe
+
+        def main():
+            return buy_probe("recon_mk1")
 
     Returns:
         A command value planned as `BUY_PROBE`.
@@ -234,14 +237,17 @@ def land() -> Any:
 
 
 def launch_probe(tier: str, direction: str) -> Any:
-    """Launch an owned unmanned probe in a compass direction.
+    """Launch an owned unmanned recon probe in a compass direction.
 
     Args:
-        tier: Probe tier identifier (`"recon"` or `"survey"`).
+        tier: Probe tier identifier (`"recon_mk1"`, `"recon_mk2"`, or `"recon_mk3"`).
         direction: Compass sector direction string.
 
     Example:
-        return launch_probe("recon", "N")
+        from pybot.commands import launch_probe
+
+        def main():
+            return launch_probe("recon_mk1", "N")
 
     Returns:
         A command value planned as `LAUNCH_PROBE`.

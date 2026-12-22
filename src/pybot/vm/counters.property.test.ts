@@ -62,7 +62,7 @@ describe('charter S2-6: the usage counters are monotonic in the work a run does'
   it('never reports negative usage, even for a run that does nothing', () => {
     expect(
       usageLeq(
-        { instructions: 0, allocations: 0, copied: 0 },
+        { instructions: 0, allocations: 0, copied: 0, peakStack: 0, memoryBytes: 0 },
         reportOf('def main():\n    pass\n').usage
       )
     ).toBe(true);
@@ -82,7 +82,7 @@ describe('charter S2-6: a fault leaves no trace in the generator or in memory', 
             ...Array.from({ length: writes }, (_, index) => `    memory["key${index}"] = ${index}`),
             '    return 1 // 0',
           ].join('\n');
-          const source = `import random\n\ndef main():\n${body}\n`;
+          const source = `import random\nfrom pybot.state import memory\n\ndef main():\n${body}\n`;
           const initial: Value = dictValue(new Map<DictKey, Value>([['kept', intValue(seed)]]));
           const report = reportOf(source, seed, initial);
           expect(report.outcome.status).toBe('raised');
@@ -98,7 +98,7 @@ describe('charter S2-6: a fault leaves no trace in the generator or in memory', 
 describe('charter S2-6: the same program and state give the same answer every time', () => {
   it('returns identical reports from one thousand runs of one program', () => {
     const checked = assertAccepted(
-      'import random\n\ndef main():\n    memory["n"] = random.randint(1, 100)\n    print(random.random())\n    return None\n'
+      'import random\nfrom pybot.state import memory\n\ndef main():\n    memory["n"] = random.randint(1, 100)\n    print(random.random())\n    return None\n'
     );
     const snapshot = (report: RunReport) =>
       JSON.stringify({

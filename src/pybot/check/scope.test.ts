@@ -94,7 +94,7 @@ describe('scope rules that the VM depends on (LANGUAGE.md section 4)', () => {
 
   it('keeps a loop variable local even when it is read after the loop', () => {
     const checked = assertAccepted(
-      'def main():\n    for item in ship.cargo:\n        pass\n    return item\n'
+      'from pybot.state import ship\ndef main():\n    for item in ship.cargo:\n        pass\n    return item\n'
     );
     expect(checked.functions[0]?.locals).toEqual(['item']);
   });

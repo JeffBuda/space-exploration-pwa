@@ -224,7 +224,10 @@ describe('PyBotIDE library workspace', () => {
     expect(screen.getByRole('region', { name: 'What the script sees' })).toBeInTheDocument();
     expect(screen.getByText('scripts cannot see this')).toBeInTheDocument();
 
-    typeIntoEditor(container, 'def main():\n    memory["k"] = 5\n    return enter_market()\n');
+    typeIntoEditor(
+      container,
+      'from pybot.commands import enter_market\nfrom pybot.state import memory\ndef main():\n    memory["k"] = 5\n    return enter_market()\n'
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Trial run' }));
     expect(screen.getByText('Trial run: ok')).toBeInTheDocument();
     expect(screen.getByLabelText('Memory JSON')).toHaveTextContent('"k": 5');

@@ -1,9 +1,9 @@
 /**
- * StarBot's PyBot commands: parsing, action policies, planner outcomes, safety refusals
- * (negations, suggestions, conditionals), and non-interference with unrelated sentences.
+ * StarBot's AutoPylot (`autopylot` & `pybot`) commands: parsing, action policies, planner outcomes,
+ * memory dump, pause/resume/abort/run/script controls, safety refusals (negations, suggestions,
+ * conditionals), and non-interference with unrelated sentences.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { INITIAL_AUTOBOT_CHARTER } from '@/engine/autobotCharter';
 import { INITIAL_PYBOT_SLICE } from '@/engine/gameStateMachine.pybot';
 import type { GameState, PyBotSlice } from '@/engine/gameStateMachine.types';
 import { gameReducer } from '@/game/gameReducer';
@@ -56,7 +56,10 @@ beforeEach(() => {
 });
 
 describe('isPybotLine', () => {
-  it('claims pybot, py bot, and py-bot case-insensitively', () => {
+  it('claims autopylot and pybot variants case-insensitively', () => {
+    expect(isPybotLine('autopylot status')).toBe(true);
+    expect(isPybotLine('Auto-Pylot pause')).toBe(true);
+    expect(isPybotLine('auto pylot dump')).toBe(true);
     expect(isPybotLine('pybot status')).toBe(true);
     expect(isPybotLine('Py-Bot deactivate')).toBe(true);
     expect(isPybotLine('py bot list scripts')).toBe(true);
@@ -65,8 +68,13 @@ describe('isPybotLine', () => {
   });
 });
 
-describe('pybot status', () => {
+describe('autopylot / pybot status', () => {
   it.each([
+    'autopylot',
+    'autopylot status',
+    'AutoPylot Status',
+    'auto-pylot status',
+    'is autopylot running?',
     'pybot',
     'pybot status',
     'PyBot Status',
@@ -97,11 +105,11 @@ describe('pybot status', () => {
         },
       }),
     });
-    const step = say('pybot status', state);
+    const step = say('autopylot status', state);
     expect(step.actions).toEqual([]);
     expect(step.session.pending).toBeNull();
     const card = step.session.messages.find((m) => m.card !== undefined)?.card;
-    expect(card?.title).toBe('PyBot');
+    expect(card?.title).toBe('AutoPylot');
     expect(card?.rows).toEqual([
       { label: 'Status', value: 'Fault' },
       { label: 'Script', value: 'Starter Miner' },
@@ -114,28 +122,70 @@ describe('pybot status', () => {
   });
 });
 
-describe('pybot activate', () => {
+describe('autopylot dump', () => {
+  it.each(['autopylot dump', 'pybot dump', 'autopylot memory', 'pybot dump memory'])(
+    'parses "%s" as pybot_dump',
+    (text) => {
+      expect(commandOf(text)).toEqual({ kind: 'pybot_dump' });
+    }
+  );
+
+  it('returns an immediate formatted summary of memory keys and byte size', () => {
+    const state = activePybotState();
+    const step = say('autopylot dump', state);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    const text = replyOf(step);
+    expect(text).toContain('2 keys');
+    expect(text).toContain('count, target');
+    const card = step.session.messages.find((m) => m.card !== undefined)?.card;
+    expect(card?.title).toBe('AutoPylot Memory');
+    expect(card?.rows.some((r) => r.label === 'Keys' && r.value === '2')).toBe(true);
+    expect(card?.rows.some((r) => r.label === 'Size' && r.value.includes('65,536 B'))).toBe(true);
+    expect(card?.rows.some((r) => r.label === 'target' && r.value === '"Fe"')).toBe(true);
+    expect(card?.rows.some((r) => r.label === 'count' && r.value === '3')).toBe(true);
+  });
+
+  it('reports empty memory cleanly', () => {
+    const step = say('autopylot dump', buildCopilotState());
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
+    expect(replyOf(step)).toContain('memory is empty (0 keys, 2 B)');
+  });
+});
+
+describe('autopylot run / script / pybot activate', () => {
   it.each([
+    ['autopylot script Starter Miner', 'Starter Miner'],
+    ['pybot script "System Scout"', 'System Scout'],
     ['pybot activate Starter Miner', 'Starter Miner'],
     ['pybot activate "System Scout"', 'System Scout'],
     ['pybot activate starter-miner', 'starter-miner'],
     ['activate pybot Starter Miner', 'Starter Miner'],
+    ['autopylot run System Scout', 'System Scout'],
     ['pybot run System Scout', 'System Scout'],
   ])('parses "%s" -> scriptName "%s"', (text, scriptName) => {
     expect(commandOf(text)).toEqual({ kind: 'pybot_activate', scriptName });
   });
 
-  it('asks for a script name when omitted', () => {
-    const proposal = parseCopilotCommand('pybot activate', buildCopilotState());
+  it.each(['autopylot run', 'pybot run', 'autopylot activate', 'pybot activate'])(
+    'parses bare "%s" to activate the current/selected script',
+    (text) => {
+      expect(commandOf(text)).toEqual({ kind: 'pybot_activate' });
+    }
+  );
+
+  it('asks for a script name when "autopylot script" omits the name', () => {
+    const proposal = parseCopilotCommand('autopylot script', buildCopilotState());
     expect(proposal?.command).toBeNull();
-    expect(proposal?.rejection).toContain('Which PyBot script');
+    expect(proposal?.rejection).toContain('Which AutoPylot script');
   });
 
   it('asks confirmation and dispatches PYBOT_ACTIVATE with seeded RNG', () => {
     const state = buildCopilotState();
-    const asked = say('pybot activate Starter Miner', state);
+    const asked = say('autopylot script Starter Miner', state);
     expect(asked.actions).toEqual([]);
-    expect(asked.session.pending?.summary).toBe('Activate PyBot script “Starter Miner”');
+    expect(asked.session.pending?.summary).toBe('Activate AutoPylot script “Starter Miner”');
     const confirmed = submitCopilotInput(asked.session, 'yes', state, NOW_MS, draw);
     expect(confirmed.actions).toHaveLength(1);
     expect(confirmed.actions[0].type).toBe('PYBOT_ACTIVATE');
@@ -148,60 +198,111 @@ describe('pybot activate', () => {
     expect(next.pybot.scriptName).toBe('Starter Miner');
   });
 
-  it('notes that activating PyBot will pause an ACTIVE AutoBot', () => {
+  it('activates the currently loaded script on bare "autopylot run"', () => {
     const state = buildCopilotState({
-      autobot: { ...INITIAL_AUTOBOT_CHARTER, mode: 'ACTIVE', statusReason: 'Surveying' },
+      pybot: pybotSlice({
+        mode: 'IDLE',
+        scriptId: STARTER_SCRIPTS[1].id,
+        scriptName: STARTER_SCRIPTS[1].name,
+        source: STARTER_SCRIPTS[1].source,
+        languageVersion: STARTER_SCRIPTS[1].languageVersion,
+      }),
     });
-    const asked = say('pybot activate Starter Miner', state);
-    expect(asked.session.pending?.summary).toContain('will pause AutoBot');
+    const asked = say('autopylot run', state);
+    expect(asked.session.pending?.summary).toBe(
+      `Activate AutoPylot script “${STARTER_SCRIPTS[1].name}”`
+    );
     const confirmed = submitCopilotInput(asked.session, 'yes', state, NOW_MS, draw);
-    expect(replyOf(confirmed)).toContain('AutoBot has been paused');
+    expect(confirmed.actions[0]?.type).toBe('PYBOT_ACTIVATE');
     const next = confirmed.actions.reduce(gameReducer, state);
-    expect(next.autobot.mode).toBe('PAUSED');
     expect(next.pybot.mode).toBe('ACTIVE');
+    expect(next.pybot.scriptId).toBe(STARTER_SCRIPTS[1].id);
   });
 
   it('blocks when the script is not found', () => {
-    const proposal = parseCopilotCommand('pybot activate Ghost Script', buildCopilotState());
-    expect(proposal?.rejection).toContain('No PyBot script named “Ghost Script”');
+    const proposal = parseCopilotCommand('autopylot script Ghost Script', buildCopilotState());
+    expect(proposal?.rejection).toContain('No AutoPylot script named “Ghost Script”');
     expect(proposal?.rejection).toContain('Starter Miner');
   });
 
   it('blocks when the script fails Check', () => {
     savePyBotScript({ name: 'Broken Script', source: 'def main(:\n    pass\n' });
-    const proposal = parseCopilotCommand('pybot activate Broken Script', buildCopilotState());
+    const proposal = parseCopilotCommand('autopylot script Broken Script', buildCopilotState());
     expect(proposal?.rejection).toContain('failed Check');
   });
 });
 
-describe('pybot deactivate', () => {
-  it('blocks when already IDLE', () => {
-    const proposal = parseCopilotCommand('pybot deactivate', buildCopilotState());
-    expect(proposal?.rejection).toBe('PyBot is already idle.');
-  });
-
-  it('executes immediately without confirmation when ACTIVE', () => {
+describe('autopylot pause / resume / abort', () => {
+  it('pauses an ACTIVE AutoPylot immediately via PYBOT_PAUSE', () => {
     const state = activePybotState();
-    const proposal = parseCopilotCommand('pybot deactivate', state);
-    expect(proposal).not.toBeNull();
+    const proposal = parseCopilotCommand('autopylot pause', state);
+    expect(proposal?.command).toEqual({ kind: 'pybot_pause' });
     if (proposal) {
       expect(getCopilotActionPolicy(proposal)).toBe('execute-without-confirmation');
     }
-    const step = say('pybot deactivate', state);
-    expect(step.actions).toEqual([{ type: 'PYBOT_DEACTIVATE' }]);
+    const step = say('autopylot pause', state);
+    expect(step.actions).toEqual([
+      { type: 'PYBOT_PAUSE', payload: { reason: 'Paused via StarBot' } },
+    ]);
     const next = step.actions.reduce(gameReducer, state);
-    expect(next.pybot.mode).toBe('IDLE');
+    expect(next.pybot.mode).toBe('PAUSED');
   });
+
+  it('blocks pause when not ACTIVE', () => {
+    const proposal = parseCopilotCommand('autopylot pause', buildCopilotState());
+    expect(proposal?.rejection).toContain('not running');
+  });
+
+  it('resumes a PAUSED AutoPylot immediately via PYBOT_RESUME', () => {
+    const state = activePybotState({
+      pybot: { ...activePybotState().pybot, mode: 'PAUSED' },
+    });
+    const proposal = parseCopilotCommand('autopylot resume', state);
+    expect(proposal?.command).toEqual({ kind: 'pybot_resume' });
+    if (proposal) {
+      expect(getCopilotActionPolicy(proposal)).toBe('execute-without-confirmation');
+    }
+    const step = say('autopylot resume', state);
+    expect(step.actions).toEqual([{ type: 'PYBOT_RESUME' }]);
+    const next = step.actions.reduce(gameReducer, state);
+    expect(next.pybot.mode).toBe('ACTIVE');
+  });
+
+  it('blocks resume when IDLE', () => {
+    const proposal = parseCopilotCommand('autopylot resume', buildCopilotState());
+    expect(proposal?.rejection).toContain('not paused or faulted');
+  });
+
+  it('blocks abort/deactivate when already IDLE', () => {
+    const proposal = parseCopilotCommand('autopylot abort', buildCopilotState());
+    expect(proposal?.rejection).toBe('AutoPylot is already idle.');
+  });
+
+  it.each(['autopylot abort', 'pybot deactivate', 'stop autopylot', 'stop pybot'])(
+    'executes "%s" immediately without confirmation when ACTIVE',
+    (text) => {
+      const state = activePybotState();
+      const proposal = parseCopilotCommand(text, state);
+      expect(proposal?.command).toEqual({ kind: 'pybot_deactivate' });
+      if (proposal) {
+        expect(getCopilotActionPolicy(proposal)).toBe('execute-without-confirmation');
+      }
+      const step = say(text, state);
+      expect(step.actions).toEqual([{ type: 'PYBOT_DEACTIVATE' }]);
+      const next = step.actions.reduce(gameReducer, state);
+      expect(next.pybot.mode).toBe('IDLE');
+    }
+  );
 });
 
-describe('pybot test', () => {
+describe('autopylot / pybot test', () => {
   it('runs a read-only trial on the starter miner when no script is active', () => {
     const state = buildCopilotState();
-    const step = say('pybot test', state);
+    const step = say('autopylot test', state);
     expect(step.actions).toEqual([]);
     expect(step.session.pending).toBeNull();
     const card = step.session.messages.find((m) => m.card !== undefined)?.card;
-    expect(card?.title).toBe('PyBot Trial');
+    expect(card?.title).toBe('AutoPylot Trial');
     expect(card?.rows[0]).toEqual({ label: 'Script', value: 'Starter Miner' });
     expect(replyOf(step)).toContain('No state changed');
   });
@@ -236,12 +337,12 @@ describe('pybot test', () => {
   });
 });
 
-describe('pybot reset memory', () => {
+describe('autopylot / pybot reset memory', () => {
   it('requires confirmation and dispatches PYBOT_RESET_MEMORY', () => {
     const state = activePybotState();
-    const asked = say('pybot reset memory', state);
+    const asked = say('autopylot reset memory', state);
     expect(asked.actions).toEqual([]);
-    expect(asked.session.pending?.summary).toBe('Reset PyBot memory');
+    expect(asked.session.pending?.summary).toBe('Reset AutoPylot memory');
     const confirmed = submitCopilotInput(asked.session, 'yes', state, NOW_MS, draw);
     expect(confirmed.actions).toEqual([{ type: 'PYBOT_RESET_MEMORY' }]);
     const next = confirmed.actions.reduce(gameReducer, state);
@@ -249,10 +350,10 @@ describe('pybot reset memory', () => {
   });
 });
 
-describe('pybot list scripts', () => {
+describe('autopylot / pybot scripts', () => {
   it('lists built-in and saved scripts without mutating state', () => {
     savePyBotScript({ name: 'Custom Scout', source: 'def main():\n    return None\n' });
-    const step = say('pybot list scripts');
+    const step = say('autopylot scripts');
     expect(step.actions).toEqual([]);
     expect(step.session.pending).toBeNull();
     expect(replyOf(step)).toContain('Starter Miner');
@@ -261,14 +362,14 @@ describe('pybot list scripts', () => {
   });
 });
 
-describe('pybot log', () => {
+describe('autopylot / pybot log', () => {
   it('reports when the console is empty', () => {
-    const step = say('pybot log');
+    const step = say('autopylot log');
     expect(step.actions).toEqual([]);
-    expect(replyOf(step)).toBe('The PyBot console is empty.');
+    expect(replyOf(step)).toBe('The AutoPylot console is empty.');
   });
 
-  it('shows only the last 10 lines of the PyBot console', () => {
+  it('shows only the last 10 lines of the console', () => {
     appendPyBotConsole(
       Array.from({ length: 14 }, (_, i) => ({
         kind: 'print' as const,
@@ -288,19 +389,19 @@ describe('pybot log', () => {
 
 describe('safety refusals', () => {
   it.each([
-    "don't activate pybot Starter Miner",
+    "don't activate autopylot Starter Miner",
     'do not pybot deactivate',
-    'if energy is low, pybot deactivate',
-    'maybe pybot reset memory',
+    'if energy is low, autopylot pause',
+    'maybe autopylot reset memory',
   ])('refuses unsafe speech act "%s"', (text) => {
     const proposal = parseCopilotCommand(text, activePybotState());
     expect(proposal?.command).toBeNull();
     expect(proposal?.rejection).toContain('plain order');
   });
 
-  it('gives helpful guidance for unrecognized pybot phrases', () => {
-    const proposal = parseCopilotCommand('pybot dance', buildCopilotState());
+  it('gives helpful guidance for unrecognized autopylot phrases', () => {
+    const proposal = parseCopilotCommand('autopylot dance', buildCopilotState());
     expect(proposal?.command).toBeNull();
-    expect(proposal?.rejection).toContain('pybot status');
+    expect(proposal?.rejection).toContain('autopylot status');
   });
 });

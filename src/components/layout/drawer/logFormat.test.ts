@@ -407,9 +407,11 @@ describe('probe log messages', () => {
   const base = { timestampMs: 1, fromPhase: 'STAR_SYSTEM_HUB', toPhase: 'STAR_SYSTEM_HUB' };
   const notice = {
     id: 'retired-p1',
-    tierId: 'survey',
+    tierId: 'recon_mk2',
     direction: 'NE',
     systemsRevealedCount: 2,
+    bodiesScannedCount: 3,
+    elementsCatalogedCount: 1,
     lastSystemId: 'sys-9',
     lastSystemName: 'Kepler',
     reason: 'dead_end',
@@ -417,34 +419,99 @@ describe('probe log messages', () => {
   const probe = (overrides: Partial<RawLogEntry>) =>
     formatLogEntry({ ...base, ...overrides } as RawLogEntry);
 
-  it('formats BUY_PROBE, LAUNCH_PROBE and DISMISS_PROBE_NOTICE as exploration', () => {
-    expect(probe({ action: { type: 'BUY_PROBE', payload: { tierId: 'recon' } } })).toMatchObject({
-      message: 'Bought Recon Probe (45 CR)',
-      category: 'exploration',
+  it('formats BUY_PROBE, LAUNCH_PROBE, DISMISS_PROBE_NOTICE, UPDATE_PROBE_SCRIPT, PROBE_STEP, and PROBE_CLEAR_FAULT as probe', () => {
+    expect(
+      probe({ action: { type: 'BUY_PROBE', payload: { tierId: 'recon_mk1' } } })
+    ).toMatchObject({
+      message: 'Bought Recon Probe Mk I (45 CR)',
+      category: 'probe',
     });
     expect(
-      probe({ action: { type: 'LAUNCH_PROBE', payload: { tierId: 'survey', direction: 'SW' } } })
-        ?.message
-    ).toBe('Launched Survey Probe toward SW');
-    expect(probe({ action: { type: 'DISMISS_PROBE_NOTICE' } })?.message).toBe(
-      'Dismissed probe report'
-    );
+      probe({
+        action: { type: 'LAUNCH_PROBE', payload: { tierId: 'recon_mk2', direction: 'SW' } },
+      })
+    ).toMatchObject({
+      message: 'Launched Recon Probe Mk II toward SW',
+      category: 'probe',
+    });
+    expect(probe({ action: { type: 'DISMISS_PROBE_NOTICE' } })).toMatchObject({
+      message: 'Dismissed probe report',
+      category: 'probe',
+    });
+    expect(
+      probe({
+        action: {
+          type: 'UPDATE_PROBE_SCRIPT',
+          payload: { probeId: 'probe-1', scriptName: 'Deep Scout' },
+        },
+      })
+    ).toMatchObject({
+      message: 'Updated probe probe-1 script: Deep Scout',
+      category: 'probe',
+    });
+    expect(
+      probe({
+        action: {
+          type: 'PROBE_STEP',
+          payload: {
+            probeId: 'probe-1',
+            fault: { kind: 'ValueError', line: 9, message: 'bad bearing' },
+          },
+        },
+      })
+    ).toMatchObject({
+      message: 'Probe probe-1 faulted: ValueError at line 9 — bad bearing',
+      category: 'probe',
+    });
+    expect(
+      probe({
+        action: {
+          type: 'PROBE_STEP',
+          payload: {
+            probeId: 'probe-1',
+            fault: null,
+            logs: [{ atSeconds: 10, level: 'info', message: 'Scanning Kepler' }],
+          },
+        },
+      })
+    ).toMatchObject({
+      message: 'Probe probe-1: Scanning Kepler',
+      category: 'probe',
+    });
+    expect(
+      probe({
+        action: { type: 'PROBE_STEP', payload: { probeId: 'probe-1', fault: null, logs: [] } },
+      })
+    ).toBeNull();
+    expect(
+      probe({ action: { type: 'PROBE_CLEAR_FAULT', payload: { probeId: 'probe-1' } } })
+    ).toMatchObject({
+      message: 'Cleared fault on probe probe-1',
+      category: 'probe',
+    });
   });
 
-  it('turns a probe retirement on a TICK into its report line', () => {
+  it('turns a probe retirement on a TICK into its probe report line with bodies and elements preserved', () => {
     const row = probe({
       action: { type: 'TICK', payload: {} },
       stateDiff: { latestRetiredProbeNotice: { prev: null, next: notice } },
     });
-    expect(row?.message).toBe('Survey Probe (NE) lost contact at Kepler after mapping 2 systems.');
+    expect(row).toMatchObject({
+      category: 'probe',
+      message:
+        'Recon Probe Mk II (NE) lost contact at Kepler after mapping 2 systems (3 bodies scanned, 1 element cataloged).',
+    });
   });
 
-  it('turns newly revealed systems on a TICK into a discovery milestone', () => {
+  it('turns newly revealed systems on a TICK into a probe discovery milestone', () => {
     const row = probe({
       action: { type: 'TICK', payload: {} },
       stateDiff: { revealedNodeIds: { prev: ['sol', 'a'], next: ['sol', 'a', 'b', 'c'] } },
     });
-    expect(row?.message).toBe('Probe charted 2 systems');
+    expect(row).toMatchObject({
+      category: 'probe',
+      message: 'Probe charted 2 systems',
+    });
   });
 
   it('does not call a ship move a probe discovery', () => {

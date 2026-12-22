@@ -4,11 +4,12 @@ import { errorAt } from './errors';
 import { evalAll } from './evaluation';
 import { callInPlace } from './randomCalls';
 import { isInPlaceFunction } from './random/randomTable';
-import { moduleMember } from './modules';
+import { isStateMember, moduleMember } from './modules';
 import { findMethod, type BoundMethod } from './methods';
 import { chargeWork, settle } from './natives';
 import { copyElements } from './meter';
 import { commitPlace, evalPlace, readPlace, writePlace, type Place } from './places';
+import { resolveStateValue } from './scope';
 import { done, failure, type Step, type VmState } from './state';
 import { itemCount } from './sizes';
 import type { Value } from './values';
@@ -65,6 +66,14 @@ function callModuleMember(
   attr: string,
   node: CallNode
 ): Step<Value> {
+  if (isStateMember(module, attr)) {
+    const resolved = resolveStateValue(state, attr, node.span);
+    if (!resolved.ok) {
+      return resolved;
+    }
+    const args = evalAll(resolved.state, node.args);
+    return args.ok ? callValue(args.state, resolved.value, args.value, node.span) : args;
+  }
   const member = moduleMember(module, attr);
   if (member === undefined) {
     const message = `module '${module}' has no attribute '${attr}'`;

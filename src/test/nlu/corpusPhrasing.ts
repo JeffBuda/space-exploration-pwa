@@ -258,10 +258,10 @@ export const PHRASING_CORPUS = [
       entities: [entity.quantity(2), entity.element('Fe')],
     }),
     command('Buy 1 recon probe.', 'buy_probes', {
-      entities: [entity.quantity(1), entity.probeTier('recon')],
+      entities: [entity.quantity(1), entity.probeTier('recon_mk1')],
     }),
     command('Buy 2 survey probes.', 'buy_probes', {
-      entities: [entity.quantity(2), entity.probeTier('survey')],
+      entities: [entity.quantity(2), entity.probeTier('recon_mk2')],
     }),
     command('Sell 5 iron.', 'sell_resource', {
       entities: [entity.quantity(5), entity.element('Fe')],
@@ -270,13 +270,13 @@ export const PHRASING_CORPUS = [
       entities: [entity.quantity(100), entity.element('Fe')],
     }),
     command('Buy 4 recon probes.', 'buy_probes', {
-      entities: [entity.quantity(4), entity.probeTier('recon')],
+      entities: [entity.quantity(4), entity.probeTier('recon_mk1')],
     }),
     command('Buy three iron.', 'buy_resource', {
       entities: [entity.quantity(3), entity.element('Fe')],
     }),
     command('Buy one recon probe.', 'buy_probes', {
-      entities: [entity.quantity(1), entity.probeTier('recon')],
+      entities: [entity.quantity(1), entity.probeTier('recon_mk1')],
     }),
     command('Sell all my iron.', 'sell_resource'),
     command('Buy 7 Fe.', 'buy_resource', {
@@ -289,13 +289,13 @@ export const PHRASING_CORPUS = [
       entities: [entity.quantity(25), entity.element('Fe')],
     }),
     command('Buy 9 recon probes.', 'buy_probes', {
-      entities: [entity.quantity(9), entity.probeTier('recon')],
+      entities: [entity.quantity(9), entity.probeTier('recon_mk1')],
     }),
     command('Sell 4 Fe.', 'sell_resource', {
       entities: [entity.quantity(4), entity.element('Fe')],
     }),
     command('Buy 6 survey probes.', 'buy_probes', {
-      entities: [entity.quantity(6), entity.probeTier('survey')],
+      entities: [entity.quantity(6), entity.probeTier('recon_mk2')],
     }),
     command('buy 8 iron', 'buy_resource', {
       entities: [entity.quantity(8), entity.element('Fe')],

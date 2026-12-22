@@ -44,12 +44,14 @@ export interface PyBotCountersSlice {
   readonly commandsSent: number;
 }
 
-/** Persistent PyBot slice on `GameState` (plain JSON, mirrors `PyBotState`). */
+/** Persistent AutoPylot (`pybot`) slice on `GameState` (plain JSON, mirrors `PyBotState`). */
 export interface PyBotSlice {
   readonly mode: PyBotMode;
   readonly scriptId: string;
   readonly scriptName: string;
   readonly source: string;
+  /** Snapshot of the source text at the most recent verified activation (used for drift diff). */
+  readonly lastVerifiedSnapshot: string;
   readonly languageVersion: number;
   readonly memory: PyBotJsonObject;
   readonly rng: PyBotRngState;

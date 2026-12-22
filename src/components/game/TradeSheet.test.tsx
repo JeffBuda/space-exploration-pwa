@@ -23,10 +23,10 @@ const IRON: MarketRow = {
 
 const PROBE: MarketRow = {
   kind: 'probe',
-  id: 'probe-recon',
-  tierId: 'recon',
-  name: 'Recon Probe',
-  abbreviation: 'RCN',
+  id: 'probe-recon_mk1',
+  tierId: 'recon_mk1',
+  name: 'Recon Probe Mk I',
+  abbreviation: 'MK1',
   rarity: 'probe',
   bid: null,
   ask: 45,
@@ -90,7 +90,7 @@ describe('TradeSheet', () => {
     setup(PROBE);
     expect(screen.queryByRole('radio', { name: 'Sell' })).not.toBeInTheDocument();
     expect(screen.getByText('Ask 45 CR · not bought here · Held 0')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Buy 1 Recon Probe · 45 CR' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Buy 1 Recon Probe Mk I · 45 CR' })).toBeEnabled();
   });
 
   it('closes from Cancel and from Escape', async () => {

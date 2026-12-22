@@ -182,7 +182,7 @@ Dictation and spoken numbers | mine, iron | landed | {"kind":"mine","symbol":"Fe
 Dictation and spoken numbers | buy one iron | market | {"kind":"buy","symbol":"Fe","quantity":1} | | | | | | Spoken quantity stays a quantity beside an element.
 Dictation and spoken numbers | buy three iron | market | {"kind":"buy","symbol":"Fe","quantity":3} | | | | | | Spoken quantity three.
 Dictation and spoken numbers | sell two iron | market | {"kind":"sell","symbol":"Fe","quantity":2} | | | | | | Spoken quantity in a sale.
-Dictation and spoken numbers | buy two recon probes | market | {"kind":"buy_probe","tierId":"recon","quantity":2} | | | | | | Spoken quantity with a probe tier.
+Dictation and spoken numbers | buy two recon probes | market | {"kind":"buy_probe","tierId":"recon_mk1","quantity":2} | | | | | | Spoken quantity with a probe tier.
 Dictation and spoken numbers | wait two hundred seconds | | {"kind":"wait","seconds":200} | | | | | | Spoken composite number for a duration.
 Dictation and spoken numbers | wait three minutes | drained | {"kind":"wait","seconds":180} | | | | | | Spoken quantity with a minute unit.
 Dictation and spoken numbers | wait five minutes | drained | {"kind":"wait","seconds":300} | | | | | | Spoken quantity five.

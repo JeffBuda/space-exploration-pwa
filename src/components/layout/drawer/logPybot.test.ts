@@ -18,32 +18,32 @@ function entry(type: string, payload?: Record<string, unknown>): RawLogEntry {
 }
 
 describe('PYBOT_ACTION_BUILDERS', () => {
-  it('describes lifecycle actions concisely', () => {
+  it('describes lifecycle actions concisely under autopylot', () => {
     expect(
       PYBOT_ACTION_BUILDERS.PYBOT_ACTIVATE(entry('PYBOT_ACTIVATE'), { scriptName: 'Miner' })
-    ).toEqual({ category: 'autobot', message: 'PyBot activated: Miner' });
+    ).toEqual({ category: 'autopylot', message: 'AutoPylot activated: Miner' });
     expect(PYBOT_ACTION_BUILDERS.PYBOT_ACTIVATE(entry('PYBOT_ACTIVATE'), {})).toEqual({
-      category: 'autobot',
-      message: 'PyBot activated: script',
+      category: 'autopylot',
+      message: 'AutoPylot activated: script',
     });
     expect(
       PYBOT_ACTION_BUILDERS.PYBOT_PAUSE(entry('PYBOT_PAUSE'), { reason: 'Captain took control' })
-    ).toEqual({ category: 'autobot', message: 'PyBot paused: Captain took control' });
+    ).toEqual({ category: 'autopylot', message: 'AutoPylot paused: Captain took control' });
     expect(PYBOT_ACTION_BUILDERS.PYBOT_PAUSE(entry('PYBOT_PAUSE'), {})).toEqual({
-      category: 'autobot',
-      message: 'PyBot paused',
+      category: 'autopylot',
+      message: 'AutoPylot paused',
     });
     expect(PYBOT_ACTION_BUILDERS.PYBOT_RESUME()).toEqual({
-      category: 'autobot',
-      message: 'PyBot resumed',
+      category: 'autopylot',
+      message: 'AutoPylot resumed',
     });
     expect(PYBOT_ACTION_BUILDERS.PYBOT_DEACTIVATE()).toEqual({
-      category: 'autobot',
-      message: 'PyBot deactivated',
+      category: 'autopylot',
+      message: 'AutoPylot deactivated',
     });
     expect(PYBOT_ACTION_BUILDERS.PYBOT_RESET_MEMORY()).toEqual({
-      category: 'autobot',
-      message: 'PyBot memory reset',
+      category: 'autopylot',
+      message: 'AutoPylot memory reset',
     });
   });
 
@@ -60,8 +60,8 @@ describe('PYBOT_ACTION_BUILDERS', () => {
         NAMES
       )
     ).toEqual({
-      category: 'autobot',
-      message: 'PyBot (Scout) faulted: ZeroDivisionError at line 4 — division by zero',
+      category: 'autopylot',
+      message: 'AutoPylot (Scout) faulted: ZeroDivisionError at line 4 — division by zero',
     });
 
     expect(
@@ -74,8 +74,8 @@ describe('PYBOT_ACTION_BUILDERS', () => {
         NAMES
       )
     ).toEqual({
-      category: 'autobot',
-      message: 'PyBot (Miner) sent SCAN_SYSTEM, SELECT_BODY',
+      category: 'autopylot',
+      message: 'AutoPylot (Miner) sent SCAN_SYSTEM, SELECT_BODY',
     });
 
     expect(

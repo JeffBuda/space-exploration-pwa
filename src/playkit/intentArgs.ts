@@ -1,6 +1,6 @@
 /** Typed readers for intent arguments, which arrive as `unknown`. */
 
-import type { ProbeDirection } from '@/engine/probe.types';
+import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 
 export type Args = Readonly<Record<string, unknown>>;
 
@@ -22,8 +22,8 @@ export function labelArg(args: Args, fallback: string): string {
 export const isBuySell = (value: unknown): value is 'BUY' | 'SELL' =>
   value === 'BUY' || value === 'SELL';
 
-export const isProbeTierId = (value: unknown): value is 'recon' | 'survey' =>
-  value === 'recon' || value === 'survey';
+export const isProbeTierId = (value: unknown): value is ProbeTierId =>
+  value === 'recon_mk1' || value === 'recon_mk2' || value === 'recon_mk3';
 
 export function isProbeDirection(value: unknown): value is ProbeDirection {
   return (

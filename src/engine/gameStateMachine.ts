@@ -30,7 +30,6 @@ import {
   type LoanOffer,
   type ActiveLoan,
 } from './gameStateMachine.types';
-import { INITIAL_AUTOBOT_CHARTER } from './autobotCharter';
 import {
   INITIAL_PYBOT_SLICE,
   applyPyBotArbitration,
@@ -41,12 +40,6 @@ import {
   handlePyBotResume,
   handlePyBotStep,
 } from './gameStateMachine.pybot';
-import {
-  handleRecordAutoBotStep,
-  handleSetAutoBotMode,
-  handleStartAutoBotCharter,
-  handleUpdateAutoBotOrders,
-} from './gameStateMachine.autobot';
 import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { GAME_CONSTANTS } from './constants';
 import { generatePortMarkets } from './portMarkets';
@@ -66,6 +59,9 @@ import {
   handleTick,
   handleBuyProbe,
   handleLaunchProbe,
+  handleUpdateProbeScript,
+  handleProbeStep,
+  handleProbeClearFault,
   handleDismissProbeNotice,
   handleAckDiscovery,
 } from './gameStateMachine.transitions';
@@ -173,6 +169,7 @@ export function createInitialGameState(seed: string): GameState {
     knownClearEdgeIds: [],
     probes: DEFAULT_PROBE_INVENTORY,
     activeProbes: [],
+    nextNpcSeqId: 1,
     latestRetiredProbeNotice: null,
     gamePhase: 'INSTALL_GATE',
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
@@ -210,7 +207,6 @@ export function createInitialGameState(seed: string): GameState {
     miningProgressSeconds: 0,
     colonies: [],
     colonyEstablishment: null,
-    autobot: INITIAL_AUTOBOT_CHARTER,
     pybot: INITIAL_PYBOT_SLICE,
     tutorial: INITIAL_TUTORIAL,
   };
@@ -298,6 +294,9 @@ const envFreeHandlers: HandlerTable = {
   CHART_FRONTIER_EDGE: (state, action) => handleChartFrontierEdge(state, action),
   BUY_PROBE: (state, action) => handleBuyProbe(state, action),
   LAUNCH_PROBE: (state, action) => handleLaunchProbe(state, action),
+  UPDATE_PROBE_SCRIPT: (state, action) => handleUpdateProbeScript(state, action),
+  PROBE_STEP: (state, action) => handleProbeStep(state, action),
+  PROBE_CLEAR_FAULT: (state, action) => handleProbeClearFault(state, action),
   DISMISS_PROBE_NOTICE: handleDismissProbeNotice,
   ACK_DISCOVERY: handleAckDiscovery,
   DISMISS_FINANCIAL_ALERT: (state, action) =>
@@ -305,18 +304,6 @@ const envFreeHandlers: HandlerTable = {
       state,
       action.type === 'DISMISS_FINANCIAL_ALERT' ? action.payload?.alertId : undefined
     ),
-  START_AUTOBOT_CHARTER: (state, action) =>
-    action.type === 'START_AUTOBOT_CHARTER'
-      ? handleStartAutoBotCharter(state, action.payload)
-      : state,
-  UPDATE_AUTOBOT_ORDERS: (state, action) =>
-    action.type === 'UPDATE_AUTOBOT_ORDERS'
-      ? handleUpdateAutoBotOrders(state, action.payload)
-      : state,
-  SET_AUTOBOT_MODE: (state, action) =>
-    action.type === 'SET_AUTOBOT_MODE' ? handleSetAutoBotMode(state, action.payload) : state,
-  RECORD_AUTOBOT_STEP: (state, action) =>
-    action.type === 'RECORD_AUTOBOT_STEP' ? handleRecordAutoBotStep(state, action.payload) : state,
   PYBOT_ACTIVATE: (state, action) =>
     action.type === 'PYBOT_ACTIVATE' ? handlePyBotActivate(state, action.payload) : state,
   PYBOT_PAUSE: handlePyBotPause,
@@ -345,8 +332,6 @@ const BANKRUPT_ALLOWED_ACTIONS: ReadonlySet<GameAction['type']> = new Set([
   'DEBUG_RESET_MINIGAME_PARAMS',
   'DISMISS_FINANCIAL_ALERT',
   'ACK_DISCOVERY',
-  'SET_AUTOBOT_MODE',
-  'UPDATE_AUTOBOT_ORDERS',
   'SET_TUTORIAL_ENABLED',
   'RESET_TUTORIAL',
   'SET_TUTORIAL_SCREEN_UNDERSTOOD',

@@ -21,8 +21,7 @@ import {
   run,
 } from './explorationScenarios';
 import { gameReducer } from '@/game/gameReducer';
-import { AUTOBOT_PLAYER_CONTROLS } from '@/engine/autobotCharter';
-import { autobotPillView } from '@/lib/autobotView';
+import { pybotPillView } from '@/lib/pybotView';
 
 /**
  * Storybook drives the REAL engine: `createInitialGameState` generates the sector
@@ -79,20 +78,21 @@ const KNOWN_PIRATE_LANE: GameState = {
     .slice(0, 1),
 };
 
-/** A charter on the books at Sol, so the AutoBot pill floats over the map. */
-const withAutobot = (mode: 'ACTIVE' | 'HOLDING' | 'PAUSED'): GameState => ({
+/** An AutoPylot script active or paused at Sol, so the AutoPylot pill floats over the map. */
+const withAutoPylot = (mode: 'ACTIVE' | 'PAUSED'): GameState => ({
   ...INITIAL,
-  autobot: {
-    ...INITIAL.autobot,
+  pybot: {
+    ...INITIAL.pybot,
     mode,
-    objective: 'SURVEY_SYSTEMS',
-    targetSystemCount: 3,
-    statusReason: mode === 'ACTIVE' ? 'Warping to the next unscanned system' : 'Held by player',
+    scriptId: 'starter-survey',
+    scriptName: 'System Scout',
+    source: 'def main():\n    return None\n',
+    lastVerifiedSnapshot: 'def main():\n    return None\n',
   },
 });
 
-const AUTOBOT_ACTIVE: GameState = withAutobot('ACTIVE');
-const AUTOBOT_HOLDING: GameState = withAutobot('HOLDING');
+const AUTOPYLOT_ACTIVE: GameState = withAutoPylot('ACTIVE');
+const AUTOPYLOT_PAUSED: GameState = withAutoPylot('PAUSED');
 
 interface StarMapDemoProps {
   start?: GameState;
@@ -145,9 +145,9 @@ function StarMapDemo({
           activeTransit={activeTransit ?? undefined}
           defaultMode={initialMode}
           defaultInspectedId={initialInspected}
-          autobot={autobotPillView(state)}
-          onAutobotAction={(control) =>
-            dispatch({ type: 'SET_AUTOBOT_MODE', payload: AUTOBOT_PLAYER_CONTROLS[control] })
+          pybot={pybotPillView(state)}
+          onPyBotAction={(control) =>
+            dispatch(control === 'pause' ? { type: 'PYBOT_PAUSE' } : { type: 'PYBOT_RESUME' })
           }
           routeError={routeError}
           onEditModeNodeTap={(id) => {
@@ -409,27 +409,27 @@ export const _14_KnownPirateLane: Story = {
     },
   },
 };
-export const _17_AutobotActive: Story = {
-  name: '17_AutobotActive',
-  args: { start: AUTOBOT_ACTIVE },
+export const _17_AutoPylotActive: Story = {
+  name: '17_AutoPylotActive',
+  args: { start: AUTOPYLOT_ACTIVE },
   parameters: {
     docs: {
       description: {
         story:
-          'The AutoBot pill floats at the top of the map viewport while a charter runs: mode, objective, progress and the latest reason, with a Pause button. Tapping Pause dispatches SET_AUTOBOT_MODE through the demo reducer.',
+          'The AutoPylot pill floats at the top of the map viewport while a script runs, with a Pause button.',
       },
     },
   },
 };
 
-export const _18_AutobotHold: Story = {
-  name: '18_AutobotHold',
-  args: { start: AUTOBOT_HOLDING },
+export const _18_AutoPylotPaused: Story = {
+  name: '18_AutoPylotPaused',
+  args: { start: AUTOPYLOT_PAUSED },
   parameters: {
     docs: {
       description: {
         story:
-          'AUTOBOT HOLD while the charter is held by the player; the pill button offers Resume instead of Pause.',
+          'AUTOPYLOT PAUSED while automation is paused; the pill button offers Resume instead of Pause.',
       },
     },
   },

@@ -2,10 +2,10 @@ import type { Span } from '../ast/nodes';
 import { PYBOT_LIMITS } from '../limits';
 import { errorAt, type ErrorKind, type PyError } from './errors';
 import { formatFloat } from './floatFormat';
-import { MEMORY_NAME } from './names';
-import { bindGlobal } from './scope';
 import { done, failure, type Step, type VmState } from './state';
 import { dictValue, typeName, type DictEntries, type DictKey, type Value } from './values';
+
+const ZERO_SPAN: Span = Object.freeze({ line: 1, col: 1, endLine: 1, endCol: 1 });
 
 /** A memory no run has written yet. A function, so no module-level mutable value exists. */
 export function emptyMemory(): Value {
@@ -38,10 +38,14 @@ export function measureMemory(
 
 /** A store into memory: the whole new memory value must measure within the rules, or the store faults. */
 export function storeMemory(state: VmState, value: Value, span: Span): Step<null> {
-  const measured = measureMemory(value, span);
-  return measured.ok
-    ? done(bindGlobal(state, MEMORY_NAME, value), null)
-    : failure(state, measured.error);
+  const measured = measureMemory(value, span, state.limits.memoryBytes);
+  return measured.ok ? done({ ...state, memory: value }, null) : failure(state, measured.error);
+}
+
+/** Exact UTF-8 JSON byte size of a valid memory value (0 if somehow non-serialisable). */
+export function memoryByteSize(value: Value, span: Span = ZERO_SPAN): number {
+  const measured = measureMemory(value, span, Number.MAX_SAFE_INTEGER);
+  return measured.ok ? measured.bytes : 0;
 }
 
 function measureAt(value: Value, bound: Bound): Measure {

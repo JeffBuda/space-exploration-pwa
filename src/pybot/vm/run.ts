@@ -1,53 +1,68 @@
 import type { CheckedProgram } from '../check/check';
 import type { Span } from '../ast/nodes';
 import { callFunction } from './calls';
-import { attachTrace } from './trace';
+import {
+  resolveDebugConfig,
+  resolveLimits,
+  type DebugEvent,
+  type DebugPause,
+  type ProbeLogLine,
+  type VmOptions,
+} from './debugTypes';
 import { errorAt, type PyError } from './errors';
 import { evalExpr } from './expressions';
-import { emptyMemory } from './memory';
-import { MEMORY_NAME } from './names';
+import { emptyMemory, memoryByteSize } from './memory';
 import { seededRandom, type RandomState } from './random/mersenne';
 import { runBlock } from './statements';
-import type { Host, VmState } from './state';
+import type { Host, Step, VmState } from './state';
+import { attachTrace } from './trace';
 import type { Value } from './values';
 
-/** How one run ended: the value `main()` returned, or the fault that stopped it (SPEC.md section 2). */
+/** How one run ended: `main()` returned, faulted, or paused for the PyBotIDE debugger. */
 export type RunOutcome =
   | { readonly status: 'returned'; readonly value: Value }
-  | { readonly status: 'raised'; readonly error: PyError };
+  | { readonly status: 'raised'; readonly error: PyError }
+  | { readonly status: 'paused'; readonly pause: DebugPause };
 
-/** What a run spent, from its own counters (LANGUAGE.md section 8). Each only grows during a run. */
+/** What a run spent, plus peak call-stack depth and final memory size in UTF-8 JSON bytes. */
 export interface Usage {
   readonly instructions: number;
   readonly allocations: number;
   readonly copied: number;
+  readonly peakStack: number;
+  readonly memoryBytes: number;
 }
 
 /**
- * A run's outcome with what it left behind. The console lines are kept whether the run returned or raised. `random` and
- * `memory` are the ones to keep: after a return they hold the run's writes; after a fault they are the ones the run
- * started with, so a fault leaves no trace in either (PB-031).
+ * A run's outcome with what it left behind. Console, probe logs, and debug events are kept whether the run returned,
+ * paused, or raised. `random` and `memory` keep writes after a return or pause; after a fault they roll back (PB-031).
  */
 export interface RunReport {
   readonly outcome: RunOutcome;
   readonly console: readonly string[];
+  readonly logs: readonly ProbeLogLine[];
+  readonly debugEvents: readonly DebugEvent[];
   readonly random: RandomState;
   readonly memory: Value;
   readonly usage: Usage;
 }
 
+/** Named configuration for running a program with custom VM options (limits, debugger mode, stepping). */
+export interface RunConfig {
+  readonly random?: RandomState;
+  readonly memory?: Value;
+  readonly host?: Host;
+  readonly options?: VmOptions;
+}
+
 /**
- * The host's run contract (SPEC.md section 2): the top level once, then `main()` with no arguments. `main()` may return
- * None or a command value; the host plans a command after the run (src/pybot/host). Any other value is a
- * ReturnTypeError, and that rolls the run back like any fault.
+ * Runs a program with the host's return contract (None or command) and optional VM configuration (debugMode, limits,
+ * stepping). Any other return value becomes a ReturnTypeError and rolls the run back.
  */
-export function runProgram(
-  program: CheckedProgram,
-  random: RandomState = seededRandom(0),
-  memory: Value = emptyMemory(),
-  host?: Host
-): RunReport {
-  const report = runWithConsole(program, random, memory, host);
+export function runProgramWithOptions(program: CheckedProgram, config: RunConfig = {}): RunReport {
+  const random = config.random ?? seededRandom(0);
+  const memory = config.memory ?? emptyMemory();
+  const report = runWithOptions(program, { ...config, random, memory });
   const returnsNothingOrCommand =
     report.outcome.status === 'returned' &&
     (report.outcome.value.type === 'None' || report.outcome.value.type === 'command');
@@ -61,31 +76,45 @@ export function runProgram(
     : report;
 }
 
-/** The raw outcome of a run, with no return contract; the tests and goldens read values through it. */
-export function evaluateMain(program: CheckedProgram): RunOutcome {
-  return runWithConsole(program).outcome;
-}
-
 /**
- * The raw run, with no return contract. The console is kept whatever happens; the generator and memory are kept only
- * if the run returns (SPEC.md section 6). A run given no generator starts from seed 0.
+ * The host's run contract (SPEC.md section 2): the top level once, then `main()` with no arguments.
  */
-export function runWithConsole(
+export function runProgram(
   program: CheckedProgram,
   random: RandomState = seededRandom(0),
   memory: Value = emptyMemory(),
   host?: Host
 ): RunReport {
-  const globals = new Map<string, Value>([[MEMORY_NAME, memory]]);
-  const start: VmState = {
+  return runProgramWithOptions(program, { random, memory, host });
+}
+
+/** The raw outcome of a run, with no return contract; the tests and goldens read values through it. */
+export function evaluateMain(program: CheckedProgram): RunOutcome {
+  return runWithConsole(program).outcome;
+}
+
+function initialState(config: RunConfig, random: RandomState, memory: Value): VmState {
+  const globals = new Map<string, Value>();
+  const { host, options } = config;
+  return {
     hosted:
       host === undefined
         ? undefined
-        : { scope: host.global, built: new Set<string>(), query: host.query },
+        : { scope: host.global, built: new Set<string>(), query: host.query, probe: host.probe },
     instructions: 0,
     allocations: 0,
     copied: 0,
+    peakStack: 0,
+    limits: resolveLimits(options?.limits),
+    memory,
+    importedState: new Map<string, string>(),
     console: [],
+    probeLogs: [],
+    debugMode: options?.debugMode ?? 'noop',
+    debugConfig: resolveDebugConfig(options),
+    debugEvents: [],
+    stepsExecuted: 0,
+    breakpointsHit: 0,
     random,
     frames: [],
     scope: { values: globals, locals: null },
@@ -93,10 +122,41 @@ export function runWithConsole(
     runBlock,
     evaluate: evalExpr,
   };
+}
+
+/** Raw run with optional VM configuration (debugMode, limits, stepping) and no return-type contract. */
+export function runWithOptions(program: CheckedProgram, config: RunConfig = {}): RunReport {
+  const random = config.random ?? seededRandom(0);
+  const memory = config.memory ?? emptyMemory();
+  const start = initialState(config, random, memory);
   const top = runBlock(start, program.module.body);
-  return top.tag === 'fault'
-    ? reportOf(raised(top.error), top.state, random, memory)
-    : callMain(top.state, program.module.span, random, memory);
+  if (top.tag === 'fault') {
+    return reportOf(raised(top.error), top.state, random, memory);
+  }
+  if (top.tag === 'paused') {
+    return reportOf({ status: 'paused', pause: top.pause }, top.state, random, memory);
+  }
+  return callMain(top.state, program.module.span, random, memory);
+}
+
+/**
+ * The raw run, with no return contract. Console, logs, and debug events are kept whatever happens; the generator and
+ * memory are kept on return or pause and rolled back on fault (SPEC.md section 6).
+ */
+export function runWithConsole(
+  program: CheckedProgram,
+  random: RandomState = seededRandom(0),
+  memory: Value = emptyMemory(),
+  host?: Host
+): RunReport {
+  return runWithOptions(program, { random, memory, host });
+}
+
+function outcomeOf(called: Step<Value>): RunOutcome {
+  if (called.ok) {
+    return { status: 'returned', value: called.value };
+  }
+  return 'paused' in called ? { status: 'paused', pause: called.paused } : raised(called.error);
 }
 
 function callMain(state: VmState, span: Span, random: RandomState, memory: Value): RunReport {
@@ -110,29 +170,31 @@ function callMain(state: VmState, span: Span, random: RandomState, memory: Value
     );
   }
   const called = callFunction(state, main, [], main.definition.span);
-  const outcome: RunOutcome = called.ok
-    ? { status: 'returned', value: called.value }
-    : raised(called.error);
-  return reportOf(outcome, called.state, random, memory);
+  return reportOf(outcomeOf(called), called.state, random, memory);
 }
 
-/** Keeps the run's writes after a return, and the starting state after a fault (PB-031). */
+/** Keeps the run's writes after a return or pause, and rolls back to the starting state after a fault (PB-031). */
 function reportOf(
   outcome: RunOutcome,
   state: VmState,
   started: RandomState,
   startMemory: Value
 ): RunReport {
-  const returned = outcome.status === 'returned';
+  const keepWrites = outcome.status !== 'raised';
+  const finalMemory = keepWrites ? state.memory : startMemory;
   return {
     outcome,
     console: state.console,
-    random: returned ? state.random : started,
-    memory: returned ? (state.module.get(MEMORY_NAME) ?? startMemory) : startMemory,
+    logs: state.probeLogs,
+    debugEvents: state.debugEvents,
+    random: keepWrites ? state.random : started,
+    memory: finalMemory,
     usage: {
       instructions: state.instructions,
       allocations: state.allocations,
       copied: state.copied,
+      peakStack: state.peakStack,
+      memoryBytes: memoryByteSize(finalMemory),
     },
   };
 }
@@ -143,7 +205,13 @@ function faultedReport(
   started: RandomState,
   startMemory: Value
 ): RunReport {
-  return { ...report, outcome: raised(error), random: started, memory: startMemory };
+  return {
+    ...report,
+    outcome: raised(error),
+    random: started,
+    memory: startMemory,
+    usage: { ...report.usage, memoryBytes: memoryByteSize(startMemory) },
+  };
 }
 
 function raised(error: PyError): RunOutcome {

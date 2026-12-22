@@ -307,13 +307,77 @@ describe('importSave', () => {
   });
 
   it('migrates an export from before unmanned probes (no probe fields)', () => {
-    const { probes, activeProbes, latestRetiredProbeNotice, probeChartedEdgeIds, ...legacy } =
-      baseState();
+    const {
+      probes,
+      activeProbes,
+      nextNpcSeqId,
+      latestRetiredProbeNotice,
+      probeChartedEdgeIds,
+      ...legacy
+    } = baseState();
+    expect(probes).toEqual({ recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 });
+    expect(activeProbes).toEqual([]);
+    expect(nextNpcSeqId).toBe(1);
+    expect(latestRetiredProbeNotice).toBeNull();
+    expect(probeChartedEdgeIds).toEqual([]);
     const restored = importSave(validPayload(legacy as unknown as GameState));
-    expect(restored?.state.probes).toEqual({ recon: 0, survey: 0 });
+    expect(restored?.state.probes).toEqual({ recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 });
     expect(restored?.state.activeProbes).toEqual([]);
+    expect(restored?.state.nextNpcSeqId).toBe(1);
     expect(restored?.state.latestRetiredProbeNotice).toBeNull();
     expect(restored?.state.probeChartedEdgeIds).toEqual([]);
+  });
+
+  it('migrates legacy { recon, survey } probe counts, active probes, and strips legacy autobot', () => {
+    const legacy = {
+      ...baseState(),
+      autobot: { mode: 'ACTIVE', id: 'legacy-autobot' },
+      probes: { recon: 2, survey: 3 },
+      activeProbes: [
+        {
+          id: 'p-legacy',
+          tierId: 'recon',
+          direction: 'E',
+          originNodeId: 'sol',
+          currentNodeId: 'sol',
+          legToNodeId: 'b',
+          legEdgeId: 'sol~b',
+          legDistanceLY: 4,
+          legRemainingSeconds: 30,
+          remainingRangeLY: 10,
+          visitedNodeIds: ['sol'],
+          discoveredCount: 0,
+        },
+      ],
+      latestRetiredProbeNotice: {
+        id: 'retired-p0',
+        tierId: 'survey',
+        direction: 'N',
+        systemsRevealedCount: 2,
+        lastSystemId: 'b',
+        lastSystemName: 'B',
+        reason: 'dead_end',
+      },
+    };
+    const restored = importSave(validPayload(legacy as unknown as GameState));
+    expect(restored).not.toBeNull();
+    expect(restored?.state).not.toHaveProperty('autobot');
+    expect(restored?.state.probes).toEqual({ recon_mk1: 2, recon_mk2: 3, recon_mk3: 0 });
+    expect(restored?.state.activeProbes[0]).toMatchObject({
+      id: 'p-legacy',
+      seqId: 1,
+      tierId: 'recon_mk1',
+      status: 'traveling',
+      resolvedDirection: 'E',
+      maxRangeLY: 40,
+      bodiesScannedCount: 0,
+      elementsCatalogedCount: 0,
+      turnIndex: 0,
+      logs: [],
+    });
+    expect(restored?.state.nextNpcSeqId).toBe(2);
+    expect(restored?.state.latestRetiredProbeNotice?.tierId).toBe('recon_mk2');
+    expect(restored?.state.pybot.mode).toBe('IDLE');
   });
 
   it('migrates an export from before pirate lane intel (no known lanes)', () => {
@@ -380,13 +444,17 @@ describe('importSave', () => {
   it('round-trips an in-flight probe and a retirement notice', () => {
     const state = {
       ...baseState(),
-      probes: { recon: 1, survey: 2 },
+      probes: { recon_mk1: 1, recon_mk2: 2, recon_mk3: 3 },
+      nextNpcSeqId: 4,
       probeChartedEdgeIds: ['sol~b'],
       activeProbes: [
         {
           id: 'p1',
-          tierId: 'recon' as const,
+          seqId: 3,
+          tierId: 'recon_mk1' as const,
           direction: 'E' as const,
+          resolvedDirection: 'E' as const,
+          status: 'traveling' as const,
           originNodeId: 'sol',
           currentNodeId: 'sol',
           legToNodeId: 'b',
@@ -394,15 +462,28 @@ describe('importSave', () => {
           legDistanceLY: 4,
           legRemainingSeconds: 30,
           remainingRangeLY: 10,
+          maxRangeLY: 40,
           visitedNodeIds: ['sol'],
           discoveredCount: 0,
+          bodiesScannedCount: 1,
+          elementsCatalogedCount: 2,
+          turnIndex: 1,
+          scriptName: 'Recon Default',
+          source: 'def main():\n    return None\n',
+          lastVerifiedSnapshot: 'def main():\n    return None\n',
+          memory: { visited: 1 },
+          rng: { words: [], index: 0 },
+          fault: null,
+          logs: [{ atSeconds: 0, level: 'info' as const, message: 'Launched' }],
         },
       ],
       latestRetiredProbeNotice: {
         id: 'retired-p0',
-        tierId: 'survey' as const,
+        tierId: 'recon_mk2' as const,
         direction: 'N' as const,
         systemsRevealedCount: 2,
+        bodiesScannedCount: 3,
+        elementsCatalogedCount: 4,
         lastSystemId: 'b',
         lastSystemName: 'B',
         reason: 'dead_end' as const,
@@ -414,8 +495,8 @@ describe('importSave', () => {
   });
 
   it.each([
-    ['a fractional probe count', { probes: { recon: 1.5, survey: 0 } }],
-    ['a negative probe count', { probes: { recon: -1, survey: 0 } }],
+    ['a fractional probe count', { probes: { recon_mk1: 1.5, recon_mk2: 0, recon_mk3: 0 } }],
+    ['a negative probe count', { probes: { recon_mk1: -1, recon_mk2: 0, recon_mk3: 0 } }],
     ['a malformed active probe', { activeProbes: [{ id: 7 }] }],
     ['an active probe of an unknown tier', { activeProbes: [{ id: 'p', tierId: 'warp' }] }],
     ['a malformed retirement notice', { latestRetiredProbeNotice: { id: 5 } }],

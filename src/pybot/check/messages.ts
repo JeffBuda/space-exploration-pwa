@@ -44,8 +44,10 @@ const OTHER_MESSAGES: Readonly<
     ladder: null,
   },
   'name.helper_not_imported': {
-    text: ({ subject }: Detail) =>
-      `${subject} comes from the pybot module. Add from pybot import ${subject} at the top of the script.`,
+    text: ({ subject, extra }: Detail) => {
+      const mod = extra === '' ? 'pybot' : extra;
+      return `${subject} comes from the ${mod} module. Add from ${mod} import ${subject} at the top of the script.`;
+    },
     ladder: null,
   },
   'parameter.duplicate': {

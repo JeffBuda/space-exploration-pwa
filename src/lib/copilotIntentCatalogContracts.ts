@@ -63,6 +63,8 @@ export type SemanticIntentId =
   | 'probe_findings'
   | 'probe_route'
   | 'probe_range'
+  | 'probe_catalog'
+  | 'probe_fault'
   | 'list_local_bodies'
   | 'clear_chat'
   | 'check_time'
@@ -92,12 +94,11 @@ export type SemanticIntentId =
   | 'new_run'
   | 'play_cargo_snag'
   | 'route_load'
-  | 'autobot_launch'
-  | 'autobot_orders'
-  | 'autobot_control'
-  | 'autobot_status'
   | 'pybot_status'
+  | 'pybot_dump'
   | 'pybot_activate'
+  | 'pybot_pause'
+  | 'pybot_resume'
   | 'pybot_deactivate'
   | 'pybot_test'
   | 'pybot_reset_memory'
@@ -129,7 +130,7 @@ export interface IntentDefinition {
   readonly phaseHints?: readonly GamePhase[];
   /**
    * True when only the whole-line table in `copilotExactCommands`, or a pre-parser that claims its
-   * own unique word (`copilotAutobotParser`), can reach this intent. The classifier never ranks it,
+   * own unique word (`copilotPybotParser`), can reach this intent. The classifier never ranks it,
    * so its words cannot change how any other sentence is read.
    */
   readonly exactOnly?: boolean;

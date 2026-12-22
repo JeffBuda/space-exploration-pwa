@@ -10,6 +10,7 @@ import {
   type DebugLogFilter,
 } from '@/lib/debugLog';
 import { STARBOT_DEBUG_LABEL } from '@/lib/starbotDebugLog';
+import type { PyBotVmLogEntry } from '@/lib/pybotVmLog';
 import { lookup } from '@/lib/records';
 import type { CelestialBody, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 import type { StarNode } from '@/engine/mapTypes';
@@ -83,8 +84,8 @@ export function formatLogEntry(
   };
 }
 
-/** `debug`, `financial`, and `starbot` are not game categories: each has its own view. */
-export type LogFilter = LogCategory | 'all' | 'debug' | 'financial' | 'starbot';
+/** `debug`, `financial`, `starbot`, and `pythonvm` are not game categories: each has its own view. */
+export type LogFilter = LogCategory | 'all' | 'debug' | 'financial' | 'starbot' | 'pythonvm';
 
 /** Game log entries as pasteable dated, typed lines. */
 export function gameLogToText(entries: readonly LogEntry[]): string {
@@ -94,6 +95,27 @@ export function gameLogToText(entries: readonly LogEntry[]): string {
         `${formatLogTimestamp(e.timestamp)} [${LOG_CATEGORY_LABELS[e.category]}] ${e.message} (${e.phase})`
     )
     .join('\n');
+}
+
+/** One PythonVM telemetry record as a pasteable line. */
+export function pybotVmEntryToText(entry: PyBotVmLogEntry): string {
+  const tags = [
+    `instr=${entry.instructions}`,
+    `stack=${entry.peakStack}`,
+    `alloc=${entry.allocations}`,
+    `mem=${entry.memoryBytes}B`,
+    `${entry.elapsedMs.toFixed(1)}ms`,
+    ...(entry.faultKind ? [`fault=${entry.faultKind}`] : []),
+    ...(entry.checkDurationMs !== undefined ? [`check=${entry.checkDurationMs.toFixed(1)}ms`] : []),
+    ...(entry.debugEvent ? [`debug=${entry.debugEvent}`] : []),
+    ...(entry.workerReset ? ['worker-reset'] : []),
+  ].join(' ');
+  return `${formatLogTimestamp(entry.timestampMs)} [PythonVM:${entry.entityKind}:${entry.entityId}] ${entry.message} (${tags})`;
+}
+
+/** PythonVM telemetry entries as pasteable lines. */
+export function pybotVmLogToText(entries: readonly PyBotVmLogEntry[]): string {
+  return entries.map(pybotVmEntryToText).join('\n');
 }
 
 /**
@@ -106,12 +128,16 @@ export function filteredLogCopyText(args: {
   logEntries: readonly LogEntry[];
   financialLedger: readonly FinancialLedgerEntry[];
   debugEntries: readonly DebugLogEntry[];
+  vmEntries?: readonly PyBotVmLogEntry[];
 }): string {
   if (args.filter === 'debug') {
     return debugLogToText(filterDebugLog(args.debugEntries, args.debugFilter));
   }
   if (args.filter === 'starbot') {
     return debugLogToText(args.debugEntries.filter((e) => e.label === STARBOT_DEBUG_LABEL));
+  }
+  if (args.filter === 'pythonvm') {
+    return pybotVmLogToText(args.vmEntries ?? []);
   }
   if (args.filter === 'financial') {
     return args.financialLedger.map(financialEntryToText).join('\n');

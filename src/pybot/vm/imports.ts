@@ -1,70 +1,81 @@
-import type { ImportFromNode, ImportNode, Span } from '../ast/nodes';
+import type { AliasNode, ImportFromNode, ImportNode, Span } from '../ast/nodes';
+import { isImportable } from '../check/names';
 import { errorAt, type PyError } from './errors';
-import { moduleMember } from './modules';
-import { publicPreludeMembers } from './prelude';
+import { isStateMember, moduleMember } from './modules';
+import { bindImportedState, bindName } from './scope';
 import { done, failure, type Step, type VmState } from './state';
-import { bindName } from './scope';
 import type { Value } from './values';
 
-/** The modules the VM runs, by `import` (PB-048, PB-144): math, random (S2-5) and pybot, the helper library (S3-4). */
-const RUNNABLE: readonly string[] = Object.freeze(['math', 'random', 'pybot']);
-
-/** The first module in the list that the VM does not run, as the fault it raises. */
-function unrunnable(modules: readonly string[], span: Span): PyError | undefined {
-  const module = modules.find((name) => !RUNNABLE.includes(name));
+/** The first module in the list that is not whitelisted, as a runtime ImportError fault. */
+function disallowedModule(modules: readonly string[], span: Span): PyError | undefined {
+  const module = modules.find((name) => !isImportable(name));
   return module === undefined
     ? undefined
-    : errorAt('NotYetSupported', `PyBot does not run the ${module} module yet`, span);
+    : errorAt('ImportError', `No module named '${module}'`, span);
 }
 
-interface ImportedMember {
-  readonly name: string;
-  readonly member: Value | undefined;
+function importBinding(alias: AliasNode): readonly [string, Value] {
+  if (alias.asname !== null) {
+    return [alias.asname, { type: 'module', name: alias.name }];
+  }
+  const dot = alias.name.indexOf('.');
+  const root = dot < 0 ? alias.name : alias.name.slice(0, dot);
+  return [root, { type: 'module', name: root }];
 }
 
-function bindAll(state: VmState, bindings: readonly (readonly [string, Value])[]): VmState {
-  return bindings.reduce((next, [name, value]) => bindName(next, name, value), state);
-}
-
-/** `import math`: binds the module name, so `math.sqrt` can be read through it (LANGUAGE.md section 4). */
+/** `import math`, `import pybot`, `import pybot.sensors as s`: binds each whitelisted module or alias. */
 export function execImport(state: VmState, node: ImportNode): Step<null> {
   const modules = node.names.map((alias) => alias.name);
-  const refused = unrunnable(modules, node.span);
+  const refused = disallowedModule(modules, node.span);
   if (refused !== undefined) {
     return failure(state, refused);
   }
-  const bindings = modules.map((name): readonly [string, Value] => [
-    name,
-    { type: 'module', name },
-  ]);
-  return done(bindAll(state, bindings), null);
+  const next = node.names.reduce<VmState>((acc, alias) => {
+    const [localName, value] = importBinding(alias);
+    return bindName(acc, localName, value);
+  }, state);
+  return done(next, null);
+}
+
+function bindOneFrom(state: VmState, module: string, alias: AliasNode, span: Span): Step<null> {
+  const localName = alias.asname ?? alias.name;
+  if (isStateMember(module, alias.name)) {
+    return done(bindImportedState(state, localName, alias.name), null);
+  }
+  const member = moduleMember(module, alias.name);
+  if (member === undefined) {
+    return failure(
+      state,
+      errorAt('ImportError', `cannot import name '${alias.name}' from '${module}'`, span)
+    );
+  }
+  return done(bindName(state, localName, member), null);
 }
 
 /**
- * `from math import sqrt, pi`: binds each named member directly, with no module name in between. `from pybot import *`
- * binds every public member of the pybot module, the helpers and the native queries (S3-4).
+ * `from <module> import <names>`: explicitly binds each named member or submodule (with optional `as` alias).
+ * Wildcard (`*`), relative, and non-whitelisted imports defensively FAULT at runtime even if Check was bypassed.
  */
 export function execImportFrom(state: VmState, node: ImportFromNode): Step<null> {
-  const module = node.module ?? '';
-  const refused = unrunnable([module], node.span);
+  if (node.level > 0 || node.module === null) {
+    return failure(
+      state,
+      errorAt('ImportError', 'relative imports are not allowed in PyBot', node.span)
+    );
+  }
+  if (node.names.some((alias) => alias.name === '*')) {
+    return failure(
+      state,
+      errorAt('SyntaxError', 'wildcard imports (import *) are not allowed in PyBot', node.span)
+    );
+  }
+  const module = node.module;
+  const refused = disallowedModule([module], node.span);
   if (refused !== undefined) {
     return failure(state, refused);
   }
-  const star = node.names.some((alias) => alias.name === '*');
-  if (star) {
-    return done(bindAll(state, publicPreludeMembers()), null);
-  }
-  const members = node.names.map((alias): ImportedMember => ({
-    name: alias.name,
-    member: moduleMember(module, alias.name),
-  }));
-  const missing = members.find((entry) => entry.member === undefined);
-  if (missing !== undefined) {
-    const message = `PyBot cannot import ${missing.name} from ${module}`;
-    return failure(state, errorAt('NotYetSupported', message, node.span));
-  }
-  const bindings = members.flatMap((entry): readonly (readonly [string, Value])[] =>
-    entry.member === undefined ? [] : [[entry.name, entry.member] as const]
+  return node.names.reduce<Step<null>>(
+    (acc, alias) => (acc.ok ? bindOneFrom(acc.state, module, alias, node.span) : acc),
+    done(state, null)
   );
-  return done(bindAll(state, bindings), null);
 }

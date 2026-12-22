@@ -61,21 +61,28 @@ export function probeName(tierId: ProbeTierId): string {
   return PROBE_SPECS[tierId].name;
 }
 
-function systemCount(count: number): string {
-  return count === 1 ? '1 system' : `${formatWholeNumber(count)} systems`;
+function plural(count: number, singular: string, pluralWord = `${singular}s`): string {
+  return count === 1 ? `1 ${singular}` : `${formatWholeNumber(count)} ${pluralWord}`;
 }
 
 /** The help-slot report and the Captain's Log line for a probe that lost contact. */
 export function formatProbeNotice(notice: RetiredProbeNotice): string {
+  const bodies = notice.bodiesScannedCount ?? 0;
+  const elements = notice.elementsCatalogedCount ?? 0;
+  const extras = [
+    ...(bodies > 0 ? [`${plural(bodies, 'body', 'bodies')} scanned`] : []),
+    ...(elements > 0 ? [`${plural(elements, 'element')} cataloged`] : []),
+  ];
+  const suffix = extras.length > 0 ? ` (${extras.join(', ')})` : '';
   return (
     `${probeName(notice.tierId)} (${notice.direction}) lost contact at ` +
-    `${notice.lastSystemName} after mapping ${systemCount(notice.systemsRevealedCount)}.`
+    `${notice.lastSystemName} after mapping ${plural(notice.systemsRevealedCount, 'system')}${suffix}.`
   );
 }
 
 /** Captain's Log line for a probe-driven discovery milestone. */
 export function formatProbeDiscovery(newSystemCount: number): string {
-  return `Probe charted ${systemCount(newSystemCount)}`;
+  return `Probe charted ${plural(newSystemCount, 'system')}`;
 }
 
 export function formatProbePurchase(tierId: ProbeTierId): string {

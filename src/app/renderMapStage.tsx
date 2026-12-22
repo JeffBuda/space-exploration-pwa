@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
 import type { GameState } from '@/engine/gameStateMachine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
-import { AUTOBOT_PLAYER_CONTROLS } from '@/engine/autobotCharter';
 import { canEngageWarp } from '@/engine/actionRules';
 import { MapStage } from '@/components/map/MapStage';
 import { MapDock } from '@/components/map/MapDock';
-import { autobotPillView } from '@/lib/autobotView';
 import { isPyBotEnabled } from '@/lib/featureFlags';
 import { pybotPillView } from '@/lib/pybotView';
 import type { HubView } from '@/app/shellTypes';
@@ -44,10 +42,6 @@ export function renderMapStage(
     <MapStage
       {...data}
       probeMarkers={view.probes.markers}
-      autobot={autobotPillView(state)}
-      onAutobotAction={(control) =>
-        view.dispatch({ type: 'SET_AUTOBOT_MODE', payload: AUTOBOT_PLAYER_CONTROLS[control] })
-      }
       pybot={isPyBotEnabled(false) ? pybotPillView(state) : null}
       onPyBotAction={(control) =>
         view.dispatch(control === 'pause' ? { type: 'PYBOT_PAUSE' } : { type: 'PYBOT_RESUME' })

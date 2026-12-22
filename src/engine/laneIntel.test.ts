@@ -133,10 +133,10 @@ describe('learning from ambushes and flights', () => {
         scannedSystemIds: ['sol'],
         revealedNodeIds: ['sol'],
         gamePhase: 'SPACEPORT_WELCOME',
-        probes: { recon: 1, survey: 0 },
+        probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
       })
     );
-    const flying = launchProbe(start, 'recon', 'E');
+    const flying = launchProbe(start, 'recon_mk1', 'E');
     const after = advanceProbesBySeconds(flying, 100_000);
     expect(after.knownClearEdgeIds).toContain('sol--a');
     expect(after.knownPirateEdgeIds).toContain('a--b');

@@ -8,8 +8,9 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { formatCredits, getElementBySymbol } from '@/lib/game';
 import { formatWholeNumber } from './formatNumber';
 import { marketAt } from '@/engine/portMarkets';
+import { resolveProbeBearing } from '@/engine/probeEngine';
 import { lookup } from '@/lib/records';
-import { PROBE_SPECS, formatProbeLaunch, getLaunchError } from '@/lib/probeView';
+import { PROBE_SPECS, getLaunchError, probeName } from '@/lib/probeView';
 import { actionPlan, blockedPlan, wrongScreen } from './copilotPlanSupport';
 import type { CopilotPlan, FlightCommand } from './copilotTypes';
 
@@ -100,14 +101,25 @@ function planBuyProbe(state: GameState, command: SingleKind<'buy_probe'>): Copil
 
 function planProbe(state: GameState, command: SingleKind<'probe'>): CopilotPlan {
   const { tierId, direction } = command;
-  const intent = formatProbeLaunch(tierId, direction);
+  const resolution = resolveProbeBearing(
+    state,
+    { direction, visitedNodeIds: [state.currentLocationId] },
+    state.currentLocationId
+  );
+  const fallbackNote =
+    resolution?.fallbackTriggered === true
+      ? ` (no lane ${resolution.requestedBearing} — closest fallback bearing: ${resolution.resolvedBearing})`
+      : '';
+  const intent = `Launch ${probeName(tierId)} toward ${direction}${fallbackNote}`;
   const blocked = getLaunchError(state, tierId, direction);
   if (blocked) return blockedPlan(intent, blocked);
   return actionPlan(
     state,
     intent,
     [{ type: 'LAUNCH_PROBE', payload: { tierId, direction } }],
-    () => ({ text: `${intent}. Watch the Nav map for its reports.` })
+    () => ({
+      text: `Launched ${probeName(tierId)} toward ${direction}${fallbackNote}. Watch the Nav map for its reports.`,
+    })
   );
 }
 

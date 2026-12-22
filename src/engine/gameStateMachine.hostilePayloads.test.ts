@@ -47,7 +47,7 @@ const SYMBOLS: readonly string[] = FULL_PERIODIC_ELEMENTS.map((element) => eleme
 const BODY_IDS: readonly string[] = Object.values(BASE.universeBodies)
   .flat()
   .map((body) => body.id);
-const TIER_IDS: readonly string[] = ['recon', 'survey'];
+const TIER_IDS: readonly string[] = ['recon_mk1', 'recon_mk2', 'recon_mk3'];
 const PROBE_DIRECTIONS: readonly string[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const MINIGAME_KINDS: readonly string[] = Object.keys(MINIGAME_DEFS);
 
@@ -136,6 +136,9 @@ const PAYLOAD_ARBS: Readonly<Record<ActionType, fc.Arbitrary<unknown>>> = {
   CHART_FRONTIER_EDGE: fc.record({ frontierNodeId: knownOr(NODE_IDS) }),
   BUY_PROBE: fc.record({ tierId: knownOr(TIER_IDS) }),
   LAUNCH_PROBE: fc.record({ tierId: knownOr(TIER_IDS), direction: knownOr(PROBE_DIRECTIONS) }),
+  UPDATE_PROBE_SCRIPT: hostileAny,
+  PROBE_STEP: hostileAny,
+  PROBE_CLEAR_FAULT: fc.record({ probeId: hostileText }),
   DISMISS_PROBE_NOTICE: noPayload,
   ACK_DISCOVERY: noPayload,
   DISMISS_FINANCIAL_ALERT: fc.oneof(noPayload, fc.record({ alertId: hostileText })),
@@ -146,13 +149,9 @@ const PAYLOAD_ARBS: Readonly<Record<ActionType, fc.Arbitrary<unknown>>> = {
   DEBUG_RESET_MINIGAME_PARAMS: fc.oneof(noPayload, fc.record({ kind: knownOr(MINIGAME_KINDS) })),
   START_MINIGAME: fc.record({ kind: knownOr(MINIGAME_KINDS) }),
   DEBUG_START_MINIGAME: fc.record({ kind: knownOr(MINIGAME_KINDS), practice: hostileAny }),
-  START_AUTOBOT_CHARTER: hostileAny,
-  UPDATE_AUTOBOT_ORDERS: hostileAny,
-  SET_AUTOBOT_MODE: fc.record({ mode: hostileAny, reason: hostileText }),
   SET_TUTORIAL_ENABLED: fc.record({ enabled: hostileAny }),
   RESET_TUTORIAL: noPayload,
   SET_TUTORIAL_SCREEN_UNDERSTOOD: fc.record({ screenId: hostileText, understood: hostileAny }),
-  RECORD_AUTOBOT_STEP: hostileAny,
   PYBOT_ACTIVATE: hostileAny,
   PYBOT_PAUSE: fc.oneof(noPayload, hostileAny),
   PYBOT_RESUME: noPayload,

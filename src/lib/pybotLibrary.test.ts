@@ -91,11 +91,15 @@ describe('pybotLibrary IndexedDB store', () => {
     vi.unstubAllGlobals();
   });
 
-  it('includes built-in starter scripts and finds them by name or id', () => {
+  it('includes built-in starter scripts with explicit imports only (zero wildcard imports)', () => {
     expect(getPyBotLibrarySnapshot().length).toBeGreaterThanOrEqual(STARTER_SCRIPTS.length);
     expect(findPyBotScriptByName('Starter Miner')?.id).toBe('starter-miner');
     expect(findPyBotScriptByName('starter-miner')?.name).toBe('Starter Miner');
+    expect(findPyBotScriptByName('Recon Probe Default')?.id).toBe('starter-recon-probe');
     expect(findPyBotScriptByName('   ')).toBeUndefined();
+    for (const starter of STARTER_SCRIPTS) {
+      expect(starter.source).not.toContain('import *');
+    }
   });
 
   it('saves, imports, persists to IndexedDB, and deletes custom scripts while protecting starters', async () => {

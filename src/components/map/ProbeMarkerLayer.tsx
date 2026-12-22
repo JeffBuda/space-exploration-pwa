@@ -12,10 +12,11 @@ export interface ProbeMarkerLayerProps {
   projection?: MapProjection;
 }
 
-/** Recon = diamond, Survey = square, so the two tiers read apart at a glance. */
+/** Distinct silhouettes per Recon Probe tier: Mk I diamond, Mk II square, Mk III hexagon. */
 const TIER_SHAPE_PATH = {
-  recon: 'M0,-6 L6,0 L0,6 L-6,0 Z',
-  survey: 'M-5,-5 H5 V5 H-5 Z',
+  recon_mk1: 'M0,-6 L6,0 L0,6 L-6,0 Z',
+  recon_mk2: 'M-5,-5 H5 V5 H-5 Z',
+  recon_mk3: 'M0,-6.5 L5.6,-3.25 L5.6,3.25 L0,6.5 L-5.6,3.25 L-5.6,-3.25 Z',
 } as const;
 
 /**

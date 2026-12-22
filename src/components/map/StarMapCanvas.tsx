@@ -10,9 +10,8 @@ import type {
 } from '@/engine/mapTypes';
 import type { ProbeMarkerView } from '@/lib/probeView';
 import { StarMapScene } from './StarMapScene';
-import { AutobotOverlay, MapControlsBar } from './MapControlsBar';
+import { MapControlsBar, PyBotOverlay } from './MapControlsBar';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
-import type { AutobotPillView } from '@/lib/autobotView';
 import type { PyBotPillControl, PyBotPillView } from '@/lib/pybotView';
 import type { StarMapDetail } from '@/lib/mapDetail';
 import { mapZoomTier } from '@/lib/mapZoomTier';
@@ -35,10 +34,7 @@ export interface StarMapCanvasProps {
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
   /** Zoom-tier detail (backdrop, expanded systems, contract lanes); omit for the plain map. */
   detail?: StarMapDetail;
-  /** AutoBot status pill overlay, shown while a charter is on the books. */
-  autobot?: AutobotPillView | null;
-  onAutobotAction?: (control: AutobotPillView['action']['control']) => void;
-  /** PyBot status pill overlay, shown while a script is active, paused, faulted, or loaded. */
+  /** AutoPylot status pill overlay, shown while a script is active, paused, faulted, or loaded. */
   pybot?: PyBotPillView | null;
   onPyBotAction?: (control: PyBotPillControl) => void;
   onModeChange: (mode: MapInteractionMode) => void;
@@ -74,8 +70,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     piratedEdgeIds = [],
     nodeTags,
     detail,
-    autobot = null,
-    onAutobotAction,
     pybot = null,
     onPyBotAction,
     onModeChange,
@@ -175,12 +169,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         onPointerCancel={handlePointerUp}
         onWheel={onWheel}
       >
-        <AutobotOverlay
-          autobot={autobot}
-          onAutobotAction={onAutobotAction}
-          pybot={pybot}
-          onPyBotAction={onPyBotAction}
-        />
+        <PyBotOverlay pybot={pybot} onPyBotAction={onPyBotAction} />
         <svg className="h-full w-full">
           {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}
           <StarMapScene

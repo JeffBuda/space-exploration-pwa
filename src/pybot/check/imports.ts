@@ -1,11 +1,11 @@
 import type { AliasNode, ImportFromNode, ImportNode } from '../ast/nodes';
 import type { Context } from './context';
 import { diagnostic, type Diagnostic } from './diagnostic';
-import { isImportable, membersOf } from './names';
+import { isImportable, membersOf, RESERVED_NAMES } from './names';
 
 /**
- * An import sits at the top level and names a whitelisted module (LANGUAGE.md section 4, PB-048). Its names must be
- * v1 members of that module (PB-138), and only `from pybot import *` may use a star (PB-144).
+ * An import sits at the top level and names a whitelisted module (PLAN.md §4.1). Its names must be
+ * v1 members of that module, and wildcard (`*`) imports are rejected for every module.
  */
 export function importDiagnostics(
   statement: ImportNode | ImportFromNode,
@@ -31,9 +31,7 @@ function fromImport(statement: ImportFromNode): readonly Diagnostic[] {
   }
   const moduleName = statement.module;
   if (statement.names.some((alias) => alias.name === '*')) {
-    return moduleName === 'pybot'
-      ? []
-      : [diagnostic('unsupported.star_import', statement.span, moduleName)];
+    return [diagnostic('unsupported.star_import', statement.span, moduleName)];
   }
   if (!isImportable(moduleName)) {
     return [diagnostic('import.module', statement.span, moduleName)];
@@ -45,6 +43,12 @@ function fromImport(statement: ImportFromNode): readonly Diagnostic[] {
   );
 }
 
+/** Renaming an import onto a different reserved game name is refused; same-name or non-reserved aliases are allowed. */
 function aliasDiagnostics(alias: AliasNode): readonly Diagnostic[] {
-  return alias.asname === null ? [] : [diagnostic('unsupported.import_alias', alias.span)];
+  if (alias.asname === null || alias.asname === alias.name) {
+    return [];
+  }
+  return RESERVED_NAMES.includes(alias.asname)
+    ? [diagnostic('name.reserved', alias.span, alias.asname)]
+    : [];
 }

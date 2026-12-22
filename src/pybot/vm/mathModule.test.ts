@@ -20,7 +20,8 @@ const runMath = (expression: string): RunOutcome =>
 const evaluates = (expression: string): Value => {
   const outcome = runMath(expression);
   if (outcome.status !== 'returned') {
-    throw new Error(`expected ${expression} to return, but it raised ${outcome.error.message}`);
+    const detail = outcome.status === 'raised' ? outcome.error.message : 'paused';
+    throw new Error(`expected ${expression} to return, but it ${detail}`);
   }
   return outcome.value;
 };

@@ -76,13 +76,32 @@ const NATIVE_QUERIES = [
   'energy_for',
 ];
 
-describe('host globals and verbs are always in scope (PB-144)', () => {
-  it.each(HOST_GLOBALS)('reads the host global %s without an import', (name) => {
-    assertAccepted(inMain(`return ${name} is None`));
+describe('host globals and verbs require explicit imports (PLAN.md §4.1)', () => {
+  it.each(HOST_GLOBALS)(
+    'refuses ambient host global %s and suggests pybot.state import',
+    (name) => {
+      const diagnostic = assertOnlyDiagnostic(inMain(`return ${name} is None`));
+      expect(diagnostic.code).toBe('name.helper_not_imported');
+      expect(diagnostic.message).toBe(
+        `${name} comes from the pybot.state module. Add from pybot.state import ${name} at the top of the script.`
+      );
+    }
+  );
+
+  it.each(HOST_GLOBALS)('accepts host global %s once imported from pybot.state', (name) => {
+    assertAccepted(`from pybot.state import ${name}\n${inMain(`return ${name} is None`)}`);
   });
 
-  it.each(VERBS)('calls the verb %s without an import', (name) => {
-    assertAccepted(inMain(`return ${name}()`));
+  it.each(VERBS)('refuses ambient verb %s and suggests pybot.commands import', (name) => {
+    const diagnostic = assertOnlyDiagnostic(inMain(`return ${name}()`));
+    expect(diagnostic.code).toBe('name.helper_not_imported');
+    expect(diagnostic.message).toBe(
+      `${name} comes from the pybot.commands module. Add from pybot.commands import ${name} at the top of the script.`
+    );
+  });
+
+  it.each(VERBS)('accepts verb %s once imported from pybot.commands', (name) => {
+    assertAccepted(`from pybot.commands import ${name}\n${inMain(`return ${name}()`)}`);
   });
 });
 
@@ -124,9 +143,14 @@ describe('helpers and native queries need an import line (PB-144)', () => {
     }
   );
 
-  it('accepts a helper bound by from pybot import *, for every helper and native query', () => {
+  it('refuses from pybot import * and accepts explicit imports of every helper and native query', () => {
     const names = [...HELPERS, ...NATIVE_QUERIES];
-    assertAccepted(`from pybot import *\n${inMain(`return [${names.join(', ')}]`)}`);
+    expect(assertRejected(`from pybot import *\n${inMain('return None')}`)[0]?.code).toBe(
+      'unsupported.star_import'
+    );
+    assertAccepted(
+      `from pybot import ${names.join(', ')}\n${inMain(`return [${names.join(', ')}]`)}`
+    );
   });
 
   it('binds only the names listed in a from-import, so an unlisted helper is still refused', () => {

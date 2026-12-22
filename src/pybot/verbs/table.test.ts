@@ -18,45 +18,36 @@ import {
  * either. Hostile: a verb name that is reserved but not run (acknowledge_result) is not a runnable verb.
  */
 
-const API_PATH = join(process.cwd(), 'docs', 'pybot', 'API.md');
+const STUBS_PATH = join(process.cwd(), 'pybot-stubs', 'pybot', 'commands.py');
 
-/** Verbs API.md lists but the table leaves out on purpose: continue_endless is not exposed in v1 (PB-131). */
-const NOT_EXPOSED = ['continue_endless'];
-
-interface ApiSignature {
+interface StubSignature {
   readonly name: string;
   readonly params: readonly string[];
 }
 
-/** The `name(params)` signatures in API.md section 1, from the code spans in its first column. */
-function apiSignatures(): readonly ApiSignature[] {
-  const section = readFileSync(API_PATH, 'utf8').split('## 2. Telemetry')[0] ?? '';
-  const rows = section.split('\n').filter((line) => line.startsWith('| `'));
-  return rows.flatMap((row) =>
-    [...(row.split('|')[1] ?? '').matchAll(/`([a-z_]+)\(([^)]*)\)`/g)].map((match) => ({
-      name: match[1] ?? '',
-      params: (match[2] ?? '')
-        .split(',')
-        .map((param) => param.trim())
-        .filter((param) => param.length > 0),
-    }))
-  );
+/** The `def name(params)` signatures in `pybot-stubs/pybot/commands.py`. */
+function stubSignatures(): readonly StubSignature[] {
+  const text = readFileSync(STUBS_PATH, 'utf8');
+  return [...text.matchAll(/^def ([a-z_]+)\(([^)]*)\)/gm)].map((match) => ({
+    name: match[1] ?? '',
+    params: (match[2] ?? '')
+      .split(',')
+      .map((param) => param.split(':')[0]?.trim() ?? '')
+      .filter((param) => param.length > 0),
+  }));
 }
 
-const apiNames = (): readonly string[] =>
-  apiSignatures()
-    .map((signature) => signature.name)
-    .filter((name) => !NOT_EXPOSED.includes(name));
+const stubNames = (): readonly string[] => stubSignatures().map((signature) => signature.name);
 
-describe('charter S3-2: the verb table names the verbs API.md documents', () => {
-  it('has the same verb names as API.md section 1, no more and no fewer', () => {
-    expect([...new Set(apiNames())].sort()).toEqual([...verbNames()].sort());
+describe('charter S3-2: the verb table matches pybot-stubs/pybot/commands.py', () => {
+  it('has the same verb names as pybot-stubs/pybot/commands.py, no more and no fewer', () => {
+    expect([...new Set(stubNames())].sort()).toEqual([...verbNames()].sort());
   });
 
   it.each(VERB_SPECS.map((spec) => [spec.name, spec] as const))(
-    '%s has the parameter names its API.md signature gives',
+    '%s has the parameter names its commands.py stub signature gives',
     (name, spec: VerbSpec) => {
-      const documented = apiSignatures().find((signature) => signature.name === name);
+      const documented = stubSignatures().find((signature) => signature.name === name);
       expect(spec.params.map((param) => param.name)).toEqual(documented?.params ?? []);
     }
   );

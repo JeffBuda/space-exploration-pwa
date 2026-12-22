@@ -16,6 +16,8 @@ export type ErrorKind =
   | 'ZeroDivisionError'
   | 'OverflowError'
   | 'RecursionError'
+  | 'SyntaxError'
+  | 'ImportError'
   | 'ReturnTypeError'
   | 'BudgetExceeded'
   | 'AllocationLimit'

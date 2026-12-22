@@ -8,7 +8,6 @@ import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { INITIAL_DEBUG } from '@/engine/gameStateMachine.minigameDebug';
 import { INITIAL_FINANCIALS } from '@/engine/financials';
-import { INITIAL_AUTOBOT_CHARTER } from '@/engine/autobotCharter';
 import { INITIAL_PYBOT_SLICE } from '@/engine/gameStateMachine.pybot';
 
 // Mock the dependencies
@@ -36,8 +35,9 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   probeChartedEdgeIds: [],
   knownPirateEdgeIds: [],
   knownClearEdgeIds: [],
-  probes: { recon: 0, survey: 0 },
+  probes: { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 },
   activeProbes: [],
+  nextNpcSeqId: 1,
   latestRetiredProbeNotice: null,
   gamePhase: 'STAR_SYSTEM_HUB',
   credits: 1000,
@@ -66,7 +66,6 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   miningProgressSeconds: 0,
   colonies: [],
   colonyEstablishment: null,
-  autobot: INITIAL_AUTOBOT_CHARTER,
   pybot: INITIAL_PYBOT_SLICE,
   tutorial: { enabled: true, dismissedScreenIds: [] },
   milestones: INITIAL_MILESTONE_COUNTERS,

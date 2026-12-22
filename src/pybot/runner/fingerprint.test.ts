@@ -19,8 +19,11 @@ const baseState = (): GameState =>
 
 const makeProbe = (id: string) => ({
   id,
-  tierId: 'recon' as const,
+  seqId: 1,
+  tierId: 'recon_mk1' as const,
   direction: 'N' as const,
+  resolvedDirection: 'N' as const,
+  status: 'traveling' as const,
   originNodeId: 'sol',
   currentNodeId: 'sol',
   legToNodeId: 'alpha',
@@ -28,8 +31,19 @@ const makeProbe = (id: string) => ({
   legDistanceLY: 5,
   legRemainingSeconds: 30,
   remainingRangeLY: 10,
+  maxRangeLY: 15,
   visitedNodeIds: ['sol'],
   discoveredCount: 0,
+  bodiesScannedCount: 0,
+  elementsCatalogedCount: 0,
+  turnIndex: 0,
+  scriptName: 'default',
+  source: '',
+  lastVerifiedSnapshot: '',
+  memory: {},
+  rng: { words: [], index: 0 },
+  fault: null,
+  logs: [],
 });
 
 const makeContract = (id: string, remainingSeconds: number | null) => ({
@@ -98,8 +112,18 @@ describe('fingerprint — included fields (SPEC.md §3)', () => {
       'probeChartedEdgeIds.length',
       (s) => ({ ...s, probeChartedEdgeIds: [...s.probeChartedEdgeIds, 'edge-1'] }),
     ],
-    ['probes.recon', (s) => ({ ...s, probes: { ...s.probes, recon: s.probes.recon + 1 } })],
-    ['probes.survey', (s) => ({ ...s, probes: { ...s.probes, survey: s.probes.survey + 1 } })],
+    [
+      'probes.recon_mk1',
+      (s) => ({ ...s, probes: { ...s.probes, recon_mk1: s.probes.recon_mk1 + 1 } }),
+    ],
+    [
+      'probes.recon_mk2',
+      (s) => ({ ...s, probes: { ...s.probes, recon_mk2: s.probes.recon_mk2 + 1 } }),
+    ],
+    [
+      'probes.recon_mk3',
+      (s) => ({ ...s, probes: { ...s.probes, recon_mk3: s.probes.recon_mk3 + 1 } }),
+    ],
     ['activeProbes ids', (s) => ({ ...s, activeProbes: [makeProbe('p1')] })],
     [
       'latestRetiredProbeNotice id',
@@ -107,7 +131,7 @@ describe('fingerprint — included fields (SPEC.md §3)', () => {
         ...s,
         latestRetiredProbeNotice: {
           id: 'ret-1',
-          tierId: 'recon',
+          tierId: 'recon_mk1',
           direction: 'N',
           systemsRevealedCount: 1,
           lastSystemId: 'sol',

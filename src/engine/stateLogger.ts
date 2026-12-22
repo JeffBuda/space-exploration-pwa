@@ -10,10 +10,18 @@
  *
  * Zero state mutation: copy-on-write only.
  */
-import { AUTOBOT_ACTION_TYPES } from './autobotCharter';
 import type { GameAction, GameState, GamePhase } from './gameStateMachine.types';
 import type { MinigameKind } from './minigames/minigame.types';
 import { normalizeLog } from './minigames/replay';
+
+const AUTOPYLOT_ACTION_TYPES: ReadonlySet<GameAction['type']> = new Set([
+  'PYBOT_ACTIVATE',
+  'PYBOT_PAUSE',
+  'PYBOT_RESUME',
+  'PYBOT_DEACTIVATE',
+  'PYBOT_RESET_MEMORY',
+  'PYBOT_STEP',
+]);
 
 /**
  * Where the ship is once the action has been applied. Lets the Log name the system,
@@ -25,7 +33,7 @@ export interface LogContext {
   /** Origin and target of the hop under way, when there is one. */
   readonly hopFromId: string | null;
   readonly hopToId: string | null;
-  /** The ship's energy and credits; kept only on AutoBot entries, which report them as telemetry. */
+  /** The ship's energy and credits; kept only on AutoPylot entries, which report them as telemetry. */
   readonly energy?: number;
   readonly credits?: number;
 }
@@ -131,7 +139,7 @@ function snapshotContext(state: GameState, action: GameAction): LogContext {
     hopFromId: state.activeHop?.fromNodeId ?? null,
     hopToId: state.activeHop?.toNodeId ?? null,
   };
-  return AUTOBOT_ACTION_TYPES.has(action.type)
+  return AUTOPYLOT_ACTION_TYPES.has(action.type)
     ? { ...place, energy: state.currentEnergy, credits: state.credits }
     : place;
 }

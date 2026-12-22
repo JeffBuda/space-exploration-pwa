@@ -23,7 +23,7 @@ const NODES = { sol: node('sol', 0, 0), b: node('b', 4, 2) };
 
 const marker = (o: Partial<ProbeMarkerView> = {}): ProbeMarkerView => ({
   id: 'p1',
-  tierId: 'recon',
+  tierId: 'recon_mk1',
   fromNodeId: 'sol',
   toNodeId: 'b',
   progressRatio: 0.5,
@@ -41,14 +41,14 @@ const renderLayer = (markers: ProbeMarkerView[]) =>
 describe('ProbeMarkerLayer', () => {
   it('interpolates along a lane whose ends are both on the map', () => {
     renderLayer([marker()]);
-    const glyph = screen.getByTestId('probe-marker-recon');
+    const glyph = screen.getByTestId('probe-marker-recon_mk1');
     expect(glyph).toHaveAttribute('transform', `translate(${lyToCanvasPx(2)}, ${lyToCanvasPx(1)})`);
     expect(screen.getByTestId('probe-marker-readout')).toHaveTextContent('7.5 LY');
   });
 
   it('pins the marker to its last system when the destination is still in the fog', () => {
     renderLayer([marker({ toNodeId: 'unknown', progressRatio: 0.9 })]);
-    expect(screen.getByTestId('probe-marker-recon')).toHaveAttribute(
+    expect(screen.getByTestId('probe-marker-recon_mk1')).toHaveAttribute(
       'transform',
       'translate(0, 0)'
     );
@@ -56,14 +56,28 @@ describe('ProbeMarkerLayer', () => {
 
   it('draws nothing for a probe whose last system is not on the map', () => {
     renderLayer([marker({ fromNodeId: 'missing' })]);
-    expect(screen.queryByTestId('probe-marker-recon')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('probe-marker-recon_mk1')).not.toBeInTheDocument();
   });
 
-  it('draws Recon and Survey with distinct glyphs', () => {
-    renderLayer([marker(), marker({ id: 'p2', tierId: 'survey' })]);
-    const recon = screen.getByTestId('probe-marker-recon').querySelector('path');
-    const survey = screen.getByTestId('probe-marker-survey').querySelector('path');
-    expect(recon?.getAttribute('d')).not.toBe(survey?.getAttribute('d'));
+  it('draws Mk I, Mk II, and Mk III Recon Probes with distinct glyphs', () => {
+    renderLayer([
+      marker(),
+      marker({ id: 'p2', tierId: 'recon_mk2' }),
+      marker({ id: 'p3', tierId: 'recon_mk3' }),
+    ]);
+    const mk1 = screen
+      .getByTestId('probe-marker-recon_mk1')
+      .querySelector('path')
+      ?.getAttribute('d');
+    const mk2 = screen
+      .getByTestId('probe-marker-recon_mk2')
+      .querySelector('path')
+      ?.getAttribute('d');
+    const mk3 = screen
+      .getByTestId('probe-marker-recon_mk3')
+      .querySelector('path')
+      ?.getAttribute('d');
+    expect(new Set([mk1, mk2, mk3]).size).toBe(3);
   });
 });
 
@@ -77,7 +91,7 @@ describe('ProbeMarkerLayer projection', () => {
     );
     const x = 10 + lyToCanvasPx(2) * 2;
     const y = 20 + lyToCanvasPx(1) * 2;
-    expect(screen.getByTestId('probe-marker-recon')).toHaveAttribute(
+    expect(screen.getByTestId('probe-marker-recon_mk1')).toHaveAttribute(
       'transform',
       `translate(${x}, ${y})`
     );

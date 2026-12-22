@@ -53,7 +53,7 @@ describe('compound requests in the chat', () => {
 
   it('waits for a yes before it buys, then dispatches every probe', () => {
     const state = market();
-    const cost = PROBE_SPECS.recon.costCredits * 2;
+    const cost = PROBE_SPECS.recon_mk1.costCredits * 2;
     const proposed = send(
       EMPTY_COPILOT_SESSION,
       `Buy two recon probes, but do not spend more than ${cost} credits.`,
@@ -62,7 +62,7 @@ describe('compound requests in the chat', () => {
     expect(proposed.actions).toEqual([]);
     expect(proposed.session.pending?.command).toEqual({
       kind: 'buy_probe',
-      tierId: 'recon',
+      tierId: 'recon_mk1',
       quantity: 2,
     });
     expect(proposed.session.pending?.maxCredits).toBe(cost);
@@ -73,7 +73,7 @@ describe('compound requests in the chat', () => {
   });
 
   it('refuses a purchase over the limit, and leaves no pending proposal', () => {
-    const cost = PROBE_SPECS.recon.costCredits * 2;
+    const cost = PROBE_SPECS.recon_mk1.costCredits * 2;
     const step = send(
       EMPTY_COPILOT_SESSION,
       `Buy two recon probes, but do not spend more than ${cost - 1} credits.`,
@@ -86,7 +86,7 @@ describe('compound requests in the chat', () => {
 
   it('re-checks the spending limit at confirmation, against the live port', () => {
     const state = market();
-    const cost = PROBE_SPECS.recon.costCredits * 2;
+    const cost = PROBE_SPECS.recon_mk1.costCredits * 2;
     const proposed = send(
       EMPTY_COPILOT_SESSION,
       `Buy two recon probes, but do not spend more than ${cost} credits.`,

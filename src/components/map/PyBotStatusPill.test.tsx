@@ -21,7 +21,7 @@ describe('PyBotStatusPill', () => {
     const view = pillView('IDLE');
     render(view && <PyBotStatusPill view={view} onAction={vi.fn()} />);
     expect(screen.getByTestId('pybot-status-pill')).toBeInTheDocument();
-    expect(screen.getByText('PYBOT IDLE')).toBeInTheDocument();
+    expect(screen.getByText('AUTOPYLOT IDLE')).toBeInTheDocument();
     expect(screen.getByText('Starter Miner')).toBeInTheDocument();
     expect(screen.getByText('4 commands sent')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -31,9 +31,9 @@ describe('PyBotStatusPill', () => {
     const view = pillView('ACTIVE');
     const onAction = vi.fn();
     render(view && <PyBotStatusPill view={view} onAction={onAction} />);
-    expect(screen.getByText('PYBOT RUNNING')).toBeInTheDocument();
+    expect(screen.getByText('AUTOPYLOT RUNNING')).toBeInTheDocument();
     expect(screen.getByText(/Runs: 12/)).toBeInTheDocument();
-    const button = screen.getByRole('button', { name: 'Pause PyBot' });
+    const button = screen.getByRole('button', { name: 'Pause AutoPylot' });
     expect(button.className).toContain('min-h-[44px]');
     fireEvent.click(button);
     expect(onAction).toHaveBeenCalledWith('pause');
@@ -43,8 +43,8 @@ describe('PyBotStatusPill', () => {
     const view = pillView('PAUSED');
     const onAction = vi.fn();
     render(view && <PyBotStatusPill view={view} onAction={onAction} />);
-    expect(screen.getByText('PYBOT PAUSED')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Resume PyBot' }));
+    expect(screen.getByText('AUTOPYLOT PAUSED')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume AutoPylot' }));
     expect(onAction).toHaveBeenCalledWith('resume');
   });
 
@@ -61,9 +61,9 @@ describe('PyBotStatusPill', () => {
     });
     const onAction = vi.fn();
     render(view && <PyBotStatusPill view={view} onAction={onAction} />);
-    expect(screen.getByText('PYBOT FAULT')).toBeInTheDocument();
+    expect(screen.getByText('AUTOPYLOT FAULT')).toBeInTheDocument();
     expect(screen.getByText(/ZeroDivisionError L9: division by zero/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Resume PyBot' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Resume AutoPylot' }));
     expect(onAction).toHaveBeenCalledWith('resume');
   });
 

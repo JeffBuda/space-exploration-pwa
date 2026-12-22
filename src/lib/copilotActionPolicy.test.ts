@@ -75,6 +75,12 @@ describe('getCopilotActionPolicy', () => {
     expect(policyOf('warp', state, false)).toBe('execute-without-confirmation');
   });
 
+  it('probe launch ALWAYS requires 2-step confirmation, even when confirmations are off', () => {
+    const armed = buildCopilotState({ probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 } });
+    expect(policyOf('probe recon NE', armed, true)).toBe('requires-confirmation');
+    expect(policyOf('probe recon NE', armed, false)).toBe('requires-confirmation');
+  });
+
   it('with confirmations off, a read is still a read', () => {
     expect(policyOf('status', buildCopilotState(), false)).toBe('read-only');
   });

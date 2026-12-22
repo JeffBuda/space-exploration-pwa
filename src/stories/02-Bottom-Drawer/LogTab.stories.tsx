@@ -5,22 +5,21 @@ import type { LogEntry } from '@/components/layout/drawer/logFormat';
 const entry = (
   timestamp: number,
   message: string,
-  category: LogEntry['category'] = 'autobot'
+  category: LogEntry['category'] = 'autopylot'
 ): LogEntry => ({ timestamp, phase: 'Star System → Star System', message, category });
 
-/** AutoBot steps as the Log words them: the exact action, its target, the reason and telemetry. */
-const AUTOBOT_ENTRIES: readonly LogEntry[] = [
+/** AutoPylot and Probe entries as the Log words them. */
+const AUTOPYLOT_AND_PROBE_ENTRIES: readonly LogEntry[] = [
+  entry(1_000, 'AutoPylot activated: Starter Miner', 'autopylot'),
+  entry(2_000, 'AutoPylot (Starter Miner) sent SELECT_BODY, START_OR_ADVANCE_SCAN', 'autopylot'),
+  entry(3_000, 'Launched Recon Probe Mk I toward NE', 'probe'),
+  entry(4_000, 'Probe charted 2 systems', 'probe'),
   entry(
-    1_000,
-    'Charter started: survey systems, 3 systems, keeping 20 EN in reserve (Sol · 86 EN · 95 CR)'
+    5_000,
+    'Recon Probe Mk I (NE) lost contact at Kepler after mapping 2 systems (3 bodies scanned, 1 element cataloged).',
+    'probe'
   ),
-  entry(2_000, 'Standing orders: keep 25 EN in reserve, planets only (Sol · 86 EN · 95 CR)'),
-  entry(3_000, 'Sent SELECT_BODY → Earth: Orbiting Earth (Sol · 86 EN · 95 CR)'),
-  entry(4_000, 'Sent START_OR_ADVANCE_SCAN → Earth: Scanning Earth (Sol · 86 EN · 95 CR)'),
-  entry(5_000, 'Sent BACK_TO_SYSTEM → Earth: Earth scanned (Sol · 86 EN · 95 CR)'),
-  entry(6_000, 'Holding: Charging solar energy to maintain reserve (Sol · 86 EN · 95 CR)'),
-  entry(7_000, 'Sent ENGAGE_WARP → Vega: Warping to Vega (Sol · 86 EN · 95 CR)'),
-  entry(8_000, 'Mode → PAUSED: Manual helm required in current phase (Vega · 40 EN · 90 CR)'),
+  entry(6_000, 'AutoPylot paused: Manual helm override', 'autopylot'),
 ];
 
 const meta: Meta<typeof LogTab> = {
@@ -33,14 +32,14 @@ const meta: Meta<typeof LogTab> = {
 export default meta;
 type Story = StoryObj<typeof LogTab>;
 
-export const _01_AutobotEntries: Story = {
-  name: '01_AutobotEntries',
-  args: { logEntries: [...AUTOBOT_ENTRIES] },
+export const _01_AutoPylotAndProbeEntries: Story = {
+  name: '01_AutoPylotAndProbeEntries',
+  args: { logEntries: [...AUTOPYLOT_AND_PROBE_ENTRIES] },
   parameters: {
     docs: {
       description: {
         story:
-          'AutoBot is a first-class Log category: pick “AutoBot” in the type filter to see only the charter’s steps. Each line names the exact game action sent and its target, the decision reason, and the ship’s place, energy and credits at that moment. Repeated holds with the same reason collapse to one line.',
+          'AutoPylot, Probe, and PythonVM are first-class Log views: pick “AutoPylot”, “Probe”, or “PythonVM” in the type filter to inspect script commands, probe lifecycle/retirement summaries, or live PythonVM telemetry.',
       },
     },
   },

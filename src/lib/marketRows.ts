@@ -79,7 +79,11 @@ export interface ProbeMarketRow extends MarketRowBase {
 export type MarketRow = ElementMarketRow | ProbeMarketRow;
 
 /** Short symbol per probe tier, shown where an element shows its chemical symbol. */
-const PROBE_ABBREVIATIONS: Readonly<Record<ProbeTierId, string>> = { recon: 'RCN', survey: 'SVY' };
+const PROBE_ABBREVIATIONS: Readonly<Record<ProbeTierId, string>> = {
+  recon_mk1: 'MK1',
+  recon_mk2: 'MK2',
+  recon_mk3: 'MK3',
+};
 
 function probeRows(owned: ProbeInventory): ProbeMarketRow[] {
   return PROBE_TIER_IDS.map((tierId) => ({

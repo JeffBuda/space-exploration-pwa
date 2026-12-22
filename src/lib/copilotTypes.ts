@@ -3,7 +3,6 @@
  * recognize, the plan a command resolves to against the current game state, and
  * the reply shown in chat. Pure types — no runtime code.
  */
-import type { AutobotCommand } from './copilotAutobotTypes';
 import type { PybotCommand } from './copilotPybotTypes';
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
@@ -65,16 +64,18 @@ export interface InspectCommand {
 }
 
 /** The part of one flying probe the player asks about. */
-export type ProbeAspect = 'status' | 'findings' | 'route' | 'range';
+export type ProbeAspect = 'status' | 'findings' | 'route' | 'range' | 'catalog' | 'fault';
 
 /**
  * Read-only drill-down into one flying probe. `index` is 1-based in flight order (the order of
- * `GameState.activeProbes`, the numbers the probe summary shows). `null` is "this probe", which
- * the planner resolves against the probes in flight.
+ * `GameState.activeProbes`, the numbers the probe summary shows); `probeId` matches a probe's
+ * string id (e.g. `probe-1`). `null` with no `probeId` is "this probe", which the planner
+ * resolves against the probes in flight.
  */
 export interface ProbeDetailCommand {
   readonly kind: 'probe_detail';
   readonly index: number | null;
+  readonly probeId?: string;
   readonly aspect: ProbeAspect;
 }
 
@@ -246,7 +247,6 @@ export type CopilotCommand =
   | FlightCommand
   | OnboardingCommand
   | ContractCommand
-  | AutobotCommand
   | PybotCommand
   | LoanCommand
   | { readonly kind: 'colony_establish'; readonly bodyId?: string }

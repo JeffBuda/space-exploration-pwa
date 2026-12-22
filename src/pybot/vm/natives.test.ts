@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Span } from '../ast/nodes';
-import { PYBOT_LIMITS } from '../limits';
+import { DEFAULT_VM_LIMITS, PYBOT_LIMITS } from '../limits';
+import { DEFAULT_DEBUG_CONFIG } from './debugTypes';
+import { emptyMemory } from './memory';
 import { copyElements } from './meter';
 import { chargeWork, settle, settleSequence } from './natives';
 import { evalExpr } from './expressions';
@@ -25,8 +27,18 @@ const empty: VmState = {
   instructions: 0,
   allocations: 0,
   copied: 0,
+  peakStack: 0,
+  limits: DEFAULT_VM_LIMITS,
+  memory: emptyMemory(),
+  importedState: new Map(),
   random: seededRandom(0),
   console: [],
+  probeLogs: [],
+  debugMode: 'noop',
+  debugConfig: DEFAULT_DEBUG_CONFIG,
+  debugEvents: [],
+  stepsExecuted: 0,
+  breakpointsHit: 0,
   frames: [],
   scope: { values: new Map(), locals: null },
   module: new Map(),

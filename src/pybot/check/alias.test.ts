@@ -25,6 +25,12 @@ function main(...lines: readonly string[]): string {
   return `def main():\n${lines.map((line) => `    ${line}`).join('\n')}\n`;
 }
 
+function stateMain(...lines: readonly string[]): string {
+  return `from pybot.state import ship, memory\n\ndef main():\n${lines
+    .map((line) => `    ${line}`)
+    .join('\n')}\n`;
+}
+
 const codesOf = (source: string): readonly string[] =>
   assertRejected(source).map((item) => item.code);
 
@@ -271,49 +277,49 @@ describe('C4 sources that are not new', () => {
       'alias.module_level'
     );
     assertRefusedOnly(
-      main('cargo = ship.cargo', 'cargo.append(1)', 'return cargo'),
+      stateMain('cargo = ship.cargo', 'cargo.append(1)', 'return cargo'),
       'alias.shared'
     );
   });
 
   it('names x = x + y as the fix for a += that cannot be proved to be on a number', () => {
-    const source = main('e = ship.energy', 'f = ship.fuel', 'e += f', 'return e');
+    const source = stateMain('e = ship.energy', 'f = ship.fuel', 'e += f', 'return e');
     const diagnostic = assertOnlyDiagnostic(source);
     expect(diagnostic.code).toBe('alias.augment');
     expect(diagnostic.message).toContain('Write e = e + ... instead');
-    assertAccepted(main('e = ship.energy', 'f = ship.fuel', 'e = e + f', 'return e'));
+    assertAccepted(stateMain('e = ship.energy', 'f = ship.fuel', 'e = e + f', 'return e'));
   });
 
   it('keeps += on a number legal when either side is known to be a number', () => {
-    assertAccepted(main('e = ship.energy', 'e += 1', 'return e'));
+    assertAccepted(stateMain('e = ship.energy', 'e += 1', 'return e'));
     assertAccepted(main('t = 0', 'for v in [1, 2]:', '    t += v', 'return t'));
-    assertAccepted(main('n = len(ship.cargo)', 'n += ship.energy', 'return n'));
+    assertAccepted(stateMain('n = len(ship.cargo)', 'n += ship.energy', 'return n'));
   });
 
   it.each(['f - 1', 'f / 2', 'f // 2', 'f ** 2', '-f', 'not f'])(
     'knows %s is a number, so n += it cannot extend a list',
     (value) => {
-      assertAccepted(main('n = ship.energy', 'f = ship.fuel', `n += ${value}`, 'return n'));
+      assertAccepted(stateMain('n = ship.energy', 'f = ship.fuel', `n += ${value}`, 'return n'));
     }
   );
 
   it('refuses n += f % 2, because % on text builds text that a list could be extended by', () => {
     assertRefusedOnly(
-      main('n = ship.energy', 'f = ship.fuel', 'n += f % 2', 'return n'),
+      stateMain('n = ship.energy', 'f = ship.fuel', 'n += f % 2', 'return n'),
       'alias.augment'
     );
   });
 
   it('allows a += on a name set from a + or a *, which always builds a new value', () => {
-    assertAccepted(main('n = ship.energy + ship.fuel', 'f = ship.fuel', 'n += f', 'return n'));
-    assertAccepted(main('n = ship.energy * 2', 'f = ship.fuel', 'n += f', 'return n'));
+    assertAccepted(stateMain('n = ship.energy + ship.fuel', 'f = ship.fuel', 'n += f', 'return n'));
+    assertAccepted(stateMain('n = ship.energy * 2', 'f = ship.fuel', 'n += f', 'return n'));
   });
 
   it('does not treat numbers and text as lists, so += on them is fine', () => {
     assertAccepted(
       main('total = 0', 'total += 1', 'name = "a"', 'name += "b"', 'return [total, name]')
     );
-    assertAccepted(main('n = ship.energy', 'n += 5', 'copy = n', 'return copy'));
+    assertAccepted(stateMain('n = ship.energy', 'n += 5', 'copy = n', 'return copy'));
   });
 
   it('allows a shuffle of a new list, through import random and from random import', () => {
@@ -361,7 +367,7 @@ describe('C5 changes that are not behind a name', () => {
 describe('C6 memory round trips and boundaries', () => {
   it('allows memory[key] = value and changing the list stored at a key', () => {
     assertAccepted(
-      main(
+      stateMain(
         'memory["route"] = []',
         'memory["route"].append(1)',
         'memory["route"][0] = 2',
@@ -372,7 +378,7 @@ describe('C6 memory round trips and boundaries', () => {
 
   it('allows counters, and keys that are never changed in place, to hold any value', () => {
     assertAccepted(
-      main(
+      stateMain(
         'memory["count"] = memory.get("count", 0) + 1',
         'memory["n"] += 1',
         'memory["energy"] = ship.energy',
@@ -384,13 +390,13 @@ describe('C6 memory round trips and boundaries', () => {
 
   it('refuses to read the stored list into a name that is then changed', () => {
     assertRefusedOnly(
-      main('memory["route"] = []', 'x = memory["route"]', 'x.append(1)', 'return None'),
+      stateMain('memory["route"] = []', 'x = memory["route"]', 'x.append(1)', 'return None'),
       'alias.shared'
     );
   });
 
   it('refuses to read a stored list into a name when the same key is changed in place', () => {
-    const source = main('memory["route"].append(1)', 'x = memory["route"]', 'return None');
+    const source = stateMain('memory["route"].append(1)', 'x = memory["route"]', 'return None');
     assertRefusedOnly(source, 'alias.memory_read');
   });
 
@@ -402,14 +408,15 @@ describe('C6 memory round trips and boundaries', () => {
     ];
     lines.forEach((line) => {
       const source =
-        'def helper(v):\n    return v\n\n' + main('memory["route"].append(1)', line, 'return None');
+        'from pybot.state import memory\ndef helper(v):\n    return v\n\n' +
+        main('memory["route"].append(1)', line, 'return None');
       expect(codesOf(source)).toContain('alias.memory_read');
     });
   });
 
   it('allows reading a stored list as a copy, an item, a length or a loop', () => {
     assertAccepted(
-      main(
+      stateMain(
         'memory["route"].append(1)',
         'a = list(memory["route"])',
         'b = memory["route"][0]',
@@ -424,20 +431,20 @@ describe('C6 memory round trips and boundaries', () => {
   it('refuses to store a list under a key that is changed in place unless the value is new', () => {
     const base = ['memory["route"].append(1)'];
     assertRefusedOnly(
-      main(...base, 'memory["route"] = ship.cargo', 'return None'),
+      stateMain(...base, 'memory["route"] = ship.cargo', 'return None'),
       'alias.memory_value'
     );
     assertRefusedOnly(
-      main(...base, 'path = [1]', 'memory["route"] = path', 'return None'),
+      stateMain(...base, 'path = [1]', 'memory["route"] = path', 'return None'),
       'alias.memory_value'
     );
-    assertAccepted(main(...base, 'path = [1]', 'memory["route"] = list(path)', 'return None'));
-    assertAccepted(main(...base, 'memory["route"] = []', 'return None'));
+    assertAccepted(stateMain(...base, 'path = [1]', 'memory["route"] = list(path)', 'return None'));
+    assertAccepted(stateMain(...base, 'memory["route"] = []', 'return None'));
   });
 
   it('refuses a changed local stored into memory, because memory would keep it', () => {
     assertRefusedOnly(
-      main('path = [1]', 'path.append(2)', 'memory["path"] = path', 'return None'),
+      stateMain('path = [1]', 'path.append(2)', 'memory["path"] = path', 'return None'),
       'alias.escapes'
     );
   });
@@ -445,14 +452,16 @@ describe('C6 memory round trips and boundaries', () => {
   it.each(['x = memory', 'return memory', 'keep = [memory]', 'keep = helper(memory)'])(
     'refuses to assign, return or pass the whole of memory: %s',
     (line) => {
-      const source = 'def helper(v):\n    return v\n\n' + main(line, 'return None');
+      const source =
+        'from pybot.state import memory\ndef helper(v):\n    return v\n\n' +
+        main(line, 'return None');
       expect(codesOf(source)).toContain('alias.memory_bare');
     }
   );
 
   it('refuses to change something two levels below memory', () => {
     assertRefusedOnly(
-      main('memory["a"] = [[1]]', 'memory["a"][0].append(2)', 'return None'),
+      stateMain('memory["a"] = [[1]]', 'memory["a"][0].append(2)', 'return None'),
       'alias.nested'
     );
   });
@@ -460,22 +469,22 @@ describe('C6 memory round trips and boundaries', () => {
   it('refuses bulk reads of memory while a list in it is changed in place, and allows them otherwise', () => {
     const bulk = ['memory.update({"a": 1})', 'keep = list(memory.values())', 'copy = dict(memory)'];
     bulk.forEach((line) => {
-      expect(codesOf(main('memory["route"].append(1)', line, 'return None'))).toContain(
+      expect(codesOf(stateMain('memory["route"].append(1)', line, 'return None'))).toContain(
         'alias.memory_method'
       );
-      assertAccepted(main(line, 'return None'));
+      assertAccepted(stateMain(line, 'return None'));
     });
   });
 
   it('refuses to change a stored list while a loop reads it', () => {
     assertRefusedOnly(
-      main('for x in memory["route"]:', '    memory["route"].append(x)', 'return None'),
+      stateMain('for x in memory["route"]:', '    memory["route"].append(x)', 'return None'),
       'alias.loop'
     );
   });
 
   it('treats a computed key as any key', () => {
-    const source = main(
+    const source = stateMain(
       'k = "a"',
       'memory[k].append(1)',
       'v = memory["b"]',
@@ -540,9 +549,9 @@ describe('C7 messages name the binding or path and offer a fix Check accepts', (
     ],
     [
       'a += on a name that may hold a shared list',
-      main('e = ship.energy', 'f = ship.fuel', 'e += f', 'return e'),
+      stateMain('e = ship.energy', 'f = ship.fuel', 'e += f', 'return e'),
       'e = e + ...',
-      main('e = ship.energy', 'f = ship.fuel', 'e = e + f', 'return e'),
+      stateMain('e = ship.energy', 'f = ship.fuel', 'e = e + f', 'return e'),
     ],
     [
       'an order mix-up',
@@ -558,9 +567,9 @@ describe('C7 messages name the binding or path and offer a fix Check accepts', (
     ],
     [
       'a memory list stored from a name',
-      main('memory["route"].append(1)', 'path = [1]', 'memory["route"] = path', 'return None'),
+      stateMain('memory["route"].append(1)', 'path = [1]', 'memory["route"] = path', 'return None'),
       "memory['route'] = list(value)",
-      main(
+      stateMain(
         'memory["route"].append(1)',
         'path = [1]',
         'memory["route"] = list(path)',

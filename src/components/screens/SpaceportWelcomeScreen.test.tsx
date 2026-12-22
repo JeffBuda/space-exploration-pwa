@@ -25,7 +25,7 @@ const ROUTE: RouteSummary = {
 };
 
 const PROBES: ProbeLaunchView = {
-  owned: { recon: 1, survey: 0 },
+  owned: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
   activeCount: 2,
   getLaunchError: () => null,
   onLaunch: vi.fn(),
@@ -90,7 +90,7 @@ describe('SpaceportWelcomeScreen', () => {
     expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
     await userEvent.click(tile);
     expect(tile).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('radio', { name: 'Recon (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Recon Mk I (1)' })).toBeInTheDocument();
     await userEvent.click(tile);
     expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
   });

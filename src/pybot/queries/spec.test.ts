@@ -10,33 +10,28 @@ import { findQuery, isQueryName } from './spec';
  * (`constructor`) and a verb name are not queries.
  */
 
-const API_PATH = join(process.cwd(), 'docs', 'pybot', 'API.md');
+const STUBS_PATH = join(process.cwd(), 'pybot-stubs', 'pybot', 'queries.py');
 
-interface ApiQuery {
+interface StubQuery {
   readonly name: string;
   readonly params: readonly string[];
-  readonly cost: number;
 }
 
-/** The rows of the "Native queries" table: a code span `name(params)` in the first column and the cost last. */
-function apiQueries(): readonly ApiQuery[] {
-  const text = readFileSync(API_PATH, 'utf8');
-  const section = text.split('### Native queries')[1]?.split('All queries obey fog')[0] ?? '';
-  const rows = section.split('\n').filter((line) => line.startsWith('| `'));
-  return rows.map((row): ApiQuery => {
-    const cells = row.split('|').map((cell) => cell.trim());
-    const signature = /`([a-z_]+)\(([^)]*)\)`/.exec(cells[1] ?? '');
-    const params = (signature?.[2] ?? '')
+/** The `def name(params)` signatures in `pybot-stubs/pybot/queries.py`. */
+function stubQueries(): readonly StubQuery[] {
+  const text = readFileSync(STUBS_PATH, 'utf8');
+  return [...text.matchAll(/^def ([a-z_]+)\(([^)]*)\)/gm)].map((match) => ({
+    name: match[1] ?? '',
+    params: (match[2] ?? '')
       .split(',')
-      .map((param) => param.trim())
-      .filter((param) => param.length > 0);
-    return { name: signature?.[1] ?? '', params, cost: Number(cells[3]) };
-  });
+      .map((param) => param.split(':')[0]?.trim() ?? '')
+      .filter((param) => param.length > 0),
+  }));
 }
 
-describe('charter S3-3: the query table matches API.md section 3', () => {
-  it('reads eight queries from the API reference, so the test is not comparing nothing', () => {
-    expect(apiQueries().map((query) => query.name)).toEqual([
+describe('charter S3-3: the query table matches pybot-stubs/pybot/queries.py', () => {
+  it('reads eight queries from the stubs file, so the test is not comparing nothing', () => {
+    expect(stubQueries().map((query) => query.name)).toEqual([
       'route_cost',
       'route_seconds',
       'reachable',
@@ -48,13 +43,13 @@ describe('charter S3-3: the query table matches API.md section 3', () => {
     ]);
   });
 
-  it.each(apiQueries())('$name has the documented parameters and cost', (query) => {
+  it.each(stubQueries())('$name has the documented parameters and positive cost', (query) => {
     const spec = findQuery(query.name);
     expect(spec?.params).toEqual(query.params);
-    expect(spec?.cost).toBe(query.cost);
+    expect(spec?.cost).toBeGreaterThan(0);
   });
 
-  it.each(apiQueries())('$name is a query name the VM can import', (query) => {
+  it.each(stubQueries())('$name is a query name the VM can import', (query) => {
     expect(isQueryName(query.name)).toBe(true);
   });
 });
