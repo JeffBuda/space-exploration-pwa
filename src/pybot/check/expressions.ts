@@ -1,5 +1,6 @@
 import { childrenOf } from '../ast/children';
-import type { Expression, Literal, PyNode } from '../ast/nodes';
+import type { CallNode, Expression, Literal, PyNode } from '../ast/nodes';
+import { checkLambda, checkListComp } from './comprehensions';
 import type { Context } from './context';
 import { diagnostic, type Diagnostic } from './diagnostic';
 import { isImportable, membersOf } from './names';
@@ -15,6 +16,8 @@ const EXPRESSION_KINDS: readonly string[] = Object.freeze([
   'BoolOp',
   'Compare',
   'IfExp',
+  'Lambda',
+  'ListComp',
   'Call',
   'Attribute',
   'Subscript',
@@ -46,6 +49,7 @@ const FAULTS: readonly Fault[] = Object.freeze<readonly Fault[]>([
   faultUnboundName,
   faultModuleMember,
   faultRoundArity,
+  faultDuplicateKeyword,
   faultIdentityCompare,
   faultDictKey,
 ]);
@@ -88,11 +92,18 @@ export function checkExpression(
   if (refusal !== undefined) {
     return refusal;
   }
+  if (node.kind === 'Lambda') {
+    return checkLambda(node, context, checkExpression);
+  }
+  if (node.kind === 'ListComp') {
+    return checkListComp(node, context, checkExpression);
+  }
   const faults = [
     ...FAULTS.flatMap((rule) => rule(node, context)),
     ...oneTimeFault(node, use, context),
   ];
-  const operands = childrenOf(node).filter(isExpression);
+  const keywordValues = node.kind === 'Call' ? node.keywords.map((kw) => kw.value) : [];
+  const operands = [...childrenOf(node).filter(isExpression), ...keywordValues];
   return [
     ...faults,
     ...operands.flatMap((operand) =>
@@ -187,9 +198,23 @@ function faultRoundArity(node: Expression, context: Context): readonly Diagnosti
     return [];
   }
   const isBuiltinRound = node.func.id === 'round' && !isBound('round', context);
-  return isBuiltinRound && node.args.length !== 1
+  return isBuiltinRound && (node.args.length !== 1 || node.keywords.length > 0)
     ? [diagnostic('call.round_arity', node.span)]
     : [];
+}
+
+function faultDuplicateKeyword(node: Expression): readonly Diagnostic[] {
+  if (node.kind !== 'Call' || node.keywords.length <= 1) {
+    return [];
+  }
+  return duplicateKeywordDiagnostics(node);
+}
+
+function duplicateKeywordDiagnostics(node: CallNode): readonly Diagnostic[] {
+  return node.keywords.flatMap((keyword, index): readonly Diagnostic[] => {
+    const first = node.keywords.findIndex((other) => other.arg === keyword.arg);
+    return first === index ? [] : [diagnostic('call.duplicate_keyword', keyword.span, keyword.arg)];
+  });
 }
 
 /** `is` and `is not` are only for None (PB-137): one side of each pair must be the None literal. */

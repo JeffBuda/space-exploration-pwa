@@ -59,51 +59,51 @@ Only Python builtins are implicitly in scope. **All** host state records, comman
 
 PyBot reserves all 35 Python 3.12 keywords (none may be used as variable or function names). The parser uses a **parse wide, run narrow** strategy: unsupported Python syntax parses cleanly so **Check** explains why it is unavailable in v1 and links to the [ladder](#10-the-ladder-after-v1).
 
-| Keyword    | PyBot v1 Status | Notes                                                                                      |
-| ---------- | --------------- | ------------------------------------------------------------------------------------------ |
-| `False`    | Supported       | Boolean literal (`bool` is a subclass of `int`: `False == 0`)                              |
-| `None`     | Supported       | Null singleton; valid return value from `main()`                                           |
-| `True`     | Supported       | Boolean literal (`True == 1`, `True + 1 == 2`)                                             |
-| `and`      | Supported       | Short-circuit boolean operator; returns deciding operand                                   |
-| `as`       | Supported       | Import alias (`import pybot.nav as nav`, `from math import sqrt as root`)                  |
-| `assert`   | Not in v1       | Parsed and rejected by Check                                                               |
-| `async`    | Not in v1       | PyBot runs synchronously; rejected by Check                                                |
-| `await`    | Not in v1       | PyBot runs synchronously; rejected by Check                                                |
-| `break`    | Supported       | Exits enclosing `for` or `while` loop; rejected outside loops                              |
-| `class`    | Not in v1       | User classes are not supported; use dicts and helper functions                             |
-| `continue` | Supported       | Advances enclosing `for` or `while` loop; rejected outside loops                           |
-| `def`      | Supported       | Top-level function definitions only (no nested `def`, no decorators, positional args only) |
-| `del`      | Not in v1       | Use `.pop()` or rebuild a list/dict instead                                                |
-| `elif`     | Supported       | Chained conditional branch inside `if`                                                     |
-| `else`     | Partial         | Supported on `if`/`elif`; rejected on `for`/`while` loops and ternary `a if c else b`      |
-| `except`   | Not in v1       | Planned for Ladder L8                                                                      |
-| `finally`  | Not in v1       | Planned alongside exception handling                                                       |
-| `for`      | Supported       | `for x in iterable:` and tuple unpacking `for k, v in d.items():` (no `for ... else`)      |
-| `from`     | Supported       | Top-level `from <module> import <names>` only (no `*` and no relative `.` imports)         |
-| `global`   | Not in v1       | Planned for Ladder L10; persist shared state in `memory` instead                           |
-| `if`       | Supported       | Statement form `if cond:` (ternary expression `a if c else b` is Ladder L2)                |
-| `import`   | Supported       | Top-level whitelisted modules only                                                         |
-| `in`       | Supported       | Membership test (`x in seq`, `x not in seq`) and `for ... in` loops                        |
-| `is`       | Partial         | Allowed **only** with `None`: `x is None` and `x is not None`                              |
-| `lambda`   | Not in v1       | Planned for Ladder L7; pass a named `def` function to `sort_by`/`max_by`/`min_by`          |
-| `nonlocal` | Not in v1       | Nested `def` and closures are Ladder L10                                                   |
-| `not`      | Supported       | Unary logical negation and `not in` / `is not None`                                        |
-| `or`       | Supported       | Short-circuit boolean operator; returns deciding operand                                   |
-| `pass`     | Supported       | No-op statement                                                                            |
-| `raise`    | Not in v1       | User-raised exceptions are not in v1                                                       |
-| `return`   | Supported       | Returns a value from a `def`; `main()` must return a command or `None`                     |
-| `try`      | Not in v1       | Planned for Ladder L8                                                                      |
-| `while`    | Supported       | Condition loop (no `while ... else`)                                                       |
-| `with`     | Not in v1       | Context managers are not in v1                                                             |
-| `yield`    | Not in v1       | Generators are not in v1                                                                   |
+| Keyword    | PyBot v1 Status | Notes                                                                                                                         |
+| ---------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `False`    | Supported       | Boolean literal (`bool` is a subclass of `int`: `False == 0`)                                                                 |
+| `None`     | Supported       | Null singleton; valid return value from `main()`                                                                              |
+| `True`     | Supported       | Boolean literal (`True == 1`, `True + 1 == 2`)                                                                                |
+| `and`      | Supported       | Short-circuit boolean operator; returns deciding operand                                                                      |
+| `as`       | Supported       | Import alias (`import pybot.nav as nav`, `from math import sqrt as root`)                                                     |
+| `assert`   | Not in v1       | Parsed and rejected by Check                                                                                                  |
+| `async`    | Not in v1       | PyBot runs synchronously; rejected by Check                                                                                   |
+| `await`    | Not in v1       | PyBot runs synchronously; rejected by Check                                                                                   |
+| `break`    | Supported       | Exits enclosing `for` or `while` loop; rejected outside loops                                                                 |
+| `class`    | Not in v1       | User classes are not supported; use dicts and helper functions                                                                |
+| `continue` | Supported       | Advances enclosing `for` or `while` loop; rejected outside loops                                                              |
+| `def`      | Supported       | Top-level function definitions only (no nested `def`, no decorators; supports default parameter values and keyword arguments) |
+| `del`      | Not in v1       | Use `.pop()` or rebuild a list/dict instead                                                                                   |
+| `elif`     | Supported       | Chained conditional branch inside `if`                                                                                        |
+| `else`     | Partial         | Supported on `if`/`elif`; rejected on `for`/`while` loops and ternary `a if c else b`                                         |
+| `except`   | Not in v1       | Planned for Ladder L8                                                                                                         |
+| `finally`  | Not in v1       | Planned alongside exception handling                                                                                          |
+| `for`      | Supported       | `for x in iterable:` and tuple unpacking `for k, v in d.items():` (no `for ... else`)                                         |
+| `from`     | Supported       | Top-level `from <module> import <names>` only (no `*` and no relative `.` imports)                                            |
+| `global`   | Not in v1       | Planned for Ladder L10; persist shared state in `memory` instead                                                              |
+| `if`       | Supported       | Statement form `if cond:` (ternary expression `a if c else b` is Ladder L2)                                                   |
+| `import`   | Supported       | Top-level whitelisted modules only                                                                                            |
+| `in`       | Supported       | Membership test (`x in seq`, `x not in seq`) and `for ... in` loops                                                           |
+| `is`       | Partial         | Allowed **only** with `None`: `x is None` and `x is not None`                                                                 |
+| `lambda`   | Supported       | Inline anonymous functions (`lambda x, step=1: x + step`); supports read-only capture of non-reassigned enclosing locals      |
+| `nonlocal` | Not in v1       | Nested `def` and closures are Ladder L10                                                                                      |
+| `not`      | Supported       | Unary logical negation and `not in` / `is not None`                                                                           |
+| `or`       | Supported       | Short-circuit boolean operator; returns deciding operand                                                                      |
+| `pass`     | Supported       | No-op statement                                                                                                               |
+| `raise`    | Not in v1       | User-raised exceptions are not in v1                                                                                          |
+| `return`   | Supported       | Returns a value from a `def`; `main()` must return a command or `None`                                                        |
+| `try`      | Not in v1       | Planned for Ladder L8                                                                                                         |
+| `while`    | Supported       | Condition loop (no `while ... else`)                                                                                          |
+| `with`     | Not in v1       | Context managers are not in v1                                                                                                |
+| `yield`    | Not in v1       | Generators are not in v1                                                                                                      |
 
 ### Statements, Expressions & Operators
 
-| Category          | Supported in v1                                                                                                                                                                                                                          | Rejected in v1                                                                                                                                                                                                                                                                                    |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Statements        | Assignment (`x = 1`), tuple unpacking (`a, b = b, a`), augmented assignment (`+= -= *= /= //= %=`), `if`/`elif`/`else`, `while`, `for`, `def`, `return`, `break`, `continue`, `pass`, expression statements, `import`, `from ... import` | `class`, `try`/`except`/`finally`, `with`, `del`, `assert`, `raise`, `global`, `nonlocal`, `async`/`await`, `yield`, nested `def`, decorators `@...`, loop `else`, `;` multi-statement lines                                                                                                      |
-| Operators         | Binary `+ - * / // % **`, unary `- + not`, comparisons `== != < <= > >=` (including chained `0 < x < 10`), `and`, `or`, `in`, `not in`, `is None`, `is not None`                                                                         | Bitwise `& \| ^ ~ << >>`, matrix `@`, `**=`, walrus `:=`                                                                                                                                                                                                                                          |
-| Literals & Syntax | `int`, `float`, single/double-quoted `str`, `True`, `False`, `None`, digit underscores (`1_000`, `1_000.5`), calls, indexing `x[i]`, attribute access `x.y`, list/tuple/dict literals, parentheses                                       | Keyword arguments & default parameter values, comprehensions, generator expressions, f-strings, slicing `x[1:3]`, triple-quoted strings, hex/octal/binary literals (`0xFF`, `0o7`, `0b1`), `set` literals, backslash line continuations, tabs for indentation, non-ASCII outside strings/comments |
+| Category          | Supported in v1                                                                                                                                                                                                                                                                                             | Rejected in v1                                                                                                                                                                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Statements        | Assignment (`x = 1`), tuple unpacking (`a, b = b, a`), augmented assignment (`+= -= *= /= //= %=`), `if`/`elif`/`else`, `while`, `for`, `def`, `return`, `break`, `continue`, `pass`, expression statements, `import`, `from ... import`                                                                    | `class`, `try`/`except`/`finally`, `with`, `del`, `assert`, `raise`, `global`, `nonlocal`, `async`/`await`, `yield`, nested `def`, decorators `@...`, loop `else`, `;` multi-statement lines                                                                    |
+| Operators         | Binary `+ - * / // % **`, unary `- + not`, comparisons `== != < <= > >=` (including chained `0 < x < 10`), `and`, `or`, `in`, `not in`, `is None`, `is not None`                                                                                                                                            | Bitwise `& \| ^ ~ << >>`, matrix `@`, `**=`, walrus `:=`                                                                                                                                                                                                        |
+| Literals & Syntax | `int`, `float`, single/double-quoted `str`, `True`, `False`, `None`, digit underscores (`1_000`, `1_000.5`), calls, keyword arguments & default parameter values, `lambda`, list comprehensions (`[x for x in xs if cond]`), indexing `x[i]`, attribute access `x.y`, list/tuple/dict literals, parentheses | Dict/set comprehensions and generator expressions, f-strings, slicing `x[1:3]`, triple-quoted strings, hex/octal/binary literals (`0xFF`, `0o7`, `0b1`), `set` literals, backslash line continuations, tabs for indentation, non-ASCII outside strings/comments |
 
 ## 3. Values, Numbers & Python Rules
 
@@ -146,29 +146,30 @@ To guarantee PyBot **never** gives a different answer than CPython's shared-refe
 
 ## 5. Builtins & Methods
 
-### Available Builtins (21)
+### Available Builtins (22)
 
-| Builtin                                    | Behaviour                                                                                                                                                                                                      |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `len`, `abs`, `min`, `max`, `sum`, `range` | Standard Python behaviour (no `key=` keyword arg in v1)                                                                                                                                                        |
-| `sorted(xs)`                               | Returns a new stably sorted list (use `sort_by(items, fn)` from `pybot.helpers` for custom keys)                                                                                                               |
-| `int`, `float`, `str`, `bool`, `round`     | Type conversions and round-half-to-even (`round` takes 1 arg)                                                                                                                                                  |
-| `list`, `dict`, `tuple`                    | Collection constructors from an iterable (or empty)                                                                                                                                                            |
-| `any`, `all`                               | Short-circuit truthiness checks over iterables                                                                                                                                                                 |
-| `zip`, `reversed`, `enumerate`             | One-time iterators: must be consumed immediately in a `for` loop or directly inside a consuming builtin (`list`, `tuple`, `dict`, `sorted`, `sum`, `min`, `max`, `any`, `all`, `zip`, `enumerate`, `reversed`) |
-| `print`                                    | Writes to the PyBot console (up to `20` lines of `200` characters per run)                                                                                                                                     |
+| Builtin                                          | Behaviour                                                                                                                                                                                                                           |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `len`, `abs`, `min`, `max`, `sum`, `range`       | Standard Python behaviour (`min` and `max` support `key=` and `default=`)                                                                                                                                                           |
+| `sorted` (`sorted(xs, key=None, reverse=False)`) | Returns a new stably sorted list (supports `key=` and `reverse=`)                                                                                                                                                                   |
+| `int`, `float`, `str`, `bool`, `round`           | Type conversions and round-half-to-even (`round` takes 1 arg)                                                                                                                                                                       |
+| `list`, `dict`, `tuple`                          | Collection constructors from an iterable (or empty)                                                                                                                                                                                 |
+| `isinstance` (`isinstance(obj, class_or_tuple)`) | Checks whether `obj` matches a built-in type (`int`, `float`, `str`, `bool`, `list`, `dict`, `tuple`) or tuple of them (`bool` is a subclass of `int`)                                                                              |
+| `any`, `all`                                     | Short-circuit truthiness checks over iterables                                                                                                                                                                                      |
+| `zip`, `reversed`, `enumerate`                   | One-time iterators: must be consumed immediately in a `for` loop, list comprehension, or directly inside a consuming builtin (`list`, `tuple`, `dict`, `sorted`, `sum`, `min`, `max`, `any`, `all`, `zip`, `enumerate`, `reversed`) |
+| `print`                                          | Writes to the PyBot console (up to `20` lines of `200` characters per run)                                                                                                                                                          |
 
-### Unavailable Builtins (15 — Refused by Check)
+### Unavailable Builtins (14 — Refused by Check)
 
-`isinstance`, `type`, `getattr`, `eval`, `exec`, `open`, `input`, `__import__`, `globals`, `locals`, `vars`, `dir`, `id`, `hash`, `compile`.
+`type`, `getattr`, `eval`, `exec`, `open`, `input`, `__import__`, `globals`, `locals`, `vars`, `dir`, `id`, `hash`, `compile`.
 
 ### Supported Methods
 
-| Type   | Methods (positional arguments only)                                                |
-| ------ | ---------------------------------------------------------------------------------- |
-| `str`  | `join`, `split`, `upper`, `lower`, `strip`, `startswith`, `endswith`, `replace`    |
-| `list` | `append`, `extend`, `pop`, `insert`, `remove`, `index`, `count`, `sort`, `reverse` |
-| `dict` | `get`, `keys`, `values`, `items`, `pop`, `setdefault`, `update`                    |
+| Type   | Methods                                                                                                     |
+| ------ | ----------------------------------------------------------------------------------------------------------- |
+| `str`  | `join`, `split`, `upper`, `lower`, `strip`, `startswith`, `endswith`, `replace`                             |
+| `list` | `append`, `extend`, `pop`, `insert`, `remove`, `index`, `count`, `sort(key=None, reverse=False)`, `reverse` |
+| `dict` | `get`, `keys`, `values`, `items`, `pop`, `setdefault`, `update`                                             |
 
 ## 6. `math` and `random` Modules
 
@@ -206,20 +207,20 @@ Exception names match CPython 3.12 (`NameError`, `UnboundLocalError`, `TypeError
 
 PyBot grows one verified language feature at a time so existing v1 scripts remain valid:
 
-| Step | Feature                                                                              | Motivation                                         |
-| ---- | ------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| L1   | Keyword arguments and default parameter values (`sorted(xs, key=..., reverse=True)`) | Sorting markets and routes without helper wrappers |
-| L2   | Ternary conditional expression (`a if cond else b`)                                  | Concise inline value selection                     |
-| L3   | List/dict comprehensions and generator expressions in `any`/`all`/`sum`/`min`/`max`  | Expressive filtering and projection                |
-| L4   | f-strings                                                                            | Readable status and console logging                |
-| L5   | Slicing (`xs[start:stop:step]`)                                                      | Selecting sub-routes or top-N candidates           |
-| L6   | Triple-quoted strings; hex/octal/binary integer literals                             | Multi-line formatting and masks                    |
-| L7   | `lambda` expressions                                                                 | Inline key functions (builds on L1)                |
-| L8   | `try`/`except` and `on_error(err)`                                                   | Structured recovery from rejected commands         |
-| L9   | `wake_in(seconds)`                                                                   | Timed wakeups between state changes                |
-| L10  | Nested `def`, closures, and `global`                                                 | Modular script organization                        |
+| Step | Feature                                                                              | Status / Motivation                                                              |
+| ---- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| L1   | Keyword arguments and default parameter values (`sorted(xs, key=..., reverse=True)`) | **Supported** — `def`, `lambda`, `sorted`, `min`, `max`, `list.sort`             |
+| L2   | Ternary conditional expression (`a if cond else b`)                                  | Concise inline value selection                                                   |
+| L3   | List comprehensions (`[x for x in xs if cond]`); dict/set & generator expressions    | **List comprehensions supported**; dict/set/generator expressions remain planned |
+| L4   | f-strings                                                                            | Readable status and console logging                                              |
+| L5   | Slicing (`xs[start:stop:step]`)                                                      | Selecting sub-routes or top-N candidates                                         |
+| L6   | Triple-quoted strings; hex/octal/binary integer literals                             | Multi-line formatting and masks                                                  |
+| L7   | `lambda` expressions                                                                 | **Supported** (with read-only enclosing local capture)                           |
+| L8   | `try`/`except` and `on_error(err)`                                                   | Structured recovery from rejected commands                                       |
+| L9   | `wake_in(seconds)`                                                                   | Timed wakeups between state changes                                              |
+| L10  | Nested `def`, mutable closures, and `global`                                         | Modular script organization                                                      |
 
-Until L1 and L7 land, use `sort_by(items, fn)`, `max_by(items, fn)`, and `min_by(items, fn)` from `pybot.helpers` with a top-level `def` function.
+`sort_by(items, fn)`, `max_by(items, fn)`, and `min_by(items, fn)` in `pybot.helpers` remain supported alongside `sorted(..., key=...)`, `min(..., key=...)`, `max(..., key=...)`, and `lambda`.
 
 ## 11. Language Versioning
 

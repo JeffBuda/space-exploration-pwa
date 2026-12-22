@@ -124,7 +124,6 @@ describe('PyBot docs example scripts pass live static Check with explicit import
     expect(outcome.ok ? [] : outcome.diagnostics).toEqual([]);
     expect(outcome.ok).toBe(true);
     expect(code).not.toContain('import *');
-    expect(code).not.toMatch(/\blambda\b/);
   });
 
   it('contains zero wildcard imports or lambda calls in pybot-stubs/pybot/', () => {

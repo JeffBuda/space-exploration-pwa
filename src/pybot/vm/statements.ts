@@ -8,6 +8,7 @@ import type {
   Span,
   Statement,
 } from '../ast/nodes';
+import { evalDefaults } from './arguments';
 import { errorAt, type PyError } from './errors';
 import { evalExpr } from './expressions';
 import { execAugAssign } from './augment';
@@ -158,7 +159,10 @@ function notYetStatement(span: Span): PyError {
 }
 
 function execDefine(state: VmState, definition: FunctionDefNode): Flow {
-  return { tag: 'next', state: bindName(state, definition.name, { type: 'function', definition }) };
+  return continueWith(evalDefaults(state, definition.params), (next, defaults): Flow => ({
+    tag: 'next',
+    state: bindName(next, definition.name, { type: 'function', definition, defaults }),
+  }));
 }
 
 function execReturn(state: VmState, statement: ReturnNode): Flow {

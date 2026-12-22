@@ -22,22 +22,22 @@ describe('the outcome of checkSource', () => {
   });
 
   it('returns diagnostics and no program for a rejected script', () => {
-    const outcome = checkSource('def main():\n    return lambda: 1\n');
+    const outcome = checkSource('def main():\n    return f"hello"\n');
     expect(outcome.ok).toBe(false);
     expect('program' in outcome).toBe(false);
   });
 
   it('reports a parse error alone, even when the rest of the script has other problems', () => {
-    const diagnostics = assertRejected('def main():\n    return lambda: 1\n    x = = 2\n');
+    const diagnostics = assertRejected('def main():\n    return f"hello"\n    x = = 2\n');
     expect(diagnostics.map((item) => item.code)).toEqual(['syntax']);
   });
 
   it('reports every outermost unsupported construct, in source order', () => {
     const diagnostics = assertRejected(
-      'def main():\n    f = lambda: 1\n    g = 0xFF\n    return [y for y in []]\n'
+      'def main():\n    f = f"a"\n    g = 0xFF\n    return {y: y for y in []}\n'
     );
     expect(diagnostics.map((item) => item.code)).toEqual([
-      'unsupported.lambda',
+      'unsupported.f_string',
       'unsupported.hex_number',
       'unsupported.comprehension',
     ]);
@@ -46,21 +46,21 @@ describe('the outcome of checkSource', () => {
   });
 
   it('does not report the constructs inside an unsupported one, so the player sees one problem', () => {
-    const diagnostics = assertRejected('def main():\n    return lambda: [y for y in []]\n');
-    expect(diagnostics.map((item) => item.code)).toEqual(['unsupported.lambda']);
+    const diagnostics = assertRejected('def main():\n    return (0xFF for y in [])\n');
+    expect(diagnostics.map((item) => item.code)).toEqual(['unsupported.comprehension']);
   });
 
   it('is deterministic: the same script gives the same outcome twice', () => {
-    const source = 'def main():\n    return lambda: 1\nLIMIT = ship.energy\n';
+    const source = 'def main():\n    return f"hello"\nLIMIT = ship.energy\n';
     expect(checkSource(source)).toEqual(checkSource(source));
   });
 });
 
 describe('describeDiagnostic puts the line and column in front of the message (PB-042)', () => {
   it('formats one diagnostic as a sentence with its position', () => {
-    const first = assertOnlyDiagnostic('def main():\n    return lambda: 1\n');
+    const first = assertOnlyDiagnostic('def main():\n    return f"hello"\n');
     expect(describeDiagnostic(first)).toBe(
-      'Line 2, column 12: lambda is not supported yet in PyBot v1.'
+      'Line 2, column 12: f-strings are not supported yet in PyBot v1.'
     );
   });
 });

@@ -180,7 +180,6 @@ describe('names that are not in scope are refused', () => {
   });
 
   it.each([
-    'isinstance',
     'type',
     'getattr',
     'eval',

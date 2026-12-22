@@ -3,10 +3,14 @@ import type {
   BinaryOperator,
   BoolOperator,
   CompareOperator,
+  ComprehensionNode,
   ConstantNode,
   Expression,
   InvalidNode,
+  KeywordNode,
+  LambdaNode,
   NameNode,
+  ParamNode,
   PyNode,
   Span,
   SequenceNode,
@@ -26,9 +30,18 @@ interface CompareStep {
   readonly operand: Expression;
 }
 
+type CallArg = Expression | KeywordNode;
+
+interface RawCompClause {
+  readonly target: Expression;
+  readonly iter: Expression;
+  readonly ifs: readonly Expression[];
+  readonly span: Span;
+}
+
 type Trailer =
   | { readonly kind: 'attr'; readonly name: string }
-  | { readonly kind: 'call'; readonly args: readonly Expression[] }
+  | { readonly kind: 'call'; readonly args: readonly CallArg[] }
   | { readonly kind: 'sub'; readonly slice: Expression };
 
 export function invalid(code: InvalidNode['code'], span: Span): InvalidNode {
@@ -138,12 +151,52 @@ export function binary(
   return { kind: 'BinOp', left, op, right, span };
 }
 
+export function keywordArg(arg: string, value: Expression, span: Span): KeywordNode {
+  return { kind: 'keyword', arg, value, span };
+}
+
+export function lambda(params: readonly ParamNode[], body: Expression, span: Span): LambdaNode {
+  return { kind: 'Lambda', params, body, span };
+}
+
+function buildClause(clause: RawCompClause): ComprehensionNode | undefined {
+  const target = asStore(clause.target);
+  return target === undefined
+    ? undefined
+    : { kind: 'comprehension', target, iter: clause.iter, ifs: clause.ifs, span: clause.span };
+}
+
+export function listComp(
+  elt: Expression,
+  clauses: readonly RawCompClause[],
+  span: Span
+): Expression {
+  const built = clauses.map(buildClause);
+  if (built.some((clause) => clause === undefined)) {
+    return invalid('syntax', span);
+  }
+  const generators = built.filter((clause): clause is ComprehensionNode => clause !== undefined);
+  return { kind: 'ListComp', elt, generators, span };
+}
+
+function buildCall(func: Expression, items: readonly CallArg[], span: Span): Expression {
+  const firstKeyword = items.findIndex((item) => item.kind === 'keyword');
+  const positionalAfterKeyword =
+    firstKeyword !== -1 && items.slice(firstKeyword).some((item) => item.kind !== 'keyword');
+  if (positionalAfterKeyword) {
+    return invalid('syntax', span);
+  }
+  const args = items.filter((item): item is Expression => item.kind !== 'keyword');
+  const keywords = items.filter((item): item is KeywordNode => item.kind === 'keyword');
+  return { kind: 'Call', func, args, keywords, span };
+}
+
 function applyTrailer(value: Expression, trailer: Trailer, span: Span): Expression {
   switch (trailer.kind) {
     case 'attr':
       return { kind: 'Attribute', value, attr: trailer.name, ctx: 'Load', span };
     case 'call':
-      return { kind: 'Call', func: value, args: trailer.args, span };
+      return buildCall(value, trailer.args, span);
     case 'sub':
       return { kind: 'Subscript', value, slice: trailer.slice, ctx: 'Load', span };
   }

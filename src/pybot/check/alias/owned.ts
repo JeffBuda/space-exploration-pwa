@@ -19,6 +19,7 @@ const NEW_BUILTINS: readonly string[] = Object.freeze([
   'range',
   'any',
   'all',
+  'isinstance',
   'print',
 ]);
 
@@ -34,10 +35,19 @@ const NEW_METHODS: readonly string[] = Object.freeze([
 
 type OwnedRule = (node: Expression, scope: DefScope) => boolean | undefined;
 
+const OWNED_DISPLAY_KINDS: readonly Expression['kind'][] = Object.freeze([
+  'List',
+  'Dict',
+  'Tuple',
+  'ListComp',
+  'Lambda',
+  'BinOp',
+  'UnaryOp',
+  'Compare',
+]);
+
 function displayOwned(node: Expression): boolean | undefined {
-  const isDisplay = node.kind === 'List' || node.kind === 'Dict' || node.kind === 'Tuple';
-  const isOperator = node.kind === 'BinOp' || node.kind === 'UnaryOp' || node.kind === 'Compare';
-  return isDisplay || isOperator ? true : undefined;
+  return OWNED_DISPLAY_KINDS.includes(node.kind) ? true : undefined;
 }
 
 function boolOwned(node: Expression, scope: DefScope): boolean | undefined {

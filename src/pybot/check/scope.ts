@@ -5,9 +5,16 @@ import type {
   FunctionDefNode,
   ImportFromNode,
   PyNode,
+  Span,
   Statement,
 } from '../ast/nodes';
 import { sortedBy } from './order';
+
+/** One local assignment site inside a def or comprehension, used to verify read-only lambda captures. */
+export interface LocalAssignment {
+  readonly span: Span;
+  readonly inLoop: boolean;
+}
 
 /**
  * The names of one def, as CPython's symtable classifies them (LANGUAGE.md section 4): a name bound anywhere in the
@@ -29,13 +36,113 @@ export function boundNames(statements: readonly Statement[]): readonly string[] 
   ]);
 }
 
-/** Every name a statement list reads, including inside nested expressions. */
-export function loadedNames(statements: readonly Statement[]): readonly string[] {
-  return statements
-    .flatMap(descendants)
-    .flatMap((node): readonly string[] =>
-      node.kind === 'Name' && node.ctx === 'Load' ? [node.id] : []
+interface CompScanState {
+  readonly bound: ReadonlySet<string>;
+  readonly names: readonly string[];
+}
+
+/** Free names read inside `node`, excluding names bound by inner lambdas or list comprehensions. */
+export function freeLoadedNames(
+  node: PyNode,
+  bound: ReadonlySet<string> = new Set()
+): readonly string[] {
+  if (node.kind === 'Name') {
+    return node.ctx === 'Load' && !bound.has(node.id) ? [node.id] : [];
+  }
+  if (node.kind === 'Lambda') {
+    const defaultReads = node.params.flatMap((param) =>
+      param.default === null ? [] : freeLoadedNames(param.default, bound)
     );
+    const innerBound = new Set([...bound, ...node.params.map((param) => param.name)]);
+    return [...defaultReads, ...freeLoadedNames(node.body, innerBound)];
+  }
+  if (node.kind === 'ListComp') {
+    const initial: CompScanState = { bound, names: [] };
+    const after = node.generators.reduce<CompScanState>((acc, clause): CompScanState => {
+      const iterReads = freeLoadedNames(clause.iter, acc.bound);
+      const nextBound = new Set([...acc.bound, ...targetNames(clause.target)]);
+      const ifReads = clause.ifs.flatMap((cond) => freeLoadedNames(cond, nextBound));
+      return { bound: nextBound, names: [...acc.names, ...iterReads, ...ifReads] };
+    }, initial);
+    return [...after.names, ...freeLoadedNames(node.elt, after.bound)];
+  }
+  return childrenOf(node).flatMap((child) => freeLoadedNames(child, bound));
+}
+
+/** Every name a statement list reads, excluding names bound by inner lambdas or list comprehensions. */
+export function loadedNames(statements: readonly Statement[]): readonly string[] {
+  return statements.flatMap((statement) => freeLoadedNames(statement));
+}
+
+interface AssignmentEntry {
+  readonly name: string;
+  readonly assignment: LocalAssignment;
+}
+
+function targetEntries(target: Expression, inLoop: boolean): readonly AssignmentEntry[] {
+  if (target.kind === 'Name') {
+    return [{ name: target.id, assignment: { span: target.span, inLoop } }];
+  }
+  if (target.kind === 'Tuple' || target.kind === 'List') {
+    return target.elts.flatMap((element) => targetEntries(element, inLoop));
+  }
+  return [];
+}
+
+function statementAssignments(statement: Statement, inLoop: boolean): readonly AssignmentEntry[] {
+  if (statement.kind === 'Assign') {
+    return statement.targets.flatMap((target) => targetEntries(target, inLoop));
+  }
+  if (statement.kind === 'AugAssign') {
+    return targetEntries(statement.target, inLoop);
+  }
+  if (statement.kind === 'For') {
+    return [
+      ...targetEntries(statement.target, true),
+      ...collectAssignments(statement.body, true),
+      ...collectAssignments(statement.orelse, inLoop),
+    ];
+  }
+  if (statement.kind === 'While') {
+    return [
+      ...collectAssignments(statement.body, true),
+      ...collectAssignments(statement.orelse, inLoop),
+    ];
+  }
+  if (statement.kind === 'If') {
+    return [
+      ...collectAssignments(statement.body, inLoop),
+      ...collectAssignments(statement.orelse, inLoop),
+    ];
+  }
+  return [];
+}
+
+function collectAssignments(
+  statements: readonly Statement[],
+  inLoop: boolean
+): readonly AssignmentEntry[] {
+  return statements.flatMap((statement) => statementAssignments(statement, inLoop));
+}
+
+/** Records every local assignment site in a def body, noting whether it occurs inside a loop. */
+export function localAssignmentMap(
+  statements: readonly Statement[]
+): ReadonlyMap<string, readonly LocalAssignment[]> {
+  return collectAssignments(statements, false).reduce<
+    ReadonlyMap<string, readonly LocalAssignment[]>
+  >((map, entry): ReadonlyMap<string, readonly LocalAssignment[]> => {
+    const prev = map.get(entry.name) ?? [];
+    return new Map([...map, [entry.name, [...prev, entry.assignment]]]);
+  }, new Map());
+}
+
+/** True when `assignSpan` occurs at or after `lambdaSpan` in source order. */
+export function isAtOrAfter(assignSpan: Span, lambdaSpan: Span): boolean {
+  return (
+    assignSpan.line > lambdaSpan.line ||
+    (assignSpan.line === lambdaSpan.line && assignSpan.col >= lambdaSpan.col)
+  );
 }
 
 export function functionScope(definition: FunctionDefNode): FunctionScope {
@@ -94,7 +201,7 @@ function nestedStatements(statement: Statement): readonly Statement[] {
   return [];
 }
 
-function targetNames(target: Expression): readonly string[] {
+export function targetNames(target: Expression): readonly string[] {
   if (target.kind === 'Name') {
     return [target.id];
   }
@@ -102,10 +209,6 @@ function targetNames(target: Expression): readonly string[] {
     return target.elts.flatMap(targetNames);
   }
   return [];
-}
-
-function descendants(node: PyNode): readonly PyNode[] {
-  return [node, ...childrenOf(node).flatMap(descendants)];
 }
 
 function unique(names: readonly string[]): readonly string[] {

@@ -121,7 +121,29 @@ function expressionFields(node: Expression): Json {
         orelse: toNormalForm(node.orelse),
       };
     case 'Call':
-      return { kind: 'Call', func: toNormalForm(node.func), args: many(node.args) };
+      return node.keywords.length === 0
+        ? { kind: 'Call', func: toNormalForm(node.func), args: many(node.args) }
+        : {
+            kind: 'Call',
+            func: toNormalForm(node.func),
+            args: many(node.args),
+            keywords: many(node.keywords),
+          };
+    case 'Lambda':
+      return {
+        kind: 'Lambda',
+        params: node.params.map((param) => param.name),
+        defaults: node.params.flatMap((param) =>
+          param.default === null ? [] : [toNormalForm(param.default)]
+        ),
+        body: toNormalForm(node.body),
+      };
+    case 'ListComp':
+      return {
+        kind: 'ListComp',
+        elt: toNormalForm(node.elt),
+        generators: many(node.generators),
+      };
     case 'Attribute':
       return { kind: 'Attribute', value: toNormalForm(node.value), attr: node.attr, ctx: node.ctx };
     case 'Subscript':
@@ -153,6 +175,17 @@ export function toNormalForm(node: PyNode): Json {
   if (node.kind === 'arg') {
     return { kind: 'arg', name: node.name };
   }
+  if (node.kind === 'keyword') {
+    return { kind: 'keyword', arg: node.arg, value: toNormalForm(node.value) };
+  }
+  if (node.kind === 'comprehension') {
+    return {
+      kind: 'comprehension',
+      target: toNormalForm(node.target),
+      iter: toNormalForm(node.iter),
+      ifs: many(node.ifs),
+    };
+  }
   return isExpression(node) ? expressionFields(node) : statementFields(node);
 }
 
@@ -164,6 +197,8 @@ const EXPRESSION_KINDS = new Set<string>([
   'BoolOp',
   'Compare',
   'IfExp',
+  'Lambda',
+  'ListComp',
   'Call',
   'Attribute',
   'Subscript',
