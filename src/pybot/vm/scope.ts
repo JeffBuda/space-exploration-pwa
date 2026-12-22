@@ -20,6 +20,9 @@ export function resolveStateValue(state: VmState, stateName: string, span: Span)
 
 /** Looks up a name inside an internal `pybot` helper-library frame (`home === 'pybot'`). */
 function lookupPreludeGlobal(state: VmState, name: string, span: Span): Step<Value> {
+  if (name === 'pybot') {
+    return done(state, { type: 'module', name: 'pybot' });
+  }
   const library = preludeNames().get(name);
   if (library !== undefined) {
     return done(state, library);

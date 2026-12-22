@@ -5,6 +5,7 @@ import { bindArguments, type CallArgs } from './arguments';
 import { buildsCollection, callBuiltin, isPrintBuiltin, readsItems } from './builtins';
 import { printCall } from './console';
 import { errorAt, type PyError } from './errors';
+import { callFluentNotes, isFluentNotesFn } from './fluentNotes';
 import { callExtreme, callSorted } from './keyedOps';
 import { spend } from './meter';
 import { chargeWork, settle } from './natives';
@@ -71,6 +72,9 @@ function callSpecialNative(
 
 /** Calls a builtin and charges what it read and built. print writes to the console instead of returning a value. */
 function callNative(state: VmState, name: string, callArgs: CallArgs, span: Span): Step<Value> {
+  if (isFluentNotesFn(name)) {
+    return callFluentNotes(state, name, callArgs, span);
+  }
   const keyed = callKeyedBuiltin(state, name, callArgs, span);
   if (keyed !== undefined) {
     return keyed;

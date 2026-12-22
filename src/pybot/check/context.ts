@@ -1,5 +1,5 @@
 import type { AliasNode, ImportFromNode, ImportNode, Span, Statement } from '../ast/nodes';
-import { isImportable, isPyBotSubmodule } from './names';
+import { isImportable, submoduleOf, type ScriptTarget } from './names';
 import { moduleBindings, type LocalAssignment } from './scope';
 
 export type { LocalAssignment } from './scope';
@@ -18,15 +18,17 @@ export interface Context {
   readonly names: ModuleNames;
   readonly locals: ReadonlySet<string> | undefined;
   readonly inLoop: boolean;
+  readonly target?: ScriptTarget;
   readonly localAssignments?: ReadonlyMap<string, readonly LocalAssignment[]>;
 }
 
-export function moduleContext(body: readonly Statement[]): Context {
-  return {
+export function moduleContext(body: readonly Statement[], target?: ScriptTarget): Context {
+  const base: Context = {
     names: { bound: new Set(moduleBindings(body)), modules: new Map(importedModuleEntries(body)) },
     locals: undefined,
     inLoop: false,
   };
+  return target === undefined ? base : { ...base, target };
 }
 
 export function bodyContext(
@@ -77,12 +79,14 @@ function plainImportEntries(statement: ImportNode): readonly (readonly [string, 
 }
 
 function fromImportEntries(statement: ImportFromNode): readonly (readonly [string, string])[] {
-  if (statement.level > 0 || statement.module !== 'pybot') {
+  if (statement.level > 0 || statement.module === null || !isImportable(statement.module)) {
     return [];
   }
-  return statement.names.flatMap((alias): readonly (readonly [string, string])[] =>
-    isPyBotSubmodule(alias.name) ? [[alias.asname ?? alias.name, `pybot.${alias.name}`]] : []
-  );
+  const parent = statement.module;
+  return statement.names.flatMap((alias): readonly (readonly [string, string])[] => {
+    const sub = submoduleOf(parent, alias.name);
+    return sub === undefined ? [] : [[alias.asname ?? alias.name, sub]];
+  });
 }
 
 /** Maps each module or submodule binding (`import math`, `from pybot import sensors as s`) to its canonical module name. */

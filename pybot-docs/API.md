@@ -141,3 +141,22 @@ Recon Probes run with strict fog projection and use six dedicated virtual module
 | `recon_mk3` | Recon Probe Mk III | `220` credits | `100` LY  | `20` s/LY | Scans systems, scans bodies, catalogs elements |
 
 When a requested compass bearing has no unvisited outgoing hyperlane, the engine resolves the closest available bearing deterministically by angular delta with lexicographic tie-breaking (`status.resolved_direction`).
+
+## 6. Fluent v1 API (`pybot.fluent.v1`)
+
+`pybot.fluent.v1` provides a natural-language `subject.verb(...)` layer on top of the raw `pybot.*` APIs, organized by programmable craft target so static **Check** catches incompatible capabilities at compile time:
+
+- **Ship AutoPylot:** `from pybot.fluent.v1.ship import cargo, exchange, flight, notes`
+- **Recon Probe:** `from pybot.fluent.v1.probe import log, notes, recon`
+- **Shared persistent memory:** `from pybot.fluent.v1 import notes` (also re-exported inside `ship` and `probe`)
+
+| Namespace       | Functions                                                                                                                                                                                                                        | Target                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `notes`         | `read(key, default=None)`, `write(key, value)`, `delete(key)`, `write_if_max(key, candidate)`, `increment(key, amount=1)`                                                                                                        | Shared (`ship` & `probe`) |
+| `ship.cargo`    | `amount(symbol)`, `free_space()`, `sell_all(symbol)`, `mine_until(symbol, units)`                                                                                                                                                | Ship AutoPylot            |
+| `ship.exchange` | `is_open()`, `highest_bid()`, `quote(symbol)`, `trade(symbol)`                                                                                                                                                                   | Ship AutoPylot            |
+| `ship.flight`   | `handle_minigame()`, `handle_interrupts()`, `first_action(steps)`, `dock_if_possible()`, `undock_if_docked()`, `survey_system()`, `travel_to(system_id)`, `nearest_port()`, `can_afford_trip(system_id)`, `fast_forward(tier=5)` | Ship AutoPylot            |
+| `probe.log`     | `info(message)`, `warn(message)`, `error(message)`                                                                                                                                                                               | Recon Probe               |
+| `probe.recon`   | `status()`, `current_system()`, `remaining_range()`, `scan_system_and_bodies()`, `advance(preferred_bearing=None)`, `first_action(steps)`                                                                                        | Recon Probe               |
+
+Power users can freely mix `pybot.fluent.v1` with raw `pybot.state`, `pybot.commands`, `pybot.queries`, or `pybot.telemetry`/`pybot.sensors`/`pybot.nav` in the same script without naming collisions. See [Typed API Reference — Fluent v1](reference/fluent-v1.md) for full docstrings.

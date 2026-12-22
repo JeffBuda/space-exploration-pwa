@@ -13,11 +13,19 @@ export type Callee =
 
 const user = (): Callee => ({ tag: 'user' });
 
-/** The pybot helpers are PyBot source that could keep their arguments, so they count as the script's own functions. */
+/** The pybot helpers and pure-Python fluent helpers could keep their arguments, so they count as user functions. */
+function isPurePyBotModule(module: string): boolean {
+  if (module === 'pybot' || module === 'pybot.helpers') {
+    return true;
+  }
+  return (
+    (module.startsWith('pybot.fluent.v1.ship.') || module.startsWith('pybot.fluent.v1.probe.')) &&
+    !module.endsWith('.notes')
+  );
+}
+
 function fromModule(module: string, member: string): Callee {
-  return module === 'pybot' || module === 'pybot.helpers'
-    ? user()
-    : { tag: 'module', module, member };
+  return isPurePyBotModule(module) ? user() : { tag: 'module', module, member };
 }
 
 function isLocal(name: string, scope: DefScope): boolean {

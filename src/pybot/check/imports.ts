@@ -1,11 +1,20 @@
 import type { AliasNode, ImportFromNode, ImportNode } from '../ast/nodes';
 import type { Context } from './context';
 import { diagnostic, type Diagnostic } from './diagnostic';
-import { isImportable, membersOf, RESERVED_NAMES } from './names';
+import {
+  isImportable,
+  membersOf,
+  memberTargetOf,
+  moduleTargetOf,
+  RESERVED_NAMES,
+  targetLabel,
+  type ScriptTarget,
+} from './names';
 
 /**
  * An import sits at the top level and names a whitelisted module (PLAN.md §4.1). Its names must be
- * v1 members of that module, and wildcard (`*`) imports are rejected for every module.
+ * v1 members of that module, wildcard (`*`) imports are rejected, and target-scoped checks reject
+ * capabilities that belong to a different craft (`ship` vs `probe`).
  */
 export function importDiagnostics(
   statement: ImportNode | ImportFromNode,
@@ -14,18 +23,42 @@ export function importDiagnostics(
   if (context.locals !== undefined) {
     return [diagnostic('import.not_top_level', statement.span)];
   }
-  return statement.kind === 'Import' ? plainImport(statement) : fromImport(statement);
+  return statement.kind === 'Import'
+    ? plainImport(statement, context.target)
+    : fromImport(statement, context.target);
 }
 
-function plainImport(statement: ImportNode): readonly Diagnostic[] {
-  return statement.names.flatMap((alias) =>
-    isImportable(alias.name)
-      ? aliasDiagnostics(alias)
-      : [diagnostic('import.module', alias.span, alias.name)]
-  );
+function targetMismatch(
+  subject: string,
+  required: ScriptTarget | 'shared',
+  active: ScriptTarget | undefined,
+  span: AliasNode['span']
+): readonly Diagnostic[] {
+  if (active === undefined || required === 'shared' || required === active) {
+    return [];
+  }
+  return [diagnostic('import.wrong_target', span, subject, targetLabel(required))];
 }
 
-function fromImport(statement: ImportFromNode): readonly Diagnostic[] {
+function plainImport(
+  statement: ImportNode,
+  target: ScriptTarget | undefined
+): readonly Diagnostic[] {
+  return statement.names.flatMap((alias): readonly Diagnostic[] => {
+    if (!isImportable(alias.name)) {
+      return [diagnostic('import.module', alias.span, alias.name)];
+    }
+    return [
+      ...targetMismatch(alias.name, moduleTargetOf(alias.name), target, alias.span),
+      ...aliasDiagnostics(alias),
+    ];
+  });
+}
+
+function fromImport(
+  statement: ImportFromNode,
+  target: ScriptTarget | undefined
+): readonly Diagnostic[] {
   if (statement.level > 0 || statement.module === null) {
     return [diagnostic('unsupported.relative_import', statement.span)];
   }
@@ -36,11 +69,29 @@ function fromImport(statement: ImportFromNode): readonly Diagnostic[] {
   if (!isImportable(moduleName)) {
     return [diagnostic('import.module', statement.span, moduleName)];
   }
-  return statement.names.flatMap((alias) =>
-    membersOf(moduleName).includes(alias.name)
-      ? aliasDiagnostics(alias)
-      : [diagnostic('import.member', alias.span, alias.name, moduleName)]
+  const modMismatch = targetMismatch(
+    moduleName,
+    moduleTargetOf(moduleName),
+    target,
+    statement.span
   );
+  if (modMismatch.length > 0) {
+    return modMismatch;
+  }
+  return statement.names.flatMap((alias): readonly Diagnostic[] => {
+    if (!membersOf(moduleName).includes(alias.name)) {
+      return [diagnostic('import.member', alias.span, alias.name, moduleName)];
+    }
+    return [
+      ...targetMismatch(
+        `${moduleName}.${alias.name}`,
+        memberTargetOf(moduleName, alias.name),
+        target,
+        alias.span
+      ),
+      ...aliasDiagnostics(alias),
+    ];
+  });
 }
 
 /** Renaming an import onto a different reserved game name is refused; same-name or non-reserved aliases are allowed. */

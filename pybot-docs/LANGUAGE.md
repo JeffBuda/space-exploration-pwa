@@ -54,6 +54,7 @@ Only Python builtins are implicitly in scope. **All** host state records, comman
 | `pybot.log`       | `emit`                                                                                                                                                                                                          |
 | `pybot.memory`    | `get`, `set`                                                                                                                                                                                                    |
 | `pybot.debug`     | `breakpoint`, `watch`, `dump_memory`                                                                                                                                                                            |
+| `pybot.fluent`    | Versioned fluent namespaces (`pybot.fluent.v1`, `pybot.fluent.v1.notes`, `pybot.fluent.v1.ship.{cargo,exchange,flight,notes}`, `pybot.fluent.v1.probe.{log,notes,recon}`)                                       |
 
 ## 2. Python 3.12 Keyword Support Matrix
 

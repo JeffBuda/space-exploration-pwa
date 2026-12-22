@@ -48,6 +48,7 @@ export type StructureCode =
   | 'import.module'
   | 'import.member'
   | 'import.not_top_level'
+  | 'import.wrong_target'
   | 'compare.is_not_none'
   | 'call.round_arity'
   | 'call.duplicate_keyword'
