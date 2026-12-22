@@ -61,7 +61,7 @@ const PYBOT_IDE_ALLOWED = [
   '^src/pybot(-ide)?/',
   '^src/components/(elements|ui)/',
   '^src/game/gameReducer\\.ts$',
-  '^src/lib/persistence\\.ts$',
+  '^src/lib/(persistence|copilot.*|shipCopilotParser|pybotVmLog)\\.ts$',
   '^src/engine/((.+\\.types)|mapTypes|constants)\\.ts$',
 ];
 const PYBOT_IDE_PACKAGES = [

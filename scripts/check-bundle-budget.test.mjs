@@ -3,6 +3,7 @@ import {
   THRESHOLDS,
   budgetFor,
   evaluateBudget,
+  isEditorChunk,
   isEntry,
   precachedChunks,
 } from './check-bundle-budget.mjs';
@@ -18,7 +19,9 @@ describe('budgetFor', () => {
   it('gives the entry chunk its own ceiling, and other chunks a smaller one', () => {
     expect(isEntry('index-abc.js')).toBe(true);
     expect(isEntry('signalJammerUi-abc.js')).toBe(false);
+    expect(isEditorChunk('PyBotCodeEditor-abc.js')).toBe(true);
     expect(budgetFor('index-abc.js').gzippedMax).toBe(THRESHOLDS.entryGzippedMax);
+    expect(budgetFor('PyBotCodeEditor-abc.js').gzippedMax).toBe(THRESHOLDS.editorChunkGzippedMax);
     expect(budgetFor('landerUi-abc.js').gzippedMax).toBe(THRESHOLDS.chunkGzippedMax);
     expect(budgetFor('index-abc.css').gzippedMax).toBe(THRESHOLDS.cssGzippedMax);
   });

@@ -5,13 +5,14 @@ import { join, relative, sep } from 'node:path';
 // The IDE is built into dist/pybot-ide/, which is served separately and excluded here.
 // When gate G1 is approved (docs/pybot/GATES.md), the deploy coupling (PB-098/PB-128) allows
 // the PyBot IDE and docs subpaths to appear in the service-worker denylist.
-// When gate G2 is approved (Phase 8), src/pybot/ runtime symbols are allowed in the mobile bundle,
-// while PyBotIDE and CodeMirror remain strictly forbidden from entering mobile bundle assets.
+// When gate G2 is approved (Phase 8+), src/pybot/ runtime symbols and the lazy-loaded in-game
+// CodeMirror editor chunk are allowed in the mobile bundle, while the out-of-game PyBotIDE
+// debugger workbench (`PyBotIDE`, `IdeWorkspace`) remains strictly forbidden from mobile assets.
 const IDE_DIRECTORY = 'pybot-ide';
 const DOCS_DIRECTORY = 'pybot-docs';
 const TEXT_EXTENSIONS = ['.js', '.css', '.html', '.json', '.webmanifest', '.svg', '.txt'];
 const MENTIONS_PYBOT = /pybot/i;
-const BUNDLED_IDE_OR_EDITOR = /@codemirror|@lezer\/python|cm-editor|PyBotIDE/;
+const BUNDLED_IDE_DEBUGGER = /\b(?:PyBotIDE|IdeWorkspace)\b/;
 
 const isMobileAsset = (path) =>
   !path.startsWith(`${IDE_DIRECTORY}/`) &&
@@ -21,10 +22,10 @@ const isMobileAsset = (path) =>
 export function pybotBundleProblems(files, { gatesApproved = false, g2Approved = false } = {}) {
   if (g2Approved) {
     return files
-      .filter(({ path, text }) => isMobileAsset(path) && BUNDLED_IDE_OR_EDITOR.test(text))
+      .filter(({ path, text }) => isMobileAsset(path) && BUNDLED_IDE_DEBUGGER.test(text))
       .map(
         ({ path }) =>
-          `${path} bundles PyBotIDE/CodeMirror; the mobile bundle must not include the IDE editor`
+          `${path} bundles PyBotIDE debugger; the mobile bundle must not include the out-of-game IDE workbench`
       );
   }
   if (gatesApproved) return [];
