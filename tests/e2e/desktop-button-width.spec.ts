@@ -37,31 +37,35 @@ async function wideButtons(page: Page): Promise<Offender[]> {
   }, MAX_BUTTON_WIDTH);
 }
 
-for (const width of [1440, 1100]) {
-  test.describe(`buttons stay below ${MAX_BUTTON_WIDTH}px at ${width}px wide`, () => {
-    test.use({
-      viewport: { width, height: 900 },
-      isMobile: false,
-      hasTouch: false,
-      deviceScaleFactor: 1,
-    });
+test.describe(`buttons stay below ${MAX_BUTTON_WIDTH}px at 1440px and 1100px wide`, () => {
+  test.use({
+    viewport: { width: 1440, height: 900 },
+    isMobile: false,
+    hasTouch: false,
+    deviceScaleFactor: 1,
+  });
 
-    for (const { name, state, hideDrawer } of PHASE_SCENARIOS) {
-      test(name, async ({ page }) => {
-        await seedGameRun(page, { state, lastTimestampMs: Date.now() });
-        await expect(
-          page.getByTestId('screen-stage').or(page.getByTestId('desktop-deck'))
-        ).toBeVisible();
-        expect(await wideButtons(page), `${name} default`).toEqual([]);
-        // No rail tabs to walk when the drawer is hidden by design.
-        if (width < 1280 || hideDrawer) return;
+  for (const { name, state, hideDrawer } of PHASE_SCENARIOS) {
+    test(name, async ({ page }) => {
+      await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+      await expect(
+        page.getByTestId('screen-stage').or(page.getByTestId('desktop-deck'))
+      ).toBeVisible();
+      expect(await wideButtons(page), `${name} default (1440px)`).toEqual([]);
+      if (!hideDrawer) {
         for (const tab of RAIL_TABS) {
           const trigger = page.getByRole('tab', { name: tab, exact: true });
           if ((await trigger.count()) === 0) continue;
           await trigger.click();
-          expect(await wideButtons(page), `${name} / ${tab}`).toEqual([]);
+          expect(await wideButtons(page), `${name} / ${tab} (1440px)`).toEqual([]);
         }
-      });
-    }
-  });
-}
+      }
+      // Resize in-place to verify the narrow desktop column without a second full page boot.
+      await page.setViewportSize({ width: 1100, height: 900 });
+      await expect(
+        page.getByTestId('screen-stage').or(page.getByTestId('desktop-deck'))
+      ).toBeVisible();
+      expect(await wideButtons(page), `${name} default (1100px)`).toEqual([]);
+    });
+  }
+});

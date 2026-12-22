@@ -43,58 +43,53 @@ async function openRoutedMap(page: Page, width: number, height: number) {
 }
 
 test.describe('Map main screen: route summary never clipped by the action dock', () => {
-  for (const { width, height } of VIEWPORTS) {
-    test(`route summary fully visible at ${width}x${height}`, async ({ page }) => {
-      await openRoutedMap(page, width, height);
+  test('route summary and map drawing area fit cleanly across all supported phone viewports', async ({
+    page,
+  }) => {
+    await openRoutedMap(page, VIEWPORTS[0].width, VIEWPORTS[0].height);
+    for (const { width, height } of VIEWPORTS) {
+      await page.setViewportSize({ width, height });
       await expectNoDocumentOverflow(page, `map sheet ${width}x${height}`);
       const peek = page.getByRole('button', { name: /Route to .+ · \d+ EN/ });
-      await expectVisibleWithoutScrolling(peek, 'route summary (RoutePeek)');
+      await expectVisibleWithoutScrolling(peek, `route summary ${width}x${height}`);
       await expectVisibleWithoutScrolling(
         page.getByRole('button', { name: 'Begin Transit', exact: true }),
-        'Begin Transit'
+        `Begin Transit ${width}x${height}`
       );
       await expectVisibleWithoutScrolling(
         page.getByRole('button', { name: 'Clear', exact: true }),
-        'Clear'
+        `Clear ${width}x${height}`
       );
       const peekBox = await peek.boundingBox();
-      if (!peekBox) throw new Error('route summary (RoutePeek) has no bounding box');
+      if (!peekBox) throw new Error(`route summary ${width}x${height} has no bounding box`);
       const dockBox = await boxOf(page, 'route-action-dock');
-      expect(peekBox.y + peekBox.height, 'summary clears the dock').toBeLessThanOrEqual(
-        dockBox.y + 0.5
-      );
-    });
-  }
-
-  test('short height: the map keeps a usable drawing area above the dock and the page never scrolls', async ({
-    page,
-  }) => {
-    await openRoutedMap(page, 375, 667);
-    const viewport = await boxOf(page, 'star-map-viewport');
-    expect(viewport.height, 'map drawing area on a 375x667 phone').toBeGreaterThanOrEqual(120);
-    await expectNoDocumentOverflow(page, 'map main screen 375x667');
-    await expectVisibleWithoutScrolling(
-      page.getByRole('button', { name: /Route to .+ · \d+ EN/ }),
-      'route summary at short height'
-    );
+      expect(
+        peekBox.y + peekBox.height,
+        `summary clears dock at ${width}x${height}`
+      ).toBeLessThanOrEqual(dockBox.y + 0.5);
+      if (width === 375 && height === 667) {
+        const viewport = await boxOf(page, 'star-map-viewport');
+        expect(viewport.height, 'map drawing area on a 375x667 phone').toBeGreaterThanOrEqual(120);
+      }
+    }
   });
 });
 
 test.describe('Shell contract across phases at short and reference heights', () => {
-  for (const { width, height } of [
-    { width: 320, height: 568 },
-    { width: 390, height: 844 },
-  ]) {
-    for (const { name, state } of PHASE_SCENARIOS) {
-      test(`${name} at ${width}x${height}: no page scroll, nothing clipped`, async ({ page }) => {
+  for (const { name, state } of PHASE_SCENARIOS) {
+    test(`${name} at 390x844 and 320x568: no page scroll, nothing clipped`, async ({ page }) => {
+      await holdMinigameClock(page, name);
+      await seedGameRun(page, { state, lastTimestampMs: Date.now() });
+      for (const { width, height } of [
+        { width: 390, height: 844 },
+        { width: 320, height: 568 },
+      ]) {
         await page.setViewportSize({ width, height });
-        await holdMinigameClock(page, name);
-        await seedGameRun(page, { state, lastTimestampMs: Date.now() });
         await expect(page.getByTestId('app-shell')).toBeVisible();
         await expectNoDocumentOverflow(page, `${name} ${width}x${height}`);
         await expectCleanLayout(page, `${name} ${width}x${height}`);
-      });
-    }
+      }
+    });
   }
 });
 

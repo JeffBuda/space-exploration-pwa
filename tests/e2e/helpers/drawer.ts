@@ -23,7 +23,7 @@ export async function waitForDrawerSettled(page: Page): Promise<void> {
           const now = read();
           stable = now === last ? stable + 1 : 0;
           last = now;
-          if (stable >= 5) resolve(true);
+          if (stable >= 3) resolve(true);
           else requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
