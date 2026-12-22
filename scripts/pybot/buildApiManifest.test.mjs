@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { registryCommands, renderManifest } from './buildApiManifest.mjs';
+import { manifestMatches, registryCommands, renderManifest } from './buildApiManifest.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const REGISTRY = readFileSync(
@@ -64,5 +64,13 @@ describe('pybot:manifest: the PyBot names come from the command registry (R4)', 
     expect(renderManifest(REGISTRY)).toBe(rendered);
     expect(rendered.endsWith('\n')).toBe(true);
     expect(JSON.parse(rendered).generatedFrom).toBe('src/engine/commands.ts');
+  });
+
+  it('tolerates CRLF line endings when checking a committed manifest', () => {
+    const rendered = renderManifest(REGISTRY);
+    const crlf = rendered.replace(/\n/g, '\r\n');
+    expect(manifestMatches(crlf, rendered)).toBe(true);
+    expect(manifestMatches(null, rendered)).toBe(false);
+    expect(manifestMatches('{}\n', rendered)).toBe(false);
   });
 });
