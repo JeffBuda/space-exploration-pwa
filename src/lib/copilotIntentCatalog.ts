@@ -14,7 +14,6 @@
  * what is legal.
  */
 
-import { AUTOBOT_INTENTS } from './copilotAutobotIntents';
 import { PYBOT_INTENTS } from './copilotPybotIntents';
 import { EXACT_INTENTS } from './copilotExactCommands';
 import { LOCAL_INTENTS } from './copilotLocalIntents';
@@ -266,7 +265,7 @@ const CORE: readonly IntentDefinition[] = [
   },
   {
     id: 'launch_probe',
-    examples: ['launch {tier} probe {direction}', 'probe recon NE', 'launch survey probe east'],
+    examples: ['launch {tier} probe {direction}', 'probe recon NE', 'launch mk2 probe east'],
     aliases: ['launch probe', 'probe'],
     requiredSlots: ['tier', 'direction'],
     readOnly: false,
@@ -336,7 +335,6 @@ export const INTENTS: readonly IntentDefinition[] = [
   ...INSPECTION_INTENTS,
   ...PROBE_INTENTS,
   ...EXACT_INTENTS,
-  ...AUTOBOT_INTENTS,
   ...PYBOT_INTENTS,
 ];
 

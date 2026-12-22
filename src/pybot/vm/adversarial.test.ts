@@ -31,6 +31,8 @@ function statusOf(source: string) {
 }
 
 const inMain = (body: string) => `def main():\n${body}\n`;
+const withState = (imports: string, body: string) =>
+  `from pybot.state import ${imports}\ndef main():\n${body}\n`;
 
 const LOOPS_AND_SIZE: readonly FaultRow[] = [
   {
@@ -114,9 +116,9 @@ const HOST_AND_PROTOTYPE: readonly FaultRow[] = [
   },
   {
     name: 'ship.__class__ (host not bound until S3-1)',
-    source: inMain('    return ship.__class__'),
+    source: withState('ship', '    return ship.__class__'),
     kind: 'NameError',
-    line: 2,
+    line: 3,
   },
 ];
 
@@ -129,33 +131,33 @@ const COMMAND_ABUSE: readonly FaultRow[] = [
 const MEMORY_ROWS: readonly FaultRow[] = [
   {
     name: 'a tuple into memory',
-    source: inMain('    memory["t"] = (1, 2)'),
+    source: withState('memory', '    memory["t"] = (1, 2)'),
     kind: 'MemoryTypeError',
-    line: 2,
+    line: 3,
   },
   {
     name: 'a function into memory',
-    source: inMain('    memory["f"] = main'),
+    source: withState('memory', '    memory["f"] = main'),
     kind: 'MemoryTypeError',
-    line: 2,
+    line: 3,
   },
   {
     name: 'NaN (infinity minus infinity) into memory',
-    source: inMain('    memory["n"] = 1e308 * 10 - 1e308 * 10'),
+    source: withState('memory', '    memory["n"] = 1e308 * 10 - 1e308 * 10'),
     kind: 'MemoryTypeError',
-    line: 2,
+    line: 3,
   },
   {
     name: 'an int key into memory',
-    source: inMain('    memory[1] = 2'),
+    source: withState('memory', '    memory[1] = 2'),
     kind: 'MemoryTypeError',
-    line: 2,
+    line: 3,
   },
   {
     name: 'two 40,000-character strings into memory',
-    source: inMain('    memory["a"] = "x" * 40000\n    memory["b"] = "x" * 40000'),
+    source: withState('memory', '    memory["a"] = "x" * 40000\n    memory["b"] = "x" * 40000'),
     kind: 'MemoryLimit',
-    line: 3,
+    line: 4,
   },
 ];
 
@@ -192,7 +194,7 @@ describe('charter S2-6: every runtime row of the adversarial corpus faults with 
 
 describe('charter S2-6: rows Check refuses are refused by name, before any run', () => {
   const refusals: readonly (readonly [string, string, string])[] = [
-    ['getattr', inMain('    return getattr(ship, "energy")'), 'name.unavailable'],
+    ['getattr', withState('ship', '    return getattr(ship, "energy")'), 'name.unavailable'],
     ['eval', inMain('    return eval("1")'), 'name.unavailable'],
     ['__import__("os")', inMain('    return __import__("os")'), 'name.unavailable'],
     ['a comprehension', inMain('    return [x for x in [1]]'), 'unsupported.comprehension'],
@@ -203,7 +205,7 @@ describe('charter S2-6: rows Check refuses are refused by name, before any run',
     expect(assertOnlyDiagnostic(source).code).toBe(code);
   });
 
-  it('accepts a script that only reads the host name memory', () => {
-    expect(checkSource(inMain('    return len(memory)')).ok).toBe(true);
+  it('accepts a script that only reads the imported host name memory', () => {
+    expect(checkSource(withState('memory', '    return len(memory)')).ok).toBe(true);
   });
 });

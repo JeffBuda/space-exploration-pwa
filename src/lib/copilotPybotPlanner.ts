@@ -1,19 +1,23 @@
 /**
- * What a PyBot command does against the live state, for the Ship Co-Pilot: status, activate a
- * library script, deactivate, read-only trial test, reset memory, list library scripts, and
- * show recent console output. Every mutation is a reducer action (`PYBOT_ACTIVATE`,
+ * What an AutoPylot (`pybot`) command does against the live state, for the Ship Co-Pilot:
+ * status, memory dump, activate/run/switch script, pause, resume, abort/deactivate, read-only
+ * trial test, reset memory, list library scripts, and show recent console output.
+ * Every mutation is a reducer action (`PYBOT_ACTIVATE`, `PYBOT_PAUSE`, `PYBOT_RESUME`,
  * `PYBOT_DEACTIVATE`, `PYBOT_RESET_MEMORY`); StarBot never mutates state itself. Pure.
  */
+import { PYBOT_MEMORY_MAX_BYTES, utf8Bytes } from '@/engine/gameStateMachine.pybot';
 import type { GameState } from '@/engine/gameStateMachine.types';
+import { formatWholeNumber } from './formatNumber';
 import { getPyBotConsoleSnapshot } from './pybotConsole';
 import { STARTER_SCRIPTS, findPyBotScriptByName, getPyBotLibrarySnapshot } from './pybotLibrary';
 import { checkPyBotScript, runPyBotTrial, seedPyBotRng } from './pybotRuntime';
 import { pybotModeLabel, pybotStatusRows } from './pybotView';
 import { actionPlan, blockedPlan, plural, readOnlyPlan } from './copilotPlanSupport';
 import type { PybotCommand } from './copilotPybotTypes';
-import type { CopilotCommand, CopilotPlan } from './copilotTypes';
+import type { CopilotCardRow, CopilotCommand, CopilotPlan } from './copilotTypes';
 
 const LOG_TAIL_LINES = 10;
+const DUMP_VALUE_MAX_CHARS = 80;
 
 // ── Status ───────────────────────────────────────────────────────────────────
 
@@ -21,43 +25,116 @@ function statusHeadline(state: GameState): string {
   const { pybot } = state;
   const label = pybotModeLabel(pybot.mode).toLowerCase();
   if (pybot.mode === 'IDLE' && pybot.scriptId === '') {
-    return 'PyBot is idle. Say “pybot activate Starter Miner” to start a script.';
+    return 'AutoPylot is idle. Say “autopylot run” or “autopylot script Starter Miner” to start a script.';
   }
   const script = pybot.scriptName ? ` (${pybot.scriptName})` : '';
   const faultNote = pybot.fault
     ? ` Fault: ${pybot.fault.kind} line ${pybot.fault.line}: ${pybot.fault.message}.`
     : '';
-  return `PyBot is ${label}${script}.${faultNote}`;
+  return `AutoPylot is ${label}${script}.${faultNote}`;
 }
 
 function planStatus(state: GameState): CopilotPlan {
-  return readOnlyPlan('PyBot status', {
+  return readOnlyPlan('AutoPylot status', {
     text: statusHeadline(state),
-    card: { title: 'PyBot', rows: pybotStatusRows(state) },
+    card: { title: 'AutoPylot', rows: pybotStatusRows(state) },
   });
 }
 
-// ── Activate ─────────────────────────────────────────────────────────────────
+// ── Dump memory ──────────────────────────────────────────────────────────────
+
+function formatMemoryValue(value: unknown): string {
+  const encoded = JSON.stringify(value);
+  return encoded.length > DUMP_VALUE_MAX_CHARS
+    ? `${encoded.slice(0, DUMP_VALUE_MAX_CHARS - 1)}…`
+    : encoded;
+}
+
+function planDump(state: GameState): CopilotPlan {
+  const { memory } = state.pybot;
+  const json = JSON.stringify(memory);
+  const bytes = utf8Bytes(json);
+  const entries = Object.entries(memory).sort(([a], [b]) => a.localeCompare(b));
+  const sizeLabel = `${formatWholeNumber(bytes)} B / ${formatWholeNumber(PYBOT_MEMORY_MAX_BYTES)} B`;
+
+  if (entries.length === 0) {
+    return readOnlyPlan('AutoPylot memory dump', {
+      text: `AutoPylot memory is empty (0 keys, ${formatWholeNumber(bytes)} B).`,
+      card: {
+        title: 'AutoPylot Memory',
+        rows: [
+          { label: 'Keys', value: '0' },
+          { label: 'Size', value: sizeLabel },
+        ],
+      },
+    });
+  }
+
+  const rows: CopilotCardRow[] = [
+    { label: 'Keys', value: formatWholeNumber(entries.length) },
+    { label: 'Size', value: sizeLabel },
+    ...entries.map(([key, value]) => ({
+      label: key,
+      value: formatMemoryValue(value),
+    })),
+  ];
+  const keyNames = entries.map(([key]) => key).join(', ');
+  return readOnlyPlan('AutoPylot memory dump', {
+    text: `AutoPylot memory: ${plural(entries.length, 'key')} (${sizeLabel}): ${keyNames}.`,
+    card: { title: 'AutoPylot Memory', rows },
+  });
+}
+
+// ── Activate / run / switch script ───────────────────────────────────────────
+
+interface ResolvedScript {
+  readonly id: string;
+  readonly name: string;
+  readonly source: string;
+  readonly languageVersion: number;
+}
+
+function resolveTargetScript(
+  command: Extract<PybotCommand, { kind: 'pybot_activate' }>,
+  state: GameState
+): ResolvedScript | { readonly error: string } {
+  if (command.scriptName !== undefined) {
+    const found = findPyBotScriptByName(command.scriptName);
+    if (found === undefined) {
+      const names = getPyBotLibrarySnapshot()
+        .map((entry) => entry.name)
+        .join(', ');
+      return {
+        error: `No AutoPylot script named “${command.scriptName}”. Available scripts: ${names || 'none'}.`,
+      };
+    }
+    return found;
+  }
+  if (state.pybot.source.trim() !== '' && state.pybot.scriptId.trim() !== '') {
+    return {
+      id: state.pybot.scriptId,
+      name: state.pybot.scriptName || state.pybot.scriptId,
+      source: state.pybot.source,
+      languageVersion: state.pybot.languageVersion,
+    };
+  }
+  return STARTER_SCRIPTS[0];
+}
 
 function planActivate(
   command: Extract<PybotCommand, { kind: 'pybot_activate' }>,
   state: GameState
 ): CopilotPlan {
-  const intent = `Activate PyBot script “${command.scriptName}”`;
+  const label = command.scriptName ?? (state.pybot.scriptName || STARTER_SCRIPTS[0].name);
+  const intent = `Activate AutoPylot script “${label}”`;
   if (state.gamePhase === 'INSTALL_GATE' || state.gamePhase === 'END_GAME') {
-    return blockedPlan(intent, 'PyBot cannot be activated on this screen.');
+    return blockedPlan(intent, 'AutoPylot cannot be activated on this screen.');
   }
-  const script = findPyBotScriptByName(command.scriptName);
-  if (script === undefined) {
-    const names = getPyBotLibrarySnapshot()
-      .map((entry) => entry.name)
-      .join(', ');
-    return blockedPlan(
-      intent,
-      `No PyBot script named “${command.scriptName}”. Available scripts: ${names || 'none'}.`
-    );
+  const resolved = resolveTargetScript(command, state);
+  if ('error' in resolved) {
+    return blockedPlan(intent, resolved.error);
   }
-  const checked = checkPyBotScript(script.source);
+  const checked = checkPyBotScript(resolved.source);
   if (!checked.ok) {
     const detail = checked.diagnostics
       .slice(0, 3)
@@ -65,12 +142,10 @@ function planActivate(
       .join('; ');
     return blockedPlan(
       intent,
-      `PyBot script “${script.name}” failed Check: ${detail || 'invalid source'}.`
+      `AutoPylot script “${resolved.name}” failed Check: ${detail || 'invalid source'}.`
     );
   }
-  const pausesAutobot = state.autobot.mode === 'ACTIVE';
-  const autobotNote = pausesAutobot ? ' (will pause AutoBot)' : '';
-  const summary = `Activate PyBot script “${script.name}”${autobotNote}`;
+  const summary = `Activate AutoPylot script “${resolved.name}”`;
   return actionPlan(
     state,
     summary,
@@ -78,31 +153,64 @@ function planActivate(
       {
         type: 'PYBOT_ACTIVATE',
         payload: {
-          scriptId: script.id,
-          scriptName: script.name,
-          source: script.source,
-          languageVersion: script.languageVersion,
+          scriptId: resolved.id,
+          scriptName: resolved.name,
+          source: resolved.source,
+          languageVersion: resolved.languageVersion,
           rng: seedPyBotRng(state.originalSeed),
         },
       },
     ],
     () => ({
-      text: pausesAutobot
-        ? `PyBot activated with “${script.name}”. AutoBot has been paused.`
-        : `PyBot activated with “${script.name}”.`,
+      text: `AutoPylot activated with “${resolved.name}”.`,
     })
   );
 }
 
-// ── Deactivate ───────────────────────────────────────────────────────────────
+// ── Pause / Resume / Abort (Deactivate) ──────────────────────────────────────
+
+function planPause(state: GameState): CopilotPlan {
+  const summary = 'Pause AutoPylot';
+  if (state.pybot.mode !== 'ACTIVE') {
+    return blockedPlan(
+      summary,
+      `AutoPylot is not running (currently ${pybotModeLabel(state.pybot.mode).toLowerCase()}).`
+    );
+  }
+  return actionPlan(
+    state,
+    summary,
+    [{ type: 'PYBOT_PAUSE', payload: { reason: 'Paused via StarBot' } }],
+    () => ({ text: 'AutoPylot paused. Say “autopylot resume” to continue.' })
+  );
+}
+
+function planResume(state: GameState): CopilotPlan {
+  const summary = 'Resume AutoPylot';
+  if (state.gamePhase === 'INSTALL_GATE' || state.gamePhase === 'END_GAME') {
+    return blockedPlan(summary, 'AutoPylot cannot be resumed on this screen.');
+  }
+  if (state.pybot.mode !== 'PAUSED' && state.pybot.mode !== 'FAULT') {
+    return blockedPlan(
+      summary,
+      `AutoPylot is not paused or faulted (currently ${pybotModeLabel(state.pybot.mode).toLowerCase()}).`
+    );
+  }
+  if (state.pybot.source.trim() === '') {
+    return blockedPlan(summary, 'No AutoPylot script loaded. Say “autopylot run” to start one.');
+  }
+  return actionPlan(state, summary, [{ type: 'PYBOT_RESUME' }], () => ({
+    text: `AutoPylot resumed (${state.pybot.scriptName || 'script'}).`,
+  }));
+}
 
 function planDeactivate(state: GameState): CopilotPlan {
-  const summary = 'Deactivate PyBot';
+  const summary = 'Deactivate AutoPylot';
   if (state.pybot.mode === 'IDLE') {
-    return blockedPlan(summary, 'PyBot is already idle.');
+    return blockedPlan(summary, 'AutoPylot is already idle.');
   }
   return actionPlan(state, summary, [{ type: 'PYBOT_DEACTIVATE' }], () => ({
-    text: 'PyBot deactivated.',
+    text: 'AutoPylot deactivated.',
   }));
 }
 
@@ -150,17 +258,17 @@ function planTest(state: GameState): CopilotPlan {
   if (!trial.ok) {
     headline =
       trial.fault !== null
-        ? `PyBot trial of “${label}” faulted: ${trial.fault.kind} (line ${trial.fault.line}): ${trial.fault.message}.`
-        : `PyBot trial of “${label}” failed Check with ${plural(trial.diagnostics.length, 'diagnostic')}.`;
+        ? `AutoPylot trial of “${label}” faulted: ${trial.fault.kind} (line ${trial.fault.line}): ${trial.fault.message}.`
+        : `AutoPylot trial of “${label}” failed Check with ${plural(trial.diagnostics.length, 'diagnostic')}.`;
   } else if (trial.commandText !== null) {
-    headline = `PyBot trial of “${label}” returned ${trial.commandText} (${plural(trial.plannedActionTypes.length, 'planned action')}). No state changed.`;
+    headline = `AutoPylot trial of “${label}” returned ${trial.commandText} (${plural(trial.plannedActionTypes.length, 'planned action')}). No state changed.`;
   } else {
-    headline = `PyBot trial of “${label}” returned no command. No state changed.`;
+    headline = `AutoPylot trial of “${label}” returned no command. No state changed.`;
   }
 
-  return readOnlyPlan('PyBot trial test', {
+  return readOnlyPlan('AutoPylot trial test', {
     text: headline,
-    card: { title: 'PyBot Trial', rows },
+    card: { title: 'AutoPylot Trial', rows },
   });
 }
 
@@ -168,9 +276,9 @@ function planTest(state: GameState): CopilotPlan {
 
 function planResetMemory(state: GameState): CopilotPlan {
   const keyCount = Object.keys(state.pybot.memory).length;
-  const summary = 'Reset PyBot memory';
+  const summary = 'Reset AutoPylot memory';
   return actionPlan(state, summary, [{ type: 'PYBOT_RESET_MEMORY' }], () => ({
-    text: `PyBot memory cleared (${plural(keyCount, 'key')} removed).`,
+    text: `AutoPylot memory cleared (${plural(keyCount, 'key')} removed).`,
   }));
 }
 
@@ -179,16 +287,18 @@ function planResetMemory(state: GameState): CopilotPlan {
 function planListScripts(): CopilotPlan {
   const scripts = getPyBotLibrarySnapshot();
   if (scripts.length === 0) {
-    return readOnlyPlan('PyBot script library', { text: 'No PyBot scripts in the library.' });
+    return readOnlyPlan('AutoPylot script library', {
+      text: 'No AutoPylot scripts in the library.',
+    });
   }
   const rows = scripts.map((script) => ({
     label: script.name,
     value: script.builtIn ? `${script.id} (built-in)` : script.id,
   }));
   const names = scripts.map((script) => script.name).join(', ');
-  return readOnlyPlan('PyBot script library', {
-    text: `${plural(scripts.length, 'PyBot script')}: ${names}.`,
-    card: { title: 'PyBot Scripts', rows },
+  return readOnlyPlan('AutoPylot script library', {
+    text: `${plural(scripts.length, 'AutoPylot script')}: ${names}.`,
+    card: { title: 'AutoPylot Scripts', rows },
   });
 }
 
@@ -197,7 +307,7 @@ function planListScripts(): CopilotPlan {
 function planLog(): CopilotPlan {
   const snapshot = getPyBotConsoleSnapshot();
   if (snapshot.length === 0) {
-    return readOnlyPlan('PyBot console log', { text: 'The PyBot console is empty.' });
+    return readOnlyPlan('AutoPylot console log', { text: 'The AutoPylot console is empty.' });
   }
   const tail = snapshot.slice(-LOG_TAIL_LINES);
   const lines = tail.map((entry) => `[${entry.kind}] ${entry.message}`);
@@ -205,9 +315,9 @@ function planLog(): CopilotPlan {
     label: `#${entry.seq} ${entry.kind}`,
     value: entry.message,
   }));
-  return readOnlyPlan('PyBot console log', {
-    text: `Last ${plural(tail.length, 'PyBot console line')}:\n${lines.join('\n')}`,
-    card: { title: 'PyBot Console', rows },
+  return readOnlyPlan('AutoPylot console log', {
+    text: `Last ${plural(tail.length, 'AutoPylot console line')}:\n${lines.join('\n')}`,
+    card: { title: 'AutoPylot Console', rows },
   });
 }
 
@@ -215,7 +325,10 @@ function planLog(): CopilotPlan {
 
 const PYBOT_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'pybot_status',
+  'pybot_dump',
   'pybot_activate',
+  'pybot_pause',
+  'pybot_resume',
   'pybot_deactivate',
   'pybot_test',
   'pybot_reset_memory',
@@ -227,13 +340,19 @@ export function isPybotCommand(command: CopilotCommand): command is PybotCommand
   return PYBOT_KINDS.has(command.kind);
 }
 
-/** The plan for one PyBot command. */
+/** The plan for one AutoPylot command. */
 export function planPybotCommand(command: PybotCommand, state: GameState): CopilotPlan {
   switch (command.kind) {
     case 'pybot_status':
       return planStatus(state);
+    case 'pybot_dump':
+      return planDump(state);
     case 'pybot_activate':
       return planActivate(command, state);
+    case 'pybot_pause':
+      return planPause(state);
+    case 'pybot_resume':
+      return planResume(state);
     case 'pybot_deactivate':
       return planDeactivate(state);
     case 'pybot_test':

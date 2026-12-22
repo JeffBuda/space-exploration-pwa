@@ -26,7 +26,7 @@ export function callRandom(
 ): Step<Value> {
   const precheck = spend(state, span, DRAW_COST * minimumDraws(name, args));
   if (!precheck.ok) {
-    return failure(state, precheck.error);
+    return precheck;
   }
   const outcome = runRandomFunction(name, state.random, args, span);
   if (!outcome.ok) {
@@ -42,7 +42,7 @@ export function callRandom(
 function settleDraws(state: VmState, name: string, result: RandomResult, span: Span): Step<Value> {
   const charged = spend(state, span, DRAW_COST * result.draws);
   if (!charged.ok) {
-    return failure(state, charged.error);
+    return charged;
   }
   const advanced: VmState = { ...charged.state, random: result.state };
   const settled = settle(advanced, [result.value], allocatesResult(name), span);
@@ -78,7 +78,7 @@ function shuffleNamedList(
   }
   const precheck = spend(place.state, span, DRAW_COST * minimumDraws(name, [current.value]));
   if (!precheck.ok) {
-    return failure(place.state, precheck.error);
+    return precheck;
   }
   const outcome = runRandomFunction(name, place.state.random, [current.value], span);
   if (!outcome.ok) {
@@ -86,7 +86,7 @@ function shuffleNamedList(
   }
   const charged = spend(place.state, span, DRAW_COST * outcome.value.draws);
   if (!charged.ok) {
-    return failure(place.state, charged.error);
+    return charged;
   }
   const advanced: VmState = { ...charged.state, random: outcome.value.state };
   const updated = outcome.value.updated;

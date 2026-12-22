@@ -24,24 +24,23 @@ const INTERNAL = [
   'MINIGAME_ABORT',
   'MINIGAME_ACKNOWLEDGE_RESULT',
   'MINIGAME_SUBMIT',
+  'PROBE_CLEAR_FAULT',
+  'PROBE_STEP',
   'PYBOT_ACTIVATE',
   'PYBOT_DEACTIVATE',
   'PYBOT_PAUSE',
   'PYBOT_RESET_MEMORY',
   'PYBOT_RESUME',
   'PYBOT_STEP',
-  'RECORD_AUTOBOT_STEP',
   'RESET_TUTORIAL',
-  'SET_AUTOBOT_MODE',
   'SET_TUTORIAL_ENABLED',
   'SET_TUTORIAL_SCREEN_UNDERSTOOD',
-  'START_AUTOBOT_CHARTER',
   'START_MINIGAME',
   'TICK',
   'TOGGLE_DEBUG_CONSOLE',
   'TOGGLE_SYSTEM_MENU',
   'TRIGGER_PIRATE_AMBUSH',
-  'UPDATE_AUTOBOT_ORDERS',
+  'UPDATE_PROBE_SCRIPT',
 ];
 
 const ALL_PHASES: readonly GamePhase[] = [
@@ -101,9 +100,9 @@ describe('INTENT_LEDGER classification', () => {
     expect('ADVANCE_MINING' in INTENT_LEDGER).toBe(false);
   });
 
-  it('classifies all 70 actions', () => {
+  it('classifies all 69 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(70);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(69);
   });
 });
 
@@ -191,7 +190,9 @@ describe('phase guards', () => {
     expect(phasesWhereLegal('SCAN_CURRENT_SYSTEM', { scannedSystemIds: ['sol'] })).toEqual([]);
     expect(phasesWhereLegal('SCAN_CURRENT_SYSTEM', { currentEnergy: 0 })).toEqual([]);
     expect(phasesWhereLegal('LAUNCH_PROBE')).toEqual([]);
-    expect(phasesWhereLegal('LAUNCH_PROBE', { probes: { recon: 1, survey: 0 } })).toHaveLength(2);
+    expect(
+      phasesWhereLegal('LAUNCH_PROBE', { probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 } })
+    ).toHaveLength(2);
   });
 
   it('lets time skip run only against a running timer', () => {
@@ -332,16 +333,16 @@ describe('plans use observed facts, not caller numbers', () => {
   });
 
   it('probe intents need a tier the ship owns and a real direction', () => {
-    const owned = baseObservation({ probes: { recon: 1, survey: 0 } });
+    const owned = baseObservation({ probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 } });
     const launch = intentOf('LAUNCH_PROBE');
-    expect(launch.plan(owned, { tierId: 'recon', direction: 'N' })).toEqual([
-      { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: 'N' } },
+    expect(launch.plan(owned, { tierId: 'recon_mk1', direction: 'N' })).toEqual([
+      { type: 'LAUNCH_PROBE', payload: { tierId: 'recon_mk1', direction: 'N' } },
     ]);
-    expect(launch.plan(owned, { tierId: 'survey', direction: 'N' })).toEqual([]);
-    expect(launch.plan(owned, { tierId: 'recon', direction: 'X' })).toEqual([]);
+    expect(launch.plan(owned, { tierId: 'recon_mk2', direction: 'N' })).toEqual([]);
+    expect(launch.plan(owned, { tierId: 'recon_mk1', direction: 'X' })).toEqual([]);
     const buy = intentOf('BUY_PROBE');
-    expect(buy.plan(baseObservation(), { tierId: 'survey' })).toEqual([
-      { type: 'BUY_PROBE', payload: { tierId: 'survey' } },
+    expect(buy.plan(baseObservation(), { tierId: 'recon_mk2' })).toEqual([
+      { type: 'BUY_PROBE', payload: { tierId: 'recon_mk2' } },
     ]);
     expect(buy.plan(baseObservation(), { tierId: 'nope' })).toEqual([]);
   });

@@ -99,14 +99,14 @@ function runChecked(program: CheckedProgram): RanOutcome {
   const report = runWithConsole(program, seededRandom(GOLDEN_RANDOM_SEED));
   const printed = printedText(report.console);
   const { outcome } = report;
-  return outcome.status === 'returned'
-    ? { status: 'returned', value: encodeValue(outcome.value), printed, error: null }
-    : {
-        status: 'raised',
-        value: null,
-        printed,
-        error: { type: outcome.error.kind, line: outcome.error.span.line },
-      };
+  if (outcome.status === 'returned') {
+    return { status: 'returned', value: encodeValue(outcome.value), printed, error: null };
+  }
+  const error =
+    outcome.status === 'raised'
+      ? { type: outcome.error.kind, line: outcome.error.span.line }
+      : { type: 'Paused', line: outcome.pause.line };
+  return { status: 'raised', value: null, printed, error };
 }
 
 function refusalOf(source: string, diagnostics: readonly Diagnostic[]): PyBotOutcome {

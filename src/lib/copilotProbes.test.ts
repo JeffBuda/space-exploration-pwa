@@ -13,7 +13,7 @@ const FIXED_DRAW = (): number => 0.5;
 
 /** Sol in the fixture sector, with one probe per launch, all from Sol. */
 function launched(launches: readonly (readonly [ProbeTierId, ProbeDirection])[], seconds = 0) {
-  const owned = { recon: 0, survey: 0 };
+  const owned = { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 };
   for (const [tier] of launches) owned[tier] += 1;
   const base = buildCopilotState({ probes: owned });
   const flying = launches.reduce(
@@ -23,9 +23,9 @@ function launched(launches: readonly (readonly [ProbeTierId, ProbeDirection])[],
   return seconds > 0 ? advanceProbesBySeconds(flying, seconds) : flying;
 }
 
-/** One Recon probe heading east: Sol to Kepler-186 (3 LY, 60 s), then on to Tesla (4 LY, 80 s). */
+/** One Recon Mk I probe heading east: Sol to Kepler-186 (3 LY, 60 s), then on to Tesla (4 LY, 80 s). */
 function oneRecon(seconds = 0): GameState {
-  return launched([['recon', 'E']], seconds);
+  return launched([['recon_mk1', 'E']], seconds);
 }
 
 /** The reply text of one line, in a fresh session. */
@@ -56,28 +56,35 @@ describe('probe summary', () => {
   it('reports that no probe is owned or flying', () => {
     const state = buildCopilotState();
     expect(rowsOf('probe status', state)).toEqual([
-      { label: 'Owned', value: 'Recon Probe × 0, Survey Probe × 0' },
+      {
+        label: 'Owned',
+        value: 'Recon Probe Mk I × 0, Recon Probe Mk II × 0, Recon Probe Mk III × 0',
+      },
     ]);
     expect(replyTo('show my probes', state)).toContain('Buy more in the spaceport market');
   });
 
   it('numbers one flying probe', () => {
     const state = oneRecon();
+    const probeId = state.activeProbes[0].id;
     expect(rowsOf('probes', state)).toEqual([
-      { label: 'Owned', value: 'Recon Probe × 0, Survey Probe × 0' },
-      { label: 'Probe 1', value: 'Recon Probe E, flying to Kepler-186 (1m)' },
+      {
+        label: 'Owned',
+        value: 'Recon Probe Mk I × 0, Recon Probe Mk II × 0, Recon Probe Mk III × 0',
+      },
+      { label: `Probe 1 (${probeId})`, value: 'Recon Probe Mk I E, flying to Kepler-186 (1m)' },
     ]);
   });
 
   it('numbers several probes in flight order, and names the last one that lost contact', () => {
     const state = {
       ...launched([
-        ['recon', 'E'],
-        ['survey', 'E'],
+        ['recon_mk1', 'E'],
+        ['recon_mk2', 'E'],
       ]),
       latestRetiredProbeNotice: {
         id: 'retired-old',
-        tierId: 'recon' as const,
+        tierId: 'recon_mk1' as const,
         direction: 'N' as const,
         systemsRevealedCount: 2,
         lastSystemId: 'kepler-186',
@@ -86,10 +93,15 @@ describe('probe summary', () => {
       },
     };
     const rows = rowsOf('probe status', state);
-    expect(rows.map((row) => row.label)).toEqual(['Owned', 'Probe 1', 'Probe 2', 'Lost contact']);
-    expect(rows[2]?.value).toBe('Survey Probe E, flying to Kepler-186 (1m 30s)');
+    expect(rows.map((row) => row.label)).toEqual([
+      'Owned',
+      `Probe 1 (${state.activeProbes[0].id})`,
+      `Probe 2 (${state.activeProbes[1].id})`,
+      'Lost contact',
+    ]);
+    expect(rows[2]?.value).toBe('Recon Probe Mk II E, flying to Kepler-186 (1m)');
     expect(rows[3]?.value).toBe(
-      'Recon Probe (N) lost contact at Kepler-186 after mapping 2 systems.'
+      'Recon Probe Mk I (N) lost contact at Kepler-186 after mapping 2 systems.'
     );
     expect(replyTo('probe status', state)).toContain('Ask about one by number');
   });
@@ -100,6 +112,10 @@ describe('probe questions parse to read-only commands', () => {
     ['Status of probe 2', 'probe_detail', 2, 'status'],
     ["What's the status of this probe?", 'probe_detail', null, 'status'],
     ['Probe 1 status', 'probe_detail', 1, 'status'],
+    ['Probe 1 catalog', 'probe_detail', 1, 'catalog'],
+    ['Catalog of probe 2', 'probe_detail', 2, 'catalog'],
+    ['Probe 1 fault', 'probe_detail', 1, 'fault'],
+    ['Is probe 1 faulted?', 'probe_detail', 1, 'fault'],
     ['What has probe 2 found?', 'probe_detail', 2, 'findings'],
     ['Hi, what did probe 1 find?', 'probe_detail', 1, 'findings'],
     ['Where has probe 2 been?', 'probe_detail', 2, 'route'],
@@ -121,9 +137,52 @@ describe('probe questions parse to read-only commands', () => {
     expect(isReadOnlyCommand(command as CopilotCommand)).toBe(true);
   });
 
-  it('keeps a launch a launch', () => {
-    const state = buildCopilotState({ probes: { recon: 1, survey: 0 } });
-    expect(parseCopilotCommand('probe recon NE', state)?.command?.kind).toBe('probe');
+  it('supports querying by explicit string probe id', () => {
+    const state = oneRecon();
+    const probeId = state.activeProbes[0].id;
+    const expectedId = probeId.toLowerCase();
+    expect(parseCopilotCommand(`probe ${probeId} status`, state)?.command).toEqual({
+      kind: 'probe_detail',
+      index: null,
+      probeId: expectedId,
+      aspect: 'status',
+    });
+    expect(parseCopilotCommand(`probe ${probeId} catalog`, state)?.command).toEqual({
+      kind: 'probe_detail',
+      index: null,
+      probeId: expectedId,
+      aspect: 'catalog',
+    });
+    expect(parseCopilotCommand(`probe ${probeId} fault`, state)?.command).toEqual({
+      kind: 'probe_detail',
+      index: null,
+      probeId: expectedId,
+      aspect: 'fault',
+    });
+  });
+
+  it('keeps launches for all 3 Recon Probe tiers as launches', () => {
+    const state = buildCopilotState({ probes: { recon_mk1: 1, recon_mk2: 1, recon_mk3: 1 } });
+    expect(parseCopilotCommand('probe recon NE', state)?.command).toEqual({
+      kind: 'probe',
+      tierId: 'recon_mk1',
+      direction: 'NE',
+    });
+    expect(parseCopilotCommand('probe recon mk2 E', state)?.command).toEqual({
+      kind: 'probe',
+      tierId: 'recon_mk2',
+      direction: 'E',
+    });
+    expect(parseCopilotCommand('probe recon 3 S', state)?.command).toEqual({
+      kind: 'probe',
+      tierId: 'recon_mk3',
+      direction: 'S',
+    });
+    expect(parseCopilotCommand('launch mk2 probe east', state)?.command).toEqual({
+      kind: 'probe',
+      tierId: 'recon_mk2',
+      direction: 'E',
+    });
   });
 
   it('marks a probe reference so a stray element name in it does not refuse the question', () => {
@@ -132,16 +191,85 @@ describe('probe questions parse to read-only commands', () => {
   });
 });
 
+describe('probe 2-step confirmation and bearing fallback display', () => {
+  it('explicitly highlights both requested and resolved fallback bearing in confirmation summary', () => {
+    // In fixture sector, Sol's outgoing lane to Kepler-186 lies East (E), so heading W triggers fallback to E.
+    const armed = buildCopilotState({ probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 } });
+    const step = submitCopilotInput(
+      { ...EMPTY_COPILOT_SESSION, confirmations: false },
+      'probe recon W',
+      armed,
+      1,
+      FIXED_DRAW
+    );
+    // Even with confirmations disabled, probe launch ALWAYS requires 2-step confirmation.
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).not.toBeNull();
+    expect(step.session.pending?.summary).toBe(
+      'Launch Recon Probe Mk I toward W (no lane W — closest fallback bearing: E)'
+    );
+  });
+
+  it('omits fallback note when a lane lies within the requested compass cone', () => {
+    const armed = buildCopilotState({ probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 } });
+    const step = submitCopilotInput(EMPTY_COPILOT_SESSION, 'probe recon E', armed, 1, FIXED_DRAW);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending?.summary).toBe('Launch Recon Probe Mk I toward E');
+  });
+});
+
 describe('probe reports', () => {
-  it('shows the status of a fresh probe, with the operation time untracked', () => {
+  it('shows status including turn index and discoveries', () => {
     expect(rowsOf('status of probe 1', oneRecon())).toEqual([
       { label: 'Status', value: 'In flight' },
-      { label: 'Probe', value: 'Recon Probe, heading E' },
+      { label: 'Probe', value: 'Recon Probe Mk I, heading E' },
       { label: 'Last system', value: 'Sol' },
       { label: 'Current task', value: 'Flying to Kepler-186, arrives in 1m' },
       { label: 'Range left', value: '40 of 40 LY' },
+      { label: 'Turn index', value: '0' },
+      { label: 'Discoveries', value: '0 systems, 0 bodies, 0 elements' },
       { label: 'Operation time', value: 'Not tracked by the game' },
     ]);
+  });
+
+  it('reports probe catalog (systems revealed, bodies scanned, elements cataloged)', () => {
+    const state = oneRecon(70);
+    const probeId = state.activeProbes[0].id;
+    const plan = planOf(`probe ${probeId} catalog`, state);
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).toContain('cataloged 1 system');
+    expect(plan.reply.card?.title).toBe('Probe 1 Catalog');
+    expect(plan.reply.card?.rows.find((r) => r.label === 'Systems revealed')?.value).toBe('1');
+    expect(plan.reply.card?.rows.some((r) => r.label === 'Bodies scanned')).toBe(true);
+    expect(plan.reply.card?.rows.some((r) => r.label === 'Elements cataloged')).toBe(true);
+  });
+
+  it('reports probe fault diagnostics when faulted and no fault when healthy', () => {
+    const healthy = oneRecon();
+    expect(planOf('probe 1 fault', healthy).reply.text).toContain('has no fault');
+
+    const base = oneRecon();
+    const faulted: GameState = {
+      ...base,
+      activeProbes: [
+        {
+          ...base.activeProbes[0],
+          status: 'faulted',
+          fault: {
+            kind: 'RuntimeError',
+            message: 'sensor offline',
+            line: 7,
+            col: 2,
+            stack: [{ name: 'main', line: 7, col: 2 }],
+            memoryKeys: [],
+          },
+        },
+      ],
+    };
+    const plan = planOf('probe 1 fault', faulted);
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.text).toContain('RuntimeError at line 7 — sensor offline');
+    expect(plan.reply.card?.rows.find((r) => r.label === 'Call stack')?.value).toBe('main:7');
   });
 
   it('shows the range left mid-leg, counting the part of the leg already flown', () => {
@@ -150,11 +278,9 @@ describe('probe reports', () => {
     );
   });
 
-  it('shows the range of a survey probe against its own maximum', () => {
-    const survey = launched([['survey', 'E']]);
-    expect(valueOf('how much fuel does probe 1 have left?', survey, 'Range left')).toBe(
-      '60 of 60 LY'
-    );
+  it('shows the range of a Recon Mk II probe against its own maximum (65 LY)', () => {
+    const mk2 = launched([['recon_mk2', 'E']]);
+    expect(valueOf('how much fuel does probe 1 have left?', mk2, 'Range left')).toBe('65 of 65 LY');
   });
 
   it('says a probe has no fuel gauge, and gives range in light-years only', () => {
@@ -165,13 +291,11 @@ describe('probe reports', () => {
   });
 
   it('lists only the systems the probe reached, never a system it has not reached', () => {
-    // 70 s: the probe has reached Kepler-186 and is 10 s into the leg to Tesla.
     const state = oneRecon(70);
     const text = planOf('what has probe 1 found?', state).reply.text;
     expect(text).toContain('Probe 1 has reached 1 system: Kepler-186.');
     expect(text).not.toContain('Tesla');
     expect(text).not.toContain('Ghost');
-    expect(text).toContain('Lanes it charted are not recorded per probe.');
     expect(valueOf('what has probe 1 found?', state, 'Systems reached')).toBe('1');
   });
 
@@ -193,13 +317,6 @@ describe('probe reports', () => {
     );
   });
 
-  it('says a survey probe does not record what its scans revealed', () => {
-    const state = launched([['survey', 'E']], 100);
-    expect(planOf('what has probe 1 found?', state).reply.text).toContain(
-      'Lanes it charted and the systems its scans revealed are not recorded per probe.'
-    );
-  });
-
   it('tells a route for a probe that has not moved yet', () => {
     expect(planOf('where has probe 1 been?', oneRecon()).reply.text).toBe(
       'Probe 1 has been to Sol. It is flying to Kepler-186.'
@@ -214,23 +331,23 @@ describe('probe reports', () => {
 
   it('reports the status of the probe named by number when several fly', () => {
     const state = launched([
-      ['recon', 'E'],
-      ['survey', 'E'],
+      ['recon_mk1', 'E'],
+      ['recon_mk2', 'E'],
     ]);
-    expect(valueOf('status of probe 2', state, 'Probe')).toBe('Survey Probe, heading E');
+    expect(valueOf('status of probe 2', state, 'Probe')).toBe('Recon Probe Mk II, heading E');
   });
 });
 
 describe('probe selection', () => {
   const two = launched([
-    ['recon', 'E'],
-    ['survey', 'E'],
+    ['recon_mk1', 'E'],
+    ['recon_mk2', 'E'],
   ]);
 
   it('asks which probe when "this probe" could be either of two', () => {
     const reply = replyTo('where has this probe been?', two);
     expect(reply).toContain('Which probe?');
-    expect(reply).toContain('Probes in flight: 1 (Recon Probe E), 2 (Survey Probe E)');
+    expect(reply).toContain('Probes in flight: 1 (Recon Probe Mk I E), 2 (Recon Probe Mk II E)');
   });
 
   it('says so when no probe is flying', () => {
@@ -241,13 +358,13 @@ describe('probe selection', () => {
 
   it('says so when the number names no probe in flight', () => {
     expect(replyTo('what has probe 3 found?', two)).toBe(
-      'There is no probe 3 in flight. Probes in flight: 1 (Recon Probe E), 2 (Survey Probe E).'
+      'There is no probe 3 in flight. Probes in flight: 1 (Recon Probe Mk I E), 2 (Recon Probe Mk II E).'
     );
   });
 
   it('does not read probe 0 as the last probe in flight', () => {
     expect(replyTo('what has probe 0 found?', two)).toBe(
-      'There is no probe 0 in flight. Probes in flight: 1 (Recon Probe E), 2 (Survey Probe E).'
+      'There is no probe 0 in flight. Probes in flight: 1 (Recon Probe Mk I E), 2 (Recon Probe Mk II E).'
     );
   });
 
@@ -260,7 +377,7 @@ describe('probe selection', () => {
   it('answers a numbered planner command that names no flying probe', () => {
     const plan = planCopilotCommand({ kind: 'probe_detail', index: 5, aspect: 'status' }, two);
     expect(plan.reply.text).toBe(
-      'There is no probe 5 in flight. Probes in flight: 1 (Recon Probe E), 2 (Survey Probe E).'
+      'There is no probe 5 in flight. Probes in flight: 1 (Recon Probe Mk I E), 2 (Recon Probe Mk II E).'
     );
   });
 });
@@ -268,16 +385,12 @@ describe('probe selection', () => {
 describe('probe questions stay read-only', () => {
   it('never opens a pending proposal or changes state', () => {
     const state = oneRecon(70);
-    const step = submitCopilotInput(
-      EMPTY_COPILOT_SESSION,
-      'what has probe 1 found?',
-      state,
-      1,
-      FIXED_DRAW
-    );
-    expect(step.session.pending).toBeNull();
-    expect(step.actions).toEqual([]);
-    expect(step.effect).toBeNull();
+    for (const q of ['probes', 'probe 1 status', 'probe 1 catalog', 'probe 1 fault']) {
+      const step = submitCopilotInput(EMPTY_COPILOT_SESSION, q, state, 1, FIXED_DRAW);
+      expect(step.session.pending, q).toBeNull();
+      expect(step.actions, q).toEqual([]);
+      expect(step.effect, q).toBeNull();
+    }
   });
 
   it('keeps an unanswerable probe question from proposing a change', () => {

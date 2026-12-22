@@ -111,17 +111,32 @@ describe('imports and star imports sit at the top level (LANGUAGE.md section 2)'
     );
   });
 
-  it('refuses a star import from a module other than pybot (PB-144)', () => {
+  it('refuses a star import from any module, including pybot and random', () => {
     expect(assertOnlyDiagnostic('from random import *\n').code).toBe('unsupported.star_import');
+    expect(assertOnlyDiagnostic('from pybot import *\n').code).toBe('unsupported.star_import');
+    expect(assertOnlyDiagnostic('from pybot.sensors import *\n').code).toBe(
+      'unsupported.star_import'
+    );
   });
 
-  it('refuses an import with as, because the whitelist names the forms (PB-048)', () => {
-    expect(assertOnlyDiagnostic('import math as m\n').code).toBe('unsupported.import_alias');
+  it('accepts explicit as aliases on whitelisted module and submodule imports', () => {
+    assertAccepted('import math as m\ndef main():\n    return m.sqrt(4)\n');
+    assertAccepted('from math import sqrt as root\ndef main():\n    return root(4)\n');
+    assertAccepted('from pybot import sensors as s\ndef main():\n    return s.scan_system()\n');
   });
 
-  it('refuses a from-import with as', () => {
-    expect(assertOnlyDiagnostic('from math import sqrt as root\n').code).toBe(
-      'unsupported.import_alias'
+  it('checks submodule attribute access on pybot.<submod> and imported submodules', () => {
+    assertAccepted('import pybot\ndef main():\n    return pybot.sensors.scan_system()\n');
+    assertAccepted('from pybot import nav\ndef main():\n    return nav.next_hop_toward("N")\n');
+    expectImportRefused(
+      'from pybot import sensors\ndef main():\n    return sensors.bogus()\n',
+      'import.member',
+      'sensors.bogus'
+    );
+    expectImportRefused(
+      'import pybot\ndef main():\n    return pybot.nav.bogus()\n',
+      'import.member',
+      'pybot.nav.bogus'
     );
   });
 });

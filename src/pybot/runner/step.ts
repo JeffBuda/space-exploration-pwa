@@ -3,6 +3,7 @@ import type { CheckedProgram } from '../check/check';
 import type { Callable, CommandCall } from '../host/planCommand';
 import type { PlannedAction } from '../host/plannedAction';
 import { runAndPlan, type PlannedRunInput } from '../host/runAndPlan';
+import type { DebugEvent } from '../vm/debugTypes';
 import type { PyError } from '../vm/errors';
 import type { RunReport, Usage } from '../vm/run';
 import { fingerprint, HEARTBEAT_SECONDS, isRunDue } from './fingerprint';
@@ -11,7 +12,6 @@ import {
   canonicalJson,
   jsonToValue,
   memoryKeySizes,
-  pausePyBot,
   traceToStackFrames,
   valueToJson,
   type PyBotFault,
@@ -34,6 +34,7 @@ export interface StepResult {
   readonly actions: readonly PlannedAction[];
   readonly command: CommandCall | null;
   readonly consoleLines: readonly string[];
+  readonly debugEvents: readonly DebugEvent[];
   readonly usage: Usage | null;
   readonly dirty: boolean;
   readonly logged: boolean;
@@ -57,6 +58,7 @@ function noopResult(
     actions: [],
     command: null,
     consoleLines: [],
+    debugEvents: [],
     usage: null,
     dirty,
     logged: false,
@@ -105,6 +107,7 @@ function faultResult(pybot: PyBotState, report: RunReport, error: PyError): Step
     actions: [],
     command: null,
     consoleLines: report.console,
+    debugEvents: report.debugEvents,
     usage: report.usage,
     dirty: true,
     logged: true,
@@ -159,6 +162,7 @@ function commitResult<S extends RunnerGameState>(
     actions,
     command: commandOf(report),
     consoleLines: report.console,
+    debugEvents: report.debugEvents,
     usage: report.usage,
     dirty: !quiet,
     logged: !quiet,
@@ -195,9 +199,6 @@ export function step<S extends RunnerGameState>(
   }
   if (state.gamePhase === 'END_GAME') {
     return noopResult({ ...pybot, mode: 'ENDED' }, true);
-  }
-  if (state.autobot.mode === 'ACTIVE') {
-    return noopResult(pausePyBot(pybot), true, 'AutoBot is active');
   }
   if (state.elapsedSeconds === pybot.lastRunAtSeconds) {
     return noopResult(pybot);

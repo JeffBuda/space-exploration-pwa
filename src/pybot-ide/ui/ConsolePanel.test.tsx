@@ -11,7 +11,7 @@ describe('ConsolePanel', () => {
           status: 'ok',
           commandText: 'undock()',
           actionTypes: ['UNDOCK_TO_ORBIT'],
-          usage: { instructions: 42, allocations: 3, copied: 0 },
+          usage: { instructions: 42, allocations: 3, copied: 0, peakStack: 1, memoryBytes: 2 },
           fault: null,
           diagnostics: [],
         }}
@@ -37,7 +37,7 @@ describe('ConsolePanel', () => {
           status: 'fault',
           commandText: 'None',
           actionTypes: [],
-          usage: { instructions: 10, allocations: 1, copied: 0 },
+          usage: { instructions: 10, allocations: 1, copied: 0, peakStack: 1, memoryBytes: 12 },
           fault: {
             kind: 'CommandRejected',
             message: 'warp() is not legal in this state',

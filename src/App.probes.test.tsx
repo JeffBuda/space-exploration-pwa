@@ -25,7 +25,7 @@ const WORLD = withTutorialOff(createInitialGameState('test-seed'));
 
 const NOTICE: RetiredProbeNotice = {
   id: 'retired-p1',
-  tierId: 'survey',
+  tierId: 'recon_mk2',
   direction: 'NE',
   systemsRevealedCount: 3,
   lastSystemId: 'x',
@@ -39,11 +39,11 @@ function isLaunchable(direction: (typeof DIRECTIONS)[number]): boolean {
   const ready: GameState = {
     ...WORLD,
     gamePhase: 'STAR_SYSTEM_HUB',
-    probes: { recon: 1, survey: 1 },
+    probes: { recon_mk1: 1, recon_mk2: 1, recon_mk3: 0 },
   };
   const next = gameReducer(ready, {
     type: 'LAUNCH_PROBE',
-    payload: { tierId: 'recon', direction },
+    payload: { tierId: 'recon_mk1', direction },
   });
   return next.activeProbes.length === 1;
 }
@@ -54,7 +54,7 @@ function launchableHeading(): (typeof DIRECTIONS)[number] {
   return heading;
 }
 
-const REPORT = 'Survey Probe (NE) lost contact at Kepler after mapping 3 systems.';
+const REPORT = 'Recon Probe Mk II (NE) lost contact at Kepler after mapping 3 systems.';
 
 function persistentGame(state: GameState, dispatch: (action: GameAction) => void) {
   return {
@@ -120,37 +120,40 @@ describe('Spaceport Market probe rows', () => {
     const dispatch = renderApp({
       gamePhase: 'SPACEPORT_MARKET',
       credits: 500,
-      probes: { recon: 0, survey: 4 },
+      probes: { recon_mk1: 0, recon_mk2: 4, recon_mk3: 0 },
     });
-    const survey = within(screen.getByTestId('trade-row-SVY'));
-    expect(survey.getByText('Held 4 · probe')).toBeInTheDocument();
-    await userEvent.click(screen.getByTestId('trade-row-SVY'));
-    await userEvent.click(screen.getByRole('button', { name: /^Buy 1 Survey Probe/ }));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'BUY_PROBE', payload: { tierId: 'survey' } });
+    const mk2 = within(screen.getByTestId('trade-row-MK2'));
+    expect(mk2.getByText('Held 4 · probe')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('trade-row-MK2'));
+    await userEvent.click(screen.getByRole('button', { name: /^Buy 1 Recon Probe Mk II/ }));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'BUY_PROBE',
+      payload: { tierId: 'recon_mk2' },
+    });
   });
 
   it('blocks a probe the player cannot afford and offers one they can', async () => {
     renderApp({ gamePhase: 'SPACEPORT_MARKET', credits: 50 });
-    await userEvent.click(screen.getByRole('button', { name: /^Trade Survey Probe/ }));
-    expect(screen.getByRole('button', { name: 'Buy Survey Probe' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: /^Trade Recon Probe Mk II,/ }));
+    expect(screen.getByRole('button', { name: 'Buy Recon Probe Mk II' })).toBeDisabled();
     expect(screen.getByText('Not enough credits for one unit.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await userEvent.click(screen.getByRole('button', { name: /^Trade Recon Probe/ }));
-    expect(screen.getByRole('button', { name: /^Buy 1 Recon Probe/ })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: /^Trade Recon Probe Mk I,/ }));
+    expect(screen.getByRole('button', { name: /^Buy 1 Recon Probe Mk I/ })).toBeEnabled();
   }, 15_000);
 
   it('is not offered away from a Spaceport', () => {
     renderApp({ gamePhase: 'STAR_SYSTEM_HUB' });
-    expect(screen.queryByTestId('trade-row-RCN')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('trade-row-MK1')).not.toBeInTheDocument();
   });
 });
 
 describe('HUD probe pills', () => {
-  it('shows the Recon and Survey Probes owned in the Top HUD', () => {
-    renderApp({ probes: { recon: 3, survey: 1 } });
+  it('shows the Recon Mk I and Mk II Probes owned in the Top HUD', () => {
+    renderApp({ probes: { recon_mk1: 3, recon_mk2: 1, recon_mk3: 0 } });
     const hud = within(screen.getByTestId('top-hud-bar'));
-    expect(hud.getByLabelText('3 Recon Probes owned')).toHaveTextContent('3');
-    expect(hud.getByLabelText('1 Survey Probes owned')).toHaveTextContent('1');
+    expect(hud.getByLabelText('3 Recon Probe Mk Is owned')).toHaveTextContent('3');
+    expect(hud.getByLabelText('1 Recon Probe Mk IIs owned')).toHaveTextContent('1');
   });
 });
 
@@ -176,49 +179,54 @@ describe('Launch Probe', () => {
   }
 
   it('launches from the system hub', async () => {
-    const dispatch = renderApp({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 1, survey: 0 } });
+    const dispatch = renderApp({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
+    });
     await launchFrom(await hubProbePanel());
     expect(dispatch).toHaveBeenCalledWith({
       type: 'LAUNCH_PROBE',
-      payload: { tierId: 'recon', direction: HEADING },
+      payload: { tierId: 'recon_mk1', direction: HEADING },
     });
   });
 
   it('launches from the Spaceport welcome screen', async () => {
-    const dispatch = renderApp({ probes: { recon: 0, survey: 1 } });
+    const dispatch = renderApp({ probes: { recon_mk1: 0, recon_mk2: 1, recon_mk3: 0 } });
     await userEvent.click(screen.getByRole('button', { name: /Probe Bay/ }));
     const panel = screen.getByRole('region', { name: 'Launch Probe' });
     await openPanel(panel);
-    await userEvent.click(within(panel).getByRole('radio', { name: 'Survey (1)' }));
+    await userEvent.click(within(panel).getByRole('radio', { name: 'Recon Mk II (1)' }));
     await launchFrom(panel);
     expect(dispatch).toHaveBeenCalledWith({
       type: 'LAUNCH_PROBE',
-      payload: { tierId: 'survey', direction: HEADING },
+      payload: { tierId: 'recon_mk2', direction: HEADING },
     });
   });
 
   it('shows a Spaceport hint and a disabled Launch when no probe is owned', async () => {
-    renderApp({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 0, survey: 0 } });
+    renderApp({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      probes: { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 },
+    });
     const panel = await hubProbePanel();
     await openPanel(panel);
     expect(within(panel).getByText('None on board. Buy at Spaceport.')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: /^Launch N/ })).toBeDisabled();
   });
 
-  it('explains a heading with no hyperlane instead of launching', async () => {
-    // Sol keeps exactly one lane, so every heading pointing away from it is a dead end.
-    const [onlyLane] = WORLD.universeEdges.filter((e) => e.sourceId === 'sol');
-    const universeEdges = [
-      ...WORLD.universeEdges.filter((e) => e.sourceId !== 'sol' && e.targetId !== 'sol'),
-      onlyLane,
-    ];
-    const target = WORLD.universeNodes[onlyLane.targetId];
-    const away = target.x >= 0 ? 'W' : 'E';
-    renderApp({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 1, survey: 0 }, universeEdges });
+  it('explains a system with no outgoing hyperlane instead of launching', async () => {
+    const universeEdges = WORLD.universeEdges.filter(
+      (e) => e.sourceId !== 'sol' && e.targetId !== 'sol'
+    );
+    renderApp({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
+      universeEdges,
+    });
     const panel = await hubProbePanel();
     await openPanel(panel);
-    await userEvent.click(within(panel).getByRole('radio', { name: away }));
-    expect(within(panel).getByRole('button', { name: `Launch ${away}` })).toBeDisabled();
+    await userEvent.click(within(panel).getByRole('radio', { name: 'W' }));
+    expect(within(panel).getByRole('button', { name: 'Launch W' })).toBeDisabled();
     expect(within(panel).getByRole('status')).toHaveTextContent('No hyperlane leaves Sol');
   });
 });
@@ -270,14 +278,14 @@ describe('probe retirement report in the help slot', () => {
 describe('a probe flying through the live shell', () => {
   it('buy → launch → retire shows the report in the help slot', () => {
     const send = renderLiveApp({ gamePhase: 'SPACEPORT_MARKET', credits: 500 });
-    send({ type: 'BUY_PROBE', payload: { tierId: 'recon' } });
+    send({ type: 'BUY_PROBE', payload: { tierId: 'recon_mk1' } });
     expect(
-      within(screen.getByTestId('top-hud-bar')).getByLabelText('1 Recon Probes owned')
+      within(screen.getByTestId('top-hud-bar')).getByLabelText('1 Recon Probe Mk Is owned')
     ).toBeInTheDocument();
     send({ type: 'LEAVE_MARKET' });
     send({
       type: 'LAUNCH_PROBE',
-      payload: { tierId: 'recon', direction: launchableHeading() },
+      payload: { tierId: 'recon_mk1', direction: launchableHeading() },
     });
     expect(screen.getAllByText('In flight: 1').length).toBeGreaterThan(0);
     send({ type: 'TICK', payload: { deltaMs: 1_000_000, deltaSeconds: 1000 } });

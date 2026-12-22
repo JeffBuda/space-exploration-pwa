@@ -104,18 +104,18 @@ describe('a conditional change', () => {
 
 describe('spending limits', () => {
   it('proposes a purchase that fits the limit', () => {
-    const cost = PROBE_SPECS.recon.costCredits * 5;
+    const cost = PROBE_SPECS.recon_mk1.costCredits * 5;
     const result = plan(
       `I want to buy five recon probes, but do not spend more than ${cost} credits.`,
       market()
     );
     const proposal = proposalOf(result);
-    expect(proposal.command).toEqual({ kind: 'buy_probe', tierId: 'recon', quantity: 5 });
+    expect(proposal.command).toEqual({ kind: 'buy_probe', tierId: 'recon_mk1', quantity: 5 });
     expect(proposal.maxCredits).toBe(cost);
   });
 
   it('refuses a purchase that goes over the limit, and proposes nothing', () => {
-    const cost = PROBE_SPECS.recon.costCredits * 5;
+    const cost = PROBE_SPECS.recon_mk1.costCredits * 5;
     const result = plan(
       `Buy five recon probes, but do not spend more than ${cost - 1} credits.`,
       market()
@@ -247,7 +247,7 @@ describe('a clause is never dropped from a longer line', () => {
     buildCopilotState({ gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' });
 
   it('answers the read-only clause and proposes the purchase after "then"', () => {
-    const result = plan('Check probes, then buy 2 survey probes.', market());
+    const result = plan('Check probes, then buy 2 recon mk2 probes.', market());
     expect(outline(result)).toEqual([
       ['answer', 'probes'],
       ['proposal', 'buy_probe'],
@@ -255,7 +255,7 @@ describe('a clause is never dropped from a longer line', () => {
   });
 
   it('explains the purchase when it cannot run here, rather than ignoring it', () => {
-    const result = plan('Check probes, then buy 2 survey probes.', landed());
+    const result = plan('Check probes, then buy 2 recon mk2 probes.', landed());
     expect(outline(result)).toEqual([['answer', 'probes'], 'note']);
     expect(notes(result)[0]).toContain('Probes are sold in the spaceport market');
   });

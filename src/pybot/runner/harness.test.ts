@@ -58,6 +58,7 @@ describe('runHeadless (S4-3)', () => {
   it('fastForward matches step-by-step trace and final state identically (tick invariance)', () => {
     const program = assertAccepted(
       [
+        'from pybot.state import memory',
         'def main():',
         '    n = memory.get("n", 0) + 1',
         '    memory["n"] = n',

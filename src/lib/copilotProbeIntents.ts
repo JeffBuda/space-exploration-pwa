@@ -44,4 +44,14 @@ export const PROBE_INTENTS = [
     ],
     ...probeIntentBase,
   },
+  {
+    id: 'probe_catalog',
+    examples: ['probe {probe} catalog', 'catalog of probe {probe}', 'catalog of this probe'],
+    ...probeIntentBase,
+  },
+  {
+    id: 'probe_fault',
+    examples: ['probe {probe} fault', 'fault of probe {probe}', 'is probe {probe} faulted'],
+    ...probeIntentBase,
+  },
 ] as const;

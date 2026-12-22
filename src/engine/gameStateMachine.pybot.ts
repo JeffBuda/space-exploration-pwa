@@ -26,6 +26,7 @@ export const INITIAL_PYBOT_SLICE: PyBotSlice = {
   scriptId: '',
   scriptName: '',
   source: '',
+  lastVerifiedSnapshot: '',
   languageVersion: 1,
   memory: {},
   rng: { words: [], index: 0 },
@@ -54,8 +55,7 @@ const PASSIVE_ACTIONS: ReadonlySet<GameAction['type']> = new Set([
   'PYBOT_DEACTIVATE',
   'PYBOT_RESET_MEMORY',
   'PYBOT_STEP',
-  'RECORD_AUTOBOT_STEP',
-  'UPDATE_AUTOBOT_ORDERS',
+  'PROBE_STEP',
 ]);
 
 /** UTF-8 byte count without DOM/Node globals so the engine remains portable. */
@@ -94,7 +94,7 @@ export function isValidPyBotRng(value: unknown): value is PyBotRngState {
   );
 }
 
-function isValidFault(value: unknown): value is PyBotFaultSlice | null {
+export function isValidPyBotFault(value: unknown): value is PyBotFaultSlice | null {
   if (value === null) return true;
   if (!isRecord(value)) return false;
   return (
@@ -127,6 +127,8 @@ function hasValidSliceStrings(value: Record<string, unknown>): boolean {
     typeof value.scriptName === 'string' &&
     typeof value.source === 'string' &&
     utf8Bytes(value.source) <= PYBOT_SOURCE_MAX_BYTES &&
+    typeof value.lastVerifiedSnapshot === 'string' &&
+    utf8Bytes(value.lastVerifiedSnapshot) <= PYBOT_SOURCE_MAX_BYTES &&
     typeof value.lastFingerprint === 'string'
   );
 }
@@ -155,17 +157,8 @@ export function isValidPyBotSlice(value: unknown): value is PyBotSlice {
     hasValidSliceCounters(value.counters) &&
     isValidPyBotMemory(value.memory) &&
     isValidPyBotRng(value.rng) &&
-    isValidFault(value.fault)
+    isValidPyBotFault(value.fault)
   );
-}
-
-function pauseAutobotIfActive(state: GameState): GameState['autobot'] {
-  if (state.autobot.mode !== 'ACTIVE') return state.autobot;
-  return {
-    ...state.autobot,
-    mode: 'PAUSED',
-    statusReason: 'Paused: PyBot activated',
-  };
 }
 
 export function handlePyBotActivate(state: GameState, payload: PyBotActivatePayload): GameState {
@@ -187,13 +180,13 @@ export function handlePyBotActivate(state: GameState, payload: PyBotActivatePayl
     payload.rng !== undefined && isValidPyBotRng(payload.rng) ? payload.rng : state.pybot.rng;
   return {
     ...state,
-    autobot: pauseAutobotIfActive(state),
     pybot: {
       ...state.pybot,
       mode: 'ACTIVE',
       scriptId: payload.scriptId,
       scriptName: payload.scriptName,
       source: payload.source,
+      lastVerifiedSnapshot: payload.source,
       languageVersion: payload.languageVersion,
       memory: payload.resetMemory === true ? {} : state.pybot.memory,
       rng,
@@ -218,7 +211,6 @@ export function handlePyBotResume(state: GameState): GameState {
   if (state.pybot.source.trim() === '') return state;
   return {
     ...state,
-    autobot: pauseAutobotIfActive(state),
     pybot: {
       ...state.pybot,
       mode: 'ACTIVE',
@@ -298,7 +290,7 @@ export function handlePyBotStep(
 }
 
 /**
- * Reducer post-hook enforcing captain override, AutoBot exclusivity, and END_GAME -> ENDED
+ * Reducer post-hook enforcing captain override and END_GAME -> ENDED
  * after any non-`PYBOT_STEP` action runs.
  */
 export function applyPyBotArbitration(
@@ -309,9 +301,6 @@ export function applyPyBotArbitration(
   if (action.type === 'PYBOT_STEP' || action.type === 'RESET_NEW_RUN') return after;
   if (after.gamePhase === 'END_GAME' && after.pybot.mode === 'ACTIVE') {
     return { ...after, pybot: { ...after.pybot, mode: 'ENDED' } };
-  }
-  if (after.autobot.mode === 'ACTIVE' && after.pybot.mode === 'ACTIVE') {
-    return { ...after, pybot: { ...after.pybot, mode: 'PAUSED' } };
   }
   if (
     before.pybot.mode === 'ACTIVE' &&

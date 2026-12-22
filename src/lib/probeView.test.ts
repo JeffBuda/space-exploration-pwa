@@ -16,9 +16,11 @@ import {
 
 const NOTICE: RetiredProbeNotice = {
   id: 'retired-p1',
-  tierId: 'survey',
+  tierId: 'recon_mk2',
   direction: 'NE',
   systemsRevealedCount: 3,
+  bodiesScannedCount: 5,
+  elementsCatalogedCount: 4,
   lastSystemId: 'sys-4',
   lastSystemName: 'Kepler',
   reason: 'out_of_range',
@@ -26,8 +28,11 @@ const NOTICE: RetiredProbeNotice = {
 
 const FLYING: ActiveProbe = {
   id: 'p1',
-  tierId: 'recon',
+  seqId: 1,
+  tierId: 'recon_mk1',
   direction: 'E',
+  resolvedDirection: 'E',
+  status: 'traveling',
   originNodeId: 'sol',
   currentNodeId: 'sol',
   legToNodeId: 'b',
@@ -35,23 +40,40 @@ const FLYING: ActiveProbe = {
   legDistanceLY: 4,
   legRemainingSeconds: 40,
   remainingRangeLY: 10,
+  maxRangeLY: 40,
   visitedNodeIds: ['sol'],
   discoveredCount: 0,
+  bodiesScannedCount: 0,
+  elementsCatalogedCount: 0,
+  turnIndex: 0,
+  scriptName: 'Recon Default',
+  source: '',
+  lastVerifiedSnapshot: '',
+  memory: {},
+  rng: { words: [], index: 0 },
+  fault: null,
+  logs: [],
 };
 
 describe('probe wording', () => {
   it('words a retirement exactly like the help-slot report', () => {
     expect(formatProbeNotice(NOTICE)).toBe(
-      'Survey Probe (NE) lost contact at Kepler after mapping 3 systems.'
+      'Recon Probe Mk II (NE) lost contact at Kepler after mapping 3 systems (5 bodies scanned, 4 elements cataloged).'
     );
-    expect(formatProbeNotice({ ...NOTICE, tierId: 'recon', systemsRevealedCount: 1 })).toBe(
-      'Recon Probe (NE) lost contact at Kepler after mapping 1 system.'
-    );
+    expect(
+      formatProbeNotice({
+        ...NOTICE,
+        tierId: 'recon_mk1',
+        systemsRevealedCount: 1,
+        bodiesScannedCount: 0,
+        elementsCatalogedCount: 0,
+      })
+    ).toBe('Recon Probe Mk I (NE) lost contact at Kepler after mapping 1 system.');
   });
 
   it('words purchases, launches and discoveries for the Captain’s Log', () => {
-    expect(formatProbePurchase('recon')).toBe('Bought Recon Probe (45 CR)');
-    expect(formatProbeLaunch('survey', 'SW')).toBe('Launched Survey Probe toward SW');
+    expect(formatProbePurchase('recon_mk1')).toBe('Bought Recon Probe Mk I (45 CR)');
+    expect(formatProbeLaunch('recon_mk2', 'SW')).toBe('Launched Recon Probe Mk II toward SW');
     expect(formatProbeDiscovery(2)).toBe('Probe charted 2 systems');
     expect(formatProbeDiscovery(1)).toBe('Probe charted 1 system');
   });
@@ -76,7 +98,7 @@ describe('buildProbeMarkers', () => {
     const [marker] = buildProbeMarkers([FLYING]);
     expect(marker).toMatchObject({
       id: 'p1',
-      tierId: 'recon',
+      tierId: 'recon_mk1',
       fromNodeId: 'sol',
       toNodeId: 'b',
       progressRatio: 0.5,
@@ -104,12 +126,12 @@ describe('buildProbesView', () => {
   it('dispatches buy / launch / dismiss actions', () => {
     const dispatch = vi.fn<GameDispatch>();
     const view = buildProbesView(state({ latestRetiredProbeNotice: NOTICE }), dispatch);
-    view.trade.onBuy('survey');
-    view.launch.onLaunch('recon', 'N');
+    view.trade.onBuy('recon_mk2');
+    view.launch.onLaunch('recon_mk1', 'N');
     view.report?.onDismiss();
     expect(dispatch.mock.calls.map(([action]) => action)).toEqual([
-      { type: 'BUY_PROBE', payload: { tierId: 'survey' } },
-      { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: 'N' } },
+      { type: 'BUY_PROBE', payload: { tierId: 'recon_mk2' } },
+      { type: 'LAUNCH_PROBE', payload: { tierId: 'recon_mk1', direction: 'N' } },
       { type: 'DISMISS_PROBE_NOTICE' },
     ]);
     expect(view.report?.message).toBe(formatProbeNotice(NOTICE));
@@ -117,10 +139,17 @@ describe('buildProbesView', () => {
 
   it('exposes inventory, in-flight count and no report without a notice', () => {
     const view = buildProbesView(
-      state({ probes: { recon: 2, survey: 1 }, activeProbes: [FLYING], credits: 77 }),
+      state({
+        probes: { recon_mk1: 2, recon_mk2: 1, recon_mk3: 0 },
+        activeProbes: [FLYING],
+        credits: 77,
+      }),
       vi.fn()
     );
-    expect(view.trade).toMatchObject({ credits: 77, owned: { recon: 2, survey: 1 } });
+    expect(view.trade).toMatchObject({
+      credits: 77,
+      owned: { recon_mk1: 2, recon_mk2: 1, recon_mk3: 0 },
+    });
     expect(view.launch.activeCount).toBe(1);
     expect(view.markers).toHaveLength(1);
     expect(view.report).toBeNull();
@@ -129,26 +158,18 @@ describe('buildProbesView', () => {
 
 describe('getLaunchError', () => {
   it('explains each blocker and is null when launchable', () => {
-    const none = state0({ probes: { recon: 0, survey: 0 } });
-    expect(getLaunchError(none, 'recon', 'N')).toMatch(/Buy one at a Spaceport/);
-    const ready = state0({ probes: { recon: 1, survey: 0 } });
+    const none = state0({ probes: { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 } });
+    expect(getLaunchError(none, 'recon_mk1', 'N')).toMatch(/Buy one at a Spaceport/);
+    const ready = state0({ probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 } });
     const open = (['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const).filter(
-      (d) => getLaunchError(ready, 'recon', d) === null
-    );
-    const closed = (['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const).find(
-      (d) => getLaunchError(ready, 'recon', d) !== null
+      (d) => getLaunchError(ready, 'recon_mk1', d) === null
     );
     expect(open.length).toBeGreaterThan(0);
-    if (closed) {
-      expect(getLaunchError(ready, 'recon', closed)).toMatch(
-        /No hyperlane leaves Sol|beyond this probe/
-      );
-    }
     const midHop = state0({
-      probes: { recon: 1, survey: 0 },
+      probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
       activeHop: { fromNodeId: 'sol', toNodeId: 'b', remainingSeconds: 5, energyCost: 1 },
     });
-    expect(getLaunchError(midHop, 'recon', 'N')).toMatch(/mid-hop/);
+    expect(getLaunchError(midHop, 'recon_mk1', 'N')).toMatch(/mid-hop/);
   });
 });
 

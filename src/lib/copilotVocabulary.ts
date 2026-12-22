@@ -269,7 +269,11 @@ export const NUMBER_WORDS: Readonly<Record<string, number>> = {
   twenty: 20,
 };
 
-export const PROBE_TIERS: ReadonlySet<string> = new Set<ProbeTierId>(['recon', 'survey']);
+export const PROBE_TIERS: ReadonlySet<string> = new Set<ProbeTierId>([
+  'recon_mk1',
+  'recon_mk2',
+  'recon_mk3',
+]);
 
 /** Words that mark a purchase as unmanned probes rather than an element. */
 export const PROBE_WORDS: ReadonlySet<string> = new Set(['probe', 'probes']);

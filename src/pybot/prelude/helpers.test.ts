@@ -52,7 +52,17 @@ const dictOf = (entries: readonly (readonly [DictKey, Value])[]): Value =>
 
 /** Runs a script that stores one value in memory and returns nothing, then reads that value back. */
 function storedValue(body: string, key = 'out'): Value | undefined {
-  const source = `from pybot import *\n\n${body}\n\ndef main():\n    memory["${key}"] = result()\n    return None\n`;
+  const source = [
+    'from pybot.state import memory',
+    'from pybot.helpers import sort_by, max_by, min_by',
+    '',
+    body,
+    '',
+    'def main():',
+    `    memory["${key}"] = result()`,
+    '    return None',
+    '',
+  ].join('\n');
   const report = runProgram(assertAccepted(source), seededRandom(0), emptyMemory());
   expect(report.outcome.status, JSON.stringify(report.outcome)).toBe('returned');
   return memoryEntry(report, key);
@@ -364,7 +374,7 @@ describe('charter S3-4: travel_step plots, warps, tolls and discoveries', () => 
 describe('charter S3-4: a fault inside the library is reported where the script called it', () => {
   it('reports a comparison fault inside sort_by at the script line that called sort_by', () => {
     const source = [
-      'from pybot import *',
+      'from pybot.helpers import sort_by',
       '',
       'def identity(item):',
       '    return item',
@@ -388,7 +398,7 @@ describe('charter S3-4: the library is its own namespace, and its privates stay 
   it('reads its own next_hop, not a def of the same name in the script', () => {
     const target = SOL_NEIGHBORS[0] ?? '';
     const source = [
-      'from pybot import *',
+      'from pybot.helpers import travel_step',
       '',
       'def next_hop(system_id):',
       '    return None',
@@ -417,6 +427,7 @@ describe('charter S3-4: the library is its own namespace, and its privates stay 
   it('reads a helper through the module name after import pybot', () => {
     const source = [
       'import pybot',
+      'from pybot.state import memory',
       '',
       'def size(text):',
       '    return len(text)',
@@ -433,7 +444,16 @@ describe('charter S3-4: the library is its own namespace, and its privates stay 
 });
 
 describe('charter S3-4: the library is a valid PyBot program', () => {
-  const asScript = `from pybot import *\n${PRELUDE_SOURCE}\ndef main():\n    return None\n`;
+  const preludeImports = [
+    'from pybot.state import ship, system, market, minigame, legal, memory',
+    'from pybot.commands import (',
+    '    acknowledge_result, acknowledge_toll, assist, back_to_system, buy, clear_route,',
+    '    close_discovery, enter_market, land, leave_market, mine, orbit, plot_route,',
+    '    scan_body, scan_system, sell, take_off, warp,',
+    ')',
+    'from pybot.queries import next_hop',
+  ].join('\n');
+  const asScript = `${preludeImports}\n${PRELUDE_SOURCE}\ndef main():\n    return None\n`;
 
   it('passes Check when a script imports every helper it needs', () => {
     expect(assertAccepted(asScript).module.body.length).toBeGreaterThan(0);
@@ -441,7 +461,7 @@ describe('charter S3-4: the library is a valid PyBot program', () => {
 
   it('is only defs, so no top-level statement runs when the library is imported', () => {
     const body = assertAccepted(asScript).module.body;
-    const library = body.slice(1, -1);
+    const library = body.slice(3, -1);
     expect(library.length).toBeGreaterThan(0);
     expect(library.every((statement) => statement.kind === 'FunctionDef')).toBe(true);
   });

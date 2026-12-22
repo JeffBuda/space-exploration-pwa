@@ -36,11 +36,12 @@ describe('S8-1: PyBot lifecycle actions in gameReducer', () => {
     expect(state.pybot).toEqual(INITIAL_PYBOT_SLICE);
   });
 
-  it('activates, pauses, resumes, resets memory, and deactivates cleanly', () => {
+  it('activates (recording lastVerifiedSnapshot), pauses, resumes, resets memory, and deactivates cleanly', () => {
     const active = activated();
     expect(active.pybot.mode).toBe('ACTIVE');
     expect(active.pybot.scriptId).toBe('script-1');
     expect(active.pybot.scriptName).toBe('Miner');
+    expect(active.pybot.lastVerifiedSnapshot).toBe('def main():\n    return None\n');
 
     const paused = gameReducer(active, { type: 'PYBOT_PAUSE' });
     expect(paused.pybot.mode).toBe('PAUSED');
@@ -150,15 +151,20 @@ describe('S8-1: atomic PYBOT_STEP reducer action', () => {
   });
 });
 
-describe('S8-1: captain override, AutoBot exclusivity, END_GAME, and offline wake', () => {
-  it('pauses ACTIVE PyBot on any non-passive gameplay action outside PYBOT_STEP', () => {
+describe('S8-1: captain override, END_GAME, reset, and offline wake', () => {
+  it('pauses ACTIVE AutoPylot on any non-passive gameplay action outside PYBOT_STEP', () => {
     const state = activated();
     const afterManualMarket = gameReducer(state, { type: 'ENTER_MARKET' });
     expect(afterManualMarket.gamePhase).toBe('SPACEPORT_MARKET');
     expect(afterManualMarket.pybot.mode).toBe('PAUSED');
+
+    const activeInPort = activated();
+    const afterUndock = gameReducer(activeInPort, { type: 'UNDOCK_TO_ORBIT' });
+    expect(afterUndock.gamePhase).not.toBe('SPACEPORT_WELCOME');
+    expect(afterUndock.pybot.mode).toBe('PAUSED');
   });
 
-  it('keeps ACTIVE PyBot running on passive actions like TICK and TIME_SKIP_CLICK', () => {
+  it('keeps ACTIVE AutoPylot running on passive actions like TICK, TIME_SKIP_CLICK, and PROBE_STEP', () => {
     const state = activated();
     const afterTick = gameReducer(state, {
       type: 'TICK',
@@ -168,28 +174,24 @@ describe('S8-1: captain override, AutoBot exclusivity, END_GAME, and offline wak
 
     const afterMenu = gameReducer(afterTick, { type: 'TOGGLE_SYSTEM_MENU' });
     expect(afterMenu.pybot.mode).toBe('ACTIVE');
+
+    const afterProbeStep = gameReducer(afterMenu, {
+      type: 'PROBE_STEP',
+      payload: { probeId: 'nonexistent', memory: {}, rng: { words: [], index: 0 }, fault: null },
+    });
+    expect(afterProbeStep.pybot.mode).toBe('ACTIVE');
   });
 
-  it('enforces AutoBot exclusivity in both directions', () => {
-    const base = started();
-    const withAutoBot = gameReducer(base, {
-      type: 'START_AUTOBOT_CHARTER',
-      payload: { objective: 'SCAN_CURRENT_SYSTEM' },
-    });
-    expect(withAutoBot.autobot.mode).toBe('ACTIVE');
+  it('resets pybot to INITIAL_PYBOT_SLICE on RESET_NEW_RUN and fresh COMPLETE_INSTALL', () => {
+    const active = activated();
+    const reset = gameReducer(active, { type: 'RESET_NEW_RUN' });
+    expect(reset.pybot).toEqual(INITIAL_PYBOT_SLICE);
 
-    // Activating PyBot pauses AutoBot
-    const pybotWins = activated(withAutoBot);
-    expect(pybotWins.pybot.mode).toBe('ACTIVE');
-    expect(pybotWins.autobot.mode).toBe('PAUSED');
-
-    // Resuming AutoBot pauses PyBot
-    const autobotWins = gameReducer(pybotWins, {
-      type: 'SET_AUTOBOT_MODE',
-      payload: { mode: 'ACTIVE', reason: 'Captain resumed AutoBot' },
-    });
-    expect(autobotWins.autobot.mode).toBe('ACTIVE');
-    expect(autobotWins.pybot.mode).toBe('PAUSED');
+    const installFresh = gameReducer(
+      { ...active, gamePhase: 'INSTALL_GATE' },
+      { type: 'COMPLETE_INSTALL', payload: { isStandalone: true, existingRun: false } }
+    );
+    expect(installFresh.pybot).toEqual(INITIAL_PYBOT_SLICE);
   });
 
   it('records offlineSeconds on an ACTIVE PyBot after offline progression and transitions to ENDED on END_GAME', () => {

@@ -6,8 +6,9 @@ import type {
   SubscriptNode,
 } from '../ast/nodes';
 import { errorAt } from './errors';
-import { moduleMember } from './modules';
+import { isStateMember, moduleMember } from './modules';
 import { findMethod } from './methods';
+import { resolveStateValue } from './scope';
 import { dictKeyOf } from './dicts';
 import { evalAll } from './evaluation';
 import { getItem } from './indexing';
@@ -110,6 +111,9 @@ function recordField(state: VmState, record: RecordValue, node: AttributeNode): 
 }
 
 function moduleAttribute(state: VmState, module: string, node: AttributeNode): Step<Value> {
+  if (isStateMember(module, node.attr)) {
+    return resolveStateValue(state, node.attr, node.span);
+  }
   const member = moduleMember(module, node.attr);
   return member === undefined
     ? failure(

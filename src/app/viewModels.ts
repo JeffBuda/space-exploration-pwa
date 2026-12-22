@@ -11,7 +11,6 @@ import { cycleDurationForRarity, getElementBySymbol, type CelestialBody } from '
 import { resolveHudTitle } from '@/lib/hudTitle';
 import { presentationOf } from '@/game/minigamePresentation';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
-import { dropRepeatedAutoBotHolds } from '@/components/layout/drawer/logAutobot';
 import {
   formatLogEntry,
   type LogEntry,
@@ -28,7 +27,7 @@ export function buildLogEntries(entries: readonly LogEntryRecord[], names: LogNa
     ...entry,
     action: entry.action as RawLogEntry['action'],
   }));
-  return dropRepeatedAutoBotHolds(raw).flatMap((entry) => {
+  return raw.flatMap((entry) => {
     const row = formatLogEntry(entry, names);
     return row ? [row] : [];
   });

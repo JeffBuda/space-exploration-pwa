@@ -5,7 +5,7 @@
 import { lookup, omitKey } from '@/lib/records';
 import type { GameState, GameAction } from './gameStateMachine.types';
 import { canEngageWarp } from './actionRules';
-import { resetAutoBotForNewRun } from './autobotCharter';
+import { INITIAL_PYBOT_SLICE } from './gameStateMachine.pybot';
 import { GAME_CONSTANTS, MAX_TICK_SECONDS, TOTAL_CODEX_ELEMENTS } from './constants';
 import { createScopedRng } from './codexNaming';
 import { generateUniverseFromSeed } from './universeGenerator';
@@ -31,10 +31,13 @@ import { advanceColonyBuild } from './colony';
 import { advanceHourlyEconomy } from './hourlyEconomy';
 import {
   advanceProbesBySeconds,
+  applyProbeStep,
   buyProbe,
+  clearProbeFault,
   DEFAULT_PROBE_INVENTORY,
   dismissProbeNotice,
   launchProbe,
+  updateProbeScript,
 } from './probeEngine';
 import {
   INITIAL_FINANCIALS,
@@ -80,6 +83,7 @@ export function resetNewRun(state: GameState): GameState {
     knownClearEdgeIds: [],
     probes: DEFAULT_PROBE_INVENTORY,
     activeProbes: [],
+    nextNpcSeqId: 1,
     latestRetiredProbeNotice: null,
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,
@@ -106,7 +110,7 @@ export function resetNewRun(state: GameState): GameState {
     minigames: INITIAL_MINIGAMES,
     debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
-    autobot: resetAutoBotForNewRun(state.autobot),
+    pybot: INITIAL_PYBOT_SLICE,
   };
 }
 
@@ -144,6 +148,7 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
         routeSlots: {},
         probes: DEFAULT_PROBE_INVENTORY,
         activeProbes: [],
+        nextNpcSeqId: 1,
         latestRetiredProbeNotice: null,
         activeContracts: [],
         recentExpiredContracts: [],
@@ -153,7 +158,7 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
         colonyEstablishment: null,
         milestones: INITIAL_MILESTONE_COUNTERS,
         unlockedAchievementIds: [],
-        autobot: resetAutoBotForNewRun(state.autobot),
+        pybot: INITIAL_PYBOT_SLICE,
       }
     : base;
 
@@ -394,8 +399,24 @@ export function handleBuyProbe(state: GameState, action: GameAction): GameState 
 }
 
 export function handleLaunchProbe(state: GameState, action: GameAction): GameState {
-  const { tierId, direction } = (action as Extract<GameAction, { type: 'LAUNCH_PROBE' }>).payload;
-  return launchProbe(state, tierId, direction);
+  const { tierId, direction, source, scriptName } = (
+    action as Extract<GameAction, { type: 'LAUNCH_PROBE' }>
+  ).payload;
+  return launchProbe(state, tierId, direction, { source, scriptName });
+}
+
+export function handleUpdateProbeScript(state: GameState, action: GameAction): GameState {
+  return action.type === 'UPDATE_PROBE_SCRIPT' ? updateProbeScript(state, action.payload) : state;
+}
+
+export function handleProbeStep(state: GameState, action: GameAction): GameState {
+  return action.type === 'PROBE_STEP' ? applyProbeStep(state, action.payload) : state;
+}
+
+export function handleProbeClearFault(state: GameState, action: GameAction): GameState {
+  return action.type === 'PROBE_CLEAR_FAULT'
+    ? clearProbeFault(state, action.payload.probeId)
+    : state;
 }
 
 export function handleDismissProbeNotice(state: GameState): GameState {

@@ -65,8 +65,11 @@ const expired: ExpiredContractNotice = {
 
 const probe: ActiveProbe = {
   id: 'p-1',
-  tierId: 'recon',
+  seqId: 1,
+  tierId: 'recon_mk1',
   direction: 'NE',
+  resolvedDirection: 'NE',
+  status: 'traveling',
   originNodeId: 'sol',
   currentNodeId: 'alpha',
   legToNodeId: 'beta',
@@ -74,13 +77,24 @@ const probe: ActiveProbe = {
   legDistanceLY: 3,
   legRemainingSeconds: 8,
   remainingRangeLY: 12,
+  maxRangeLY: 15,
   visitedNodeIds: ['sol', 'alpha'],
   discoveredCount: 1,
+  bodiesScannedCount: 0,
+  elementsCatalogedCount: 0,
+  turnIndex: 0,
+  scriptName: 'default',
+  source: '',
+  lastVerifiedSnapshot: '',
+  memory: {},
+  rng: { words: [], index: 0 },
+  fault: null,
+  logs: [],
 };
 
 const retired: RetiredProbeNotice = {
   id: 'r-1',
-  tierId: 'survey',
+  tierId: 'recon_mk2',
   direction: 'S',
   systemsRevealedCount: 3,
   lastSystemId: 'gamma',
@@ -116,7 +130,7 @@ function filled(): Observation {
     discoveredElementIds: [1, 26],
     pendingDiscovery: true,
     cargo: { Fe: 4, H: 2 },
-    probes: { recon: 2, survey: 0 },
+    probes: { recon_mk1: 2, recon_mk2: 0, recon_mk3: 0 },
   };
 }
 
@@ -213,8 +227,9 @@ describe('charter S3-1: market, contracts, loans and probes', () => {
     expect(field(built(filled(), 'probes'), 'stock')).toMatchObject({
       type: 'dict',
       entries: new Map([
-        ['recon', { type: 'int', value: 2 }],
-        ['survey', { type: 'int', value: 0 }],
+        ['recon_mk1', { type: 'int', value: 2 }],
+        ['recon_mk2', { type: 'int', value: 0 }],
+        ['recon_mk3', { type: 'int', value: 0 }],
       ]),
     });
   });

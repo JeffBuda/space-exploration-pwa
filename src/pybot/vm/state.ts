@@ -1,4 +1,6 @@
 import type { Expression, Statement } from '../ast/nodes';
+import type { VmRunLimits } from '../limits';
+import type { DebugConfig, DebugEvent, DebugMode, DebugPause, ProbeLogLine } from './debugTypes';
 import type { PyError } from './errors';
 import type { RandomState } from './random/mersenne';
 import { attachTrace, type Frame } from './trace';
@@ -21,10 +23,22 @@ export type HostScope = (name: string) => Value | undefined;
 /** A native query's answer (S3-3). The VM has checked the name and the arguments, which are all str. */
 export type QueryRunner = (name: string, args: readonly string[]) => Value;
 
-/** What the host gives one run: its globals and its native queries (SPEC.md section 2). */
+/** Fog-safe host bindings for Phase 1 probe virtual libraries (`pybot.telemetry`, `pybot.sensors`, `pybot.nav`). */
+export interface ProbeHostApi {
+  readonly pingStatus: () => Value;
+  readonly remainingRange: () => Value;
+  readonly visitedSystems: () => Value;
+  readonly currentNode: () => Value;
+  readonly knownBodies: () => Value;
+  readonly availableBearings: () => Value;
+  readonly canAffordHop: (edgeId: string) => Value;
+}
+
+/** What the host gives one run: its globals, its native queries, and optional probe host bindings. */
 export interface Host {
   readonly global: HostScope;
   readonly query: QueryRunner;
+  readonly probe?: ProbeHostApi;
 }
 
 /** The host globals of one run: the scope, and the names already built this run, each charged once (SPEC.md section 9). */
@@ -32,6 +46,7 @@ export interface HostedGlobals {
   readonly scope: HostScope;
   readonly built: ReadonlySet<string>;
   readonly query: QueryRunner;
+  readonly probe?: ProbeHostApi;
 }
 
 export interface VmState {
@@ -41,10 +56,27 @@ export interface VmState {
   readonly allocations: number;
   /** Elements copied by collection updates so far (PB-127). */
   readonly copied: number;
+  /** Peak call-stack depth reached during this run. */
+  readonly peakStack: number;
+  /** Per-entity resource limits enforced during this run. */
+  readonly limits: VmRunLimits;
+  /** Persistent JSON-compatible memory dict owned by this entity. */
+  readonly memory: Value;
+  /** Explicitly imported state names: local script name -> canonical host state key (`ship`, `memory`, etc.). */
+  readonly importedState: ReadonlyMap<string, string>;
   /** The generator's state (S2-5): drawn from by the random functions, kept on return and restored on a fault. */
   readonly random: RandomState;
   /** The printed lines kept so far (LANGUAGE.md section 5). They survive a fault: a print before an error is still shown. */
   readonly console: readonly string[];
+  /** Probe log lines emitted via `pybot.log.emit`. Kept on return, pause, and fault. */
+  readonly probeLogs: readonly ProbeLogLine[];
+  /** Debugger mode (`'noop'` in-game, `'ide'` in PyBotIDE). */
+  readonly debugMode: DebugMode;
+  readonly debugConfig: DebugConfig;
+  /** Structured trace events recorded by `pybot.debug.*` hooks. */
+  readonly debugEvents: readonly DebugEvent[];
+  readonly stepsExecuted: number;
+  readonly breakpointsHit: number;
   /** The active def calls, outermost first. Its length is the call depth (LANGUAGE.md section 4). */
   readonly frames: readonly Frame[];
   readonly scope: Scope;
@@ -61,20 +93,22 @@ export type ExprEvaluator = (state: VmState, node: Expression) => Step<Value>;
 export type BlockRunner = (state: VmState, body: readonly Statement[]) => Flow;
 
 /**
- * An expression step: a value and the state after it, or a fault and the state it stopped in. Faults are values, never
- * thrown (PB-115). The state a fault carries is read only for the console, which a fault does not roll back.
+ * An expression step: a value and the state after it, a fault, or an IDE debugger pause.
+ * Faults are values, never thrown (PB-115).
  */
 export type Step<T> =
   | { readonly ok: true; readonly value: T; readonly state: VmState }
-  | { readonly ok: false; readonly error: PyError; readonly state: VmState };
+  | { readonly ok: false; readonly error: PyError; readonly state: VmState }
+  | { readonly ok: false; readonly paused: DebugPause; readonly state: VmState };
 
 /**
  * The outcome of a statement. `next`, `break` and `continue` keep running the enclosing block or loop; `return`
- * leaves the def; `fault` stops the run.
+ * leaves the def; `paused` suspends for the IDE debugger; `fault` stops the run.
  */
 export type Flow =
   | { readonly tag: 'next' | 'break' | 'continue'; readonly state: VmState }
   | { readonly tag: 'return'; readonly value: Value; readonly state: VmState }
+  | { readonly tag: 'paused'; readonly pause: DebugPause; readonly state: VmState }
   | { readonly tag: 'fault'; readonly error: PyError; readonly state: VmState };
 
 export function done<T>(state: VmState, value: T): Step<T> {
@@ -85,12 +119,23 @@ export function failure(state: VmState, error: PyError): Step<never> {
   return { ok: false, error: attachTrace(state.frames, error), state };
 }
 
+export function pausedStep(state: VmState, pause: DebugPause): Step<never> {
+  return { ok: false, paused: pause, state };
+}
+
 /** A fault flow: the error and the state it stopped in. */
 export function faulted(state: VmState, error: PyError): Flow {
   return { tag: 'fault', error: attachTrace(state.frames, error), state };
 }
 
-/** Carries a step into the next flow, or turns its fault into the flow's fault. */
+/** Converts a failed or paused Step into its matching Flow. */
+export function stepToFlow(step: Extract<Step<never>, { readonly ok: false }>): Flow {
+  return 'paused' in step
+    ? { tag: 'paused', pause: step.paused, state: step.state }
+    : faulted(step.state, step.error);
+}
+
+/** Carries a step into the next flow, or turns its fault/pause into the flow's fault/pause. */
 export function continueWith<T>(step: Step<T>, next: (state: VmState, value: T) => Flow): Flow {
-  return step.ok ? next(step.state, step.value) : faulted(step.state, step.error);
+  return step.ok ? next(step.state, step.value) : stepToFlow(step);
 }

@@ -123,7 +123,7 @@ describe('quantity extraction', () => {
     {
       how: 'beside a probe tier',
       text: '5 recon',
-      expected: [quantity(5), resolved('probe_tier', 'recon', 'alias')],
+      expected: [quantity(5), resolved('probe_tier', 'recon_mk1', 'alias')],
     },
   ])('extracts a quantity $how', ({ text, expected }) => {
     expect(summaries(extract(text))).toEqual(expected);
@@ -147,14 +147,28 @@ describe('direction and probe tier', () => {
   it.each([
     { how: 'NE', text: 'NE', expected: [resolved('direction', 'NE', 'alias')] },
     { how: 'north', text: 'north', expected: [resolved('direction', 'N', 'alias')] },
-    { how: 'probe tier', text: 'recon', expected: [resolved('probe_tier', 'recon', 'alias')] },
+    {
+      how: 'probe tier',
+      text: 'recon',
+      expected: [resolved('probe_tier', 'recon_mk1', 'alias')],
+    },
+    {
+      how: 'probe tier mk2',
+      text: 'recon mk2',
+      expected: [resolved('probe_tier', 'recon_mk2', 'alias')],
+    },
+    {
+      how: 'probe tier mk3',
+      text: 'mk3',
+      expected: [resolved('probe_tier', 'recon_mk3', 'alias')],
+    },
   ])('resolves a direction or probe tier by alias: $how', ({ text, expected }) => {
     expect(summaries(extract(text))).toEqual(expected);
   });
 
   it('extracts tier and heading together', () => {
     expect(summaries(extract('probe recon NE'))).toEqual([
-      resolved('probe_tier', 'recon', 'alias'),
+      resolved('probe_tier', 'recon_mk1', 'alias'),
       resolved('direction', 'NE', 'alias'),
     ]);
   });
@@ -216,13 +230,13 @@ describe('verb position', () => {
   it('extracts a count and a probe tier from a probe purchase', () => {
     expect(summaries(extract('Buy 12 recon probes.'))).toEqual([
       quantity(12),
-      resolved('probe_tier', 'recon', 'alias'),
+      resolved('probe_tier', 'recon_mk1', 'alias'),
     ]);
   });
 
   it('extracts a probe tier and a heading from a launch request', () => {
-    expect(summaries(extract('Launch a survey probe northeast.'))).toEqual([
-      resolved('probe_tier', 'survey', 'alias'),
+    expect(summaries(extract('Launch a recon mk2 probe northeast.'))).toEqual([
+      resolved('probe_tier', 'recon_mk2', 'alias'),
       resolved('direction', 'NE', 'alias'),
     ]);
   });

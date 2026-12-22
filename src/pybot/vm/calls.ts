@@ -1,19 +1,19 @@
 import type { FunctionDefNode, Span } from '../ast/nodes';
-import { PYBOT_LIMITS } from '../limits';
+import { isQueryName } from '../queries/spec';
+import { isVerbName } from '../verbs/table';
 import { buildsCollection, callBuiltin, isPrintBuiltin, readsItems } from './builtins';
 import { printCall } from './console';
-import { isRandomFunction } from './random/randomTable';
-import { callRandom } from './randomCalls';
 import { errorAt, type PyError } from './errors';
 import { spend } from './meter';
-import { enterFunction } from './scope';
-import { isVerbName } from '../verbs/table';
-import { callVerb } from './verbs';
-import { callQuery } from './queries';
-import { isQueryName } from '../queries/spec';
 import { chargeWork, settle } from './natives';
-import { done, failure, type Step, type VmState } from './state';
+import { callQuery } from './queries';
+import { isRandomFunction } from './random/randomTable';
+import { callRandom } from './randomCalls';
+import { enterFunction } from './scope';
+import { done, failure, pausedStep, type Step, type VmState } from './state';
 import { NONE, typeName, type FunctionValue, type Value } from './values';
+import { callVerb } from './verbs';
+import { callVirtualLib, isVirtualLibFn } from './virtualLibs';
 
 /** Calls a function value or a builtin with evaluated arguments; any other value is not callable. */
 export function callValue(
@@ -31,13 +31,14 @@ export function callValue(
   return failure(state, errorAt('TypeError', `'${typeName(callee)}' object is not callable`, span));
 }
 
-/** The natives that are not ordinary builtins: player verbs, native queries, print and the random functions. */
+/** The natives that are not ordinary builtins: virtual libs, player verbs, native queries, print and random. */
 function callSpecialNative(
   state: VmState,
   name: string,
   args: readonly Value[],
   span: Span
 ): Step<Value> | undefined {
+  if (isVirtualLibFn(name)) return callVirtualLib(state, name, args, span);
   if (isVerbName(name)) return callVerb(state, name, args, span);
   if (isQueryName(name)) return callQuery(state, name, args, span);
   if (isPrintBuiltin(name)) return printCall(state, args, span);
@@ -68,7 +69,7 @@ function callPlainBuiltin(
 
 /**
  * Calls a def with positional arguments (LANGUAGE.md section 4). The body runs in a new frame; the caller gets its
- * own frame back, with the instructions, allocations and console lines the body spent.
+ * own frame back, with the instructions, allocations, telemetry, logs, debug events and console lines the body spent.
  */
 export function callFunction(
   state: VmState,
@@ -81,7 +82,7 @@ export function callFunction(
     return failure(state, arity);
   }
   const caller = withCallSite(state, span);
-  if (caller.frames.length + 1 > PYBOT_LIMITS.callDepth) {
+  if (caller.frames.length + 1 > caller.limits.callDepth) {
     return failure(caller, errorAt('RecursionError', 'maximum recursion depth exceeded', span));
   }
   const charged = spend(caller, span);
@@ -89,6 +90,9 @@ export function callFunction(
     return charged;
   }
   const flow = state.runBlock(enterFunction(charged.state, fn, args, span), fn.definition.body);
+  if (flow.tag === 'paused') {
+    return pausedStep(returnedFrom(caller, flow.state), flow.pause);
+  }
   if (flow.tag === 'fault') {
     return failure(returnedFrom(caller, flow.state), reportedFault(flow.state, flow.error, span));
   }
@@ -111,8 +115,8 @@ function reportedFault(faulted: VmState, error: PyError, span: Span): PyError {
 }
 
 /**
- * The caller is at the call it is making, so a fault inside the callee reports that line for the caller. A helper-library
- * frame keeps the script's call site, not a line of the library (S3-4).
+ * The caller is at the call it is making, so a fault or pause inside the callee reports that line and captures its
+ * locals snapshot for the Call Stack / Locals debugger panes.
  */
 function withCallSite(state: VmState, span: Span): VmState {
   const outer = state.frames.slice(0, -1);
@@ -120,22 +124,30 @@ function withCallSite(state: VmState, span: Span): VmState {
   if (current === undefined || current.home === 'pybot') {
     return state;
   }
-  return { ...state, frames: [...outer, { ...current, at: span }] };
+  return { ...state, frames: [...outer, { ...current, at: span, locals: state.scope.values }] };
 }
 
 /**
- * The caller's frame, with the counters, console, generator and module of the callee: a call's cost stays on the run,
- * its local names do not leak, and a write to memory made inside the def survives the return.
+ * The caller's frame, with the counters, telemetry, logs, debug events, console, generator, memory and module of
+ * the callee: a call's cost stays on the run and its local names do not leak.
  */
 function returnedFrom(caller: VmState, callee: VmState): VmState {
   return {
     ...caller,
+    hosted: callee.hosted,
     instructions: callee.instructions,
     allocations: callee.allocations,
     copied: callee.copied,
+    peakStack: Math.max(caller.peakStack, callee.peakStack),
+    memory: callee.memory,
     console: callee.console,
+    probeLogs: callee.probeLogs,
+    debugEvents: callee.debugEvents,
+    stepsExecuted: callee.stepsExecuted,
+    breakpointsHit: callee.breakpointsHit,
     random: callee.random,
     module: callee.module,
+    importedState: callee.importedState,
   };
 }
 

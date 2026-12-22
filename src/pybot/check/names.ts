@@ -2,9 +2,8 @@ import { lookup } from '../../lib/records';
 import { verbNames } from '../verbs/table';
 
 /**
- * The names Check resolves. Host globals and verbs are always in scope and cannot be assigned; helpers and native
- * queries live in the pybot module and need an import line (PB-144); math and random expose only the members
- * LANGUAGE.md section 6 lists (PB-138). Sources: API.md sections 1 to 3 and LANGUAGE.md sections 4 and 5.
+ * The names Check resolves (PLAN.md §4.1). Only Python builtins are ambient; all host records, verbs, helpers,
+ * native queries, and Phase 1 virtual library functions require an explicit import.
  */
 
 export const HOST_GLOBALS: readonly string[] = Object.freeze([
@@ -110,24 +109,95 @@ const RANDOM_MEMBERS: readonly string[] = Object.freeze([
   'sample',
 ]);
 
-export const PYBOT_MEMBERS: readonly string[] = Object.freeze([...HELPERS, ...NATIVE_QUERIES]);
+export const PYBOT_SUBMODULES: readonly string[] = Object.freeze([
+  'telemetry',
+  'sensors',
+  'nav',
+  'log',
+  'memory',
+  'debug',
+  'commands',
+  'queries',
+  'helpers',
+  'state',
+]);
 
-/** The modules a script may import (PB-048, PB-144), and the members each one exposes. */
+export const PYBOT_TELEMETRY_MEMBERS: readonly string[] = Object.freeze([
+  'ping_status',
+  'remaining_range',
+  'visited_systems',
+  'current_node',
+]);
+
+export const PYBOT_SENSORS_MEMBERS: readonly string[] = Object.freeze([
+  'scan_system',
+  'scan_body',
+  'catalog_elements',
+  'known_bodies',
+]);
+
+export const PYBOT_NAV_MEMBERS: readonly string[] = Object.freeze([
+  'next_hop_toward',
+  'available_bearings',
+  'can_afford_hop',
+]);
+
+export const PYBOT_LOG_MEMBERS: readonly string[] = Object.freeze(['emit']);
+
+export const PYBOT_MEMORY_MEMBERS: readonly string[] = Object.freeze(['get', 'set']);
+
+export const PYBOT_DEBUG_MEMBERS: readonly string[] = Object.freeze([
+  'breakpoint',
+  'watch',
+  'dump_memory',
+]);
+
+export const PYBOT_MEMBERS: readonly string[] = Object.freeze([
+  ...new Set([...PYBOT_SUBMODULES, ...HELPERS, ...NATIVE_QUERIES, ...VERBS, ...HOST_GLOBALS]),
+]);
+
+/** The modules a script may import (PLAN.md §4.1), and the members each one exposes. */
 export const MODULE_MEMBERS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   math: MATH_MEMBERS,
   random: RANDOM_MEMBERS,
   pybot: PYBOT_MEMBERS,
+  'pybot.telemetry': PYBOT_TELEMETRY_MEMBERS,
+  'pybot.sensors': PYBOT_SENSORS_MEMBERS,
+  'pybot.nav': PYBOT_NAV_MEMBERS,
+  'pybot.log': PYBOT_LOG_MEMBERS,
+  'pybot.memory': PYBOT_MEMORY_MEMBERS,
+  'pybot.debug': PYBOT_DEBUG_MEMBERS,
+  'pybot.commands': VERBS,
+  'pybot.queries': NATIVE_QUERIES,
+  'pybot.helpers': HELPERS,
+  'pybot.state': HOST_GLOBALS,
 });
 
-/** Names that a script may read with no binding of its own. */
-export const ALWAYS_IN_SCOPE: readonly string[] = Object.freeze([
-  ...HOST_GLOBALS,
-  ...VERBS,
-  ...ALLOWED_BUILTINS,
-]);
+/** Names that a script may read with no import or binding of its own: Python builtins only. */
+export const ALWAYS_IN_SCOPE: readonly string[] = Object.freeze([...ALLOWED_BUILTINS]);
 
 /** Names a script may not assign: the host globals and the verbs (PB-144). */
 export const RESERVED_NAMES: readonly string[] = Object.freeze([...HOST_GLOBALS, ...VERBS]);
+
+/** Ordered table mapping un-imported PyBot symbols to the module a player should import them from. */
+const IMPORT_SUGGESTION_GROUPS: readonly (readonly [string, readonly string[]])[] = Object.freeze([
+  ['pybot', HELPERS],
+  ['pybot', NATIVE_QUERIES],
+  ['pybot.state', HOST_GLOBALS],
+  ['pybot.commands', VERBS],
+  ['pybot.telemetry', PYBOT_TELEMETRY_MEMBERS],
+  ['pybot.sensors', PYBOT_SENSORS_MEMBERS],
+  ['pybot.nav', PYBOT_NAV_MEMBERS],
+  ['pybot.log', PYBOT_LOG_MEMBERS],
+  ['pybot.memory', PYBOT_MEMORY_MEMBERS],
+  ['pybot.debug', PYBOT_DEBUG_MEMBERS],
+  ['pybot', PYBOT_SUBMODULES],
+]);
+
+/** Returns the module name to suggest importing `name` from, or undefined if `name` is not a PyBot symbol. */
+export function importSuggestionOf(name: string): string | undefined {
+  return IMPORT_SUGGESTION_GROUPS.find(([, names]) => names.includes(name))?.[0];
+}
 
 /** The members a whitelisted module exposes; empty for any other module name. */
 export function membersOf(module: string): readonly string[] {
@@ -136,4 +206,8 @@ export function membersOf(module: string): readonly string[] {
 
 export function isImportable(module: string): boolean {
   return lookup(MODULE_MEMBERS, module) !== undefined;
+}
+
+export function isPyBotSubmodule(name: string): boolean {
+  return PYBOT_SUBMODULES.includes(name);
 }

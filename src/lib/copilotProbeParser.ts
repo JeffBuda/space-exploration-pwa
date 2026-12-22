@@ -1,21 +1,31 @@
 /**
- * Probe questions for the Ship Co-Pilot: "Probe status", "Status of probe 2", "What has probe 2
- * found?", "Where has probe 2 been?", "How much fuel does probe 2 have left?". This module only
- * reads the question; `copilotProbePlanner` decides the answer against the probes in flight. Every
- * result is read-only, never a launch. A clause that is not one of these questions returns null,
- * so the ordinary parser decides ("probe recon NE" still launches). Pure.
+ * Probe questions for the Ship Co-Pilot: "Probe status", "Status of probe 2", "Probe 1 catalog",
+ * "Probe 1 fault", "What has probe 2 found?", "Where has probe 2 been?", "How much fuel does
+ * probe 2 have left?". Also accepts explicit probe ids (e.g. "probe probe-1 status"). This module
+ * only reads the question; `copilotProbePlanner` decides the answer against the probes in flight.
+ * Every result is read-only, never a launch. A clause that is not one of these questions returns
+ * null, so the ordinary parser decides ("probe recon NE" still launches). Pure.
  */
 import { groupOrNull, questionText } from './copilotQuestionText';
-import type { CopilotCommand, ProbeAspect } from './copilotTypes';
+import type { CopilotCommand, ProbeAspect, ProbeDetailCommand } from './copilotTypes';
 
-/** A probe named by its number ("probe 2"), or as "this probe" with its one capture group empty. */
-const REF = '(?:probe (\\d+)|(?:this|the|that) probe)';
+/** A probe named by its 1-based number ("probe 2"), string id ("probe probe-1"), or "this probe". */
+const REF = '(?:probe ([a-z0-9_-]+)|(?:this|the|that) probe)';
 
 const SUMMARY = /^(?:probe status|probe report|status of (?:my )?probes)$/;
 
 const QUESTIONS: readonly { readonly aspect: ProbeAspect; readonly pattern: RegExp }[] = [
   { aspect: 'status', pattern: new RegExp(`^(?:what(?:'s| is) the )?status of ${REF}$`) },
-  { aspect: 'status', pattern: /^probe (\d+) status$/ },
+  { aspect: 'status', pattern: /^probe ([a-z0-9_-]+) status$/ },
+  { aspect: 'catalog', pattern: new RegExp(`^(?:what(?:'s| is) the )?catalog of ${REF}$`) },
+  { aspect: 'catalog', pattern: /^probe ([a-z0-9_-]+) catalog$/ },
+  {
+    aspect: 'fault',
+    pattern: new RegExp(`^(?:what(?:'s| is) the )?fault(?:s)? (?:of|on|for) ${REF}$`),
+  },
+  { aspect: 'fault', pattern: /^probe ([a-z0-9_-]+) fault(?:s)?$/ },
+  { aspect: 'fault', pattern: new RegExp(`^is ${REF} faulted$`) },
+  { aspect: 'fault', pattern: new RegExp(`^does ${REF} have (?:a )?fault$`) },
   {
     aspect: 'findings',
     pattern: new RegExp(`^what (?:has|did) ${REF} (?:found|find|discover|chart|map|reach)$`),
@@ -34,6 +44,12 @@ export interface ProbeQuestion {
   readonly note: null;
 }
 
+function buildDetailCommand(named: string | null, aspect: ProbeAspect): ProbeDetailCommand {
+  if (named === null) return { kind: 'probe_detail', index: null, aspect };
+  if (/^\d+$/.test(named)) return { kind: 'probe_detail', index: Number(named), aspect };
+  return { kind: 'probe_detail', index: null, probeId: named, aspect };
+}
+
 /** The probe question a clause asks, or null when the clause is not one. Pure. */
 export function resolveProbeQuestion(clause: string): ProbeQuestion | null {
   const text = questionText(clause);
@@ -41,11 +57,7 @@ export function resolveProbeQuestion(clause: string): ProbeQuestion | null {
   for (const { aspect, pattern } of QUESTIONS) {
     const match = pattern.exec(text);
     if (!match) continue;
-    const named = groupOrNull(match);
-    return {
-      command: { kind: 'probe_detail', index: named === null ? null : Number(named), aspect },
-      note: null,
-    };
+    return { command: buildDetailCommand(groupOrNull(match), aspect), note: null };
   }
   return null;
 }

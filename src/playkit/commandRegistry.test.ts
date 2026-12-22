@@ -64,10 +64,9 @@ describe('charter: the API.md excluded set carries no pybot name (default deny)'
     'TRIGGER_PIRATE_AMBUSH',
     'PIRATE_BREACH',
     'TAP_ROUTE_NODE',
-    'RECORD_AUTOBOT_STEP',
-    'START_AUTOBOT_CHARTER',
-    'UPDATE_AUTOBOT_ORDERS',
-    'SET_AUTOBOT_MODE',
+    'UPDATE_PROBE_SCRIPT',
+    'PROBE_STEP',
+    'PROBE_CLEAR_FAULT',
     'DISMISS_FINANCIAL_ALERT',
     'CONTINUE_ENDLESS_MODE',
   ];

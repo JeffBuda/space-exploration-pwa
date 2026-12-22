@@ -59,7 +59,10 @@ function listOf(value: Value | undefined): readonly Value[] {
 
 describe('charter S3-2: an accepted command returns the engine actions it plans', () => {
   it('plans warp() into ENGAGE_WARP with the first leg filled in from the route', () => {
-    const result = runScript('def main():\n    return warp()\n', withRoute());
+    const result = runScript(
+      'from pybot.commands import warp\ndef main():\n    return warp()\n',
+      withRoute()
+    );
     expect(result.report.outcome.status).toBe('returned');
     expect(result.actions.map((action) => action.type)).toEqual(['ENGAGE_WARP']);
   });
@@ -72,7 +75,8 @@ describe('charter S3-2: an accepted command returns the engine actions it plans'
 });
 
 describe('charter S3-2: a refused command is a CommandRejected fault at its line, rolled back (PB-031, PB-032)', () => {
-  const source = 'def main():\n    memory["seen"] = 1\n    return warp()\n';
+  const source =
+    'from pybot.state import memory\nfrom pybot.commands import warp\ndef main():\n    memory["seen"] = 1\n    return warp()\n';
 
   it('faults at the line of the verb call with the planner message', () => {
     const { report, actions } = runScript(source, noRoute());
@@ -81,7 +85,7 @@ describe('charter S3-2: a refused command is a CommandRejected fault at its line
     expect(report.outcome.status === 'raised' ? report.outcome.error : undefined).toMatchObject({
       kind: 'CommandRejected',
       message: 'warp() is not legal in this state',
-      span: { line: 3 },
+      span: { line: 5 },
     });
   });
 
@@ -91,7 +95,11 @@ describe('charter S3-2: a refused command is a CommandRejected fault at its line
   });
 
   it('refuses a verb the registry does not allow, with the default-deny message (PB-100)', () => {
-    const { report } = runScript('def main():\n    return warp()\n', withRoute(), () => false);
+    const { report } = runScript(
+      'from pybot.commands import warp\ndef main():\n    return warp()\n',
+      withRoute(),
+      () => false
+    );
     expect(report.outcome.status === 'raised' ? report.outcome.error.message : '').toBe(
       'warp() is not available to PyBot'
     );
@@ -101,7 +109,10 @@ describe('charter S3-2: a refused command is a CommandRejected fault at its line
 describe('charter S3-2: the legal list a script reads matches the verbs the game accepts', () => {
   const readLegal = (state: GameState): readonly string[] =>
     entryNames(
-      runScript('def main():\n    memory["legal"] = legal\n    return None\n', state).report,
+      runScript(
+        'from pybot.state import memory, legal\ndef main():\n    memory["legal"] = legal\n    return None\n',
+        state
+      ).report,
       'legal'
     );
 

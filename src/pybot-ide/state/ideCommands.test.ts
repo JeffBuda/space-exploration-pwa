@@ -176,7 +176,7 @@ describe('PyBotIDE commands', () => {
     const { now, dispatch } = harness(storeWith(), shell);
     now().draftSeed('42');
     now().applyNewSeed();
-    now().edit('def main():\n    return warp()\n');
+    now().edit('from pybot.commands import warp\ndef main():\n    return warp()\n');
     now().trialRun();
     now().stepRun();
     now().copyFaultDump();

@@ -3,12 +3,11 @@
  * (message + type). Action-driven lines come first; time-driven entries (TICK /
  * TIME_SKIP_CLICK) are read from the state diff and the entry's context snapshot.
  */
-import { lookup } from '@/lib/records';
+import { isRecord, lookup } from '@/lib/records';
 import { formatWholeNumber } from '@/lib/formatNumber';
 import { formatProbeLaunch, formatProbePurchase } from '@/lib/probeView';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { describeFromDiff } from './logDiffMessages';
-import { AUTOBOT_ACTION_BUILDERS } from './logAutobot';
 import { PYBOT_ACTION_BUILDERS } from './logPybot';
 import { describeGameAssist, describeGameResult } from './logMinigame';
 import {
@@ -111,8 +110,24 @@ function describeD100Roll(entry: RawLogEntry, _p: unknown, names: LogNames): Des
   return describeGameAssist(entry, names) ?? made('system', 'Rolled the d100');
 }
 
+function describeProbeStep(_entry: RawLogEntry, p: Payload): DescribedEntry | null {
+  const probeId = str(p.probeId) || 'probe';
+  if (isRecord(p.fault)) {
+    const kind = typeof p.fault.kind === 'string' ? p.fault.kind : 'Fault';
+    const line = typeof p.fault.line === 'number' ? p.fault.line : 1;
+    const message = typeof p.fault.message === 'string' ? p.fault.message : '';
+    return made('probe', `Probe ${probeId} faulted: ${kind} at line ${line} — ${message}`);
+  }
+  if (Array.isArray(p.logs) && p.logs.length > 0) {
+    const messages = p.logs
+      .map((item) => (isRecord(item) && typeof item.message === 'string' ? item.message : ''))
+      .filter((text) => text !== '');
+    if (messages.length > 0) return made('probe', `Probe ${probeId}: ${messages.join(' | ')}`);
+  }
+  return null;
+}
+
 const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
-  ...AUTOBOT_ACTION_BUILDERS,
   ...PYBOT_ACTION_BUILDERS,
   EXECUTE_TRADE: describeTrade,
   ENGAGE_WARP: describeWarp,
@@ -142,10 +157,18 @@ const ACTION_BUILDERS: Readonly<Record<string, ActionBuilder>> = {
   SCAN_CURRENT_SYSTEM: (e, _p, n) => made('exploration', `Scanned System ${place(e, n)}`),
   CHART_FRONTIER_EDGE: (_e, p, n) =>
     made('exploration', `Charted the lane to ${n.system(str(p.frontierNodeId))}`),
-  BUY_PROBE: (_e, p) => made('exploration', formatProbePurchase(p.tierId as ProbeTierId)),
+  BUY_PROBE: (_e, p) => made('probe', formatProbePurchase(p.tierId as ProbeTierId)),
   LAUNCH_PROBE: (_e, p) =>
-    made('exploration', formatProbeLaunch(p.tierId as ProbeTierId, p.direction as ProbeDirection)),
-  DISMISS_PROBE_NOTICE: () => made('exploration', 'Dismissed probe report'),
+    made('probe', formatProbeLaunch(p.tierId as ProbeTierId, p.direction as ProbeDirection)),
+  DISMISS_PROBE_NOTICE: () => made('probe', 'Dismissed probe report'),
+  UPDATE_PROBE_SCRIPT: (_e, p) =>
+    made(
+      'probe',
+      `Updated probe ${str(p.probeId) || 'probe'} script: ${str(p.scriptName) || 'script'}`
+    ),
+  PROBE_STEP: describeProbeStep,
+  PROBE_CLEAR_FAULT: (_e, p) =>
+    made('probe', `Cleared fault on probe ${str(p.probeId) || 'probe'}`),
   ACK_DISCOVERY: () => made('exploration', 'Closed the discovery card'),
   RESET_NEW_RUN: () => made('system', 'New run started'),
   CONTINUE_ENDLESS_MODE: () => made('system', 'Continued in Endless Mode'),

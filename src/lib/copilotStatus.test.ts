@@ -102,8 +102,11 @@ describe('status by phase', () => {
 
   const PROBE: ActiveProbe = {
     id: 'probe-1',
-    tierId: 'recon',
+    seqId: 1,
+    tierId: 'recon_mk1',
     direction: 'NE',
+    resolvedDirection: 'NE',
+    status: 'traveling',
     originNodeId: 'sol',
     currentNodeId: 'sol',
     legToNodeId: 'ghost',
@@ -111,8 +114,19 @@ describe('status by phase', () => {
     legDistanceLY: 2,
     legRemainingSeconds: 12,
     remainingRangeLY: 10,
+    maxRangeLY: 40,
     visitedNodeIds: ['sol'],
     discoveredCount: 0,
+    bodiesScannedCount: 0,
+    elementsCatalogedCount: 0,
+    turnIndex: 0,
+    scriptName: 'Default Recon',
+    source: '',
+    lastVerifiedSnapshot: '',
+    memory: {},
+    rng: { words: [], index: 0 },
+    fault: null,
+    logs: [],
   };
 
   it.each<{
@@ -175,7 +189,7 @@ describe('status by phase', () => {
     {
       name: 'a probe in flight shows its heading and time to the next system, never its target',
       state: { gamePhase: 'STAR_SYSTEM_HUB', activeProbes: [PROBE] },
-      expects: { 'In flight': 'Recon Probe NE, next system in 12s' },
+      expects: { 'In flight': 'Recon Probe Mk I NE, next system in 12s' },
       absent: [],
     },
   ])('$name', ({ state, expects, absent }) => {

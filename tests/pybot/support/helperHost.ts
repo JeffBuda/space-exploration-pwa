@@ -55,9 +55,12 @@ export function runWithState(source: string, state: GameState): RunReport {
   );
 }
 
-/** A `main` that returns one helper call, behind the import every helper needs (PB-144). */
+const ALL_HELPERS =
+  'from pybot.helpers import sort_by, max_by, min_by, survey_step, mine_step, trade_step, travel_step, minigame_step';
+
+/** A `main` that returns one helper call, behind explicit helper imports. */
 export const returning = (expression: string): string =>
-  `from pybot import *\n\ndef main():\n    return ${expression}\n`;
+  `${ALL_HELPERS}\n\ndef main():\n    return ${expression}\n`;
 
 /**
  * What a run returned, as a short text: `none`, or the verb and its arguments, such as `orbit(sol-b2)`. A run that

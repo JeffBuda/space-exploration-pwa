@@ -52,13 +52,13 @@ describe('Probe Engine - Full Lifecycle', () => {
       const start = deepFreeze<GameState>({
         ...base,
         gamePhase: 'STAR_SYSTEM_HUB',
-        probes: { recon: 8, survey: 8 },
+        probes: { recon_mk1: 8, recon_mk2: 8, recon_mk3: 8 },
         credits: 5000,
         currentLocationId: 'sol',
       });
 
-      let reconLaunched = 0;
-      let surveyLaunched = 0;
+      let mk1Launched = 0;
+      let mk2Launched = 0;
       let current = start;
 
       // Launch all probes in all available directions
@@ -70,8 +70,8 @@ describe('Probe Engine - Full Lifecycle', () => {
               type: 'LAUNCH_PROBE',
               payload: { tierId, direction },
             });
-            if (tierId === 'recon') reconLaunched++;
-            if (tierId === 'survey') surveyLaunched++;
+            if (tierId === 'recon_mk1') mk1Launched++;
+            if (tierId === 'recon_mk2') mk2Launched++;
           }
         }
       }
@@ -82,8 +82,8 @@ describe('Probe Engine - Full Lifecycle', () => {
       // All probes should have retired
       expect(current.activeProbes.length).toBe(0);
       expect(current.latestRetiredProbeNotice).not.toBeNull();
-      expect(reconLaunched).toBeGreaterThanOrEqual(RECON_PROBE_MIN_LAUNCHES);
-      expect(surveyLaunched).toBeGreaterThanOrEqual(SURVEY_PROBE_MIN_LAUNCHES);
+      expect(mk1Launched).toBeGreaterThanOrEqual(RECON_PROBE_MIN_LAUNCHES);
+      expect(mk2Launched).toBeGreaterThanOrEqual(SURVEY_PROBE_MIN_LAUNCHES);
 
       // Dismiss the retirement notice
       current = gameReducer(current, { type: 'DISMISS_PROBE_NOTICE' });
@@ -106,7 +106,7 @@ describe('Probe Engine - Full Lifecycle', () => {
     const start = deepFreeze<GameState>({
       ...base,
       gamePhase: 'STAR_SYSTEM_HUB',
-      probes: { recon: 1, survey: 1 },
+      probes: { recon_mk1: 1, recon_mk2: 1, recon_mk3: 1 },
       credits: 5000,
       currentLocationId: 'sol',
     });
@@ -131,7 +131,7 @@ describe('Probe Engine - Full Lifecycle', () => {
     // Check retirement notice
     const notice = current.latestRetiredProbeNotice;
     expect(notice).not.toBeNull();
-    expect(['recon', 'survey']).toContain(notice?.tierId);
+    expect(PROBE_TIER_IDS).toContain(notice?.tierId);
     expect(PROBE_DIRECTIONS).toContain(notice?.direction);
     expect(['out_of_range', 'dead_end']).toContain(notice?.reason);
     expect(notice?.systemsRevealedCount).toBeGreaterThanOrEqual(1);
@@ -153,7 +153,7 @@ describe('Probe Offline Catch-Up Verification', () => {
       const start = deepFreeze<GameState>({
         ...base,
         gamePhase: 'STAR_SYSTEM_HUB',
-        probes: { recon: 8, survey: 8 },
+        probes: { recon_mk1: 8, recon_mk2: 8, recon_mk3: 8 },
         currentLocationId: 'sol',
       });
 
@@ -198,7 +198,7 @@ describe('Probe Offline Catch-Up Verification', () => {
     const start = deepFreeze<GameState>({
       ...base,
       gamePhase: 'STAR_SYSTEM_HUB',
-      probes: { recon: 4, survey: 4 },
+      probes: { recon_mk1: 4, recon_mk2: 4, recon_mk3: 4 },
       currentLocationId: 'sol',
     });
 
@@ -241,25 +241,25 @@ describe('Probe Engine - Purchase and Launch Constraints', () => {
     const start = deepFreeze<GameState>({
       ...createInitialGameState('sol-prime-001'),
       gamePhase: 'STAR_SYSTEM_HUB' as const,
-      probes: { recon: 0, survey: 0 },
+      probes: { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 },
       credits: 200,
       currentLocationId: 'sol',
     });
 
     // Should fail at hub
-    let current = buyProbe(start, 'recon');
+    let current = buyProbe(start, 'recon_mk1');
     expect(current).toBe(start);
-    expect(current.probes.recon).toBe(0);
+    expect(current.probes.recon_mk1).toBe(0);
 
     // Should work at spaceport
-    current = buyProbe({ ...start, gamePhase: 'SPACEPORT_WELCOME' }, 'recon');
-    expect(current.probes.recon).toBe(1);
+    current = buyProbe({ ...start, gamePhase: 'SPACEPORT_WELCOME' }, 'recon_mk1');
+    expect(current.probes.recon_mk1).toBe(1);
     expect(current.credits).toBe(155); // 200 - 45
 
     // Should work at market
-    current = buyProbe({ ...start, gamePhase: 'SPACEPORT_MARKET' }, 'survey');
-    expect(current.probes.survey).toBe(1);
-    expect(current.credits).toBe(80); // 200 - 120
+    current = buyProbe({ ...start, gamePhase: 'SPACEPORT_MARKET' }, 'recon_mk2');
+    expect(current.probes.recon_mk2).toBe(1);
+    expect(current.credits).toBe(90); // 200 - 110
   });
 
   test('launchProbe blocked without probe, mid-hop, or no lane', () => {
@@ -313,21 +313,21 @@ describe('Probe Engine - Purchase and Launch Constraints', () => {
       universeEdges: edges,
       revealedNodeIds: ['sol'],
       scannedSystemIds: ['sol'],
-      probes: { recon: 0, survey: 0 },
+      probes: { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 },
       credits: 5000,
       currentLocationId: 'sol',
     });
 
     // No probe
-    expect(getProbeLaunchBlocker(start, 'recon', 'E')).toBe('no_probe');
-    expect(launchProbe(start, 'recon', 'E')).toBe(start);
+    expect(getProbeLaunchBlocker(start, 'recon_mk1', 'E')).toBe('no_probe');
+    expect(launchProbe(start, 'recon_mk1', 'E')).toBe(start);
 
     // With probe
-    const withProbe = { ...start, probes: { recon: 1, survey: 1 } };
-    expect(getProbeLaunchBlocker(withProbe, 'recon', 'E')).toBeNull();
-    const launched = launchProbe(withProbe, 'recon', 'E');
+    const withProbe = { ...start, probes: { recon_mk1: 1, recon_mk2: 1, recon_mk3: 0 } };
+    expect(getProbeLaunchBlocker(withProbe, 'recon_mk1', 'E')).toBeNull();
+    const launched = launchProbe(withProbe, 'recon_mk1', 'E');
     expect(launched.activeProbes.length).toBe(1);
-    expect(launched.probes.recon).toBe(0);
+    expect(launched.probes.recon_mk1).toBe(0);
 
     // Mid-hop
     const midHop = {
@@ -335,7 +335,7 @@ describe('Probe Engine - Purchase and Launch Constraints', () => {
       gamePhase: 'IN_TRANSIT',
       activeHop: { fromNodeId: 'sol', toNodeId: 'b', remainingSeconds: 5, energyCost: 4 },
     } as GameState;
-    expect(getProbeLaunchBlocker(midHop, 'recon', 'E')).toBe('wrong_phase');
+    expect(getProbeLaunchBlocker(midHop, 'recon_mk1', 'E')).toBe('wrong_phase');
 
     // Out of range - edge longer than probe range
     const longEdge = {
@@ -345,13 +345,13 @@ describe('Probe Engine - Purchase and Launch Constraints', () => {
           id: 'sol~b',
           sourceId: 'sol',
           targetId: 'b',
-          distanceLY: PROBE_SPECS.recon.maxRangeLY + 1,
+          distanceLY: PROBE_SPECS.recon_mk1.maxRangeLY + 1,
           hasPirates: false,
         },
       ],
     } as GameState;
-    expect(getProbeLaunchBlocker(longEdge, 'recon', 'E')).toBe('out_of_range');
-    expect(launchProbe(longEdge, 'recon', 'E')).toBe(longEdge);
+    expect(getProbeLaunchBlocker(longEdge, 'recon_mk1', 'E')).toBe('out_of_range');
+    expect(launchProbe(longEdge, 'recon_mk1', 'E')).toBe(longEdge);
   });
 });
 
@@ -361,7 +361,7 @@ describe('Probe Engine - Determinism', () => {
     const start = deepFreeze<GameState>({
       ...base,
       gamePhase: 'STAR_SYSTEM_HUB',
-      probes: { recon: 8, survey: 8 },
+      probes: { recon_mk1: 8, recon_mk2: 8, recon_mk3: 8 },
       credits: 5000,
       currentLocationId: 'sol',
     });

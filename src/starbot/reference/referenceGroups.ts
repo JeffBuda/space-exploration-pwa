@@ -9,7 +9,7 @@ export const REFERENCE_GROUPS: readonly ReferenceGroup[] = [
   'Surface and mining',
   'Port and trading',
   'Probes',
-  'AutoBot',
+  'AutoPylot',
   'Contracts',
   'Inspection',
   'Questions and advice',

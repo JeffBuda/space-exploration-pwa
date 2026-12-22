@@ -5,6 +5,7 @@ import { LogTab } from './LogTab';
 import * as logStorage from '@/lib/logStorage';
 import * as featureFlags from '@/lib/featureFlags';
 import { appendDebugLog, clearDebugLog } from '@/lib/debugLog';
+import { appendPyBotVmLog, clearPyBotVmLog } from '@/lib/pybotVmLog';
 import type { LogEntry } from './logFormat';
 
 vi.mock('@/lib/logStorage');
@@ -45,6 +46,7 @@ describe('LogTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearDebugLog();
+    clearPyBotVmLog();
     (featureFlags.isControlEnabled as Mock).mockReturnValue(true);
   });
 
@@ -110,18 +112,28 @@ describe('LogTab', () => {
     expect(rows()).toHaveLength(3);
   });
 
-  it('shows only AutoBot lines under the AutoBot filter', async () => {
-    const autobotLine: LogEntry = {
+  it('shows only AutoPylot lines under the AutoPylot filter', async () => {
+    const autopylotLine: LogEntry = {
       timestamp: T0 + 12_000,
       phase: 'Star System',
-      message: 'Sent ENGAGE_WARP → Vega: Warping to Vega (Sol · 87 EN · 95 CR)',
-      category: 'autobot',
+      message: 'AutoPylot (Starter Miner) sent ENGAGE_WARP',
+      category: 'autopylot',
     };
-    render(<LogTab logEntries={[...entries, autobotLine]} />);
-    await pickFilter('autobot');
+    const probeLine: LogEntry = {
+      timestamp: T0 + 13_000,
+      phase: 'Star System',
+      message: 'Launched Recon Probe Mk I toward NE',
+      category: 'probe',
+    };
+    render(<LogTab logEntries={[...entries, autopylotLine, probeLine]} />);
+    await pickFilter('autopylot');
     expect(rows()).toHaveLength(1);
-    expect(within(rows()[0]).getByText('AutoBot')).toBeInTheDocument();
-    expect(rows()[0]).toHaveTextContent('Sent ENGAGE_WARP → Vega');
+    expect(within(rows()[0]).getByText('AutoPylot')).toBeInTheDocument();
+    expect(rows()[0]).toHaveTextContent('AutoPylot (Starter Miner) sent ENGAGE_WARP');
+    await pickFilter('probe');
+    expect(rows()).toHaveLength(1);
+    expect(within(rows()[0]).getByText('Probe')).toBeInTheDocument();
+    expect(rows()[0]).toHaveTextContent('Launched Recon Probe Mk I toward NE');
     await pickFilter('travel');
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toHaveTextContent('Arrived at System Kepler');
@@ -141,12 +153,70 @@ describe('LogTab', () => {
       'Contracts',
       'Pirates',
       'Exploration',
-      'AutoBot',
+      'Probe',
+      'AutoPylot',
       'System',
+      'PythonVM',
       'Financial',
       'StarBot',
       'Debug',
     ]);
+  });
+
+  it('shows PythonVM telemetry under the PythonVM filter, supports Copy Logs and Clear', async () => {
+    const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => {});
+    appendPyBotVmLog(
+      [
+        {
+          elapsedSeconds: 120,
+          entityKind: 'ship',
+          entityId: 'autopylot',
+          instructions: 412,
+          peakStack: 5,
+          allocations: 88,
+          memoryBytes: 256,
+          elapsedMs: 1.4,
+          checkDurationMs: 0.7,
+          debugEvent: 'breakpoint()',
+          message: 'AutoPylot tick completed (debug no-op)',
+        },
+        {
+          elapsedSeconds: 125,
+          entityKind: 'probe',
+          entityId: 'probe-1',
+          instructions: 95,
+          peakStack: 3,
+          allocations: 12,
+          memoryBytes: 64,
+          elapsedMs: 0.6,
+          faultKind: 'ZeroDivisionError',
+          workerReset: true,
+          message: 'Probe script faulted and worker reset',
+        },
+      ],
+      T0
+    );
+    render(<LogTab logEntries={entries} />);
+    expect(screen.queryByTestId('pybot-vm-log')).not.toBeInTheDocument();
+    await pickFilter('pythonvm');
+    const panel = screen.getByTestId('pybot-vm-log');
+    expect(panel).toHaveTextContent('2 events');
+    expect(panel).toHaveTextContent('1 faults');
+    expect(panel).toHaveTextContent('1 resets');
+    expect(panel).toHaveTextContent('instr 412 · stack 5 · alloc 88 · mem 256 B · 1.4 ms');
+    expect(panel).toHaveTextContent('check 0.7 ms');
+    expect(panel).toHaveTextContent('debug: breakpoint()');
+    expect(panel).toHaveTextContent('ZeroDivisionError');
+    expect(panel).toHaveTextContent('Worker reset');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Copy Logs' }));
+    expect(copy).toHaveBeenCalledTimes(1);
+    expect(copy.mock.calls[0]?.[0]).toContain('[PythonVM:ship:autopylot]');
+    expect(copy.mock.calls[0]?.[0]).toContain('fault=ZeroDivisionError');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByText('No PythonVM telemetry yet')).toBeInTheDocument();
+    copy.mockRestore();
   });
 
   it('shows the financial ledger under the Financial filter', async () => {

@@ -254,7 +254,7 @@ describe('MapStage map layers', () => {
       probeMarkers: [
         {
           id: 'p1',
-          tierId: 'recon',
+          tierId: 'recon_mk1',
           fromNodeId: 'sol',
           toNodeId: 'aaa',
           progressRatio: 0.5,
@@ -263,7 +263,7 @@ describe('MapStage map layers', () => {
       ],
       activeTransit: { fromNodeId: 'sol', toNodeId: 'aaa', progressRatio: 0.5 },
     });
-    expect(screen.getByTestId('probe-marker-recon')).toBeInTheDocument();
+    expect(screen.getByTestId('probe-marker-recon_mk1')).toBeInTheDocument();
     expect(screen.getByTestId('transit-ship-marker')).toBeInTheDocument();
     expect(screen.getByTestId('transit-progress-readout')).toHaveTextContent('50%');
   });

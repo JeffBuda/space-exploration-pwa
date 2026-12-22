@@ -38,7 +38,8 @@ function runWith(source: string, host?: Host): RunReport {
   return runProgram(assertAccepted(source), seededRandom(0), emptyMemory(), host);
 }
 
-const imports = (name: string) => `from pybot import ${name}\n\ndef main():\n`;
+const imports = (name: string) =>
+  `from pybot.state import memory\nfrom pybot import ${name}\n\ndef main():\n`;
 
 /** A script that stores the query's answer in `memory`, the one channel a run returns through. */
 const storing = (name: string, call: string) =>

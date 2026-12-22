@@ -108,6 +108,13 @@ function globalInDef(state: VmState, name: string): boolean {
   return state.scope.locals !== null && !state.scope.locals.has(name);
 }
 
+function isMemoryRoot(state: VmState, name: string): boolean {
+  return (
+    state.importedState.get(name) === MEMORY_NAME ||
+    (state.scope.home === 'pybot' && name === MEMORY_NAME)
+  );
+}
+
 /**
  * Stores the rewritten root back into its name and charges the copy. A root that is not a name (a call result such as
  * `d.get(k)`, which in Python is the very list stored in `d`) could be shared, and PyBot cannot see sharing, so it faults.
@@ -132,7 +139,7 @@ export function commitPlace(
   if (!charged.ok) {
     return charged;
   }
-  if (place.root.id === MEMORY_NAME) {
+  if (isMemoryRoot(charged.state, place.root.id)) {
     return storeMemory(charged.state, written.value, span);
   }
   if (globalInDef(charged.state, place.root.id)) {

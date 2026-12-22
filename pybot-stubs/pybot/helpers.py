@@ -1,4 +1,4 @@
-"""PyBot prelude helpers available via `from pybot import *`."""
+"""PyBot prelude helpers imported explicitly via `from pybot.helpers import ...` or `from pybot import ...`."""
 
 from __future__ import annotations
 

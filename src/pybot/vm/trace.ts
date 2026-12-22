@@ -1,12 +1,15 @@
 import type { Span } from '../ast/nodes';
 import type { PyError, TraceLine } from './errors';
+import type { Value } from './values';
 
-/** An active def call: its name, and the line it is at (the call it is making, or the def's own line before it makes one). */
+/** An active def call: its name, the line it is at, and its latest captured locals snapshot for IDE debugging. */
 export interface Frame {
   readonly name: string;
   readonly at: Span;
   /** Set for a helper-library frame, whose `at` is the script's call site, not a line of the library (S3-4). */
   readonly home?: 'pybot';
+  /** Snapshot of this frame's local variables when calling a nested def (used by the IDE debugger). */
+  readonly locals?: ReadonlyMap<string, Value>;
 }
 
 /**

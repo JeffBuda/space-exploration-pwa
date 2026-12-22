@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Span } from '../ast/nodes';
-import { PYBOT_LIMITS } from '../limits';
+import { DEFAULT_VM_LIMITS, PYBOT_LIMITS } from '../limits';
+import { DEFAULT_DEBUG_CONFIG } from './debugTypes';
+import { emptyMemory } from './memory';
 import { allocate, spend } from './meter';
 import type { VmState } from './state';
 import { NONE } from './values';
@@ -21,8 +23,18 @@ const empty: VmState = {
   instructions: 0,
   allocations: 0,
   copied: 0,
+  peakStack: 0,
+  limits: DEFAULT_VM_LIMITS,
+  memory: emptyMemory(),
+  importedState: new Map(),
   random: seededRandom(0),
   console: [],
+  probeLogs: [],
+  debugMode: 'noop',
+  debugConfig: DEFAULT_DEBUG_CONFIG,
+  debugEvents: [],
+  stepsExecuted: 0,
+  breakpointsHit: 0,
   frames: [],
   scope: { values: new Map(), locals: null },
   module: new Map(),
@@ -55,7 +67,7 @@ describe('instruction metering', () => {
     const full = withCounters({ instructions: PYBOT_LIMITS.instructions });
     const charged = spend(full, span);
     expect(charged.ok).toBe(false);
-    expect(!charged.ok && charged.error.kind).toBe('BudgetExceeded');
+    expect(!charged.ok && 'error' in charged && charged.error.kind).toBe('BudgetExceeded');
   });
 
   it('leaves the state it was given unchanged, so a fault can be rolled back', () => {
@@ -81,6 +93,6 @@ describe('allocation metering', () => {
     const full = withCounters({ allocations: PYBOT_LIMITS.allocations });
     const charged = allocate(full, span);
     expect(charged.ok).toBe(false);
-    expect(!charged.ok && charged.error.kind).toBe('AllocationLimit');
+    expect(!charged.ok && 'error' in charged && charged.error.kind).toBe('AllocationLimit');
   });
 });

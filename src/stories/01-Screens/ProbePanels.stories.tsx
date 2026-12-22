@@ -15,9 +15,11 @@ const WORLD = { ...createInitialGameState('sol-prime-001'), gamePhase: 'STAR_SYS
 
 const NOTICE: RetiredProbeNotice = {
   id: 'retired-demo',
-  tierId: 'survey',
+  tierId: 'recon_mk2',
   direction: 'NE',
   systemsRevealedCount: 4,
+  bodiesScannedCount: 9,
+  elementsCatalogedCount: 6,
   lastSystemId: 'demo',
   lastSystemName: 'Kepler',
   reason: 'out_of_range',
@@ -83,12 +85,12 @@ type Story = StoryObj;
 
 export const LaunchWithProbes: Story = {
   name: 'Launch Probe — probes on board',
-  render: () => <LaunchDemo owned={{ recon: 2, survey: 1 }} />,
+  render: () => <LaunchDemo owned={{ recon_mk1: 2, recon_mk2: 1, recon_mk3: 0 }} />,
 };
 
 export const LaunchWithoutProbes: Story = {
   name: 'Launch Probe — none owned (Buy at Spaceport)',
-  render: () => <LaunchDemo owned={{ recon: 0, survey: 0 }} />,
+  render: () => <LaunchDemo owned={{ recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 }} />,
 };
 
 export const RetiredProbeReport: Story = {

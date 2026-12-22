@@ -26,12 +26,12 @@ import {
 } from './copilotTargetReply';
 import { nextHops } from './copilotNavHops';
 import type { VerbKind } from './copilotVerbSelection';
+import { extractProbeTier } from './copilotProbeTiers';
 import {
   DIRECTION_WORDS,
   FILE_FLAGS,
   FILE_SAVE_WORDS,
   MAX_TRADE_QUANTITY,
-  PROBE_TIERS,
   PROBE_WORDS,
   WAIT_UNIT_SECONDS,
 } from './copilotVocabulary';
@@ -136,25 +136,34 @@ function resolveMine(args: readonly string[], state: GameState): Resolved {
       };
 }
 
-/** "buy 2 recon probes": probes are bought like elements but resolve to a tier, not a symbol. */
+/** "buy 2 recon mk2 probes": probes are bought like elements but resolve to a tier, not a symbol. */
 function resolveProbePurchase(
   kind: 'buy' | 'sell',
   tierId: ProbeTierId | undefined,
   quantity: number
 ): Resolved {
   if (kind === 'sell') return { error: 'Probes cannot be sold back to the port.' };
-  if (!tierId) return { error: 'Which probe? Recon or Survey, e.g. "buy 2 recon probes".' };
+  if (!tierId) {
+    return {
+      error:
+        'Which probe? Recon Mk I (mk1), Mk II (mk2), or Mk III (mk3), e.g. "buy 2 recon probes".',
+    };
+  }
   return { command: { kind: 'buy_probe', tierId, quantity }, note: null };
 }
 
 function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
+  const tierMatch = extractProbeTier(args);
+  if (tierMatch !== null || args.some((token) => PROBE_WORDS.has(token))) {
+    const { quantity } = quantityFromTokens(tierMatch ? tierMatch.rest : args);
+    if (quantity < 1 || quantity > MAX_TRADE_QUANTITY) {
+      return { error: `Quantity must be between 1 and ${MAX_TRADE_QUANTITY}.` };
+    }
+    return resolveProbePurchase(kind, tierMatch?.tierId, quantity);
+  }
   const { quantity, rest: words } = quantityFromTokens(args);
   if (quantity < 1 || quantity > MAX_TRADE_QUANTITY) {
     return { error: `Quantity must be between 1 and ${MAX_TRADE_QUANTITY}.` };
-  }
-  const tierId = words.find((token) => PROBE_TIERS.has(token)) as ProbeTierId | undefined;
-  if (tierId || words.some((token) => PROBE_WORDS.has(token))) {
-    return resolveProbePurchase(kind, tierId, quantity);
   }
   const target = resolveElement(targetText(words, true));
   return 'error' in target
@@ -167,14 +176,16 @@ function resolveTrade(kind: 'buy' | 'sell', args: readonly string[]): Resolved {
 }
 
 function resolveProbe(args: readonly string[]): Resolved {
-  const tierId = args.find((token) => PROBE_TIERS.has(token)) as ProbeTierId | undefined;
-  const direction = args
+  const tierMatch = extractProbeTier(args);
+  const tierId = tierMatch?.tierId;
+  const remaining = tierMatch ? tierMatch.rest : args;
+  const direction = remaining
     .map((token) => lookup(DIRECTION_WORDS, token))
     .find((value): value is ProbeDirection => value !== undefined);
   if (!tierId || !direction) {
     return {
       error:
-        'Say which probe and heading, e.g. "probe recon NE". Probes: recon, survey. Headings: N, NE, E, SE, S, SW, W, NW.',
+        'Say which probe and heading, e.g. "probe recon NE". Probes: recon (mk1), mk2, mk3. Headings: N, NE, E, SE, S, SW, W, NW.',
     };
   }
   return { command: { kind: 'probe', tierId, direction }, note: null };

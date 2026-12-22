@@ -3,7 +3,7 @@
  * the effect-free driver (`src/hooks/pybotDriver.ts`), the Comms PyBot tab,
  * and StarBot (`pybot test` / `pybot activate`). No DOM globals, no React, no effects.
  */
-import { isAllowedStepAction } from '@/engine/gameStateMachine.pybot';
+import { isAllowedStepAction, utf8Bytes } from '@/engine/gameStateMachine.pybot';
 import type {
   GameAction,
   GameState,
@@ -12,6 +12,7 @@ import type {
   PyBotSlice,
 } from '@/engine/gameStateMachine.types';
 import { gameMinigameRegistry, gameReducer } from '@/game/gameReducer';
+import { appendPyBotVmLog, type PyBotVmEntityKind, type PyBotVmLogInput } from '@/lib/pybotVmLog';
 import { checkSource, type CheckOutcome } from '@/pybot/check/check';
 import type { Diagnostic } from '@/pybot/check/diagnostic';
 import { isRegistryCallable } from '@/pybot/host/intents';
@@ -26,6 +27,7 @@ import {
   type PyBotState,
   type RunnerGameState,
 } from '@/pybot/runner';
+import type { DebugEvent } from '@/pybot/vm/debugTypes';
 import type { ErrorKind } from '@/pybot/vm/errors';
 import { seededRandom } from '@/pybot/vm/random/mersenne';
 
@@ -43,11 +45,34 @@ interface CachedCheck {
 let cachedCheck: CachedCheck | null = null;
 
 /** Check a Python source string using the real PyBot static analyzer, cached by source text. */
-export function checkPyBotScript(source: string): CheckOutcome {
+export function checkPyBotScript(source: string, nowMs: () => number = () => 0): CheckOutcome {
   if (cachedCheck !== null && cachedCheck.source === source) {
     return cachedCheck.outcome;
   }
+  const startedAt = nowMs();
   const outcome = checkSource(source);
+  const finishedAt = nowMs();
+  const checkDurationMs = Math.max(0, Math.round((finishedAt - startedAt) * 100) / 100);
+  appendPyBotVmLog(
+    [
+      {
+        elapsedSeconds: 0,
+        entityKind: 'check',
+        entityId: 'check',
+        instructions: 0,
+        peakStack: 0,
+        allocations: 0,
+        memoryBytes: 0,
+        elapsedMs: checkDurationMs,
+        checkDurationMs,
+        faultKind: outcome.ok ? undefined : 'CheckError',
+        message: outcome.ok
+          ? `Check passed in ${checkDurationMs}ms`
+          : `Check failed (${outcome.diagnostics.length} diagnostic${outcome.diagnostics.length === 1 ? '' : 's'}) in ${checkDurationMs}ms`,
+      },
+    ],
+    finishedAt
+  );
   cachedCheck = { source, outcome };
   return outcome;
 }
@@ -68,6 +93,8 @@ export function seedPyBotRng(seed: string): PyBotRngState {
 }
 
 const ERROR_KINDS: readonly ErrorKind[] = [
+  'SyntaxError',
+  'ImportError',
   'TypeError',
   'ValueError',
   'ZeroDivisionError',
@@ -110,12 +137,13 @@ export function toPyBotRunnerState(slice: PyBotSlice, seed: string): PyBotState 
   };
 }
 
-export function toPyBotSlice(runner: PyBotState): PyBotSlice {
+export function toPyBotSlice(runner: PyBotState, lastVerifiedSnapshot = ''): PyBotSlice {
   return {
     mode: runner.mode,
     scriptId: runner.scriptId,
     scriptName: runner.scriptName,
     source: runner.source,
+    lastVerifiedSnapshot,
     languageVersion: runner.languageVersion,
     memory: runner.memory,
     rng: runner.rng,
@@ -139,6 +167,36 @@ export function formatPyBotCommand(verb: string, args: readonly (string | number
   return `${verb}(${rendered.join(', ')})`;
 }
 
+/** Format in-game `pybot.debug` safe no-op events for the `PythonVM` observability log. */
+export function formatDebugVmLogs(
+  events: readonly DebugEvent[],
+  elapsedSeconds: number,
+  entityKind: PyBotVmEntityKind,
+  entityId: string,
+  memoryBytes: number
+): readonly PyBotVmLogInput[] {
+  return events.map((event) => {
+    const detail =
+      event.valueRepr !== undefined
+        ? ` => ${event.valueRepr}`
+        : event.memoryBytes !== undefined
+          ? ` (${event.memoryBytes} B)`
+          : '';
+    return {
+      elapsedSeconds,
+      entityKind,
+      entityId,
+      instructions: 0,
+      peakStack: 0,
+      allocations: 0,
+      memoryBytes: event.memoryBytes ?? memoryBytes,
+      elapsedMs: 0,
+      debugEvent: event.kind,
+      message: `pybot.debug.${event.kind}() no-op at L${event.line}:${event.col}${detail}`,
+    };
+  });
+}
+
 export interface PyBotTrialOutcome {
   readonly ok: boolean;
   readonly diagnostics: readonly Diagnostic[];
@@ -157,9 +215,10 @@ export interface PyBotTrialOutcome {
 export function runPyBotTrial(
   state: GameState,
   source: string,
-  reduce: PyBotStepReducer = gameReducer
+  reduce: PyBotStepReducer = gameReducer,
+  nowMs: () => number = () => 0
 ): PyBotTrialOutcome {
-  const checked = checkPyBotScript(source);
+  const checked = checkPyBotScript(source, nowMs);
   if (!checked.ok) {
     return {
       ok: false,
@@ -174,6 +233,7 @@ export function runPyBotTrial(
   }
   const runnerState = toPyBotRunnerState(state.pybot, state.originalSeed);
   const runnerGameState: RunnerGameState = state;
+  const startedAt = nowMs();
   const { report, actions } = runAndPlan(
     checked.program,
     {
@@ -195,6 +255,38 @@ export function runPyBotTrial(
     jsonToValue(runnerState.memory),
     runnerState.rng
   );
+  const finishedAt = nowMs();
+  const elapsedMs = Math.max(0, Math.round((finishedAt - startedAt) * 100) / 100);
+  const memJson = valueToJson(report.memory);
+  const memoryBytes = report.usage.memoryBytes || utf8Bytes(JSON.stringify(memJson));
+  const debugLogEntries = formatDebugVmLogs(
+    report.debugEvents,
+    state.elapsedSeconds,
+    'ship',
+    state.pybot.scriptId || 'trial',
+    memoryBytes
+  );
+  appendPyBotVmLog(
+    [
+      ...debugLogEntries,
+      {
+        elapsedSeconds: state.elapsedSeconds,
+        entityKind: 'ship',
+        entityId: state.pybot.scriptId || 'trial',
+        instructions: report.usage.instructions,
+        peakStack: report.usage.peakStack,
+        allocations: report.usage.allocations,
+        memoryBytes,
+        elapsedMs,
+        faultKind: report.outcome.status === 'raised' ? report.outcome.error.kind : undefined,
+        message:
+          report.outcome.status === 'raised'
+            ? `Trial fault ${report.outcome.error.kind} (${report.usage.instructions} ops, ${elapsedMs}ms)`
+            : `Trial ok (${report.usage.instructions} ops, stack ${report.usage.peakStack}, ${elapsedMs}ms, ${memoryBytes} B)`,
+      },
+    ],
+    finishedAt
+  );
   if (report.outcome.status === 'raised') {
     return {
       ok: false,
@@ -212,7 +304,7 @@ export function runPyBotTrial(
     };
   }
   const commandText =
-    report.outcome.value.type === 'command'
+    report.outcome.status === 'returned' && report.outcome.value.type === 'command'
       ? formatPyBotCommand(report.outcome.value.verb, report.outcome.value.args)
       : null;
   return {

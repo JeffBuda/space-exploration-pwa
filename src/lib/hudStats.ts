@@ -61,8 +61,14 @@ export interface HudStats {
   readonly mining?: HudMining;
   /** Codex progress: elements discovered of the total. */
   readonly codex?: { readonly discovered: number; readonly total: number };
-  /** Unmanned probes on board (bought, not yet launched), per tier. */
-  readonly probes?: { readonly recon: number; readonly survey: number };
+  /** Unmanned probes on board (bought, not yet launched): total recon + per-tier counts. */
+  readonly probes?: {
+    readonly recon: number;
+    readonly survey: number;
+    readonly recon_mk1?: number;
+    readonly recon_mk2?: number;
+    readonly recon_mk3?: number;
+  };
   /** Maintenance accrued since the last hourly bill, with time left until it is due. */
   readonly maintenance?: { readonly pendingCredits: number; readonly secondsUntilBill: number };
 }
@@ -117,7 +123,13 @@ export function resolveHudStats(state: HudStatsState, bodyName?: string): HudSta
     routeSynopsis: resolveRouteSynopsis(state),
     mining: resolveMining(state),
     codex: { discovered: state.discoveredElementIds.length, total: TOTAL_CODEX_ELEMENTS },
-    probes: { recon: state.probes.recon, survey: state.probes.survey },
+    probes: {
+      recon: state.probes.recon_mk1 + state.probes.recon_mk2 + state.probes.recon_mk3,
+      survey: 0,
+      recon_mk1: state.probes.recon_mk1,
+      recon_mk2: state.probes.recon_mk2,
+      recon_mk3: state.probes.recon_mk3,
+    },
     maintenance: {
       pendingCredits: state.pendingMaintenanceCredits,
       secondsUntilBill:

@@ -129,22 +129,24 @@ describe('stateLogger tick filtering', () => {
     expect(entries[1].context).toMatchObject({ selectedBodyId: 'sol:b1', hopToId: null });
   });
 
-  it('adds energy and credits to AutoBot entries only, and logs the exact payload', () => {
+  it('adds energy and credits to AutoPylot entries only, and logs the exact payload', () => {
     const { entries, reducer } = collectEntries();
     const hub = freshState({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 61, credits: 77 });
     const started = reducer(hub, {
-      type: 'START_AUTOBOT_CHARTER',
-      payload: { objective: 'SURVEY_SYSTEMS' },
+      type: 'PYBOT_ACTIVATE',
+      payload: {
+        scriptId: 's1',
+        scriptName: 'Miner',
+        source: 'def main():\n    return None\n',
+        languageVersion: 1,
+      },
     });
-    reducer(started, {
-      type: 'RECORD_AUTOBOT_STEP',
-      payload: { actionType: 'SELECT_BODY', target: 'sol:p0', reason: 'Orbiting' },
-    });
+    reducer(started, { type: 'PYBOT_PAUSE', payload: { reason: 'User paused' } });
     reducer(hub, { type: 'TAKE_OFF' });
     expect(entries[0].context).toMatchObject({ locationId: 'sol', energy: 61, credits: 77 });
     expect(entries[1].action).toEqual({
-      type: 'RECORD_AUTOBOT_STEP',
-      payload: { actionType: 'SELECT_BODY', target: 'sol:p0', reason: 'Orbiting' },
+      type: 'PYBOT_PAUSE',
+      payload: { reason: 'User paused' },
     });
     expect(entries[1].context).toMatchObject({ energy: 61, credits: 77 });
     expect(entries[2].context).not.toHaveProperty('energy');
@@ -302,18 +304,23 @@ describe('gameplay generates state-transition logs', () => {
 // ── Unmanned probes ───────────────────────────────────────────────────────
 
 describe('stateLogger probe milestones', () => {
-  /** A probe 10 s from its first system; a Survey scan there reveals more systems. */
+  /** A probe 10 s from its first system; a Recon scan there reveals more systems. */
   function flyingState(): GameState {
-    const base = freshState({ gamePhase: 'STAR_SYSTEM_HUB', probes: { recon: 0, survey: 1 } });
+    const base = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      probes: { recon_mk1: 0, recon_mk2: 1, recon_mk3: 0 },
+    });
     const direction = (['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const).find(
       (d) =>
-        gameReducer(base, { type: 'LAUNCH_PROBE', payload: { tierId: 'survey', direction: d } }) !==
-        base
+        gameReducer(base, {
+          type: 'LAUNCH_PROBE',
+          payload: { tierId: 'recon_mk2', direction: d },
+        }) !== base
     );
     if (!direction) throw new Error('test setup: no launchable direction');
     const launched = gameReducer(base, {
       type: 'LAUNCH_PROBE',
-      payload: { tierId: 'survey', direction },
+      payload: { tierId: 'recon_mk2', direction },
     });
     const [probe] = launched.activeProbes;
     return deepFreeze({
@@ -353,7 +360,7 @@ describe('stateLogger probe milestones', () => {
   it('logs BUY_PROBE and LAUNCH_PROBE as discrete actions', () => {
     const { reducer, entries } = collectEntries();
     const docked = freshState({ gamePhase: 'SPACEPORT_WELCOME', credits: 200 });
-    reducer(docked, { type: 'BUY_PROBE', payload: { tierId: 'recon' } });
+    reducer(docked, { type: 'BUY_PROBE', payload: { tierId: 'recon_mk1' } });
     expect(entries.map((e) => e.action.type)).toEqual(['BUY_PROBE']);
     expect(entries[0].stateDiff.credits).toEqual({ prev: 200, next: 155 });
   });

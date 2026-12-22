@@ -46,12 +46,3 @@ function isPublic(name: string): boolean {
 export function preludeMember(name: string): Value | undefined {
   return isPublic(name) ? MODULE_NAMES.get(name) : undefined;
 }
-
-/** Every public member of `pybot`, the names `from pybot import *` binds. */
-export function publicPreludeMembers(): readonly (readonly [string, Value])[] {
-  return [...MODULE_NAMES].filter(isPublicEntry);
-}
-
-function isPublicEntry([name]: readonly [string, Value]): boolean {
-  return isPublic(name);
-}

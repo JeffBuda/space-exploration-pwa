@@ -1,14 +1,16 @@
 import { X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { SelectField } from '@/components/elements/InputControls';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import { useDebugLog } from '@/hooks/useDebugLog';
 import type { DebugLogFilter } from '@/lib/debugLog';
 import { isControlEnabled } from '@/lib/featureFlags';
+import { getPyBotVmLogSnapshot, subscribePyBotVmLog } from '@/lib/pybotVmLog';
 import { CopyTextButton } from './CopyTextButton';
 import { DebugFilterSelect } from './DebugFilterSelect';
 import { LazyDebugLogSection } from './LazyDebugLogSection';
+import { PyBotVmLogSection } from './PyBotVmLogPanel';
 import { StarbotLogSection } from './StarbotLogPanel';
 import { CONTRACT_EXPIRED_LABEL } from '@/lib/contractView';
 import { StatusBadge } from '@/components/elements/StatusBadge';
@@ -40,6 +42,7 @@ interface LogTabProps {
 const FILTER_OPTIONS = [
   { value: 'all', label: 'All types' },
   ...Object.entries(LOG_CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
+  { value: 'pythonvm', label: 'PythonVM' },
   { value: 'financial', label: 'Financial' },
   { value: 'starbot', label: 'StarBot' },
   { value: 'debug', label: 'Debug' },
@@ -123,7 +126,7 @@ function GameLog({
   filter,
 }: {
   entries: readonly LogEntry[];
-  filter: Exclude<LogFilter, 'debug' | 'financial' | 'starbot'>;
+  filter: Exclude<LogFilter, 'debug' | 'financial' | 'starbot' | 'pythonvm'>;
 }) {
   const visible = filter === 'all' ? entries : entries.filter((e) => e.category === filter);
   if (entries.length === 0) return <p className="text-sm text-muted-foreground">Log Empty</p>;
@@ -147,7 +150,7 @@ interface LogBodyProps {
   financialLedger: readonly FinancialLedgerEntry[];
 }
 
-/** The list under the filter: debug trace, StarBot lines, financial ledger, or the game log. */
+/** The list under the filter: debug trace, StarBot lines, PythonVM telemetry, financial ledger, or the game log. */
 function LogBody({
   filter,
   debugFilter,
@@ -158,6 +161,7 @@ function LogBody({
   if (filter === 'debug')
     return <LazyDebugLogSection filter={debugFilter} onFilterChange={onDebugFilterChange} />;
   if (filter === 'starbot') return <StarbotLogSection />;
+  if (filter === 'pythonvm') return <PyBotVmLogSection />;
   if (filter === 'financial') return <FinancialLog entries={financialLedger} />;
   return <GameLog entries={logEntries} filter={filter} />;
 }
@@ -173,6 +177,11 @@ export function LogTab({
   const [filter, setFilter] = useState<LogFilter>('all');
   const [debugFilter, setDebugFilter] = useState<DebugLogFilter>('all');
   const debugEntries = useDebugLog();
+  const vmEntries = useSyncExternalStore(
+    subscribePyBotVmLog,
+    getPyBotVmLogSnapshot,
+    getPyBotVmLogSnapshot
+  );
   const showCopy = isControlEnabled('log.copy-logs', true);
   const copyText = filteredLogCopyText({
     filter,
@@ -180,6 +189,7 @@ export function LogTab({
     logEntries,
     financialLedger,
     debugEntries,
+    vmEntries,
   });
 
   return (

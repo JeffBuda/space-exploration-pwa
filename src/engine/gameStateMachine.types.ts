@@ -5,7 +5,13 @@
  * creating a circular dependency on the reducer module.
  */
 import type { RouteEdge, StarNode } from './mapTypes';
-import type { ActiveProbe, ProbeDirection, ProbeTierId, RetiredProbeNotice } from './probe.types';
+import type {
+  ActiveProbe,
+  ProbeDirection,
+  ProbeLogEntry,
+  ProbeTierId,
+  RetiredProbeNotice,
+} from './probe.types';
 import type { ColonyEstablishment, MiningColony } from './colony.types';
 import type {
   MinigameKind,
@@ -158,11 +164,13 @@ export interface GameState {
   /** Hyperlanes an unmanned probe has flown, charted even when neither end is scanned. */
   probeChartedEdgeIds: readonly string[];
 
-  // ── Unmanned probes ───────────────────────────────────────────────────────
+  // ── Unmanned probes & NPC sequencing ──────────────────────────────────────
   /** Owned, not yet launched probes per tier (no cargo cap). */
   probes: Readonly<Record<ProbeTierId, number>>;
-  /** Launched probes still flying. */
+  /** Launched programmable Recon Probes still in the fleet. */
   activeProbes: readonly ActiveProbe[];
+  /** Monotonic sequence counter for deterministic NPC turn-queue ordering. */
+  nextNpcSeqId: number;
   /** The latest probe that lost contact; shown in the help slot until dismissed. */
   latestRetiredProbeNotice: RetiredProbeNotice | null;
 
@@ -250,10 +258,8 @@ export interface GameState {
   /** The latest first-time element discovery, until acknowledged. Absent in older saves. */
   lastDiscovery?: DiscoveryRecord | null;
 
-  // ── AutoBot ────────────────────────────────────────────────────────────────
-  /** The autonomous survey charter and its standing orders; `IDLE` until one is started. */
-  autobot: AutoBotCharter;
-  /** Player-written Python automation slice; `IDLE` until a checked script is activated. */
+  // ── AutoPylot ──────────────────────────────────────────────────────────────
+  /** Player-written Python automation slice (`AutoPylot`); `IDLE` until a checked script is activated. */
   pybot: PyBotSlice;
   /** Tutorial mode: whether help modals auto-open on screen load, and which screens the
    *  player has marked "I understand this screen" for so they stop appearing. */
@@ -291,75 +297,6 @@ export interface DebugSetMinigameParam {
 export interface TutorialState {
   readonly enabled: boolean;
   readonly dismissedScreenIds: readonly string[];
-}
-
-// ── AutoBot (autonomous survey & recon) ──────────────────────────────────────
-
-/** `HOLDING` is a hold the player asked for; `PAUSED` is AutoBot stopping itself or being stopped by a rule. */
-export type AutoBotMode = 'IDLE' | 'ACTIVE' | 'HOLDING' | 'PAUSED' | 'COMPLETED';
-
-export type AutoBotObjective =
-  'SURVEY_SYSTEMS' | 'SCAN_CURRENT_SYSTEM' | 'SCAN_LOCAL_BODIES' | 'ROUTE_AND_SCAN';
-
-export type AutoBotBodyFilter = 'ALL' | 'PLANETS_ONLY';
-
-/** Rules that outlive a charter: they apply to the next charter until the player changes them. */
-export interface AutoBotStandingOrders {
-  /** Energy (EN) AutoBot keeps in the tank after every scan and warp it starts. */
-  readonly minEnergyReserve: number;
-  readonly scanSystems: boolean;
-  readonly scanBodies: boolean;
-  readonly bodyFilter: AutoBotBodyFilter;
-  readonly stopOnSafeBody: boolean;
-  readonly stopOnUnsafeBody: boolean;
-  /** Warps one charter may engage before it completes. */
-  readonly maxHops: number;
-}
-
-export interface AutoBotCharter {
-  readonly id: string;
-  readonly mode: AutoBotMode;
-  readonly objective: AutoBotObjective;
-  /** The system a `ROUTE_AND_SCAN` charter travels to. */
-  readonly targetSystemId?: string;
-  /** Systems a `SURVEY_SYSTEMS` charter surveys, the one it starts in included. */
-  readonly targetSystemCount: number;
-  readonly systemsSurveyedCount: number;
-  readonly bodiesScannedCount: number;
-  readonly hopsTakenCount: number;
-  /** Systems whose duties this charter finished, in order. */
-  readonly visitedCharterSystemIds: readonly string[];
-  /** The latest reason AutoBot is acting, holding, paused or done; shown on the pill and in chat. */
-  readonly statusReason: string;
-  /** The game action AutoBot dispatched last; cleared when the player resumes. */
-  readonly lastEmittedActionType?: GameAction['type'];
-  /** The scanned body whose stop rule the player already reviewed, so a resume does not re-pause on it. */
-  readonly stopAcknowledgedBodyId?: string;
-  readonly orders: AutoBotStandingOrders;
-}
-
-/** What the planner wants next. Only `DISPATCH` carries a game action. */
-export type AutoBotDecision =
-  | { readonly kind: 'DISPATCH'; readonly action: GameAction; readonly reason: string }
-  | { readonly kind: 'HOLD'; readonly reason: string }
-  | { readonly kind: 'PAUSE'; readonly reason: string }
-  | { readonly kind: 'COMPLETE'; readonly reason: string };
-
-/** The part of a charter the player (or StarBot) chooses when starting one. */
-export interface AutoBotLaunch {
-  readonly objective: AutoBotObjective;
-  readonly targetSystemId?: string;
-  readonly targetSystemCount?: number;
-  readonly orders?: Partial<AutoBotStandingOrders>;
-}
-
-/** One step AutoBot took, written to the state and the Log: the game action it sent and why. */
-export interface AutoBotStepRecord {
-  /** The game action dispatched this step; null for a hold. */
-  readonly actionType: GameAction['type'] | null;
-  /** The body or system the action addressed. */
-  readonly target?: string;
-  readonly reason: string;
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -431,7 +368,36 @@ export type GameAction =
   | { type: 'SCAN_CURRENT_SYSTEM' }
   | { type: 'CHART_FRONTIER_EDGE'; payload: { frontierNodeId: string } }
   | { type: 'BUY_PROBE'; payload: { tierId: ProbeTierId } }
-  | { type: 'LAUNCH_PROBE'; payload: { tierId: ProbeTierId; direction: ProbeDirection } }
+  | {
+      type: 'LAUNCH_PROBE';
+      payload: {
+        tierId: ProbeTierId;
+        direction: ProbeDirection;
+        source?: string;
+        scriptName?: string;
+      };
+    }
+  | {
+      type: 'UPDATE_PROBE_SCRIPT';
+      payload: {
+        probeId: string;
+        scriptName: string;
+        source: string;
+        lastVerifiedSnapshot?: string;
+      };
+    }
+  | {
+      type: 'PROBE_STEP';
+      payload: {
+        probeId: string;
+        memory: PyBotJsonObject;
+        rng: PyBotRngState;
+        fault: PyBotFaultSlice | null;
+        status?: 'active' | 'faulted';
+        logs?: readonly ProbeLogEntry[];
+      };
+    }
+  | { type: 'PROBE_CLEAR_FAULT'; payload: { probeId: string } }
   | { type: 'DISMISS_PROBE_NOTICE' }
   | { type: 'ACK_DISCOVERY' }
   | { type: 'DISMISS_FINANCIAL_ALERT'; payload?: { alertId?: string } }
@@ -442,10 +408,6 @@ export type GameAction =
   | { type: 'DEBUG_RESET_MINIGAME_PARAMS'; payload: { kind?: MinigameKind; paramId?: string } }
   | { type: 'START_MINIGAME'; payload: { kind: MinigameKind } }
   | { type: 'DEBUG_START_MINIGAME'; payload: { kind: MinigameKind; practice?: boolean } }
-  | { type: 'START_AUTOBOT_CHARTER'; payload: AutoBotLaunch }
-  | { type: 'UPDATE_AUTOBOT_ORDERS'; payload: Partial<AutoBotStandingOrders> }
-  | { type: 'SET_AUTOBOT_MODE'; payload: { mode: AutoBotMode; reason: string } }
-  | { type: 'RECORD_AUTOBOT_STEP'; payload: AutoBotStepRecord }
   | { type: 'SET_TUTORIAL_ENABLED'; payload: { enabled: boolean } }
   | { type: 'RESET_TUTORIAL' }
   | { type: 'SET_TUTORIAL_SCREEN_UNDERSTOOD'; payload: { screenId: string; understood: boolean } }

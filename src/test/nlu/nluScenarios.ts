@@ -12,10 +12,10 @@ const HIDDEN_NAMES: readonly string[] = ['Ghost'];
 
 const scenario = (state: GameState): NluScenario => ({ state, hiddenNames: HIDDEN_NAMES });
 
-/** Two probes launched east from Sol and both still at Sol: probe 1 Recon, probe 2 Survey. */
+/** Two probes launched east from Sol and both still at Sol: probe 1 Recon Mk I, probe 2 Recon Mk II. */
 function twoProbesFlying(): GameState {
-  const owned = buildCopilotState({ probes: { recon: 1, survey: 1 } });
-  return launchProbe(launchProbe(owned, 'recon', 'E'), 'survey', 'E');
+  const owned = buildCopilotState({ probes: { recon_mk1: 1, recon_mk2: 1, recon_mk3: 0 } });
+  return launchProbe(launchProbe(owned, 'recon_mk1', 'E'), 'recon_mk2', 'E');
 }
 
 /** Named game states the corpus rows refer to. Every state comes from the shared fixture. */

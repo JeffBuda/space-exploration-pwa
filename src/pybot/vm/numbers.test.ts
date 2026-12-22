@@ -160,7 +160,8 @@ describe('an int never holds a negative zero', () => {
 describe('augmented assignment uses the same operators', () => {
   function afterwards(statements: string): unknown {
     const outcome = runAccepted(`def main():\n    x = 7\n${statements}    return x\n`);
-    return outcome.status === 'returned' ? outcome.value : outcome.error;
+    if (outcome.status === 'returned') return outcome.value;
+    return outcome.status === 'raised' ? outcome.error : outcome.pause;
   }
 
   it('updates with //=, %= and /=', () => {

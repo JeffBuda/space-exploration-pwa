@@ -41,7 +41,7 @@ export const COMMAND_CORPUS = [
     command('save route', 'route_save'),
     command('undo', 'route_undo'),
     command('launch recon probe NE', 'launch_probe', {
-      entities: [entity.probeTier('recon'), entity.direction('NE')],
+      entities: [entity.probeTier('recon_mk1'), entity.direction('NE')],
     }),
     command('abort', 'abort_current_action', { commandKind: 'abort', scenario: 'in-transit' }),
     command('Copy this chat.', 'export_transcript'),

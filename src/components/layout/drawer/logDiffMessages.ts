@@ -19,10 +19,10 @@ function describeProbeMilestone(entry: RawLogEntry): DescribedEntry | null {
   const diff = entry.stateDiff;
   if (!diff) return null;
   const notice = diff.latestRetiredProbeNotice?.next as RetiredProbeNotice | null | undefined;
-  if (notice) return made('exploration', formatProbeNotice(notice));
+  if (notice) return made('probe', formatProbeNotice(notice));
   const shipMoved = 'currentLocationId' in diff || entry.fromPhase !== entry.toPhase;
   const charted = addedIds(diff.revealedNodeIds).length;
-  return charted > 0 && !shipMoved ? made('exploration', formatProbeDiscovery(charted)) : null;
+  return charted > 0 && !shipMoved ? made('probe', formatProbeDiscovery(charted)) : null;
 }
 
 function stringList(value: unknown): string[] {

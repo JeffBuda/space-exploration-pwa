@@ -31,9 +31,8 @@ import { resolveOfflineProgression } from './offlineProgression';
 import { generatePortContractCatalog } from './contractEngine';
 import { getPortLoanOffers } from './loans';
 import { getDirectNeighborIds } from './starMapDiscovery';
-import { PROBE_DIRECTIONS } from './probeEngine';
+import { PROBE_DIRECTIONS, PROBE_TIER_IDS } from './probeEngine';
 import { routeAnchorId } from './routeEngine';
-import { AUTOBOT_MODES, AUTOBOT_OBJECTIVES } from './autobotCharter';
 import { INITIAL_PYBOT_SLICE } from './gameStateMachine.pybot';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
@@ -371,13 +370,39 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
     type: 'CHART_FRONTIER_EDGE',
     payload: { frontierNodeId: nodeIdOf(c) },
   }),
-  BUY_PROBE: ({ i }) => ({ type: 'BUY_PROBE', payload: { tierId: i.flag ? 'recon' : 'survey' } }),
+  BUY_PROBE: ({ i }) => ({
+    type: 'BUY_PROBE',
+    payload: { tierId: pick(PROBE_TIER_IDS, i.a, 'recon_mk1') },
+  }),
   LAUNCH_PROBE: ({ i }) => ({
     type: 'LAUNCH_PROBE',
     payload: {
-      tierId: i.flag ? 'recon' : 'survey',
-      direction: pick(PROBE_DIRECTIONS, i.a, 'N'),
+      tierId: pick(PROBE_TIER_IDS, i.a, 'recon_mk1'),
+      direction: pick(PROBE_DIRECTIONS, i.b, 'N'),
     },
+  }),
+  UPDATE_PROBE_SCRIPT: ({ s, i }) => ({
+    type: 'UPDATE_PROBE_SCRIPT',
+    payload: {
+      probeId: s.activeProbes[0]?.id ?? 'no-probe',
+      scriptName: i.junk ? '' : 'Scout',
+      source: 'def main():\n    return None\n',
+    },
+  }),
+  PROBE_STEP: ({ s, i }) => ({
+    type: 'PROBE_STEP',
+    payload: {
+      probeId: s.activeProbes[0]?.id ?? 'no-probe',
+      memory: {},
+      rng: { words: [], index: 0 },
+      fault: i.flag
+        ? { kind: 'ValueError', message: 'fuzz', line: 1, col: 1, stack: [], memoryKeys: [] }
+        : null,
+    },
+  }),
+  PROBE_CLEAR_FAULT: ({ s }) => ({
+    type: 'PROBE_CLEAR_FAULT',
+    payload: { probeId: s.activeProbes[0]?.id ?? 'no-probe' },
   }),
   DISMISS_PROBE_NOTICE: bare('DISMISS_PROBE_NOTICE'),
   DEBUG_SET_CREDITS: ({ i }) => ({
@@ -412,30 +437,6 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   START_MINIGAME: ({ i }) => ({
     type: 'START_MINIGAME',
     payload: { kind: i.flag ? 'CARGO_SNAG' : 'SIGNAL_JAMMER' },
-  }),
-  START_AUTOBOT_CHARTER: ({ s, i }) => ({
-    type: 'START_AUTOBOT_CHARTER',
-    payload: i.junk
-      ? { objective: 'ROUTE_AND_SCAN', targetSystemId: 'no-such-node', targetSystemCount: -i.b }
-      : {
-          objective: pick(AUTOBOT_OBJECTIVES, i.a, 'SURVEY_SYSTEMS'),
-          targetSystemId: pick(s.revealedNodeIds, i.b, 'sol'),
-          targetSystemCount: 1 + (i.b % 4),
-        },
-  }),
-  UPDATE_AUTOBOT_ORDERS: ({ i }) => ({
-    type: 'UPDATE_AUTOBOT_ORDERS',
-    payload: i.junk
-      ? { minEnergyReserve: -i.b, maxHops: i.b * 1000 }
-      : { minEnergyReserve: i.b % 120, scanBodies: i.flag },
-  }),
-  SET_AUTOBOT_MODE: ({ i }) => ({
-    type: 'SET_AUTOBOT_MODE',
-    payload: { mode: pick(AUTOBOT_MODES, i.a, 'IDLE'), reason: 'fuzz' },
-  }),
-  RECORD_AUTOBOT_STEP: ({ i }) => ({
-    type: 'RECORD_AUTOBOT_STEP',
-    payload: { actionType: i.flag ? 'SCAN_CURRENT_SYSTEM' : null, reason: 'fuzz' },
   }),
   PYBOT_ACTIVATE: ({ i }) => ({
     type: 'PYBOT_ACTIVATE',

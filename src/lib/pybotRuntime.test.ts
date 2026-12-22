@@ -78,7 +78,7 @@ describe('pybotRuntime', () => {
 
     const valid = runPyBotTrial(
       state,
-      'def main():\n    memory["seen"] = True\n    print("ready")\n    if "enter_market" in legal:\n        return enter_market()\n    return None\n'
+      'from pybot.commands import enter_market\nfrom pybot.state import legal, memory\n\ndef main():\n    memory["seen"] = True\n    print("ready")\n    if "enter_market" in legal:\n        return enter_market()\n    return None\n'
     );
     expect(valid.ok).toBe(true);
     expect(valid.consoleLines).toEqual(['ready']);

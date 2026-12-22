@@ -82,8 +82,9 @@ function discoverySection(state: RunnerGameState): string {
 function probeSection(state: RunnerGameState): string {
   const activeProbeIds = sortedIds(state.activeProbes.map((probe) => probe.id));
   return [
-    safeFloor(state.probes.recon),
-    safeFloor(state.probes.survey),
+    safeFloor(state.probes.recon_mk1),
+    safeFloor(state.probes.recon_mk2),
+    safeFloor(state.probes.recon_mk3),
     encodeList(activeProbeIds),
     encodeOptional(state.latestRetiredProbeNotice?.id),
   ].join('|');

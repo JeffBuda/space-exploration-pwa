@@ -66,6 +66,7 @@ interface LaunchControlsProps {
   direction: ProbeDirection;
   owned: ProbeInventory;
   error: string | null;
+  fallbackDirection: ProbeDirection | null;
   onTier: (tierId: ProbeTierId) => void;
   onDirection: (direction: ProbeDirection) => void;
   onLaunch: () => void;
@@ -77,6 +78,7 @@ function LaunchControls({
   direction,
   owned,
   error,
+  fallbackDirection,
   onTier,
   onDirection,
   onLaunch,
@@ -100,6 +102,11 @@ function LaunchControls({
         itemClassName="min-w-[44px]"
       />
       <LaunchHint owned={owned[tierId]} error={error} />
+      {error === null && fallbackDirection !== null && fallbackDirection !== direction ? (
+        <p role="status" data-testid="probe-bearing-fallback" className="text-label text-warning">
+          No lane {direction} — closest fallback bearing: {fallbackDirection}
+        </p>
+      ) : null}
       <ActionButton
         variant="secondary"
         className="w-full"
@@ -121,12 +128,18 @@ export function ProbeLaunchPanel({
   owned,
   activeCount,
   getLaunchError,
+  getBearingFallback,
   onLaunch,
   defaultOpen = false,
-}: ProbeLaunchView & { defaultOpen?: boolean }) {
-  const [tierId, setTierId] = useState<ProbeTierId>('recon');
+}: ProbeLaunchView & {
+  defaultOpen?: boolean;
+  /** Optional bearing fallback resolver: returns the resolved compass heading when fallback triggers. */
+  getBearingFallback?: (direction: ProbeDirection) => ProbeDirection | null;
+}) {
+  const [tierId, setTierId] = useState<ProbeTierId>('recon_mk1');
   const [direction, setDirection] = useState<ProbeDirection>('N');
   const [open, setOpen] = useState(defaultOpen);
+  const fallbackDirection = getBearingFallback ? getBearingFallback(direction) : null;
   return (
     <section
       aria-label="Launch Probe"
@@ -139,6 +152,7 @@ export function ProbeLaunchPanel({
           direction={direction}
           owned={owned}
           error={getLaunchError(tierId, direction)}
+          fallbackDirection={fallbackDirection}
           onTier={setTierId}
           onDirection={setDirection}
           onLaunch={() => onLaunch(tierId, direction)}

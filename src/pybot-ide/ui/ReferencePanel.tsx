@@ -57,7 +57,7 @@ function QueriesView(): IdeElement {
         </ul>
       </section>
       <section aria-label="Helper library">
-        <h3 className="mb-1 font-semibold">Helper Library (from pybot import *)</h3>
+        <h3 className="mb-1 font-semibold">Helper Library (from pybot.helpers import ...)</h3>
         <ul className="flex flex-col gap-1">
           {HELPER_REFERENCE.map((helper): IdeElement => (
             <li key={helper.name} className="flex flex-col px-2 py-0.5">
@@ -73,14 +73,20 @@ function QueriesView(): IdeElement {
 
 function GlobalsView(): IdeElement {
   return (
-    <ul className="flex flex-col gap-1 text-xs" aria-label="Globals reference">
-      {GLOBAL_REFERENCE.map((item): IdeElement => (
-        <li key={item.name} className="flex flex-col px-2 py-0.5">
-          <code className="font-mono font-semibold">{item.name}</code>
-          <span className="text-muted-foreground">{item.summary}</span>
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-2 text-xs">
+      <p className="text-muted-foreground">
+        Explicitly import host state records via{' '}
+        <code className="font-mono">from pybot.state import ship, memory</code>.
+      </p>
+      <ul className="flex flex-col gap-1" aria-label="Globals reference">
+        {GLOBAL_REFERENCE.map((item): IdeElement => (
+          <li key={item.name} className="flex flex-col px-2 py-0.5">
+            <code className="font-mono font-semibold">{item.name}</code>
+            <span className="text-muted-foreground">{item.summary}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

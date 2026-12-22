@@ -24,8 +24,56 @@ import { gameReducer } from '@/game/gameReducer';
 import { isPyBotEnabled } from '@/lib/featureFlags';
 import { hydratePyBotConsole } from '@/lib/pybotConsole';
 import { hydratePyBotLibrary } from '@/lib/pybotLibrary';
-import { autobotWaiting, driveAutoBot } from './autobotDriver';
-import { drivePyBot } from './pybotDriver';
+import {
+  configurePyBotVmLogStorage,
+  hydratePyBotVmLog,
+  type PyBotVmLogStorageAdapter,
+} from '@/lib/pybotVmLog';
+import { drivePyBot, isPyBotWaiting } from './pybotDriver';
+import { createPyBotProbeTurnEvaluator } from '@/lib/pybotProbeRunner';
+
+const VM_LOG_DB = 'pybot_vmlog_db';
+const VM_LOG_STORE = 'entries';
+const VM_LOG_KEY = 'ring';
+
+function createIndexedDbVmLogAdapter(): PyBotVmLogStorageAdapter {
+  const open = (): Promise<IDBDatabase | null> => {
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    return new Promise((resolve) => {
+      const req = indexedDB.open(VM_LOG_DB, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(VM_LOG_STORE)) {
+          req.result.createObjectStore(VM_LOG_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    });
+  };
+  return {
+    load: () =>
+      open().then((db) => {
+        if (!db) return null;
+        return new Promise((resolve) => {
+          const tx = db.transaction(VM_LOG_STORE, 'readonly');
+          const req = tx.objectStore(VM_LOG_STORE).get(VM_LOG_KEY);
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+          req.onerror = () => resolve(null);
+          tx.oncomplete = () => db.close();
+          tx.onerror = () => resolve(null);
+        });
+      }),
+    save: (ring) => {
+      void open().then((db) => {
+        if (!db) return;
+        const tx = db.transaction(VM_LOG_STORE, 'readwrite');
+        tx.objectStore(VM_LOG_STORE).put(ring, VM_LOG_KEY);
+        tx.oncomplete = () => db.close();
+      });
+    },
+  };
+}
 
 /** Mirror offline contract expiries into the Log (as one big TICK) so the Log tab can alert on them. */
 function logOfflineContractExpiries(resolution: OfflineResolution, before: GameState): void {
@@ -169,14 +217,10 @@ export function usePersistentGame(): UsePersistentGameReturn {
     };
   }, [persistNow]);
 
-  const autobotStampRef = useRef<number | null>(null);
-
   useEffect((): void => {
     stateRef.current = state;
-    const waiting = autobotWaiting(state, welcomeBack !== null);
-    // AutoBot takes its one step per tick here, where every applied state change is observed.
-    autobotStampRef.current = driveAutoBot(state, dispatch, autobotStampRef.current, waiting);
-    // Effect-free PyBot driver runs on the same tick/wake path (zero new hooks or effects).
+    const waiting = isPyBotWaiting(state, welcomeBack !== null);
+    // Effect-free AutoPylot driver runs on the shared tick/wake path (zero new hooks or effects).
     drivePyBot(state, dispatch, waiting, isPyBotEnabled(false));
   }, [state, welcomeBack, dispatch]);
 
@@ -195,6 +239,9 @@ export function usePersistentGame(): UsePersistentGameReturn {
       });
       void hydratePyBotLibrary();
       void hydratePyBotConsole();
+      const vmLogAdapter = createIndexedDbVmLogAdapter();
+      configurePyBotVmLogStorage(vmLogAdapter);
+      void hydratePyBotVmLog(vmLogAdapter);
       const saved = await loadSavedRun();
       if (cancelled) return;
       if (!saved) {
@@ -207,7 +254,9 @@ export function usePersistentGame(): UsePersistentGameReturn {
       const resolution = resolveOfflineProgression(
         hydratedState,
         Date.now(),
-        saved.lastTimestampMs
+        saved.lastTimestampMs,
+        false,
+        createPyBotProbeTurnEvaluator(hydratedState, () => Date.now())
       );
       const finalState = withUnlockedAchievements(resolution.state);
       setState(finalState);
@@ -234,7 +283,9 @@ export function usePersistentGame(): UsePersistentGameReturn {
         const resolution = resolveOfflineProgression(
           hydratedState,
           Date.now(),
-          saved.lastTimestampMs
+          saved.lastTimestampMs,
+          false,
+          createPyBotProbeTurnEvaluator(hydratedState, () => Date.now())
         );
         setState(withUnlockedAchievements(resolution.state));
         logOfflineContractExpiries(resolution, stateRef.current);

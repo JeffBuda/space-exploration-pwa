@@ -102,8 +102,15 @@ function methodDiagnostics(def: AnalysedDef, hot: HotKeys): readonly Diagnostic[
     .map((call) => diagnostic('alias.memory_method', call.span, textOf(call)));
 }
 
+function isMemoryModule(def: AnalysedDef): boolean {
+  return def.facts.scope.context.names.modules.get(MEMORY) === 'pybot.memory';
+}
+
 /** The `memory` rules of one def (LANGUAGE.md section 3), given the keys the whole script changes in place. */
 export function memoryDiagnostics(def: AnalysedDef, hot: HotKeys): readonly Diagnostic[] {
+  if (isMemoryModule(def)) {
+    return [];
+  }
   return [
     ...keptDiagnostics(def, hot),
     ...valueDiagnostics(def, hot),

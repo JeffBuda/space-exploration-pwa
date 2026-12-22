@@ -73,7 +73,7 @@ export const QUERY_REFERENCE: readonly QueryReferenceEntry[] = Object.freeze(
   })
 );
 
-/** Helper library functions bound by `from pybot import *`. */
+/** Helper library functions imported explicitly from `pybot.helpers` or `pybot`. */
 export const HELPER_REFERENCE: readonly HelperReferenceEntry[] = Object.freeze([
   {
     name: 'sort_by',
@@ -117,7 +117,7 @@ export const HELPER_REFERENCE: readonly HelperReferenceEntry[] = Object.freeze([
   },
 ]);
 
-/** Read-only host globals exposed to every run (plus persistent `memory`). */
+/** Read-only host state records imported from `pybot.state` (plus persistent `memory`). */
 export const GLOBAL_REFERENCE: readonly GlobalReferenceEntry[] = Object.freeze([
   { name: 'ship', summary: 'Phase, location, credits, energy, cargo, route, and hop state.' },
   { name: 'system', summary: 'Current system scan state, bodies, and selected body.' },

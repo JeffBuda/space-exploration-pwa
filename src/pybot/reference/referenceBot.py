@@ -1,8 +1,37 @@
 # PyBot v1 reference script (S5-1): discovers all 118 Periodic Table elements
-# and achieves CODEX_VICTORY using only PyBot verbs, queries, host globals,
-# memory, and `from pybot import *`.
+# and achieves CODEX_VICTORY using explicit imports only.
 
-from pybot import *
+from pybot.state import (
+    codex,
+    contracts,
+    legal,
+    market,
+    memory,
+    probes,
+    ship,
+    system,
+    universe,
+)
+from pybot.commands import (
+    acknowledge_toll,
+    back_to_system,
+    buy,
+    chart_edge,
+    close_discovery,
+    dismiss_notice,
+    enter_market,
+    land,
+    leave_market,
+    mine,
+    orbit,
+    scan_body,
+    scan_system,
+    sell,
+    skip_time,
+    take_off,
+)
+from pybot.helpers import minigame_step, travel_step
+from pybot.queries import energy_for, nearest_port, next_hop, reachable
 
 ELEMENT_NUM = {
     "H": 1, "He": 2, "Li": 3, "Be": 4, "B": 5, "C": 6, "N": 7, "O": 8, "F": 9, "Ne": 10,

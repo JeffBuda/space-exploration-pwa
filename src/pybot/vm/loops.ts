@@ -3,7 +3,7 @@ import { PYBOT_LIMITS } from '../limits';
 import { evalExpr } from './expressions';
 import { iterate } from './iteration';
 import { rangeItemAt, rangeLength } from './rangeMath';
-import { continueWith, faulted, type Flow, type Step, type VmState } from './state';
+import { continueWith, faulted, stepToFlow, type Flow, type Step, type VmState } from './state';
 import { assignTarget } from './targets';
 import { intValue, truthy, type Value } from './values';
 
@@ -76,7 +76,7 @@ function forIteration(state: VmState, node: ForNode, item: Value): Loop {
   const bound = assignTarget(state, node.target, item);
   return bound.ok
     ? bodyIteration(bound.state, node.body)
-    : { tag: 'stop', flow: faulted(bound.state, bound.error) };
+    : { tag: 'stop', flow: stepToFlow(bound) };
 }
 
 function bodyIteration(state: VmState, body: readonly Statement[]): Loop {
@@ -88,15 +88,14 @@ function bodyIteration(state: VmState, body: readonly Statement[]): Loop {
     case 'break':
       return { tag: 'broke', state: flow.state };
     case 'return':
+    case 'paused':
     case 'fault':
       return { tag: 'stop', flow };
   }
 }
 
 function continueLoop<T>(step: Step<T>, next: (state: VmState, value: T) => Loop): Loop {
-  return step.ok
-    ? next(step.state, step.value)
-    : { tag: 'stop', flow: faulted(step.state, step.error) };
+  return step.ok ? next(step.state, step.value) : { tag: 'stop', flow: stepToFlow(step) };
 }
 
 /** A loop ends by running its else block when it was not broken out of, as Python's `for ... else` does. */

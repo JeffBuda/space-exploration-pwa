@@ -1,31 +1,56 @@
 /**
- * PyBot intents: status, activate, deactivate, test (read-only trial), reset memory, list scripts,
- * and log. Pure data merged into the catalog's `INTENTS`. Each one is reached only through
- * `copilotPybotParser`, which claims every line with the word "pybot". They are `exactOnly`, so
- * the classifier never ranks them and none can change how another sentence is read.
+ * AutoPylot (`pybot`) intents: status, memory dump, activate/run/script, pause, resume,
+ * abort/deactivate, test (read-only trial), reset memory, list scripts, and log.
+ * Pure data merged into the catalog's `INTENTS`. Each one is reached only through
+ * `copilotPybotParser`, which claims every line with "autopylot" or "pybot". They are
+ * `exactOnly`, so the classifier never ranks them and none can change how another sentence is read.
  */
 import type { IntentDefinition } from './copilotIntentCatalogContracts';
 
 export const PYBOT_INTENTS: readonly IntentDefinition[] = [
   {
     id: 'pybot_status',
-    examples: ['pybot status', 'is pybot running', 'pybot'],
+    examples: ['autopylot status', 'pybot status', 'is autopylot running', 'autopylot'],
     aliases: [],
     readOnly: true,
     commandKind: 'pybot_status',
     exactOnly: true,
   },
   {
+    id: 'pybot_dump',
+    examples: ['autopylot dump', 'pybot dump', 'autopylot memory'],
+    aliases: [],
+    readOnly: true,
+    commandKind: 'pybot_dump',
+    exactOnly: true,
+  },
+  {
     id: 'pybot_activate',
-    examples: ['pybot activate Starter Miner', 'pybot run Starter Miner'],
+    examples: ['autopylot run', 'autopylot script Starter Miner', 'pybot activate Starter Miner'],
     aliases: [],
     readOnly: false,
     commandKind: 'pybot_activate',
     exactOnly: true,
   },
   {
+    id: 'pybot_pause',
+    examples: ['autopylot pause', 'pause autopylot', 'pybot pause'],
+    aliases: [],
+    readOnly: false,
+    commandKind: 'pybot_pause',
+    exactOnly: true,
+  },
+  {
+    id: 'pybot_resume',
+    examples: ['autopylot resume', 'resume autopylot', 'pybot resume'],
+    aliases: [],
+    readOnly: false,
+    commandKind: 'pybot_resume',
+    exactOnly: true,
+  },
+  {
     id: 'pybot_deactivate',
-    examples: ['pybot deactivate', 'pybot stop'],
+    examples: ['autopylot abort', 'pybot deactivate', 'autopylot stop'],
     aliases: [],
     readOnly: false,
     commandKind: 'pybot_deactivate',
@@ -33,7 +58,7 @@ export const PYBOT_INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'pybot_test',
-    examples: ['pybot test', 'pybot trial', 'pybot dry run'],
+    examples: ['autopylot test', 'pybot test', 'autopylot trial', 'pybot dry run'],
     aliases: [],
     readOnly: true,
     commandKind: 'pybot_test',
@@ -41,7 +66,7 @@ export const PYBOT_INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'pybot_reset_memory',
-    examples: ['pybot reset memory', 'pybot clear memory'],
+    examples: ['autopylot reset memory', 'pybot reset memory', 'pybot clear memory'],
     aliases: [],
     readOnly: false,
     commandKind: 'pybot_reset_memory',
@@ -49,7 +74,7 @@ export const PYBOT_INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'pybot_list_scripts',
-    examples: ['pybot list scripts', 'pybot scripts'],
+    examples: ['autopylot scripts', 'pybot scripts', 'pybot list scripts'],
     aliases: [],
     readOnly: true,
     commandKind: 'pybot_list_scripts',
@@ -57,7 +82,7 @@ export const PYBOT_INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'pybot_log',
-    examples: ['pybot log', 'pybot console'],
+    examples: ['autopylot log', 'pybot log', 'autopylot console'],
     aliases: [],
     readOnly: true,
     commandKind: 'pybot_log',

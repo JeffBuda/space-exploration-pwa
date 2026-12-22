@@ -5,6 +5,7 @@
 import { expect } from 'vitest';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
+import { PROBE_TIER_IDS } from '@/engine/probeEngine';
 import { assertValidDebugState } from './debugInvariants';
 
 /** Compile-time exhaustive list: adding/removing a GamePhase breaks the build here. */
@@ -69,7 +70,7 @@ export function assertGameInvariants(state: GameState, label: string, creditFloo
     state.knownClearEdgeIds.some((id) => knownPirated.has(id)),
     `${ctx} no lane is known both pirated and clear`
   ).toBe(false);
-  for (const tier of ['recon', 'survey'] as const) {
+  for (const tier of PROBE_TIER_IDS) {
     expect(Number.isInteger(state.probes[tier]), `${ctx} ${tier} count integer`).toBe(true);
     expect(state.probes[tier], `${ctx} ${tier} count >= 0`).toBeGreaterThanOrEqual(0);
   }

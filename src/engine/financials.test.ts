@@ -342,7 +342,7 @@ describe('ledger coverage of credit movements', () => {
 
   it('records a probe purchase as PROBE_BUY', () => {
     const state = base({ gamePhase: 'SPACEPORT_WELCOME', credits: 100 });
-    const next = gameReducer(state, { type: 'BUY_PROBE', payload: { tierId: 'recon' } });
+    const next = gameReducer(state, { type: 'BUY_PROBE', payload: { tierId: 'recon_mk1' } });
     expect(next.financialLedger.at(-1)).toMatchObject({
       kind: 'PROBE_BUY',
       deltaCredits: -45,

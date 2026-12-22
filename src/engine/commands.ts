@@ -6,8 +6,8 @@
 import type { GameAction } from './gameStateMachine.types';
 import { INTERNAL_COMMANDS } from './commandsInternal';
 
-/** Who dispatches an action: the UI, StarBot's planners, or the AutoBot engine. */
-export type CommandCaller = 'ui' | 'starbot' | 'autobot';
+/** Who dispatches an action: the UI or StarBot's planners. */
+export type CommandCaller = 'ui' | 'starbot';
 
 /** `internal` marks an action no player or planner sends by intent. */
 export type CommandRisk = 'read' | 'navigate' | 'spend' | 'risky' | 'internal';
@@ -56,7 +56,7 @@ export const COMMANDS = {
     pybot: 'land',
   },
   BACK_TO_SYSTEM: {
-    callers: ['ui', 'starbot', 'autobot'],
+    callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
     pybot: 'back_to_system',
@@ -74,7 +74,7 @@ export const COMMANDS = {
     pybot: 'chart_edge',
   },
   CLEAR_ROUTE: {
-    callers: ['ui', 'starbot', 'autobot'],
+    callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
     pybot: 'clear_route',
@@ -98,7 +98,7 @@ export const COMMANDS = {
     pybot: 'dismiss_notice',
   },
   ENGAGE_WARP: {
-    callers: ['ui', 'starbot', 'autobot'],
+    callers: ['ui', 'starbot'],
     risk: 'spend',
     args: ['firstLegEnergyCost', 'firstLegSeconds'],
     pybot: 'warp',
@@ -136,7 +136,7 @@ export const COMMANDS = {
   LAUNCH_PROBE: {
     callers: ['ui', 'starbot'],
     risk: 'spend',
-    args: ['tierId', 'direction'],
+    args: ['tierId', 'direction', 'source', 'scriptName'],
     pybot: 'launch_probe',
   },
   LEAVE_BANK: {
@@ -182,7 +182,7 @@ export const COMMANDS = {
     pybot: 'payoff_loan',
   },
   PLOT_ROUTE_NODE: {
-    callers: ['ui', 'starbot', 'autobot'],
+    callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: ['nodeId'],
     pybot: 'plot_route',
@@ -194,13 +194,13 @@ export const COMMANDS = {
     pybot: 'save_route',
   },
   SCAN_CURRENT_SYSTEM: {
-    callers: ['ui', 'starbot', 'autobot'],
+    callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
     pybot: 'scan_system',
   },
   SELECT_BODY: {
-    callers: ['ui', 'starbot', 'autobot'],
+    callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: ['bodyId'],
     pybot: 'orbit',
@@ -212,7 +212,7 @@ export const COMMANDS = {
     pybot: 'mine',
   },
   START_OR_ADVANCE_SCAN: {
-    callers: ['ui', 'starbot', 'autobot'],
+    callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: ['bodyId'],
     pybot: 'scan_body',
@@ -236,7 +236,7 @@ export const COMMANDS = {
     pybot: 'skip_time',
   },
   UNDOCK_TO_ORBIT: {
-    callers: ['ui', 'starbot', 'autobot'],
+    callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: [],
     pybot: 'undock',

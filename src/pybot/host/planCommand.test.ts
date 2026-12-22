@@ -169,7 +169,7 @@ const LEGAL: readonly LegalRow[] = [
   },
   {
     verb: 'buy_probe',
-    args: ['recon'],
+    args: ['recon_mk1'],
     state: make({ gamePhase: 'SPACEPORT_MARKET', currentLocationId: PORT_NODE, credits: 500 }),
     expect: ['BUY_PROBE'],
   },
@@ -225,7 +225,7 @@ describe('charter S3-2: an illegal state gives a refusal that names the verb and
     { verb: 'take_off', args: [], state: hub() },
     { verb: 'buy', args: ['Fe', 1], state: hub() },
     { verb: 'payoff_loan', args: ['loan-1'], state: welcome() },
-    { verb: 'launch_probe', args: ['recon', 'N'], state: hub() },
+    { verb: 'launch_probe', args: ['recon_mk1', 'N'], state: hub() },
     { verb: 'dismiss_notice', args: [], state: hub() },
   ];
 

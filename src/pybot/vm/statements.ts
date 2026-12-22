@@ -11,11 +11,20 @@ import type {
 import { errorAt, type PyError } from './errors';
 import { evalExpr } from './expressions';
 import { execAugAssign } from './augment';
+import { capturePause, shouldPauseBeforeStep } from './debugOps';
 import { execImport, execImportFrom } from './imports';
 import { execFor, execWhile } from './loops';
 import { spend } from './meter';
 import { bindName } from './scope';
-import { continueWith, done, faulted, type Flow, type Step, type VmState } from './state';
+import {
+  continueWith,
+  done,
+  faulted,
+  stepToFlow,
+  type Flow,
+  type Step,
+  type VmState,
+} from './state';
 import { assignTarget } from './targets';
 import { NONE, truthy } from './values';
 
@@ -54,9 +63,17 @@ export function runBlock(state: VmState, body: readonly Statement[]): Flow {
   );
 }
 
+function isUserFrame(state: VmState): boolean {
+  return state.frames.length > 0 && state.scope.home !== 'pybot';
+}
+
 function execStatement(state: VmState, statement: Statement): Flow {
-  const charged = spend(state, statement.span);
-  return charged.ok ? execCharged(charged.state, statement) : faulted(charged.state, charged.error);
+  if (shouldPauseBeforeStep(state)) {
+    return { tag: 'paused', pause: capturePause(state, 'step', statement.span), state };
+  }
+  const stepped = isUserFrame(state) ? { ...state, stepsExecuted: state.stepsExecuted + 1 } : state;
+  const charged = spend(stepped, statement.span);
+  return charged.ok ? execCharged(charged.state, statement) : stepToFlow(charged);
 }
 
 function execCharged(state: VmState, statement: Statement): Flow {
@@ -167,6 +184,6 @@ function execAssign(state: VmState, node: AssignNode): Flow {
       (acc, target) => (acc.ok ? assignTarget(acc.state, target, value) : acc),
       done(next, null)
     );
-    return bound.ok ? { tag: 'next', state: bound.state } : faulted(bound.state, bound.error);
+    return bound.ok ? { tag: 'next', state: bound.state } : stepToFlow(bound);
   });
 }

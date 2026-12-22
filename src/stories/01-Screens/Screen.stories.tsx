@@ -472,7 +472,7 @@ export const SpaceportMarket: Story = {
           discoveredElementIds={[1, 26]}
           probeTrade={{
             credits: api.credits,
-            owned: { recon: 1, survey: 0 },
+            owned: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
             onBuy: (tierId) => api.addCredits(-PROBE_SPECS[tierId].costCredits),
           }}
           onBuy={(symbol, qty, price) => {

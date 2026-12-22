@@ -18,6 +18,7 @@ import { getElementBySymbol } from '@/lib/game';
 import { advanceMiningTime } from './mining';
 import { advanceContractsBySeconds, newlyExpiredNotices } from './gameStateMachine.contracts';
 import { advanceProbesBySeconds } from './probeEngine';
+import type { ProbeTurnEvaluator } from './probe.types';
 import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
 import { advanceColonyBuild } from './colony';
 import { advanceHourlyEconomy } from './hourlyEconomy';
@@ -192,7 +193,8 @@ export function resolveOfflineProgression(
   state: GameState,
   nowMs: number,
   lastSavedMs: number,
-  destinationHasSpaceport = false
+  destinationHasSpaceport = false,
+  evaluateProbeTurn?: ProbeTurnEvaluator
 ): OfflineResolution {
   const elapsedMs = lastSavedMs > FRESH_RUN_LAST_SAVED_MS ? Math.max(0, nowMs - lastSavedMs) : 0;
   const elapsedSeconds = elapsedMs / 1000;
@@ -280,7 +282,7 @@ export function resolveOfflineProgression(
   }
 
   // Probes fly on through the whole offline stretch too, however many legs that is.
-  next = advanceProbesBySeconds(next, elapsedSeconds);
+  next = advanceProbesBySeconds(next, elapsedSeconds, evaluateProbeTurn);
 
   // Colony establishment keeps accumulating while the app is closed.
   next = advanceColonyBuild(next, elapsedSeconds);

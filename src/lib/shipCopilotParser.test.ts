@@ -681,18 +681,18 @@ describe('trading and probes', () => {
     expect(parse('buy 2 unobtainium', market).rejection).toContain("couldn't find");
   });
 
-  it('launches a probe in a heading; blocks without a probe or a lane', () => {
-    const armed = buildCopilotState({ probes: { recon: 1, survey: 0 } });
+  it('launches a probe in a heading; highlights bearing fallback and blocks without a probe', () => {
+    const armed = buildCopilotState({ probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 } });
     const { plan, next } = run('launch a recon probe east', armed);
     expect(plan.actions).toEqual([
-      { type: 'LAUNCH_PROBE', payload: { tierId: 'recon', direction: 'E' } },
+      { type: 'LAUNCH_PROBE', payload: { tierId: 'recon_mk1', direction: 'E' } },
     ]);
     expect(next.activeProbes).toHaveLength(1);
-    expect(parse('probe survey east', armed).rejection).toBe(
+    expect(parse('probe mk2 east', armed).rejection).toBe(
       'No probe of this type. Buy one at a Spaceport.'
     );
-    expect(parse('probe recon west', armed).rejection).toBe(
-      'No hyperlane leaves Sol that way. Pick another heading.'
+    expect(parse('probe recon west', armed).summary).toBe(
+      'Launch Recon Probe Mk I toward W (no lane W — closest fallback bearing: E)'
     );
     expect(parse('probe recon').rejection).toContain('Say which probe and heading');
     expect(parse('probe NE').rejection).toContain('Say which probe and heading');
@@ -701,38 +701,38 @@ describe('trading and probes', () => {
 
 describe('probe inventory and purchases', () => {
   const market = buildCopilotState({ gamePhase: 'SPACEPORT_MARKET' });
-  const stocked = buildCopilotState({ probes: { recon: 2, survey: 1 } });
+  const stocked = buildCopilotState({ probes: { recon_mk1: 2, recon_mk2: 1, recon_mk3: 0 } });
 
   it('reports the probes on board and in flight, and adds them to status', () => {
     expect(run('probes', stocked).plan.reply.text).toContain(
-      'Probes: Recon Probe × 2, Survey Probe × 1 (0 in flight).'
+      'Probes: Recon Probe Mk I × 2, Recon Probe Mk II × 1, Recon Probe Mk III × 0 (0 in flight).'
     );
     expect(run('how many probes do I have', stocked).proposal.command).toEqual({ kind: 'probes' });
     expect(run('probe inventory', stocked).proposal.command).toEqual({ kind: 'probes' });
     const rows = run('status', stocked).plan.reply.card?.rows ?? [];
     expect(rows.find((row) => row.label === 'Probes')?.value).toBe(
-      'Recon Probe × 2, Survey Probe × 1 (0 in flight)'
+      'Recon Probe Mk I × 2, Recon Probe Mk II × 1, Recon Probe Mk III × 0 (0 in flight)'
     );
   });
 
   it('buys probes in the market at their credit cost', () => {
     const { proposal, plan, next } = run('buy 2 recon probes', market);
-    expect(proposal.summary).toBe('Buy 2 Recon Probes @ 45 CR = 90 CR');
+    expect(proposal.summary).toBe('Buy 2 Recon Probe Mk Is @ 45 CR = 90 CR');
     expect(plan.actions).toEqual([
-      { type: 'BUY_PROBE', payload: { tierId: 'recon' } },
-      { type: 'BUY_PROBE', payload: { tierId: 'recon' } },
+      { type: 'BUY_PROBE', payload: { tierId: 'recon_mk1' } },
+      { type: 'BUY_PROBE', payload: { tierId: 'recon_mk1' } },
     ]);
-    expect(next.probes.recon).toBe(2);
+    expect(next.probes.recon_mk1).toBe(2);
     expect(next.credits).toBe(1000 - 90);
     expect(plan.reply.text).toContain('You now hold 2');
-    expect(run('purchase survey probe', market).proposal.summary).toBe(
-      'Buy 1 Survey Probe @ 120 CR = 120 CR'
+    expect(run('purchase recon mk2 probe', market).proposal.summary).toBe(
+      'Buy 1 Recon Probe Mk II @ 110 CR = 110 CR'
     );
   });
 
   it('explains blocked probe purchases and never sells a probe', () => {
     expect(parse('buy recon probe').rejection).toContain('Probes are sold in the spaceport market');
-    expect(parse('buy 50 survey probes', market).rejection).toContain('but you have 1,000 CR');
+    expect(parse('buy 50 recon mk2 probes', market).rejection).toContain('but you have 1,000 CR');
     expect(parse('buy a probe', market).rejection).toContain('Which probe?');
     expect(parse('sell recon probe', market).rejection).toBe(
       'Probes cannot be sold back to the port.'

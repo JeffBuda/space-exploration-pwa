@@ -22,7 +22,9 @@ DEFAULT_STUBS = ROOT / "pybot-stubs" / "pybot"
 DEFAULT_MANIFEST = ROOT / "pybot-stubs" / "manifest.json"
 FIXTURE_MANIFEST = ROOT / "tests" / "pybot" / "contract" / "manifest.json"
 
-CALLABLE_MODULES = frozenset({"commands", "queries", "helpers"})
+CALLABLE_MODULES = frozenset(
+    {"commands", "queries", "helpers", "telemetry", "sensors", "nav", "log", "memory", "debug"}
+)
 COMMAND_MODULE = "commands"
 PAYLOAD_NAMES = frozenset({"cost", "price", "bid", "ask", "payload", "table"})
 UNIT_WORDS = re.compile(r"\b(seconds|energy|credits|count|units|percent|ratio)\b")

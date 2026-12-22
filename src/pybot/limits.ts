@@ -33,3 +33,33 @@ export const PYBOT_LIMITS = Object.freeze({
   /** Collections inside collections that comparing, ordering, sorting and printing will follow; deeper nests fault, so no device's stack decides a result. */
   maxNesting: 64,
 });
+
+/** Per-run VM caps that can be overridden per entity (ship AutoPylot vs Recon Probe). */
+export interface VmRunLimits {
+  readonly instructions: number;
+  readonly callDepth: number;
+  readonly allocations: number;
+  readonly copiedElements: number;
+  readonly memoryBytes: number;
+  readonly logLines: number;
+}
+
+/** Default VM limits for ship scripts (AutoPylot). */
+export const DEFAULT_VM_LIMITS: VmRunLimits = Object.freeze({
+  instructions: PYBOT_LIMITS.instructions,
+  callDepth: PYBOT_LIMITS.callDepth,
+  allocations: PYBOT_LIMITS.allocations,
+  copiedElements: PYBOT_LIMITS.copiedElements,
+  memoryBytes: PYBOT_LIMITS.memoryBytes,
+  logLines: 50,
+});
+
+/** Per-entity VM limits for Phase 1 Recon Probes (PLAN.md §2). */
+export const PROBE_VM_LIMITS: VmRunLimits = Object.freeze({
+  instructions: 2_000,
+  callDepth: 64,
+  allocations: 10_000,
+  copiedElements: PYBOT_LIMITS.copiedElements,
+  memoryBytes: 64 * 1024,
+  logLines: 50,
+});

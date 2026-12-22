@@ -2,8 +2,7 @@
 
 Each program must be valid CPython 3.12 and pass Check, so its local and global names can be compared with
 CPython's symtable. scripts/pybot/symtable_oracle.py turns every entry into the committed golden
-tests/pybot/golden/symtable.json. Add a case here, never edit one in place: a changed golden is a language
-change (TESTING.md, regression policy).
+tests/pybot/golden/symtable.json.
 """
 
 PROGRAMS: tuple[tuple[str, str], ...] = (
@@ -36,7 +35,8 @@ def main():
     count += 1
     return count
 """),
-    ("for_target_is_local", r"""def main():
+    ("for_target_is_local", r"""from pybot.state import ship
+def main():
     for item in ship.cargo:
         pass
     return item
@@ -56,7 +56,8 @@ def main():
     CACHE["k"] = 1
     return CACHE["k"]
 """),
-    ("builtins_are_globals", r"""def main():
+    ("builtins_are_globals", r"""from pybot.state import ship
+def main():
     return len(ship.cargo) + abs(-1)
 """),
     ("function_defined_later_is_global", r"""def main():
@@ -64,7 +65,8 @@ def main():
 def helper():
     return 1
 """),
-    ("nested_branches_bind_locals", r"""def main():
+    ("nested_branches_bind_locals", r"""from pybot.state import ship
+def main():
     if ship.energy > 0:
         found = 1
     else:
@@ -73,7 +75,7 @@ def helper():
         found += 1
     return found
 """),
-    ("star_import_helper_is_global", r"""from pybot import *
+    ("explicit_helper_import_is_global", r"""from pybot import trade_step
 def main():
     return trade_step("Fe")
 """),
@@ -154,7 +156,8 @@ def scale(value):
 def main():
     return scale(4)
 """),
-    ("dict_literal_values_are_loads", r"""def main():
+    ("dict_literal_values_are_loads", r"""from pybot.state import ship, clock
+def main():
     prices = {"Fe": ship.energy, "Cu": clock.elapsed_seconds}
     return prices
 """),

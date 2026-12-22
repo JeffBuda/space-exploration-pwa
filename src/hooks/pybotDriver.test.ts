@@ -4,7 +4,7 @@ import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { gameReducer } from '@/game/gameReducer';
 import { clearPyBotConsole, getPyBotConsoleSnapshot } from '@/lib/pybotConsole';
 import { checkPyBotScript, runPyBotTrial } from '@/lib/pybotRuntime';
-import { drivePyBot } from './pybotDriver';
+import { drivePyBot, isPyBotWaiting } from './pybotDriver';
 
 const SEED = 'pybot-driver-seed';
 
@@ -27,7 +27,8 @@ describe('S8-2: effect-free pybotDriver', () => {
       payload: {
         scriptId: 'market-test',
         scriptName: 'Market Bot',
-        source: 'def main():\n    print("entering market")\n    return enter_market()\n',
+        source:
+          'from pybot import enter_market\n\ndef main():\n    print("entering market")\n    return enter_market()\n',
         languageVersion: 1,
       },
     });
@@ -60,7 +61,7 @@ describe('S8-2: effect-free pybotDriver', () => {
       payload: {
         scriptId: 's',
         scriptName: 'S',
-        source: 'def main():\n    return dock()\n',
+        source: 'from pybot import dock\n\ndef main():\n    return dock()\n',
         languageVersion: 1,
       },
     });
@@ -111,20 +112,18 @@ describe('S8-2: effect-free pybotDriver', () => {
     expect(afterSyntax.pybot.mode).toBe('FAULT');
     expect(afterSyntax.pybot.fault?.kind).toBe('SyntaxError');
 
-    // AutoBot active pauses PyBot via PYBOT_PAUSE
-    const withAutobot: GameState = {
-      ...brokenRuntime,
-      pybot: { ...brokenRuntime.pybot, source: 'def main():\n    return None\n' },
-      autobot: { ...brokenRuntime.autobot, mode: 'ACTIVE' },
-    };
-    const pauseDispatched: GameAction[] = [];
-    expect(drivePyBot(withAutobot, (a) => pauseDispatched.push(a), false, true)).toBe(true);
-    expect(pauseDispatched[0]?.type).toBe('PYBOT_PAUSE');
+    // isPyBotWaiting honors welcomeBackOpen, pending discovery, and system menu
+    expect(isPyBotWaiting(base, false)).toBe(false);
+    expect(isPyBotWaiting(base, true)).toBe(true);
+    expect(isPyBotWaiting({ ...base, systemMenuOpen: true }, false)).toBe(true);
   });
 
   it('runs read-only trials without mutating state and caches Check outcomes', () => {
     const state = started();
-    const trial = runPyBotTrial(state, 'def main():\n    print("hi")\n    return enter_market()\n');
+    const trial = runPyBotTrial(
+      state,
+      'from pybot import enter_market\n\ndef main():\n    print("hi")\n    return enter_market()\n'
+    );
     expect(trial.ok).toBe(true);
     expect(trial.commandText).toBe('enter_market()');
     expect(trial.plannedActionTypes).toEqual(['ENTER_MARKET']);

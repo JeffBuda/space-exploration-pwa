@@ -1,7 +1,8 @@
 /**
- * Read-only probe reports: the summary of every probe, and the drill-down into one flying probe
- * (its status, the systems it has reached, its route and its range left). Every figure comes from
- * stored probe state. A field the game does not keep is said to be untracked, never guessed. Pure.
+ * Read-only probe reports: the summary of every probe, and the drill-down into one active probe
+ * (status, cataloged discoveries, fault diagnostics, findings, route, and range left). Every
+ * figure comes from stored probe state. A field the game does not keep is said to be untracked,
+ * never guessed. Pure.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { ActiveProbe } from '@/engine/probe.types';
@@ -23,7 +24,7 @@ function ownedLine(state: GameState): string {
   ).join(', ');
 }
 
-/** "Recon Probe × 2, Survey Probe × 0 (1 in flight)": what is on board and what is flying. */
+/** "Recon Probe Mk I × 2, Recon Probe Mk II × 0, Recon Probe Mk III × 0 (1 in flight)". */
 export function probeLine(state: GameState): string {
   return `${ownedLine(state)} (${state.activeProbes.length} in flight)`;
 }
@@ -32,7 +33,17 @@ function nextSystemOf(state: GameState, probe: ActiveProbe): string {
   return systemNameOf(state, probe.legToNodeId);
 }
 
+function statusLabel(probe: ActiveProbe): string {
+  if (probe.status === 'faulted' || probe.fault !== null) return 'Faulted';
+  return probe.status === 'traveling' ? 'In flight' : 'Active';
+}
+
 function nextTaskValue(state: GameState, probe: ActiveProbe): string {
+  if (probe.status === 'faulted' || probe.fault !== null) {
+    return probe.fault
+      ? `Paused on ${probe.fault.kind} (line ${probe.fault.line})`
+      : 'Paused on fault';
+  }
   return `Flying to ${nextSystemOf(state, probe)}, arrives in ${countdownText(probe.legRemainingSeconds)}`;
 }
 
@@ -40,17 +51,27 @@ function rangeValue(probe: ActiveProbe): string {
   return `${rangeLeftLY(probe)} of ${PROBE_SPECS[probe.tierId].maxRangeLY} LY`;
 }
 
+function headingValue(probe: ActiveProbe): string {
+  return probe.resolvedDirection !== probe.direction
+    ? `${probe.direction} (fallback ${probe.resolvedDirection})`
+    : probe.direction;
+}
+
 function flightRow(state: GameState, probe: ActiveProbe, index: number): CopilotCardRow {
+  const detail =
+    probe.status === 'faulted' || probe.fault !== null
+      ? `faulted at ${systemNameOf(state, probe.currentNodeId)}`
+      : `flying to ${nextSystemOf(state, probe)} (${countdownText(probe.legRemainingSeconds)})`;
   return {
-    label: `Probe ${index + 1}`,
-    value: `${probeName(probe.tierId)} ${probe.direction}, flying to ${nextSystemOf(state, probe)} (${countdownText(probe.legRemainingSeconds)})`,
+    label: `Probe ${index + 1} (${probe.id})`,
+    value: `${probeName(probe.tierId)} ${probe.direction}, ${detail}`,
   };
 }
 
 function summaryText(state: GameState): string {
   const flying = state.activeProbes.length;
   if (flying > 0) {
-    return `Probes: ${probeLine(state)}. Ask about one by number, for example "what has probe 1 found?".`;
+    return `Probes: ${probeLine(state)}. Ask about one by number or id, for example "probe 1 status" or "probe 1 catalog".`;
   }
   return `Probes: ${probeLine(state)}. Buy more in the spaceport market; launch with "probe recon NE".`;
 }
@@ -70,22 +91,82 @@ export function planProbeSummary(state: GameState): CopilotPlan {
   });
 }
 
+function pluralBodies(count: number): string {
+  return count === 1 ? '1 body' : `${count} bodies`;
+}
+
+function discoveriesSummary(probe: ActiveProbe): string {
+  return `${plural(probe.discoveredCount, 'system')}, ${pluralBodies(probe.bodiesScannedCount)}, ${plural(probe.elementsCatalogedCount, 'element')}`;
+}
+
 function statusPlan(probe: ActiveProbe, index: number, state: GameState): CopilotPlan {
+  const label = statusLabel(probe);
   const rows: CopilotCardRow[] = [
-    { label: 'Status', value: 'In flight' },
-    { label: 'Probe', value: `${probeName(probe.tierId)}, heading ${probe.direction}` },
+    { label: 'Status', value: label },
+    { label: 'Probe', value: `${probeName(probe.tierId)}, heading ${headingValue(probe)}` },
     { label: 'Last system', value: systemNameOf(state, probe.currentNodeId) },
     { label: 'Current task', value: nextTaskValue(state, probe) },
     { label: 'Range left', value: rangeValue(probe) },
+    { label: 'Turn index', value: String(probe.turnIndex) },
+    { label: 'Discoveries', value: discoveriesSummary(probe) },
     { label: 'Operation time', value: NOT_TRACKED },
   ];
   return readOnlyPlan(`Report probe ${index} status`, {
-    text: `Probe ${index} is in flight.`,
+    text: `Probe ${index} is ${label.toLowerCase()} (${probe.id}) at ${systemNameOf(state, probe.currentNodeId)} (turn ${probe.turnIndex}, ${rangeValue(probe)} left).`,
     card: { title: `Probe ${index}`, rows },
   });
 }
 
-/** Lanes and scan results are not kept per probe; a Survey probe also scans what it reaches. */
+function catalogPlan(probe: ActiveProbe, index: number, state: GameState): CopilotPlan {
+  const reached = probe.visitedNodeIds.slice(1).map((id) => systemNameOf(state, id));
+  const rows: CopilotCardRow[] = [
+    { label: 'Systems revealed', value: String(probe.discoveredCount) },
+    { label: 'Bodies scanned', value: String(probe.bodiesScannedCount) },
+    { label: 'Elements cataloged', value: String(probe.elementsCatalogedCount) },
+  ];
+  if (reached.length > 0) {
+    rows.push({ label: 'Systems', value: reached.join(', ') });
+  }
+  const suffix = reached.length > 0 ? ` (${reached.join(', ')})` : '';
+  return readOnlyPlan(`Report probe ${index} catalog`, {
+    text: `Probe ${index} (${probe.id}) cataloged ${discoveriesSummary(probe)}${suffix}.`,
+    card: { title: `Probe ${index} Catalog`, rows },
+  });
+}
+
+function faultPlan(probe: ActiveProbe, index: number): CopilotPlan {
+  if (probe.fault === null) {
+    return readOnlyPlan(`Report probe ${index} fault`, {
+      text: `Probe ${index} (${probe.id}) has no fault.`,
+      card: {
+        title: `Probe ${index} Fault`,
+        rows: [
+          { label: 'Status', value: statusLabel(probe) },
+          { label: 'Fault', value: 'None' },
+        ],
+      },
+    });
+  }
+  const { kind, line, col, message, stack } = probe.fault;
+  const rows: CopilotCardRow[] = [
+    { label: 'Status', value: 'Faulted' },
+    { label: 'Fault', value: `${kind} at line ${line}, col ${col}` },
+    { label: 'Message', value: message },
+    { label: 'Script', value: probe.scriptName || 'default' },
+  ];
+  if (stack.length > 0) {
+    rows.push({
+      label: 'Call stack',
+      value: stack.map((frame) => `${frame.name}:${frame.line}`).join(' → '),
+    });
+  }
+  return readOnlyPlan(`Report probe ${index} fault`, {
+    text: `Probe ${index} (${probe.id}) faulted: ${kind} at line ${line} — ${message}.`,
+    card: { title: `Probe ${index} Fault`, rows },
+  });
+}
+
+/** Lanes and scan results are not kept per probe; Recon probes also scan what they reach. */
 function untrackedNote(probe: ActiveProbe): string {
   return PROBE_SPECS[probe.tierId].scansSystems
     ? 'Lanes it charted and the systems its scans revealed are not recorded per probe.'
@@ -148,6 +229,8 @@ const ASPECT_PLANS: Readonly<
   findings: findingsPlan,
   route: routePlan,
   range: rangePlan,
+  catalog: catalogPlan,
+  fault: (probe, index) => faultPlan(probe, index),
 };
 
 /** The flying probe a command names, or the reply that explains why none can be named. */
@@ -157,7 +240,7 @@ type ProbePick =
 const NONE_FLYING =
   'No probe is flying right now. Buy one at a spaceport, then launch it with "probe recon NE".';
 
-/** "Probes in flight: 1 (Recon Probe NE), 2 (Survey Probe E)": the numbers a question can use. */
+/** "Probes in flight: 1 (Recon Probe Mk I E), 2 (Recon Probe Mk II E)": the numbers a question can use. */
 function flyingList(state: GameState): string {
   const items = state.activeProbes.map(
     (probe, index) => `${index + 1} (${probeName(probe.tierId)} ${probe.direction})`
@@ -165,10 +248,18 @@ function flyingList(state: GameState): string {
   return `Probes in flight: ${items.join(', ')}`;
 }
 
-/** "this probe" (null) is the one probe in flight; with several in flight the player must say which. */
-function pickProbe(index: number | null, state: GameState): ProbePick {
+/** Match by string `probeId`, 1-based `index`, or lone flying probe ("this probe"). */
+function pickProbe(index: number | null, probeId: string | undefined, state: GameState): ProbePick {
   const flying = state.activeProbes;
   if (flying.length === 0) return { reply: NONE_FLYING };
+  if (probeId !== undefined) {
+    const lower = probeId.toLowerCase();
+    const matchIndex = flying.findIndex((probe) => probe.id.toLowerCase() === lower);
+    if (matchIndex < 0) {
+      return { reply: `There is no probe "${probeId}" in flight. ${flyingList(state)}.` };
+    }
+    return { probe: flying[matchIndex], index: matchIndex + 1 };
+  }
   if (index === null && flying.length > 1) {
     return {
       reply: `Which probe? ${flyingList(state)}. Say its number, for example "status of probe 1".`,
@@ -180,11 +271,13 @@ function pickProbe(index: number | null, state: GameState): ProbePick {
   return { probe, index: named };
 }
 
-/** One flying probe's report. A question that names no flying probe gets the reason instead. */
+/** One active probe's report. A question that names no active probe gets the reason instead. */
 export function planProbeDetail(command: ProbeDetailCommand, state: GameState): CopilotPlan {
-  const pick = pickProbe(command.index, state);
+  const pick = pickProbe(command.index, command.probeId, state);
   if ('reply' in pick) {
-    return readOnlyPlan(`Report probe ${command.index ?? 'this one'}`, { text: pick.reply });
+    return readOnlyPlan(`Report probe ${command.probeId ?? command.index ?? 'this one'}`, {
+      text: pick.reply,
+    });
   }
   return ASPECT_PLANS[command.aspect](pick.probe, pick.index, state);
 }

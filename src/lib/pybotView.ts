@@ -1,6 +1,6 @@
 /**
- * Pure presentation view models for PyBot: status labels, Star Map pill state,
- * and StarBot status card rows. Mirrors `src/lib/autobotView.ts`.
+ * Pure presentation view models for AutoPylot (`pybot`): status labels, Star Map pill state,
+ * and StarBot status card rows.
  */
 import type { GameState, PyBotMode, PyBotSlice } from '@/engine/gameStateMachine.types';
 import { formatWholeNumber } from './formatNumber';
@@ -46,7 +46,7 @@ export function pybotPillView(state: Readonly<GameState>): PyBotPillView | null 
 export function pybotPillViewFromSlice(pybot: PyBotSlice): PyBotPillView | null {
   if (pybot.mode === 'ENDED') return null;
   if (pybot.mode === 'IDLE' && pybot.scriptId === '') return null;
-  const scriptName = pybot.scriptName || 'PyBot';
+  const scriptName = pybot.scriptName || 'AutoPylot';
   switch (pybot.mode) {
     case 'IDLE':
       return {

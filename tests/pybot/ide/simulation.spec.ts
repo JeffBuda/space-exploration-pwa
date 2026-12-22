@@ -49,7 +49,10 @@ test.describe('PyBotIDE simulation, truth pane, fork and accessibility', () => {
     const truthBefore = await readTruthJson(page);
     const clockBefore = truthBefore.elapsedSeconds;
 
-    await replaceEditorText(page, 'def main():\n    memory["k"] = 1\n    return enter_market()\n');
+    await replaceEditorText(
+      page,
+      'from pybot.commands import enter_market\nfrom pybot.state import memory\ndef main():\n    memory["k"] = 1\n    return enter_market()\n'
+    );
     await page.getByRole('button', { name: 'Trial run' }).click();
 
     const consolePanel = page.getByRole('region', { name: 'Console and last command' });
@@ -77,7 +80,7 @@ test.describe('PyBotIDE simulation, truth pane, fork and accessibility', () => {
 
     await replaceEditorText(
       page,
-      'def main():\n    n = memory.get("n", 0) + 1\n    memory["n"] = n\n    return None\n'
+      'from pybot.state import memory\ndef main():\n    n = memory.get("n", 0) + 1\n    memory["n"] = n\n    return None\n'
     );
 
     const stepButton = page.getByRole('button', { name: 'Step' });

@@ -28,13 +28,13 @@ import {
   reachableSystemIds,
   systemCandidates,
 } from './copilotTargetScope';
+import { extractProbeTier, PROBE_TIER_ALIASES } from './copilotProbeTiers';
 import {
   ARGUMENT_NOISE,
   DIRECTION_WORDS,
   FILLER_PHRASES,
   NOISE_TOKENS,
   NUMBER_WORDS,
-  PROBE_TIERS,
   VERB_PHRASES,
 } from './copilotVocabulary';
 import type {
@@ -197,8 +197,36 @@ function entityFromAlias(type: EntityType, token: Token, value: string): Extract
 function aliasEntity(token: Token, lower: string): ExtractedEntity | undefined {
   const direction = lookup(DIRECTION_WORDS, lower);
   if (direction !== undefined) return entityFromAlias('direction', token, direction);
-  if (PROBE_TIERS.has(lower)) return entityFromAlias('probe_tier', token, lower);
+  const tierId = lookup(PROBE_TIER_ALIASES, lower);
+  if (tierId !== undefined) return entityFromAlias('probe_tier', token, tierId);
   return undefined;
+}
+
+function claimProbeTierMention(
+  tokens: readonly Token[],
+  index: number,
+  text: string
+): { readonly entity: ExtractedEntity; readonly lastIndex: number } | null {
+  const slice = tokens.slice(index, index + 3).map((t) => t.text);
+  const match = extractProbeTier(slice);
+  if (match?.start !== 0) return null;
+  const lastIndex = index + match.end - 1;
+  const firstToken = tokens[index];
+  const lastToken = tokens[lastIndex];
+  const rawText = text.slice(firstToken.start, lastToken.end);
+  return {
+    lastIndex,
+    entity: {
+      type: 'probe_tier',
+      rawText,
+      normalizedText: normalizeKey(rawText),
+      value: match.tierId,
+      canonicalId: match.tierId,
+      start: firstToken.start,
+      end: lastToken.end,
+      matchedBy: 'alias',
+    },
+  };
 }
 
 function candidateIdsOf(resolution: FoundResolution): readonly string[] {
@@ -284,6 +312,17 @@ export function extractCopilotEntities(text: string, state: GameState): EntityEx
     });
     if (claimedEnd !== null) {
       i = claimedEnd + 1;
+      continue;
+    }
+
+    const probeTier = claimProbeTierMention(tokens, i, text);
+    if (probeTier !== null) {
+      entities.push(probeTier.entity);
+      for (let j = i; j <= probeTier.lastIndex; j++) {
+        entityTokenIndices.add(j);
+        if (j > i) compositeTokenIndices.add(j);
+      }
+      i = probeTier.lastIndex + 1;
       continue;
     }
 

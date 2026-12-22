@@ -22,7 +22,7 @@ function make(overrides: Partial<HudStatsState> = {}): HudStatsState {
     miningElement: null,
     miningProgressSeconds: 0,
     discoveredElementIds: [],
-    probes: { recon: 0, survey: 0 },
+    probes: { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 },
     currentEnergy: 58,
     maxEnergy: 100,
     pendingMaintenanceCredits: 0,
@@ -117,12 +117,23 @@ describe('resolveHudStats', () => {
     ).toBeUndefined();
   });
 
-  it('reports the Recon and Survey probes on board', () => {
-    expect(resolveHudStats(make({ probes: { recon: 3, survey: 1 } })).probes).toEqual({
-      recon: 3,
-      survey: 1,
+  it('reports Recon probes on board across tiers and aggregate count', () => {
+    expect(
+      resolveHudStats(make({ probes: { recon_mk1: 3, recon_mk2: 1, recon_mk3: 2 } })).probes
+    ).toEqual({
+      recon: 6,
+      survey: 0,
+      recon_mk1: 3,
+      recon_mk2: 1,
+      recon_mk3: 2,
     });
-    expect(resolveHudStats(make()).probes).toEqual({ recon: 0, survey: 0 });
+    expect(resolveHudStats(make()).probes).toEqual({
+      recon: 0,
+      survey: 0,
+      recon_mk1: 0,
+      recon_mk2: 0,
+      recon_mk3: 0,
+    });
   });
 
   it('reports discovered elements against the whole codex', () => {

@@ -177,15 +177,17 @@ export function submitCopilotInput(
   return autoConfirmed(session, referenceStep(session, input, state, nowMs, advisor), state, nowMs);
 }
 
-/** With confirmations off, a proposal the line just made runs at once instead of waiting. */
+/** With confirmations off, a proposal the line just made runs at once — except probe launches, which ALWAYS confirm. */
 function autoConfirmed(
   before: CopilotSession,
   step: CopilotStep,
   state: GameState,
   nowMs: number
 ): CopilotStep {
-  const made = step.session.pending !== null && step.session.pending !== before.pending;
-  return before.confirmations || !made ? step : confirmPending(step.session, state, nowMs);
+  const pending = step.session.pending;
+  const made = pending !== null && pending !== before.pending;
+  if (before.confirmations || !made || pending.command.kind === 'probe') return step;
+  return confirmPending(step.session, state, nowMs);
 }
 
 /** A "no" or "cancel" with an open list of options drops that list, as it drops a proposal. */

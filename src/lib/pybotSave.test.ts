@@ -48,6 +48,22 @@ describe('S8-1: PyBot save migration and fuzzed resilience', () => {
     expect(restored?.state.pybot).toEqual(withPyBot.pybot);
   });
 
+  it('backfills lastVerifiedSnapshot: "" for legacy valid pybot slices missing that field', () => {
+    const base = createInitialGameState(SEED);
+    const { lastVerifiedSnapshot: _drop, ...legacyPybot } = {
+      ...INITIAL_PYBOT_SLICE,
+      mode: 'PAUSED' as const,
+      scriptId: 'legacy-1',
+      scriptName: 'Legacy Scout',
+      source: 'def main():\n    return None\n',
+    };
+    expect(_drop).toBe('');
+    const migrated = withPybotDefaults({ ...base, pybot: legacyPybot }) as GameState;
+    expect(migrated.pybot.mode).toBe('PAUSED');
+    expect(migrated.pybot.scriptId).toBe('legacy-1');
+    expect(migrated.pybot.lastVerifiedSnapshot).toBe('');
+  });
+
   it('resets corrupted, oversized, or fuzzed pybot slices safely to IDLE without crashing', () => {
     const base = createInitialGameState(SEED);
     const hostileSlices: unknown[] = [

@@ -23,7 +23,8 @@ import { describeDiagnostic } from './diagnostic';
  * Oracle: the diagnostic code and text, and the run outcome, read back through the run report.
  */
 
-const inMain = (body: string) => `def main():\n${body}\n    return None\n`;
+const inMain = (body: string) =>
+  `from pybot.state import ship, system, memory\ndef main():\n${body}\n    return None\n`;
 
 const codesOf = (source: string): readonly string[] =>
   assertRejected(source).map((item) => item.code);
@@ -78,7 +79,7 @@ describe('charter S3-1 task 1: Check refuses an assignment to an attribute', () 
   it('says in plain English which attribute it is, and where it is', () => {
     const described = assertRejected(inMain('    ship.credits = 1')).map(describeDiagnostic);
     expect(described).toEqual([
-      expect.stringMatching(/^Line 2, column 5: You cannot assign to \.credits\. \S/),
+      expect.stringMatching(/^Line 3, column 5: You cannot assign to \.credits\. \S/),
     ]);
   });
 
