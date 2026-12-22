@@ -1,0 +1,143 @@
+name: PyBot Docs Sync (nightly)
+
+# Regenerates source-derived PyBot documentation from TypeScript sources every night,
+# verifies the API stub contract and strict MkDocs build, opens an auto-merging PR on
+# `pybot/nightly-docs-sync` whenever generated docs change (merging triggers deploy-pages.yml),
+# and opens/updates a `pybot-docs-nightly` issue if docs verification fails.
+
+on:
+  schedule:
+    - cron: '30 5 * * *' # nightly UTC, after fuzz/property/playthrough runs
+  workflow_dispatch:
+    inputs:
+      redeploy_pages:
+        description: 'Trigger Deploy GitHub Pages even if no generated docs changed'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: pybot-docs-nightly
+  cancel-in-progress: false
+
+jobs:
+  sync-pybot-docs:
+    name: Sync & verify PyBot docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node dependencies
+        uses: ./.github/actions/setup-node-deps
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install MkDocs dependencies
+        run: |
+          pip install --only-binary :all: -r requirements-docs.txt
+
+      - name: Regenerate source-derived PyBot docs
+        run: |
+          if [ -f scripts/pybot/syncDocs.mjs ]; then
+            npm run pybot:docs:sync
+          else
+            npm run pybot:manifest
+          fi
+
+      - name: Verify API contract, docs tests, and strict MkDocs build
+        run: |
+          if [ -d pybot-stubs/pybot ]; then
+            python scripts/pybot/api_contract.py
+          fi
+          if [ -f src/pybot/docsContract.test.ts ]; then
+            npx vitest run \
+              src/pybot/docsContract.test.ts \
+              scripts/pybot/syncDocs.test.mjs \
+              scripts/pybot/buildDocs.test.mjs \
+              scripts/pybot/buildApiManifest.test.mjs \
+              scripts/pybot/api_contract.test.mjs
+          fi
+          mkdocs build --strict -f mkdocs.pybot.yml
+
+      - name: Open or update docs sync PR when generated files changed
+        id: sync_pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          changed="$(git status --porcelain pybot-stubs/ pybot-docs/)"
+          if [ -z "$changed" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "PyBot docs are already up to date with main."
+            exit 0
+          fi
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          branch="pybot/nightly-docs-sync"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add pybot-stubs/ pybot-docs/
+          git commit -m "docs(pybot): nightly sync of source-derived PyBot docs"
+          git push --force-with-lease origin "$branch"
+
+          existing="$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            echo "Updated existing nightly docs sync PR #$existing"
+            gh pr merge --auto --squash "$existing" || true
+          else
+            pr_url="$(gh pr create \
+              --base main \
+              --head "$branch" \
+              --title "docs(pybot): nightly sync of source-derived PyBot docs" \
+              --body "Automated nightly sync regenerated source-derived PyBot docs (\`npm run pybot:docs:sync\`), passed \`api_contract.py\`, passed \`docsContract.test.ts\`, and passed \`mkdocs build --strict -f mkdocs.pybot.yml\`. Merging this PR triggers \`Deploy GitHub Pages\` to republish \`/space-exploration-pwa/pybot-docs/\`.")"
+            echo "Created nightly docs sync PR: $pr_url"
+            gh pr merge --auto --squash "$pr_url" || true
+          fi
+
+      - name: Optionally trigger GitHub Pages redeploy when no PR was needed
+        if: steps.sync_pr.outputs.changed == 'false' && inputs.redeploy_pages == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-pages.yml --ref main
+
+      - name: Open or update failure issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create pybot-docs-nightly --color D93F0B --description "Nightly PyBot docs sync or build failed" 2>/dev/null || true
+          body=$(cat <<EOF
+          The nightly PyBot docs sync/verification job failed.
+
+          - Run: $RUN_URL
+
+          Reproduce locally:
+
+          \`\`\`bash
+          npm run pybot:docs:sync
+          npm run pybot:docs:build
+          npx vitest run src/pybot/docsContract.test.ts scripts/pybot/syncDocs.test.mjs scripts/pybot/api_contract.test.mjs
+          \`\`\`
+          EOF
+          )
+          existing="$(gh issue list --label pybot-docs-nightly --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "Nightly PyBot docs sync failure" --label pybot-docs-nightly --body "$body"
+          fi
