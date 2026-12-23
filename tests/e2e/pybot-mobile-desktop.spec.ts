@@ -59,7 +59,7 @@ test.describe('PyBot mobile integration (390×844)', () => {
     await expect(tab.getByTestId('pybot-charter-panel')).toBeVisible();
 
     // Edit preset source in-place -> Modified badge -> Reset to Default restores stock source
-    const editor = tab.getByTestId('pybot-source-editor');
+    const editor = tab.getByTestId('pybot-source-editor').locator('.cm-content');
     await editor.fill('def main():\n    return None\n');
     await expect(tab.getByTestId('pybot-modified-badge')).toBeVisible();
     await tab.getByRole('button', { name: 'Reset to Default' }).click();
