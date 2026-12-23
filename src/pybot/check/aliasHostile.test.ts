@@ -101,14 +101,14 @@ const REFUSALS: readonly Refusal[] = [
   },
   {
     name: 'a host list read into a name',
-    source: inMain('a = ship.cargo\na.append(1)\nreturn a', 'from pybot.state import ship\n'),
+    source: inMain('a = ship.cargo\na.append(1)\nreturn a', 'from pybot.v1 import ship\n'),
     findings: ['alias.shared@4:5'],
   },
   {
     name: 'a list stored in memory that is also changed through its name',
     source: inMain(
       'a = [1]\nmemory["x"] = a\na.append(2)\nreturn None',
-      'from pybot.state import memory\n'
+      'from pybot.v1 import memory\n'
     ),
     findings: ['alias.escapes@4:19'],
   },

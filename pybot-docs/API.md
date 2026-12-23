@@ -6,9 +6,9 @@ PyBot interacts with Space Exploration PWA through the **PlayKit** layer (`src/p
 - **Player verbs only:** Scripts never supply prices, toll amounts, or raw engine payloads—the PlayKit intent ledger derives authoritative payloads from game state and rejects illegal or no-op commands with `CommandRejected`.
 - **Explicit imports everywhere:** Import every state record, command, query, helper, or probe virtual function explicitly from `pybot.*`.
 
-## 1. Ship Commands (`pybot.v1` / `pybot.commands`)
+## 1. Ship Commands (`pybot.v1`)
 
-Import ship verbs via `from pybot.v1 import <verb>` (or `from pybot.commands import <verb>`). Calling a verb constructs an inert command value; **returning it from `main()`** asks the host to plan and execute it.
+Import ship verbs via `from pybot.v1 import <verb>`. Calling a verb constructs an inert command value; **returning it from `main()`** asks the host to plan and execute it.
 
 For full typed signatures and docstrings, see [Typed API Reference — Ship Commands](reference/commands.md).
 
@@ -64,11 +64,11 @@ When an AutoPylot script is active during `Phase.MINIGAME`, the host **skips cal
 | `acknowledge_result()` | `MINIGAME_ACKNOWLEDGE_RESULT` | A minigame result is pending (`minigame.result_pending`)                                |
 | `acknowledge_toll()`   | `ACKNOWLEDGE_PIRATE_LOSS`     | Ship is in `Phase.PIRATE_LOSS` after a pirate ambush                                    |
 
-## 2. Ship Telemetry & State Records (`pybot.state`)
+## 2. Ship State Records (`pybot.v1`)
 
-Import read-only state records (and persistent `memory`) via `from pybot.state import ship, system, legal, memory`. Records are materialized lazily on first read and are strictly read-only.
+Import read-only state records (and persistent `memory`) via `from pybot.v1 import ship, system, legal, memory`. Records are materialized lazily on first read and are strictly read-only.
 
-See [Typed API Reference — Telemetry & State Records](reference/state.md) for full field-level types and invariants.
+See [Typed API Reference — Ship State Records](reference/state.md) for full field-level types and invariants.
 
 | Name        | Key Fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -86,9 +86,9 @@ See [Typed API Reference — Telemetry & State Records](reference/state.md) for 
 | `legal`     | `list[str]` of verb names currently legal to issue                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `memory`    | Persistent per-script JSON dict (`64 KB` cap)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
-## 3. Native Queries (`pybot.queries`)
+## 3. Native Queries (`pybot.v1`)
 
-Import via `from pybot.queries import ...`. Implemented in TypeScript over the fog-filtered known star map for low instruction cost.
+Import via `from pybot.v1 import ...`. Implemented in TypeScript over the fog-filtered known star map for low instruction cost.
 
 | Query                           | Returns                                                                            | Cost |
 | ------------------------------- | ---------------------------------------------------------------------------------- | ---- |
@@ -120,18 +120,17 @@ Written in PyBot Python (`src/pybot/prelude/helpers.py`) and imported explicitly
 | `trade(symbol)`       | Enters market, sells held `symbol` or buys affordable units up to hold capacity, then leaves |
 | `travel(system_id)`   | Handles tolls/discoveries, plots next hop toward `system_id`, and warps                      |
 
-## 5. Phase 1 Recon Probe & Virtual Libraries
+## 5. Recon Probe Libraries
 
-Recon Probes run with strict fog projection and use six dedicated virtual modules instead of ship globals. See [Typed API Reference — Probes, Logging, Memory & Debug](reference/probes-and-debug.md) for complete signatures.
+Recon Probes run with strict fog projection and import their own submodules instead of ship globals. See [Typed API Reference — PlayKit v1 API & Enums](reference/fluent-v1.md) and [Debug Hooks](reference/probes-and-debug.md) for complete signatures.
 
-| Module            | Functions                                                                     | Behaviour                                                                                                                                                                     |
-| ----------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pybot.telemetry` | `ping_status()`, `remaining_range()`, `visited_systems()`, `current_node()`   | Fog-safe probe telemetry snapshot (`id`, `tier`, `status`, `direction`, `resolved_direction`, `current_node`, `system_scanned`, `remaining_range`, `max_range`, `turn_index`) |
-| `pybot.sensors`   | `scan_system()`, `scan_body(body_id)`, `catalog_elements()`, `known_bodies()` | Sensor commands and fog-safe body summaries (`elements` and `safety` stay hidden until scanned)                                                                               |
-| `pybot.nav`       | `next_hop_toward(bearing)`, `available_bearings()`, `can_afford_hop(edge_id)` | Compass navigation (`"N"`, `"NE"`, `"E"`, `"SE"`, `"S"`, `"SW"`, `"W"`, `"NW"`) and pre-flight range checks                                                                   |
-| `pybot.log`       | `emit(message, level="info")`                                                 | Writes structured logs (`"info"`, `"warn"`, `"error"`, `"debug"`) to the probe log and **Comms → Log (Probe)**                                                                |
-| `pybot.memory`    | `get(key, default=None)`, `set(key, value)`                                   | Reads/writes bounded `64 KB` JSON memory for either probes or ship scripts                                                                                                    |
-| `pybot.debug`     | `breakpoint()`, `watch(expr)`, `dump_memory()`                                | Pauses/inspects in PyBot IDE; safe no-op logged to **Comms → Log (PythonVM)** in the live game                                                                                |
+| Module                 | Functions                                                                                                                            | Behaviour                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `pybot.v1.probe.recon` | `status()`, `current_system()`, `remaining_range()`, `scan_system_and_bodies()`, `advance(preferred_bearing)`, `first_action(steps)` | Fog-safe probe telemetry and scouting; `advance("N")` hops along a compass bearing when range allows |
+| `pybot.v1.probe.log`   | `info(message)`, `warn(message)`, `error(message)`                                                                                   | Writes structured logs to the probe log and **Comms → Log (Probe)**                                  |
+| `pybot.v1.debug`       | `breakpoint()`, `watch(expr)`, `dump_memory()`                                                                                       | Pauses/inspects in PyBot IDE; safe no-op logged to **Comms → Log (PythonVM)** in the live game       |
+
+Probes read and write the same bounded `64 KB` JSON `memory` record as ship scripts (`from pybot.v1 import memory`).
 
 ### Recon Probe Hardware Tiers
 

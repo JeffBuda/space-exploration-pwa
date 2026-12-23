@@ -119,7 +119,7 @@ export function buildProbeHostContext(state: GameState, probe: ActiveProbe): Pro
 /**
  * Create a `ProbeTurnEvaluator` backed by the explicit-import Python VM (`debugMode: 'noop'`).
  * Safe for both live ticks and deterministic offline catch-up; logs VM metrics and in-game
- * `pybot.debug` no-op calls to the `PythonVM` observability store.
+ * `pybot.v1.debug` no-op calls to the `PythonVM` observability store.
  */
 export function createPyBotProbeTurnEvaluator(
   state: GameState,

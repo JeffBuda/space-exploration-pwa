@@ -37,11 +37,11 @@ What happens when this script runs:
 | Feature                    | Ship AutoPylot                                                            | Recon Probe                                                                      |
 | -------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | Primary modules            | `pybot.v1` (`ship`, `cargo`, `exchange`, `flight`, `notes`, enums, verbs) | `pybot.v1.probe` (`recon`, `log`, `notes`) + `pybot.{telemetry,sensors,nav,log}` |
-| Debugging hooks            | `pybot.debug` (`breakpoint`, `watch`, `dump_memory`)                      | `pybot.debug` (`breakpoint`, `watch`, `dump_memory`)                             |
+| Debugging hooks            | `pybot.v1.debug` (`breakpoint`, `watch`, `dump_memory`)                   | `pybot.v1.debug` (`breakpoint`, `watch`, `dump_memory`)                          |
 | Standard modules           | `math`, `random`                                                          | `math`, `random`                                                                 |
 | Instruction budget per run | `10,000`                                                                  | `2,000`                                                                          |
 | Call depth / Allocations   | `64` frames / `10,000` allocations                                        | `64` frames / `10,000` allocations                                               |
-| Persistent JSON memory     | `64 KB` per run (`memory` dict or `notes`)                                | `64 KB` per probe (`notes` or `pybot.memory`)                                    |
+| Persistent JSON memory     | `64 KB` per run (`memory` dict or `notes`)                                | `64 KB` per probe (`notes` or `memory`)                                          |
 | Fog of war                 | Sees only revealed systems, scanned bodies, and open port screens         | Sees only its current system, visible edges, and scanned bodies                  |
 
 ## Where to Go Next

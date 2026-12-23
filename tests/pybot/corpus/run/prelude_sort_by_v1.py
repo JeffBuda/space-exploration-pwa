@@ -1,4 +1,4 @@
-from pybot import sort_by
+from pybot.v1 import sort_by
 
 
 def size(text):

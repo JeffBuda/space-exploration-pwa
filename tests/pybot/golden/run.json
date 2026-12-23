@@ -13946,7 +13946,7 @@
       "sha256": "d186bfc9f664ca1b5e58308021e5f72f7656a9d4bd6ea0d91e4312f987b249f2"
     },
     {
-      "name": "prelude_import_forms",
+      "name": "prelude_import_forms_v1",
       "outcome": {
         "error": null,
         "printed": "",
@@ -13978,10 +13978,10 @@
           "type": "list"
         }
       },
-      "sha256": "5d13aa3a95f4b9c69c29cddb79c3d6a76014febd2393be42018e3bb1a69db7e9"
+      "sha256": "ec242a4b3cc17bfc08b2b9d68e0bb46ada38b6be85256ad21d8d3c21270b8ad1"
     },
     {
-      "name": "prelude_max_min_by_explicit",
+      "name": "prelude_max_min_by_v1",
       "outcome": {
         "error": null,
         "printed": "",
@@ -14006,10 +14006,10 @@
           "type": "list"
         }
       },
-      "sha256": "8bbbcc2167a3285a48b344c5ffd11b0266207de0d694ff447ba46f59a240ebb0"
+      "sha256": "8cd323bc5655ad1d16fabfa886140d742dd38284527c8fe1757b657f40fb0594"
     },
     {
-      "name": "prelude_sort_by_explicit",
+      "name": "prelude_sort_by_v1",
       "outcome": {
         "error": null,
         "printed": "",
@@ -14062,7 +14062,7 @@
           "type": "list"
         }
       },
-      "sha256": "36415d6b42a39d7a7ae8a8cf73d6abfd1d801d159ad7f8fd30639d3eef16f9ac"
+      "sha256": "1bfa702f2243a2da7827f544db9b0e48c0e96bd85c928d06fffe33c326316c09"
     },
     {
       "name": "print_and_console",
@@ -16791,7 +16791,7 @@
       "sha256": "7eabcb9902fce4760a4b066b082f7c9877bfb18f181e066b0d454f21dd55144f"
     }
   ],
-  "corpusSha256": "0e19c7825873e8919b3d6750fcf12572a7de637d7ffd0ef6872cf409d33da1c5",
+  "corpusSha256": "de2e3a15b4e168e138243a6cea3c3e282cd8fbaa4f80fdc594f5ccc526f6cb0f",
   "python": "3.12.10",
   "randomSeed": 1
 }

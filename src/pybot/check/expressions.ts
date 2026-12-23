@@ -163,7 +163,7 @@ function faultUnboundName(node: Expression, context: Context): readonly Diagnost
   return node.kind === 'Name' ? checkLoad(node.id, node.span, context) : [];
 }
 
-/** Resolves `math`, `sensors`, or `pybot.sensors` to its canonical module name, or undefined if not a module. */
+/** Resolves `math`, `cargo`, or `pybot.v1.cargo` to its canonical module name, or undefined if not a module. */
 function resolveModuleExpr(node: Expression, context: Context): string | undefined {
   if (node.kind === 'Name') {
     return context.locals?.has(node.id) === true ? undefined : context.names.modules.get(node.id);

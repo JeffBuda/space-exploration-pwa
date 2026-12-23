@@ -2,49 +2,29 @@ import { enumMemberValue, isEnumModule } from '../check/enums';
 import {
   canonicalModuleName,
   HOST_GLOBALS,
+  HOST_SERVICE_MEMBERS,
   isFluentNotesModule,
-  isPyBotSubmodule,
   membersOf,
   submoduleOf,
 } from '../check/names';
-import { isQueryName } from '../queries/spec';
 import { isVerbName } from '../verbs/table';
 import { fluentMember } from './fluentPrelude';
 import { moduleMember as mathMember } from './mathModule';
 import { preludeMember } from './prelude';
 import { randomMemberName } from './random/randomTable';
+import { lookup } from '../../lib/records';
 import { strValue, type Value } from './values';
 
-const VIRTUAL_SUBMODULES: readonly string[] = Object.freeze([
-  'pybot.telemetry',
-  'pybot.sensors',
-  'pybot.nav',
-  'pybot.log',
-  'pybot.memory',
-  'pybot.debug',
-]);
+const VIRTUAL_SUBMODULES: readonly string[] = Object.freeze(['pybot.v1.debug']);
 
-/** True when `module.attr` refers to a dynamic host state record (`pybot.state.*`, `pybot.v1.*`, or `pybot.<host_record>`). */
+/** True when `module.attr` refers to a dynamic host state record (`pybot.v1.<host_record>`). */
 export function isStateMember(module: string, attr: string): boolean {
-  const canonical = canonicalModuleName(module);
-  if (canonical === 'pybot.state' || canonical === 'pybot.v1') {
-    return HOST_GLOBALS.includes(attr);
-  }
-  return canonical === 'pybot' && HOST_GLOBALS.includes(attr) && attr !== 'memory';
+  return canonicalModuleName(module) === 'pybot.v1' && HOST_GLOBALS.includes(attr);
 }
 
-function pybotRootMember(attr: string): Value | undefined {
-  if (isPyBotSubmodule(attr)) {
-    return { type: 'module', name: canonicalModuleName(`pybot.${attr}`) };
-  }
-  const child = submoduleOf('pybot', attr);
-  if (child !== undefined) {
-    return { type: 'module', name: canonicalModuleName(child) };
-  }
-  if (isVerbName(attr)) {
-    return { type: 'builtin', name: attr };
-  }
-  return preludeMember(attr);
+function hostRootMember(attr: string): Value | undefined {
+  const name = `host.${attr}`;
+  return lookup(HOST_SERVICE_MEMBERS, name) === undefined ? undefined : { type: 'module', name };
 }
 
 function pybotV1Member(attr: string): Value | undefined {
@@ -56,11 +36,6 @@ function pybotV1Member(attr: string): Value | undefined {
     return { type: 'builtin', name: attr };
   }
   return preludeMember(attr);
-}
-
-function pybotHelperMember(attr: string): Value | undefined {
-  const helper = preludeMember(attr);
-  return helper?.type === 'function' ? helper : undefined;
 }
 
 function virtualBuiltin(module: string, attr: string): Value | undefined {
@@ -75,18 +50,17 @@ function pybotBuiltinSubmoduleMember(module: string, attr: string): Value | unde
   if (isFluentNotesModule(module) || VIRTUAL_SUBMODULES.includes(module)) {
     return virtualBuiltin(module, attr);
   }
-  if (module === 'pybot.commands') {
-    return isVerbName(attr) ? { type: 'builtin', name: attr } : undefined;
-  }
-  return module === 'pybot.queries' && isQueryName(attr)
-    ? { type: 'builtin', name: attr }
-    : undefined;
+  return undefined;
 }
 
 function pybotSubmoduleMember(module: string, attr: string): Value | undefined {
   const canonical = canonicalModuleName(module);
   if (canonical === 'pybot.v1') {
     return pybotV1Member(attr);
+  }
+  if (canonical === 'pybot.v1.enums') {
+    const enumModule = `pybot.v1.${attr}`;
+    return isEnumModule(enumModule) ? { type: 'module', name: enumModule } : undefined;
   }
   if (isEnumModule(canonical)) {
     const literal = enumMemberValue(canonical, attr);
@@ -100,16 +74,19 @@ function pybotSubmoduleMember(module: string, attr: string): Value | undefined {
   if (builtin !== undefined) {
     return builtin;
   }
-  return canonical === 'pybot.helpers' ? pybotHelperMember(attr) : fluentMember(canonical, attr);
+  return fluentMember(canonical, attr);
 }
 
 /**
- * A static member of a whitelisted module PyBot runs: math, random, pybot, `pybot.v1` PlayKit
- * (enums, domain namespaces, helpers, verbs, queries), and Phase 1 probe submodules.
+ * A static member of a module PyBot runs: math, random, `pybot.v1` PlayKit (enums, domain namespaces, helpers, verbs,
+ * queries), and the probe services the prelude reaches through its internal `host` root (never importable).
  */
 export function moduleMember(module: string, attr: string): Value | undefined {
-  if (module === 'pybot') {
-    return pybotRootMember(attr);
+  if (module === 'host') {
+    return hostRootMember(attr);
+  }
+  if (module.startsWith('host.')) {
+    return virtualBuiltin(module, attr);
   }
   if (module.startsWith('pybot.')) {
     return pybotSubmoduleMember(module, attr);

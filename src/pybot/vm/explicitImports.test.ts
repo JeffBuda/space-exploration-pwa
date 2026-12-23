@@ -15,10 +15,9 @@ const fakeHost: Host = {
 
 describe('explicit-import enforcement: Check and defensive VM runtime FAULT', () => {
   it.each([
-    'from pybot import *',
-    'from pybot.sensors import *',
-    'from pybot.nav import *',
-    'from pybot.state import *',
+    'from pybot.v1 import *',
+    'from pybot.v1.probe import *',
+    'from pybot.v1.debug import *',
     'from math import *',
     'from random import *',
   ])(
@@ -52,14 +51,8 @@ describe('explicit-import enforcement: Check and defensive VM runtime FAULT', ()
   );
 
   it.each([
-    ['ship.credits', 'pybot.v1'],
-    ['memory.get("k", 0)', 'pybot.v1'],
     ['warp()', 'pybot.v1'],
-    ['ping_status()', 'pybot.telemetry'],
-    ['catalog_elements()', 'pybot.sensors'],
-    ['next_hop_toward("N")', 'pybot.nav'],
-    ['emit("hi")', 'pybot.log'],
-    ['breakpoint()', 'pybot.debug'],
+    ['breakpoint()', 'pybot.v1.debug'],
   ])(
     'rejects ambient `%s` in Check (suggesting %s) AND faults with NameError if Check is bypassed',
     (expr, expectedMod) => {
@@ -77,23 +70,12 @@ describe('explicit-import enforcement: Check and defensive VM runtime FAULT', ()
     }
   );
 
-  it('supports explicit submodule imports, aliases, and nested pybot.<submod>.<fn> access', () => {
+  it('supports explicit imports, aliases, and module attribute access under pybot.v1', () => {
     const scripts: readonly (readonly [string, string])[] = [
-      [
-        'from pybot.sensors import scan_system\ndef main():\n    return scan_system()\n',
-        'scan_system',
-      ],
-      ['from pybot import sensors\ndef main():\n    return sensors.scan_system()\n', 'scan_system'],
-      ['from pybot import sensors as s\ndef main():\n    return s.scan_body("b-1")\n', 'scan_body'],
-      [
-        'import pybot\ndef main():\n    return pybot.nav.next_hop_toward("NE")\n',
-        'next_hop_toward',
-      ],
-      [
-        'import pybot.sensors as ps\ndef main():\n    return ps.catalog_elements()\n',
-        'catalog_elements',
-      ],
-      ['from pybot import warp\ndef main():\n    return warp()\n', 'warp'],
+      ['from pybot.v1 import scan_system\ndef main():\n    return scan_system()\n', 'scan_system'],
+      ['from pybot.v1 import scan_body as sb\ndef main():\n    return sb("b-1")\n', 'scan_body'],
+      ['import pybot.v1 as v1\ndef main():\n    return v1.warp()\n', 'warp'],
+      ['from pybot.v1 import warp\ndef main():\n    return warp()\n', 'warp'],
     ];
     for (const [source, expectedVerb] of scripts) {
       const report = runProgram(assertAccepted(source), seededRandom(0), emptyMemory(), fakeHost);
@@ -104,11 +86,11 @@ describe('explicit-import enforcement: Check and defensive VM runtime FAULT', ()
     }
   });
 
-  it('supports pybot.state attribute and alias imports without colliding with pybot.memory module', () => {
+  it('supports host record imports and aliases alongside the memory name', () => {
     const viaState = [
-      'from pybot import state, memory',
+      'from pybot.v1 import ship, memory',
       'def main():',
-      '    memory.set("c", state.ship.credits)',
+      '    memory["c"] = ship.credits',
       '    return memory.get("c", 0)',
       '',
     ].join('\n');
@@ -120,7 +102,9 @@ describe('explicit-import enforcement: Check and defensive VM runtime FAULT', ()
     );
     expect(report.outcome).toEqual({ status: 'returned', value: intValue(250) });
 
-    const viaRoot = ['import pybot', 'def main():', '    return pybot.ship.credits', ''].join('\n');
+    const viaRoot = ['import pybot.v1 as v1', 'def main():', '    return v1.ship.credits', ''].join(
+      '\n'
+    );
     const rootReport = runWithConsole(
       assertAccepted(viaRoot),
       seededRandom(0),
@@ -131,7 +115,7 @@ describe('explicit-import enforcement: Check and defensive VM runtime FAULT', ()
   });
 
   it('rejects unknown members on imported submodules in Check AND AttributeError at runtime', () => {
-    const source = 'from pybot import sensors\ndef main():\n    return sensors.laser()\n';
+    const source = 'from pybot.v1 import cargo\ndef main():\n    return cargo.laser()\n';
     expect(assertRejected(source)[0]?.code).toBe('import.member');
     const report = runProgram(
       programWithoutCheck(source),
@@ -152,7 +136,7 @@ describe('explicit-import enforcement: Check and defensive VM runtime FAULT', ()
   it('rejects aliasing a non-reserved import onto a reserved game name', () => {
     const source = 'from math import sqrt as ship\ndef main():\n    return None\n';
     expect(assertRejected(source)[0]?.code).toBe('name.reserved');
-    const okSource = 'from pybot.state import ship as my_ship\ndef main():\n    return None\n';
+    const okSource = 'from pybot.v1 import ship as my_ship\ndef main():\n    return None\n';
     expect(
       runProgram(assertAccepted(okSource), seededRandom(0), emptyMemory(), fakeHost).outcome
     ).toEqual({

@@ -136,7 +136,7 @@ from math import sqrt, floor
 from pybot.v1 import trade, route_cost
 import math as m
 """),
-    ("star_import", r"""from pybot import *
+    ("star_import", r"""from pybot.v1 import *
 """),
     ("comments_and_blank_lines", r"""# top comment
 

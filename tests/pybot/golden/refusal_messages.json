@@ -52,7 +52,7 @@
     },
     {
       "name": "slice (L5)",
-      "source": "from pybot.state import ship\ndef main():\n    return ship[1:2]\n",
+      "source": "from pybot.v1 import ship\ndef main():\n    return ship[1:2]\n",
       "code": "unsupported.slice",
       "at": "1:2",
       "ladder": "L5",
@@ -326,11 +326,11 @@
     },
     {
       "name": "a star import from pybot",
-      "source": "from pybot import *\n",
+      "source": "from pybot.v1 import *\n",
       "code": "unsupported.star_import",
       "at": "from pybot",
       "ladder": null,
-      "message": "from pybot import * is not in PyBot v1. Name the functions you need."
+      "message": "from pybot.v1 import * is not in PyBot v1. Name the functions you need."
     },
     {
       "name": "a star import from math (PB-144)",
@@ -409,7 +409,7 @@
       "code": "import.module",
       "at": "os",
       "ladder": null,
-      "message": "Only math, random and pybot can be imported. os is not available."
+      "message": "Only math, random and pybot.v1 can be imported. os is not available."
     },
     {
       "name": "a name the whitelisted module does not have (PB-138)",
@@ -487,7 +487,7 @@
     },
     {
       "name": "the is operator with a non-None operand (PB-137)",
-      "source": "from pybot.state import ship\ndef main():\n    return ship is 1\n",
+      "source": "from pybot.v1 import ship\ndef main():\n    return ship is 1\n",
       "code": "compare.is_not_none",
       "at": "ship is 1",
       "ladder": null,
@@ -610,7 +610,7 @@
     },
     {
       "name": "adding to a name that may hold a shared list with +=",
-      "source": "from pybot.state import ship\ndef main():\n    e = ship.energy\n    f = ship.fuel\n    e += f\n    return e\n",
+      "source": "from pybot.v1 import ship\ndef main():\n    e = ship.energy\n    f = ship.fuel\n    e += f\n    return e\n",
       "code": "alias.augment",
       "at": {
         "line": 5,
@@ -676,7 +676,7 @@
     },
     {
       "name": "storing a shared value under a memory key that is changed in place",
-      "source": "from pybot.state import memory\ndef main():\n    memory['route'].append(1)\n    path = [1]\n    memory['route'] = path\n    return None\n",
+      "source": "from pybot.v1 import memory\ndef main():\n    memory['route'].append(1)\n    path = [1]\n    memory['route'] = path\n    return None\n",
       "code": "alias.memory_value",
       "at": {
         "line": 5,
@@ -687,7 +687,7 @@
     },
     {
       "name": "reading a memory list into another name",
-      "source": "from pybot.state import memory\ndef main():\n    memory['route'].append(1)\n    x = memory['route']\n    return None\n",
+      "source": "from pybot.v1 import memory\ndef main():\n    memory['route'].append(1)\n    x = memory['route']\n    return None\n",
       "code": "alias.memory_read",
       "at": {
         "line": 4,
@@ -698,7 +698,7 @@
     },
     {
       "name": "using the whole of memory as a value",
-      "source": "from pybot.state import memory\ndef main():\n    x = memory\n    return None\n",
+      "source": "from pybot.v1 import memory\ndef main():\n    x = memory\n    return None\n",
       "code": "alias.memory_bare",
       "at": {
         "line": 3,
@@ -709,7 +709,7 @@
     },
     {
       "name": "a bulk memory method while a list in memory is changed in place",
-      "source": "from pybot.state import memory\ndef main():\n    memory['route'].append(1)\n    memory.update({'a': 1})\n    return None\n",
+      "source": "from pybot.v1 import memory\ndef main():\n    memory['route'].append(1)\n    memory.update({'a': 1})\n    return None\n",
       "code": "alias.memory_method",
       "at": {
         "line": 4,

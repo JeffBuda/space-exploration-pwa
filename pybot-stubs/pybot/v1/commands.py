@@ -95,7 +95,7 @@ def buy_probe(tier: str) -> Any:
         tier: Probe tier identifier (`"recon_mk1"`, `"recon_mk2"`, or `"recon_mk3"`).
 
     Example:
-        from pybot.commands import buy_probe
+        from pybot.v1 import buy_probe
 
         def main():
             return buy_probe("recon_mk1")
@@ -244,7 +244,7 @@ def launch_probe(tier: str, direction: str) -> Any:
         direction: Compass sector direction string.
 
     Example:
-        from pybot.commands import launch_probe
+        from pybot.v1 import launch_probe
 
         def main():
             return launch_probe("recon_mk1", "N")

@@ -200,7 +200,7 @@ describe('statements', () => {
   it('parses import, aliased import, from-import, star import and relative import', () => {
     const body = parsedModule(
       parseSource(
-        'import math\nimport math as m\nfrom math import sqrt, floor\nfrom pybot import *\nfrom . import x\n'
+        'import math\nimport math as m\nfrom math import sqrt, floor\nfrom pybot.v1 import *\nfrom . import x\n'
       )
     ).body;
     const plain = nth(body, 0);

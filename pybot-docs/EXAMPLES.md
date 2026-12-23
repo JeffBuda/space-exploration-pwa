@@ -142,10 +142,10 @@ def main():
 
 ## 6. Dropping Down to Direct State, Commands & Debugging (`pybot.v1`)
 
-Power users can use `ship.in_market()`, `ship.cargo_amount(...)`, `sorted(..., key=...)`, list comprehensions, `lambda`, and `pybot.debug` directly alongside `pybot.v1`.
+Power users can use `ship.in_market()`, `ship.cargo_amount(...)`, `sorted(..., key=...)`, list comprehensions, `lambda`, and `pybot.v1.debug` directly alongside `pybot.v1`.
 
 ```python
-from pybot.debug import breakpoint, dump_memory, watch
+from pybot.v1.debug import breakpoint, dump_memory, watch
 from pybot.v1 import legal, market, sell, ship
 
 

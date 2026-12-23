@@ -55,22 +55,22 @@ Recon Probes run inside the deterministic turn-based NPC envelope (`src/engine/n
 
 All runtime and source caps come from `PYBOT_LIMITS`, `DEFAULT_VM_LIMITS`, and `PROBE_VM_LIMITS` in `src/pybot/limits.ts`:
 
-| Limit                            | Ship AutoPylot              | Recon Probe                 | Fault on Exceed                  |
-| -------------------------------- | --------------------------- | --------------------------- | -------------------------------- |
-| Instructions per run             | `10,000`                    | `2,000`                     | `BudgetExceeded`                 |
-| Max call depth                   | `64` frames                 | `64` frames                 | `RecursionError`                 |
-| Collection allocations per run   | `10,000`                    | `10,000`                    | `AllocationLimit`                |
-| Elements copied per run          | `200,000`                   | `200,000`                   | `AllocationLimit`                |
-| Persistent JSON `memory` size    | `64 KB`                     | `64 KB`                     | `MemoryLimit`                    |
-| Source size                      | `32 KB`                     | `32 KB`                     | Check error                      |
-| Source lines / line length       | `2,000` lines / `200` chars | `2,000` lines / `200` chars | Check error                      |
-| Block depth / bracket depth      | `16` / `32`                 | `16` / `32`                 | Check error                      |
-| Single string length             | `64 KB`                     | `64 KB`                     | `MemoryLimit`                    |
-| Single list / tuple / dict size  | `10,000` items              | `10,000` items              | `MemoryLimit`                    |
-| Nested container depth           | `64` levels                 | `64` levels                 | `RecursionError` / `MemoryLimit` |
-| `print()` lines kept per run     | `20` lines × `200` chars    | `20` lines × `200` chars    | Truncated (no fault)             |
-| `pybot.log.emit()` lines per run | `50` lines × `200` chars    | `50` lines × `200` chars    | Truncated (no fault)             |
-| Heartbeat interval               | `10` game-seconds           | Per arrival turn            | —                                |
+| Limit                             | Ship AutoPylot              | Recon Probe                 | Fault on Exceed                  |
+| --------------------------------- | --------------------------- | --------------------------- | -------------------------------- |
+| Instructions per run              | `10,000`                    | `2,000`                     | `BudgetExceeded`                 |
+| Max call depth                    | `64` frames                 | `64` frames                 | `RecursionError`                 |
+| Collection allocations per run    | `10,000`                    | `10,000`                    | `AllocationLimit`                |
+| Elements copied per run           | `200,000`                   | `200,000`                   | `AllocationLimit`                |
+| Persistent JSON `memory` size     | `64 KB`                     | `64 KB`                     | `MemoryLimit`                    |
+| Source size                       | `32 KB`                     | `32 KB`                     | Check error                      |
+| Source lines / line length        | `2,000` lines / `200` chars | `2,000` lines / `200` chars | Check error                      |
+| Block depth / bracket depth       | `16` / `32`                 | `16` / `32`                 | Check error                      |
+| Single string length              | `64 KB`                     | `64 KB`                     | `MemoryLimit`                    |
+| Single list / tuple / dict size   | `10,000` items              | `10,000` items              | `MemoryLimit`                    |
+| Nested container depth            | `64` levels                 | `64` levels                 | `RecursionError` / `MemoryLimit` |
+| `print()` lines kept per run      | `20` lines × `200` chars    | `20` lines × `200` chars    | Truncated (no fault)             |
+| `info()` / `warn()` lines per run | `50` lines × `200` chars    | `50` lines × `200` chars    | Truncated (no fault)             |
+| Heartbeat interval                | `10` game-seconds           | Per arrival turn            | —                                |
 
 ### Instruction Cost Model
 
@@ -93,35 +93,35 @@ PyBotVM runs are **transactional**:
 | `memory` writes                                                                      | Yes            | Yes               | **Rolled back** to pre-run snapshot |
 | `random` MT19937 state                                                               | Yes            | Yes               | **Rolled back** to pre-run snapshot |
 | `print()` console lines                                                              | Yes            | Yes               | **Preserved** for debugging         |
-| `pybot.log.emit()` entries                                                           | Yes            | Yes               | **Preserved** for debugging         |
-| `pybot.debug.*` trace events                                                         | Yes            | Yes               | **Preserved** for debugging         |
+| `pybot.v1.probe.log` entries                                                         | Yes            | Yes               | **Preserved** for debugging         |
+| `pybot.v1.debug.*` trace events                                                      | Yes            | Yes               | **Preserved** for debugging         |
 | Usage counters (`instructions`, `allocations`, `copied`, `peakStack`, `memoryBytes`) | Yes            | Yes               | **Preserved** for telemetry         |
 
-### `pybot.debug` Dual-Mode Behaviour
+### `pybot.v1.debug` Dual-Mode Behaviour
 
 - **In the live game (`debugMode: 'noop'`):** `breakpoint()`, `watch(expr)`, and `dump_memory()` execute as **safe no-ops** that never freeze or fault your ship or probes. Every call appends a structured event to the **`PythonVM`** log category under **Comms → Log** so you can inspect live behaviour safely.
 - **In PyBot IDE (`debugMode: 'ide'`):** `breakpoint()` pauses VM execution and captures the call stack, line/column, and per-frame local variables (`DebugPause`), supporting step-by-step inspection.
 
 ## 5. Runtime Error & Fault Reference
 
-| Error Kind          | Category | Typical Cause                                                                                                         |
-| ------------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
-| `NameError`         | Python   | Reading an undefined or un-imported variable/function                                                                 |
-| `UnboundLocalError` | Python   | Reading a local variable inside a `def` before assigning to it                                                        |
-| `TypeError`         | Python   | Wrong argument count/type, mutating a read-only record, or invalid operand types                                      |
-| `ValueError`        | Python   | Invalid `int()`/`float()` string, negative `math.sqrt()`, invalid `pybot.log.emit` level, or bad `random.sample` size |
-| `IndexError`        | Python   | List/tuple/string index out of range or `random.choice([])`                                                           |
-| `KeyError`          | Python   | Missing dictionary key on `d[k]` or `d.pop(k)` without default                                                        |
-| `AttributeError`    | Python   | Accessing a field or method that does not exist on a value or record                                                  |
-| `ZeroDivisionError` | Python   | Dividing or taking modulo by `0` or `0.0`                                                                             |
-| `OverflowError`     | Python   | Integer result outside signed 53-bit range (`±(2**53 - 1)`)                                                           |
-| `RecursionError`    | Python   | Call depth exceeded `64` frames or excessive container nesting                                                        |
-| `SyntaxError`       | Python   | Invalid syntax or wildcard import (`import *`)                                                                        |
-| `ImportError`       | Python   | Disallowed module, relative import, or unknown member name                                                            |
-| `ReturnTypeError`   | PyBot    | `main()` returned something other than a command value or `None`                                                      |
-| `BudgetExceeded`    | PyBot    | Exceeded per-run instruction cap (`10,000` ship / `2,000` probe)                                                      |
-| `AllocationLimit`   | PyBot    | Exceeded `10,000` collection allocations or `200,000` copied elements                                                 |
-| `MemoryLimit`       | PyBot    | Serialised `memory` exceeded `64 KB`, string exceeded `64 KB`, or collection exceeded `10,000` items                  |
-| `MemoryTypeError`   | PyBot    | Attempted to store a non-JSON value (tuple, record, command, function, `nan`, `inf`, or int-keyed dict) in `memory`   |
-| `CommandRejected`   | PyBot    | Returned command is illegal in the current phase, failed validation, or would change nothing                          |
-| `NotYetSupported`   | PyBot    | Invoked a probe-only API without a probe host or an unimplemented host hook                                           |
+| Error Kind          | Category | Typical Cause                                                                                                       |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
+| `NameError`         | Python   | Reading an undefined or un-imported variable/function                                                               |
+| `UnboundLocalError` | Python   | Reading a local variable inside a `def` before assigning to it                                                      |
+| `TypeError`         | Python   | Wrong argument count/type, mutating a read-only record, or invalid operand types                                    |
+| `ValueError`        | Python   | Invalid `int()`/`float()` string, negative `math.sqrt()`, invalid probe log level, or bad `random.sample` size      |
+| `IndexError`        | Python   | List/tuple/string index out of range or `random.choice([])`                                                         |
+| `KeyError`          | Python   | Missing dictionary key on `d[k]` or `d.pop(k)` without default                                                      |
+| `AttributeError`    | Python   | Accessing a field or method that does not exist on a value or record                                                |
+| `ZeroDivisionError` | Python   | Dividing or taking modulo by `0` or `0.0`                                                                           |
+| `OverflowError`     | Python   | Integer result outside signed 53-bit range (`±(2**53 - 1)`)                                                         |
+| `RecursionError`    | Python   | Call depth exceeded `64` frames or excessive container nesting                                                      |
+| `SyntaxError`       | Python   | Invalid syntax or wildcard import (`import *`)                                                                      |
+| `ImportError`       | Python   | Disallowed module, relative import, or unknown member name                                                          |
+| `ReturnTypeError`   | PyBot    | `main()` returned something other than a command value or `None`                                                    |
+| `BudgetExceeded`    | PyBot    | Exceeded per-run instruction cap (`10,000` ship / `2,000` probe)                                                    |
+| `AllocationLimit`   | PyBot    | Exceeded `10,000` collection allocations or `200,000` copied elements                                               |
+| `MemoryLimit`       | PyBot    | Serialised `memory` exceeded `64 KB`, string exceeded `64 KB`, or collection exceeded `10,000` items                |
+| `MemoryTypeError`   | PyBot    | Attempted to store a non-JSON value (tuple, record, command, function, `nan`, `inf`, or int-keyed dict) in `memory` |
+| `CommandRejected`   | PyBot    | Returned command is illegal in the current phase, failed validation, or would change nothing                        |
+| `NotYetSupported`   | PyBot    | Invoked a probe-only API without a probe host or an unimplemented host hook                                         |

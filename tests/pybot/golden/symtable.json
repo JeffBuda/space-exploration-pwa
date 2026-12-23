@@ -87,7 +87,7 @@
     },
     {
       "name": "for_target_is_local",
-      "source": "from pybot.state import ship\ndef main():\n    for item in ship.cargo:\n        pass\n    return item\n",
+      "source": "from pybot.v1 import ship\ndef main():\n    for item in ship.cargo:\n        pass\n    return item\n",
       "module": ["main", "ship"],
       "star": false,
       "functions": [
@@ -149,7 +149,7 @@
     },
     {
       "name": "builtins_are_globals",
-      "source": "from pybot.state import ship\ndef main():\n    return len(ship.cargo) + abs(-1)\n",
+      "source": "from pybot.v1 import ship\ndef main():\n    return len(ship.cargo) + abs(-1)\n",
       "module": ["main", "ship"],
       "star": false,
       "functions": [
@@ -183,7 +183,7 @@
     },
     {
       "name": "nested_branches_bind_locals",
-      "source": "from pybot.state import ship\ndef main():\n    if ship.energy > 0:\n        found = 1\n    else:\n        found = 0\n    while found < 3:\n        found += 1\n    return found\n",
+      "source": "from pybot.v1 import ship\ndef main():\n    if ship.energy > 0:\n        found = 1\n    else:\n        found = 0\n    while found < 3:\n        found += 1\n    return found\n",
       "module": ["main", "ship"],
       "star": false,
       "functions": [
@@ -437,7 +437,7 @@
     },
     {
       "name": "dict_literal_values_are_loads",
-      "source": "from pybot.state import ship, clock\ndef main():\n    prices = {\"Fe\": ship.energy, \"Cu\": clock.elapsed_seconds}\n    return prices\n",
+      "source": "from pybot.v1 import ship, clock\ndef main():\n    prices = {\"Fe\": ship.energy, \"Cu\": clock.elapsed_seconds}\n    return prices\n",
       "module": ["clock", "main", "ship"],
       "star": false,
       "functions": [

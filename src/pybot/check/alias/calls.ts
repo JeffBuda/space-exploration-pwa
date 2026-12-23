@@ -15,10 +15,7 @@ const user = (): Callee => ({ tag: 'user' });
 
 /** The pybot helpers and pure-Python v1 helpers could keep their arguments, so they count as user functions. */
 const PURE_PYBOT_MODULES: readonly string[] = Object.freeze([
-  'pybot',
   'pybot.v1',
-  'pybot.helpers',
-  'pybot.v1.helpers',
   'pybot.v1.cargo',
   'pybot.v1.exchange',
   'pybot.v1.flight',

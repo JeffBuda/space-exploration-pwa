@@ -40,8 +40,8 @@ describe('step — execution semantics (SPEC.md §4)', () => {
   it('commits memory, rng, counters and returns planned actions for an accepted command', () => {
     const source = [
       'import random',
-      'from pybot.state import memory',
-      'from pybot.commands import warp',
+      'from pybot.v1 import memory',
+      'from pybot.v1 import warp',
       'def main():',
       '    memory["roll"] = random.randint(1, 100)',
       '    return warp()',
@@ -65,7 +65,7 @@ describe('step — execution semantics (SPEC.md §4)', () => {
 
   it('faults once on rejected command, rolls back, and halts on subsequent steps', () => {
     const source =
-      'from pybot.state import memory\nfrom pybot.commands import warp\ndef main():\n    memory["dirty"] = True\n    return warp()\n';
+      'from pybot.v1 import memory\nfrom pybot.v1 import warp\ndef main():\n    memory["dirty"] = True\n    return warp()\n';
     const state = make({ gamePhase: 'STAR_SYSTEM_HUB', activeRoute: [], elapsedSeconds: 5 });
     const before = activeBot(5, { keep: 99 });
     const first = step(state, before, makeDeps(source));
@@ -144,7 +144,7 @@ describe('step — execution semantics (SPEC.md §4)', () => {
 
   it('triggers on offline wake after resolveOfflineProgression and clears offlineSeconds', () => {
     const source =
-      'from pybot.state import memory, clock\ndef main():\n    memory["off"] = clock.offline_seconds\n    return None\n';
+      'from pybot.v1 import memory, clock\ndef main():\n    memory["off"] = clock.offline_seconds\n    return None\n';
     const initial = make({ gamePhase: 'STAR_SYSTEM_HUB', elapsedSeconds: 0 });
     const resolved = resolveOfflineProgression(initial, 121_000, 1_000, false);
     const bot = withOfflineSeconds(
@@ -175,27 +175,27 @@ describe('step — execution semantics (SPEC.md §4)', () => {
       {
         kind: 'ZeroDivisionError',
         source:
-          'import random\nfrom pybot.state import memory\ndef main():\n    memory["x"] = random.randint(1, 5)\n    return 1 / 0\n',
+          'import random\nfrom pybot.v1 import memory\ndef main():\n    memory["x"] = random.randint(1, 5)\n    return 1 / 0\n',
       },
       {
         kind: 'BudgetExceeded',
         source:
-          'import random\nfrom pybot.state import memory\ndef main():\n    memory["x"] = random.randint(1, 5)\n    for i in range(100):\n        for j in range(150):\n            pass\n    return None\n',
+          'import random\nfrom pybot.v1 import memory\ndef main():\n    memory["x"] = random.randint(1, 5)\n    for i in range(100):\n        for j in range(150):\n            pass\n    return None\n',
       },
       {
         kind: 'MemoryTypeError',
         source:
-          'import random\nfrom pybot.state import memory\ndef main():\n    memory["x"] = random.randint(1, 5)\n    memory["bad"] = (1, 2)\n    return None\n',
+          'import random\nfrom pybot.v1 import memory\ndef main():\n    memory["x"] = random.randint(1, 5)\n    memory["bad"] = (1, 2)\n    return None\n',
       },
       {
         kind: 'ReturnTypeError',
         source:
-          'import random\nfrom pybot.state import memory\ndef main():\n    memory["x"] = random.randint(1, 5)\n    return 42\n',
+          'import random\nfrom pybot.v1 import memory\ndef main():\n    memory["x"] = random.randint(1, 5)\n    return 42\n',
       },
       {
         kind: 'CommandRejected',
         source:
-          'import random\nfrom pybot.state import memory\nfrom pybot.commands import warp\ndef main():\n    memory["x"] = random.randint(1, 5)\n    return warp()\n',
+          'import random\nfrom pybot.v1 import memory\nfrom pybot.v1 import warp\ndef main():\n    memory["x"] = random.randint(1, 5)\n    return warp()\n',
       },
     ];
     const noRoute = make({ gamePhase: 'STAR_SYSTEM_HUB', activeRoute: [], elapsedSeconds: 5 });

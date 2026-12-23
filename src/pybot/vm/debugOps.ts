@@ -126,20 +126,20 @@ function runDumpMemory(state: VmState, args: readonly Value[], span: Span): Step
   return done(appendEvent(state, event), NONE);
 }
 
-/** Dispatches `pybot.debug.{breakpoint,watch,dump_memory}` in `'noop'` or `'ide'` mode. */
+/** Dispatches `pybot.v1.debug.{breakpoint,watch,dump_memory}` in `'noop'` or `'ide'` mode. */
 export function callDebugFn(
   state: VmState,
   name: string,
   args: readonly Value[],
   span: Span
 ): Step<Value> {
-  if (name === 'pybot.debug.breakpoint') {
+  if (name === 'pybot.v1.debug.breakpoint') {
     return runBreakpoint(state, args, span);
   }
-  if (name === 'pybot.debug.watch') {
+  if (name === 'pybot.v1.debug.watch') {
     return runWatch(state, args, span);
   }
-  if (name === 'pybot.debug.dump_memory') {
+  if (name === 'pybot.v1.debug.dump_memory') {
     return runDumpMemory(state, args, span);
   }
   return failure(state, errorAt('NameError', `name '${name}' is not defined`, span));

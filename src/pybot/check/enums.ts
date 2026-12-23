@@ -49,31 +49,10 @@ const ENUM_TABLES: Readonly<Record<string, Readonly<Record<string, string>>>> = 
 
 export const ENUM_MODULE_MEMBERS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'pybot.v1.enums': ENUM_NAMES,
-  'pybot.enums': ENUM_NAMES,
   'pybot.v1.Element': Object.freeze(Object.keys(ELEMENT_ENUM)),
   'pybot.v1.Phase': Object.freeze(Object.keys(PHASE_ENUM)),
   'pybot.v1.Safety': Object.freeze(Object.keys(SAFETY_ENUM)),
   'pybot.v1.ProbeTier': Object.freeze(Object.keys(PROBE_TIER_ENUM)),
-  'pybot.v1.enums.Element': Object.freeze(Object.keys(ELEMENT_ENUM)),
-  'pybot.v1.enums.Phase': Object.freeze(Object.keys(PHASE_ENUM)),
-  'pybot.v1.enums.Safety': Object.freeze(Object.keys(SAFETY_ENUM)),
-  'pybot.v1.enums.ProbeTier': Object.freeze(Object.keys(PROBE_TIER_ENUM)),
-  'pybot.enums.Element': Object.freeze(Object.keys(ELEMENT_ENUM)),
-  'pybot.enums.Phase': Object.freeze(Object.keys(PHASE_ENUM)),
-  'pybot.enums.Safety': Object.freeze(Object.keys(SAFETY_ENUM)),
-  'pybot.enums.ProbeTier': Object.freeze(Object.keys(PROBE_TIER_ENUM)),
-});
-
-export const ENUM_CANONICAL_ALIASES: Readonly<Record<string, string>> = Object.freeze({
-  'pybot.enums': 'pybot.v1.enums',
-  'pybot.v1.enums.Element': 'pybot.v1.Element',
-  'pybot.v1.enums.Phase': 'pybot.v1.Phase',
-  'pybot.v1.enums.Safety': 'pybot.v1.Safety',
-  'pybot.v1.enums.ProbeTier': 'pybot.v1.ProbeTier',
-  'pybot.enums.Element': 'pybot.v1.Element',
-  'pybot.enums.Phase': 'pybot.v1.Phase',
-  'pybot.enums.Safety': 'pybot.v1.Safety',
-  'pybot.enums.ProbeTier': 'pybot.v1.ProbeTier',
 });
 
 export function isEnumModule(moduleName: string): boolean {

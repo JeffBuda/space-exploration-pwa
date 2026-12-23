@@ -26,11 +26,10 @@ def main():
 Only Python builtins are implicitly in scope. **All** host state records, commands, queries, helpers, and probe libraries must be imported explicitly:
 
 - **Allowed:**
-  - Named imports: `from pybot.v1 import Element, Phase, ship, dock, mine, survey, warp`, `from pybot.v1.probe import recon, log, notes`, `from pybot.sensors import scan_system, scan_body`
-  - Module or submodule imports (with optional `as` alias): `import math`, `import random`, `import pybot.nav as nav`, `from pybot import sensors, telemetry`
-  - Legacy aliases: `from pybot import ship, dock` and `from pybot.helpers import survey` still resolve, but new scripts import helpers, verbs, queries and state from `pybot.v1`
+  - Named imports: `from pybot.v1 import Element, Phase, ship, mine, survey, warp`, `from pybot.v1.probe.recon import status`, `from pybot.v1.probe.log import info`
+  - Module or submodule imports (with optional `as` alias): `import math`, `import random`, `import pybot.v1 as v1`, `from pybot.v1 import cargo`
 - **Rejected (both by Check and defensively at runtime):**
-  - Wildcard imports (`from pybot import *`, `from pybot.sensors import *`)
+  - Wildcard imports (`from pybot.v1 import *`, `from math import *`)
   - Relative imports (`from . import x`)
   - Non-top-level imports (imports inside `def`, `if`, or loops)
   - Non-whitelisted modules (`os`, `sys`, `json`, `time`, `importlib`, etc.)
@@ -38,23 +37,20 @@ Only Python builtins are implicitly in scope. **All** host state records, comman
 
 ### Whitelisted Importable Modules
 
-| Module            | Exported Members                                                                                                                                                                                                |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `math`            | `floor`, `ceil`, `sqrt`, `fabs`, `inf`, `pi`                                                                                                                                                                    |
-| `random`          | `random`, `uniform`, `randint`, `randrange`, `choice`, `shuffle`, `sample`                                                                                                                                      |
-| `pybot`           | Submodules (`v1`, `enums`, `telemetry`, `sensors`, `nav`, `log`, `memory`, `debug`, `commands`, `queries`, `helpers`, `state`) plus enums, commands, queries, helpers, and host state records                   |
-| `pybot.v1`        | Unified PlayKit v1 namespace: enums (`Element`, `Phase`, `Safety`, `ProbeTier`), domain namespaces (`cargo`, `exchange`, `flight`, `notes`, `probe`), state records, commands, queries, and helpers             |
-| `pybot.enums`     | String-valued enums (`Element`, `Phase`, `Safety`, `ProbeTier`) — also exported on `pybot.v1` and `pybot.v1.enums`                                                                                              |
-| `pybot.state`     | `ship`, `system`, `universe`, `market`, `contracts`, `loans`, `probes`, `codex`, `finances`, `clock`, `minigame`, `legal`, `memory`                                                                             |
-| `pybot.commands`  | All 35 ship player verbs (see [PlayKit & Game API](API.md#1-ship-commands-pybotv1--pybotcommands))                                                                                                              |
-| `pybot.queries`   | `route_cost`, `route_seconds`, `reachable`, `nearest_port`, `best_sell`, `cargo_value`, `energy_for`, `next_hop`, `safe_reachable`, `safe_next_hop`, `safe_energy_for`, `safe_route_seconds`, `transit_expense` |
-| `pybot.helpers`   | `sort_by`, `max_by`, `min_by`, `survey`, `mine`, `trade`, `travel`                                                                                                                                              |
-| `pybot.telemetry` | `ping_status`, `remaining_range`, `visited_systems`, `current_node`                                                                                                                                             |
-| `pybot.sensors`   | `scan_system`, `scan_body`, `catalog_elements`, `known_bodies`                                                                                                                                                  |
-| `pybot.nav`       | `next_hop_toward`, `available_bearings`, `can_afford_hop`                                                                                                                                                       |
-| `pybot.log`       | `emit`                                                                                                                                                                                                          |
-| `pybot.memory`    | `get`, `set`                                                                                                                                                                                                    |
-| `pybot.debug`     | `breakpoint`, `watch`, `dump_memory`                                                                                                                                                                            |
+| Module                 | Exported Members                                                                                                                                                                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `math`                 | `floor`, `ceil`, `sqrt`, `fabs`, `inf`, `pi`                                                                                                                                                                                                                                                     |
+| `random`               | `random`, `uniform`, `randint`, `randrange`, `choice`, `shuffle`, `sample`                                                                                                                                                                                                                       |
+| `pybot.v1`             | Ship state records (`ship`, `system`, `universe`, `market`, `contracts`, `loans`, `probes`, `codex`, `finances`, `clock`, `minigame`, `legal`, `memory`), the ship verbs, native queries, helpers (`sort_by`, `max_by`, `min_by`, `survey`, `mine`, `trade`, `travel`), and the submodules below |
+| `pybot.v1.enums`       | String-valued enums `Element`, `Phase`, `Safety`, `ProbeTier` (also exported on `pybot.v1`)                                                                                                                                                                                                      |
+| `pybot.v1.cargo`       | `amount`, `free_space`, `sell_all`, `mine`                                                                                                                                                                                                                                                       |
+| `pybot.v1.exchange`    | `is_open`, `highest_bid`, `quote`, `trade`                                                                                                                                                                                                                                                       |
+| `pybot.v1.flight`      | `handle_interrupts`, `first_action`, `dock_if_possible`, `undock_if_docked`, `survey`, `travel`, `nearest_port`, `can_afford_trip`, `fast_forward`                                                                                                                                               |
+| `pybot.v1.notes`       | `read`, `write`, `delete`, `write_if_max`, `increment`                                                                                                                                                                                                                                           |
+| `pybot.v1.debug`       | `breakpoint`, `watch`, `dump_memory`                                                                                                                                                                                                                                                             |
+| `pybot.v1.probe`       | Submodules `log`, `notes` (alias of `pybot.v1.notes`) and `recon`                                                                                                                                                                                                                                |
+| `pybot.v1.probe.log`   | `info`, `warn`, `error`                                                                                                                                                                                                                                                                          |
+| `pybot.v1.probe.recon` | `status`, `current_system`, `remaining_range`, `scan_system_and_bodies`, `advance`, `first_action`                                                                                                                                                                                               |
 
 ## 2. Python 3.12 Keyword Support Matrix
 
@@ -66,7 +62,7 @@ PyBot reserves all 35 Python 3.12 keywords (none may be used as variable or func
 | `None`     | Supported       | Null singleton; valid return value from `main()`                                                                              |
 | `True`     | Supported       | Boolean literal (`True == 1`, `True + 1 == 2`)                                                                                |
 | `and`      | Supported       | Short-circuit boolean operator; returns deciding operand                                                                      |
-| `as`       | Supported       | Import alias (`import pybot.nav as nav`, `from math import sqrt as root`)                                                     |
+| `as`       | Supported       | Import alias (`import pybot.v1 as v1`, `from math import sqrt as root`)                                                       |
 | `assert`   | Not in v1       | Parsed and rejected by Check                                                                                                  |
 | `async`    | Not in v1       | PyBot runs synchronously; rejected by Check                                                                                   |
 | `await`    | Not in v1       | PyBot runs synchronously; rejected by Check                                                                                   |
@@ -190,8 +186,8 @@ Implements CPython 3.12's exact **Mersenne Twister (MT19937)** (`random`, `unifo
 
 Every AutoPylot ship script and every Recon Probe owns a private persistent JSON dictionary (`64 KB` serialised limit):
 
-- Ship scripts import `from pybot.state import memory` (read/write via `memory["key"] = value` and `memory.get("key", default)`), or use `from pybot.memory import get, set`.
-- Probe scripts use `from pybot.memory import get, set`.
+- Ship scripts import `from pybot.v1 import memory` (read/write via `memory["key"] = value` and `memory.get("key", default)`).
+- Probe scripts use the same `from pybot.v1 import memory`.
 - **Allowed value types:** `None`, `bool`, `int`, finite `float`, `str`, `list`, and `dict` with `str` keys.
 - Storing tuples, host records, commands, functions, `inf`, `nan`, or `int`-keyed dicts raises `MemoryTypeError`.
 - If a run faults, all writes to `memory` during that run are rolled back automatically.

@@ -174,7 +174,7 @@ export function formatPyBotCommand(verb: string, args: readonly (string | number
   return `${verb}(${rendered.join(', ')})`;
 }
 
-/** Format in-game `pybot.debug` safe no-op events for the `PythonVM` observability log. */
+/** Format in-game `pybot.v1.debug` safe no-op events for the `PythonVM` observability log. */
 export function formatDebugVmLogs(
   events: readonly DebugEvent[],
   elapsedSeconds: number,
@@ -199,7 +199,7 @@ export function formatDebugVmLogs(
       memoryBytes: event.memoryBytes ?? memoryBytes,
       elapsedMs: 0,
       debugEvent: event.kind,
-      message: `pybot.debug.${event.kind}() no-op at L${event.line}:${event.col}${detail}`,
+      message: `pybot.v1.debug.${event.kind}() no-op at L${event.line}:${event.col}${detail}`,
     };
   });
 }

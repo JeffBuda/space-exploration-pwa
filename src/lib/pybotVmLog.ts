@@ -4,7 +4,7 @@
  *
  * Records instructions/tick, peak call-stack depth, allocation high-water,
  * `memory` JSON byte size, elapsed ms, fault/drift counts, `Check` duration,
- * worker resets, and in-game `pybot.debug` no-op invocations.
+ * worker resets, and in-game `pybot.v1.debug` no-op invocations.
  * Backed by a synchronous mirror for `useSyncExternalStore` (zero `useEffect` in UI)
  * with an injectable persistence port so this module stays 100% platform-portable.
  */

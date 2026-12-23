@@ -32,7 +32,7 @@ function statusOf(source: string) {
 
 const inMain = (body: string) => `def main():\n${body}\n`;
 const withState = (imports: string, body: string) =>
-  `from pybot.state import ${imports}\ndef main():\n${body}\n`;
+  `from pybot.v1 import ${imports}\ndef main():\n${body}\n`;
 
 const LOOPS_AND_SIZE: readonly FaultRow[] = [
   {

@@ -28,7 +28,7 @@ describe('S8-2: effect-free pybotDriver', () => {
         scriptId: 'market-test',
         scriptName: 'Market Bot',
         source:
-          'from pybot import enter_market\n\ndef main():\n    print("entering market")\n    return enter_market()\n',
+          'from pybot.v1 import enter_market\n\ndef main():\n    print("entering market")\n    return enter_market()\n',
         languageVersion: 1,
       },
     });
@@ -61,7 +61,7 @@ describe('S8-2: effect-free pybotDriver', () => {
       payload: {
         scriptId: 's',
         scriptName: 'S',
-        source: 'from pybot import dock\n\ndef main():\n    return dock()\n',
+        source: 'from pybot.v1 import dock\n\ndef main():\n    return dock()\n',
         languageVersion: 1,
       },
     });
@@ -122,7 +122,7 @@ describe('S8-2: effect-free pybotDriver', () => {
     const state = started();
     const trial = runPyBotTrial(
       state,
-      'from pybot import enter_market\n\ndef main():\n    print("hi")\n    return enter_market()\n'
+      'from pybot.v1 import enter_market\n\ndef main():\n    print("hi")\n    return enter_market()\n'
     );
     expect(trial.ok).toBe(true);
     expect(trial.commandText).toBe('enter_market()');

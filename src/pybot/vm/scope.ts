@@ -20,8 +20,8 @@ export function resolveStateValue(state: VmState, stateName: string, span: Span)
 
 /** Looks up a name inside an internal `pybot` helper-library frame (`home === 'pybot'`). */
 function lookupPreludeGlobal(state: VmState, name: string, span: Span): Step<Value> {
-  if (name === 'pybot') {
-    return done(state, { type: 'module', name: 'pybot' });
+  if (name === 'host') {
+    return done(state, { type: 'module', name: 'host' });
   }
   const library = preludeNames().get(name);
   if (library !== undefined) {
@@ -95,7 +95,7 @@ export function bindName(state: VmState, name: string, value: Value): VmState {
   return { ...state, scope, module: values, importedState };
 }
 
-/** Binds an explicitly imported host state name (`from pybot.state import ship`) at module level. */
+/** Binds an explicitly imported host state name (`from pybot.v1 import ship`) at module level. */
 export function bindImportedState(state: VmState, localName: string, stateName: string): VmState {
   const importedState = new Map([...state.importedState, [localName, stateName]]);
   const module = new Map(

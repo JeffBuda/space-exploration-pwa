@@ -157,12 +157,17 @@ def write_json(path: Path, document: object) -> None:
 
 
 def install_pybot_module() -> None:
-    """The pybot module, with the helper library's own source run under CPython (PB-144). Its native queries and verbs
-    need the game, so a golden program calls only the helpers that need none, such as sort_by, max_by and min_by."""
-    module = ModuleType("pybot")
+    """The pybot package, with the helper library's own source run under CPython as `pybot.v1` (PB-144). Its native
+    queries and verbs need the game, so a golden program calls only the helpers that need none, such as sort_by,
+    max_by and min_by."""
+    package = ModuleType("pybot")
+    package.__path__ = []
+    v1 = ModuleType("pybot.v1")
     source = PRELUDE_PATH.read_text(encoding="utf-8")
-    exec(compile(source, "<pybot helpers>", "exec"), module.__dict__)
-    sys.modules["pybot"] = module
+    exec(compile(source, "<pybot helpers>", "exec"), v1.__dict__)
+    package.v1 = v1
+    sys.modules["pybot"] = package
+    sys.modules["pybot.v1"] = v1
 
 
 def main() -> int:

@@ -2201,13 +2201,13 @@
     {
       "name": "star_import",
       "origin": "hand",
-      "source": "from pybot import *\n",
+      "source": "from pybot.v1 import *\n",
       "ast": {
         "kind": "Module",
         "body": [
           {
             "kind": "ImportFrom",
-            "module": "pybot",
+            "module": "pybot.v1",
             "names": [
               {
                 "kind": "alias",

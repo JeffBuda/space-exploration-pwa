@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertAccepted } from '../../../tests/pybot/support/checkAssert';
+import { checkSource } from '../check/check';
 import { PROBE_VM_LIMITS } from '../limits';
 import { emptyMemory } from './memory';
 import { seededRandom } from './random/mersenne';
@@ -8,8 +9,8 @@ import { dictValue, intValue, strValue, type DictKey, type Value } from './value
 
 describe('pybot.debug hooks: noop mode vs ide mode', () => {
   const debugScript = [
-    'from pybot.debug import breakpoint, watch, dump_memory',
-    'from pybot.memory import set',
+    'from pybot.v1.debug import breakpoint, watch, dump_memory',
+    'from pybot.v1 import memory',
     '',
     'def double(n):',
     '    doubled = n * 2',
@@ -18,7 +19,7 @@ describe('pybot.debug hooks: noop mode vs ide mode', () => {
     '',
     'def main():',
     '    x = 7',
-    '    set("last", x)',
+    '    memory["last"] = x',
     '    watch(x)',
     '    dump_memory()',
     '    y = double(x)',
@@ -138,33 +139,36 @@ describe('pybot.debug hooks: noop mode vs ide mode', () => {
   });
 });
 
-describe('pybot.log and pybot.memory virtual libraries', () => {
-  it('emits structured logs with default/explicit levels, caps at 50 lines, and preserves logs on fault', () => {
+describe('probe log and persistent memory', () => {
+  it('emits structured logs with info/warn levels, caps at 50 lines, and preserves logs on fault', () => {
     const source = [
-      'from pybot.log import emit',
+      'from pybot.v1.probe.log import info, warn',
       'def main():',
-      '    emit("hello")',
-      '    emit("watch out", "warn")',
+      '    info("hello")',
+      '    warn("watch out")',
       '    for i in range(60):',
-      '        emit("line " + str(i), "debug")',
+      '        info("line " + str(i))',
       '    return 1 // 0',
       '',
     ].join('\n');
-    const report = runWithOptions(assertAccepted(source));
+    const probe = checkSource(source, { target: 'probe' });
+    expect(probe.ok).toBe(true);
+    if (!probe.ok) return;
+    const report = runWithOptions(probe.program);
     expect(report.outcome.status).toBe('raised');
     expect(report.logs.length).toBe(50);
     expect(report.logs[0]).toEqual({ message: 'hello', level: 'info', line: 3 });
     expect(report.logs[1]).toEqual({ message: 'watch out', level: 'warn', line: 4 });
   });
 
-  it('reads and writes bounded JSON memory via pybot.memory.get and set, rolling back on fault', () => {
+  it('reads and writes bounded JSON memory through the memory dict, rolling back on fault', () => {
     const good = [
-      'from pybot.memory import get, set',
+      'from pybot.v1 import memory',
       'def main():',
-      '    prev = get("count", 0)',
-      '    set("count", prev + 1)',
-      '    set("label", "ok")',
-      '    return get("count")',
+      '    prev = memory.get("count", 0)',
+      '    memory["count"] = prev + 1',
+      '    memory["label"] = "ok"',
+      '    return memory.get("count")',
       '',
     ].join('\n');
     const r1 = runWithOptions(assertAccepted(good), { memory: emptyMemory() });
@@ -179,10 +183,10 @@ describe('pybot.log and pybot.memory virtual libraries', () => {
     );
 
     const bad = [
-      'from pybot.memory import set',
+      'from pybot.v1 import memory',
       'def main():',
-      '    set("good", 1)',
-      '    set("bad", (1, 2))',
+      '    memory["good"] = 1',
+      '    memory["bad"] = (1, 2)',
       '    return None',
       '',
     ].join('\n');
@@ -195,7 +199,7 @@ describe('pybot.log and pybot.memory virtual libraries', () => {
 describe('VM telemetry (peakStack, memoryBytes) and PROBE_VM_LIMITS', () => {
   it('tracks peakStack across recursive calls and memoryBytes for final memory', () => {
     const source = [
-      'from pybot.memory import set',
+      'from pybot.v1 import memory',
       'def dive(n):',
       '    if n == 0:',
       '        return 0',
@@ -203,7 +207,7 @@ describe('VM telemetry (peakStack, memoryBytes) and PROBE_VM_LIMITS', () => {
       '',
       'def main():',
       '    dive(4)',
-      '    set("tag", "alpha")',
+      '    memory["tag"] = "alpha"',
       '    return None',
       '',
     ].join('\n');

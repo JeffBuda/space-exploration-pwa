@@ -112,7 +112,7 @@ export const HELPER_REFERENCE: readonly HelperReferenceEntry[] = Object.freeze([
   },
 ]);
 
-/** Read-only host state records imported from `pybot.state` (plus persistent `memory`). */
+/** Read-only host state records imported from `pybot.v1` (plus persistent `memory`). */
 export const GLOBAL_REFERENCE: readonly GlobalReferenceEntry[] = Object.freeze([
   { name: 'ship', summary: 'Phase, location, credits, energy, cargo, route, and hop state.' },
   { name: 'system', summary: 'Current system scan state, bodies, and selected body.' },

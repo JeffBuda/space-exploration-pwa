@@ -267,7 +267,7 @@ describe('compile-time script target capability checking (ship vs probe)', () =>
     }
 
     const shipImportingRawProbe = checkSource(
-      'import pybot.telemetry as t\ndef main():\n    return t.current_node()\n',
+      'from pybot.v1.probe.recon import status\ndef main():\n    return status()\n',
       { target: 'ship' }
     );
     expect(shipImportingRawProbe.ok).toBe(false);

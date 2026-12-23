@@ -104,30 +104,19 @@ describe('DEFAULT_RECON_PROBE_SOURCE end-to-end turn sequence', () => {
 
 describe('probeHost strict fog-of-war non-leakage', () => {
   const inspectScript = [
-    'from pybot.telemetry import ping_status, remaining_range, visited_systems, current_node',
-    'from pybot.sensors import known_bodies',
-    'from pybot.nav import available_bearings, can_afford_hop',
-    'from pybot.memory import set',
+    'from pybot.v1.probe.recon import status, current_system, remaining_range',
+    'from pybot.v1 import memory',
     '',
     'def main():',
-    '    s = ping_status()',
-    '    set("node", current_node())',
-    '    set("range", remaining_range())',
-    '    set("visited", visited_systems())',
-    '    set("bearings", available_bearings())',
-    '    set("can_ne", can_afford_hop("e-ne"))',
-    '    set("can_hidden", can_afford_hop("e-s"))',
-    '    set("can_far", can_afford_hop("e-w"))',
-    '    bodies = []',
-    '    for b in known_bodies():',
-    '        bodies.append({"id": b.id, "scanned": b.scanned, "safety": b.safety, "elements": b.elements})',
-    '    set("bodies", bodies)',
-    '    set("tier", s.tier)',
+    '    s = status()',
+    '    memory["node"] = current_system()',
+    '    memory["range"] = remaining_range()',
+    '    memory["tier"] = s.tier',
     '    return None',
     '',
   ].join('\n');
 
-  it('hides bodies and unrevealed edges when current system is unscanned', () => {
+  it('exposes only the probe-visible position and range when the current system is unscanned', () => {
     const res = runProbeScript(baseContext({ currentSystemScanned: false }), inspectScript, {
       memory: {},
       rng: seededRandom(0),
@@ -136,31 +125,7 @@ describe('probeHost strict fog-of-war non-leakage', () => {
     expect(res.memory).toMatchObject({
       node: 'alpha-centauri',
       range: 18.5,
-      visited: ['sol', 'alpha-centauri'],
-      bearings: ['NE'],
-      can_ne: true,
-      can_hidden: false,
-      can_far: false,
-      bodies: [],
       tier: 'recon_mk1',
-    });
-  });
-
-  it('strips safety and elements from unscanned bodies even when caller supplies them', () => {
-    const res = runProbeScript(baseContext({ currentSystemScanned: true }), inspectScript, {
-      memory: {},
-      rng: seededRandom(0),
-    });
-    expect(res.ok).toBe(true);
-    expect(res.memory).toMatchObject({
-      bearings: ['NE', 'S', 'W'],
-      can_ne: true,
-      can_hidden: true,
-      can_far: false,
-      bodies: [
-        { id: 'b-1', scanned: false, safety: null, elements: [] },
-        { id: 'b-2', scanned: true, safety: 'Safe', elements: ['He', 'Ne'] },
-      ],
     });
   });
 
@@ -221,11 +186,10 @@ describe('probeHost strict fog-of-war non-leakage', () => {
 describe('probeHost safety boundaries', () => {
   it('rejects ship commands like warp() at compile time and leaves memory/rng untouched', () => {
     const source = [
-      'from pybot.commands import warp',
-      'from pybot.memory import set',
+      'from pybot.v1 import warp, memory',
       'import random',
       'def main():',
-      '    set("dirty", random.randint(1, 100))',
+      '    memory["dirty"] = random.randint(1, 100)',
       '    return warp()',
       '',
     ].join('\n');
@@ -240,7 +204,7 @@ describe('probeHost safety boundaries', () => {
   });
 
   it('enforces PROBE_VM_LIMITS (2,000 instructions) and reports clean SyntaxError on failed Check', () => {
-    const badImport = 'from pybot import *\ndef main():\n    return None\n';
+    const badImport = 'from pybot.v1 import *\ndef main():\n    return None\n';
     const checkFail = runProbeScript(baseContext(), badImport, {
       memory: {},
       rng: seededRandom(0),

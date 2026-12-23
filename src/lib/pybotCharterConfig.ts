@@ -1,6 +1,6 @@
 /**
  * Pure AutoPylot Charter & Standing Orders model shared by the drawer UI, StarBot commands,
- * Star Map status pill, and built-in Python presets via `pybot.memory`.
+ * Star Map status pill, and built-in Python presets via `memory`.
  * Mirrors the original AutoBot charter objectives, standing orders, and safety limits 1:1.
  */
 import type { PyBotJsonObject, PyBotJsonValue } from '@/engine/gameStateMachine.types';
@@ -140,7 +140,7 @@ export function applyAutoPylotOrders(
   };
 }
 
-/** Read standing orders from `pybot.memory["orders"]`, filling missing fields with defaults. */
+/** Read standing orders from `memory["orders"]`, filling missing fields with defaults. */
 export function readOrdersFromMemory(
   memory: PyBotJsonObject,
   maxEnergy: number = AUTOPYLOT_LIMITS.maxReserveEnergy
@@ -166,7 +166,7 @@ export function readOrdersFromMemory(
   );
 }
 
-/** Read charter progress & target from `pybot.memory["charter"]`, or default idle survey config. */
+/** Read charter progress & target from `memory["charter"]`, or default idle survey config. */
 export function readCharterFromMemory(memory: PyBotJsonObject): AutoPylotCharterState {
   const raw = memory.charter;
   if (!isRecord(raw)) {
@@ -283,7 +283,7 @@ export function buildCharterLaunchMemory(
   };
 }
 
-/** Read human-readable script status, holding flag, and charter summary from `pybot.memory`. */
+/** Read human-readable script status, holding flag, and charter summary from `memory`. */
 export function readScriptStatusFromMemory(memory: PyBotJsonObject): AutoPylotStatusSummary {
   const hasCharter = isRecord(memory.charter);
   const charter = hasCharter ? readCharterFromMemory(memory) : null;

@@ -362,21 +362,21 @@ describe('charter S3-4: the library is its own namespace, and its privates stay 
 
   it('refuses a private helper in an import line, since it is not a member of pybot', () => {
     const diagnostics = assertRejected(
-      'from pybot import _quote\n\ndef main():\n    return None\n'
+      'from pybot.v1 import _quote\n\ndef main():\n    return None\n'
     );
     expect(diagnostics.length).toBeGreaterThan(0);
   });
 
-  it('reads a helper through the module name after import pybot.v1', () => {
+  it('reads a helper through the module alias after import pybot.v1 as v1', () => {
     const source = [
-      'import pybot.v1',
+      'import pybot.v1 as v1',
       'from pybot.v1 import memory',
       '',
       'def size(text):',
       '    return len(text)',
       '',
       'def main():',
-      '    memory["out"] = pybot.v1.max_by(["a", "bbb"], size)',
+      '    memory["out"] = v1.max_by(["a", "bbb"], size)',
       '    return None',
       '',
     ].join('\n');

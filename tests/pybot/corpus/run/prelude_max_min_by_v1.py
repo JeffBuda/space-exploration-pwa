@@ -1,4 +1,4 @@
-from pybot import max_by, min_by
+from pybot.v1 import max_by, min_by
 
 
 def size(text):

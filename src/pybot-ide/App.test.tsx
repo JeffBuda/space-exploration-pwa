@@ -226,7 +226,7 @@ describe('PyBotIDE library workspace', () => {
 
     typeIntoEditor(
       container,
-      'from pybot.commands import enter_market\nfrom pybot.state import memory\ndef main():\n    memory["k"] = 5\n    return enter_market()\n'
+      'from pybot.v1 import enter_market\nfrom pybot.v1 import memory\ndef main():\n    memory["k"] = 5\n    return enter_market()\n'
     );
     fireEvent.click(screen.getByRole('button', { name: 'Trial run' }));
     expect(screen.getByText('Trial run: ok')).toBeInTheDocument();

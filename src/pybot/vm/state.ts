@@ -23,7 +23,7 @@ export type HostScope = (name: string) => Value | undefined;
 /** A native query's answer (S3-3). The VM has checked the name and the arguments, which are all str. */
 export type QueryRunner = (name: string, args: readonly string[]) => Value;
 
-/** Fog-safe host bindings for Phase 1 probe virtual libraries (`pybot.telemetry`, `pybot.sensors`, `pybot.nav`). */
+/** Fog-safe host bindings for Phase 1 probe virtual libraries (the internal `host` root: telemetry, sensors, nav). */
 export interface ProbeHostApi {
   readonly pingStatus: () => Value;
   readonly remainingRange: () => Value;
@@ -68,12 +68,12 @@ export interface VmState {
   readonly random: RandomState;
   /** The printed lines kept so far (LANGUAGE.md section 5). They survive a fault: a print before an error is still shown. */
   readonly console: readonly string[];
-  /** Probe log lines emitted via `pybot.log.emit`. Kept on return, pause, and fault. */
+  /** Probe log lines emitted via `pybot.v1.probe.log`. Kept on return, pause, and fault. */
   readonly probeLogs: readonly ProbeLogLine[];
   /** Debugger mode (`'noop'` in-game, `'ide'` in PyBotIDE). */
   readonly debugMode: DebugMode;
   readonly debugConfig: DebugConfig;
-  /** Structured trace events recorded by `pybot.debug.*` hooks. */
+  /** Structured trace events recorded by `pybot.v1.debug.*` hooks. */
   readonly debugEvents: readonly DebugEvent[];
   readonly stepsExecuted: number;
   readonly breakpointsHit: number;

@@ -1,4 +1,4 @@
-"""Phase 1 debugging hooks (`from pybot.debug import breakpoint, watch, dump_memory`)."""
+"""Phase 1 debugging hooks (`from pybot.v1.debug import breakpoint, watch, dump_memory`)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ def breakpoint() -> None:
     """Pause execution in PyBotIDE; safe no-op logged to PythonVM in the live game.
 
     Example:
-        from pybot.debug import breakpoint
+        from pybot.v1.debug import breakpoint
 
         def main():
             breakpoint()
@@ -28,7 +28,7 @@ def watch(expr: Any) -> None:
         expr: Any PyBot expression value to inspect.
 
     Example:
-        from pybot.debug import watch
+        from pybot.v1.debug import watch
 
         def main():
             watch(42)
@@ -44,7 +44,7 @@ def dump_memory() -> None:
     """Record a persistent memory size snapshot in the PythonVM / PyBotIDE debug trace.
 
     Example:
-        from pybot.debug import dump_memory
+        from pybot.v1.debug import dump_memory
 
         def main():
             dump_memory()

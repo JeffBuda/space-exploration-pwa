@@ -39,9 +39,9 @@ type Owner =
 
 /** The story that makes each golden pass; `Check` means the refusal is Check's (S1-2), not the VM's. */
 const OWNER: Readonly<Record<string, Owner>> = {
-  prelude_import_forms: 'S3-4',
-  prelude_max_min_by_explicit: 'S3-4',
-  prelude_sort_by_explicit: 'S3-4',
+  prelude_import_forms_v1: 'S3-4',
+  prelude_max_min_by_v1: 'S3-4',
+  prelude_sort_by_v1: 'S3-4',
   arith_int_ops: 'S2-2',
   augmented_collections: 'S2-3',
   augmented_number_ops: 'S2-2',

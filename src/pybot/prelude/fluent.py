@@ -1,7 +1,8 @@
 # PyBot v1 domain standard library (`pybot.v1`).
 # Written in PyBot Python and compiled into `fluent.generated.ts` by `npm run pybot:sync`.
-# Each function sits directly on top of raw `pybot.state`, `pybot.commands`, `pybot.queries`,
-# `pybot.helpers`, and Phase 1 probe virtual libraries, so power users can freely drop down.
+# Each function sits directly on top of the host records, verbs, queries and helpers that `pybot.v1`
+# exposes, plus the probe services reached through the internal `host` root (`host.telemetry`, `host.sensors`,
+# `host.nav`, `host.log`), which no script can import.
 #
 # Function naming convention inside this prelude file:
 #   __ship_cargo_<name>     -> pybot.v1.cargo.<name>
@@ -118,57 +119,57 @@ def __ship_flight_fast_forward(tier=5):
 
 
 def __probe_log_info(message):
-    pybot.log.emit(message, "info")
+    host.log.emit(message, "info")
     return None
 
 
 def __probe_log_warn(message):
-    pybot.log.emit(message, "warn")
+    host.log.emit(message, "warn")
     return None
 
 
 def __probe_log_error(message):
-    pybot.log.emit(message, "error")
+    host.log.emit(message, "error")
     return None
 
 
 def __probe_recon_status():
-    return pybot.telemetry.ping_status()
+    return host.telemetry.ping_status()
 
 
 def __probe_recon_current_system():
-    return pybot.telemetry.current_node()
+    return host.telemetry.current_node()
 
 
 def __probe_recon_remaining_range():
-    return pybot.telemetry.remaining_range()
+    return host.telemetry.remaining_range()
 
 
 def __probe_recon_scan_system_and_bodies():
-    status = pybot.telemetry.ping_status()
+    status = host.telemetry.ping_status()
     if not status.system_scanned:
-        return pybot.sensors.scan_system()
-    bodies = pybot.sensors.known_bodies()
+        return host.sensors.scan_system()
+    bodies = host.sensors.known_bodies()
     for body in bodies:
         if not body.scanned:
-            return pybot.sensors.scan_body(body.id)
+            return host.sensors.scan_body(body.id)
     for body in bodies:
         if body.scanned and len(body.elements) > 0 and not body.elements_cataloged:
-            return pybot.sensors.catalog_elements()
+            return host.sensors.catalog_elements()
     return None
 
 
 def __probe_recon_advance(preferred_bearing=None):
-    bearings = pybot.nav.available_bearings()
-    if len(bearings) == 0 or pybot.telemetry.remaining_range() <= 0:
+    bearings = host.nav.available_bearings()
+    if len(bearings) == 0 or host.telemetry.remaining_range() <= 0:
         return None
-    status = pybot.telemetry.ping_status()
+    status = host.telemetry.ping_status()
     target = preferred_bearing
     if target is None:
         target = status.resolved_direction
     if target not in bearings:
         target = bearings[0]
-    return pybot.nav.next_hop_toward(target)
+    return host.nav.next_hop_toward(target)
 
 
 def __probe_recon_first_action(steps):

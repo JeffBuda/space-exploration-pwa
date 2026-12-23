@@ -1,27 +1,7 @@
-# Recon Probes, Logging, Memory & Debug Reference
+# Debug Hooks Reference
 
-Auto-generated from typed stubs for the Phase 1 virtual libraries (`pybot.telemetry`, `pybot.sensors`, `pybot.nav`, `pybot.log`, `pybot.memory`, `pybot.debug`).
+Auto-generated from the typed stub for `pybot.v1.debug`. Probe logging (`pybot.v1.probe.log`) and probe scouting (`pybot.v1.probe.recon`) are documented in [PlayKit v1 API & Enums](fluent-v1.md).
 
-## `pybot.telemetry`
+Import explicitly via `from pybot.v1.debug import breakpoint, watch, dump_memory`. In-game runs execute these as safe no-ops; PyBot IDE runs pause at breakpoints.
 
-::: pybot.telemetry
-
-## `pybot.sensors`
-
-::: pybot.sensors
-
-## `pybot.nav`
-
-::: pybot.nav
-
-## `pybot.log`
-
-::: pybot.log
-
-## `pybot.memory`
-
-::: pybot.memory
-
-## `pybot.debug`
-
-::: pybot.debug
+::: pybot.v1.debug

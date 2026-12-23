@@ -22,13 +22,11 @@ DEFAULT_STUBS = ROOT / "pybot-stubs" / "pybot"
 DEFAULT_MANIFEST = ROOT / "pybot-stubs" / "manifest.json"
 FIXTURE_MANIFEST = ROOT / "tests" / "pybot" / "contract" / "manifest.json"
 
-CALLABLE_MODULES = frozenset(
-    {"commands", "queries", "helpers", "telemetry", "sensors", "nav", "log", "memory", "debug"}
-)
-COMMAND_MODULE = "commands"
+CALLABLE_MODULES = frozenset({"commands", "queries", "helpers", "debug", "log", "recon"})
+COMMAND_MODULE = "v1/commands"
 PAYLOAD_NAMES = frozenset({"cost", "price", "bid", "ask", "payload", "table"})
 UNIT_WORDS = re.compile(r"\b(seconds|energy|credits|count|units|percent|ratio)\b")
-ALLOWED_IMPORT_ROOTS = frozenset({"__future__", "dataclasses", "typing", "collections", "pybot"})
+ALLOWED_IMPORT_ROOTS = frozenset({"__future__", "dataclasses", "enum", "typing", "collections", "pybot"})
 SECTION_TITLES = frozenset({"Args", "Returns", "Example", "Invariants", "Attributes"})
 ENTRY = re.compile(r"^\*{0,2}(\w+)(?:\s*\([^)]*\))?\s*:(.*)$")
 
@@ -289,7 +287,7 @@ def command_stubs(stubs_dir: Path) -> dict[str, int]:
 
 
 def registry_problems(stubs_dir: Path, manifest_path: Path) -> list[Problem]:
-    """R4: the command names in commands.py are the names the registry marks for PyBot."""
+    """R4: the command names in v1/commands.py are the names the registry marks for PyBot."""
     commands_file = stubs_dir / f"{COMMAND_MODULE}.py"
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -304,7 +302,7 @@ def registry_problems(stubs_dir: Path, manifest_path: Path) -> list[Problem]:
         if name not in registry
     ]
     orphaned = [
-        Problem(manifest_path, 0, "R4", f"registry command {name} has no stub in commands.py")
+        Problem(manifest_path, 0, "R4", f"registry command {name} has no stub in {COMMAND_MODULE}.py")
         for name in sorted(registry - stubs.keys())
     ]
     return missing + orphaned
@@ -313,7 +311,7 @@ def registry_problems(stubs_dir: Path, manifest_path: Path) -> list[Problem]:
 def parse_stubs(stubs_dir: Path) -> tuple[list[tuple[Path, ast.Module]], list[Problem]]:
     trees: list[tuple[Path, ast.Module]] = []
     problems: list[Problem] = []
-    for path in sorted(stubs_dir.glob("*.py")):
+    for path in sorted(stubs_dir.rglob("*.py")):
         try:
             trees.append((path, ast.parse(path.read_text(encoding="utf-8"), filename=str(path))))
         except SyntaxError as error:

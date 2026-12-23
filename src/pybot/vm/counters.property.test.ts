@@ -82,7 +82,7 @@ describe('charter S2-6: a fault leaves no trace in the generator or in memory', 
             ...Array.from({ length: writes }, (_, index) => `    memory["key${index}"] = ${index}`),
             '    return 1 // 0',
           ].join('\n');
-          const source = `import random\nfrom pybot.state import memory\n\ndef main():\n${body}\n`;
+          const source = `import random\nfrom pybot.v1 import memory\n\ndef main():\n${body}\n`;
           const initial: Value = dictValue(new Map<DictKey, Value>([['kept', intValue(seed)]]));
           const report = reportOf(source, seed, initial);
           expect(report.outcome.status).toBe('raised');
@@ -98,7 +98,7 @@ describe('charter S2-6: a fault leaves no trace in the generator or in memory', 
 describe('charter S2-6: the same program and state give the same answer every time', () => {
   it('returns identical reports from one thousand runs of one program', () => {
     const checked = assertAccepted(
-      'import random\nfrom pybot.state import memory\n\ndef main():\n    memory["n"] = random.randint(1, 100)\n    print(random.random())\n    return None\n'
+      'import random\nfrom pybot.v1 import memory\n\ndef main():\n    memory["n"] = random.randint(1, 100)\n    print(random.random())\n    return None\n'
     );
     const snapshot = (report: RunReport) =>
       JSON.stringify({

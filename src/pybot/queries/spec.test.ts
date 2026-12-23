@@ -10,14 +10,14 @@ import { findQuery, isQueryName } from './spec';
  * (`constructor`) and a verb name are not queries.
  */
 
-const STUBS_PATH = join(process.cwd(), 'pybot-stubs', 'pybot', 'queries.py');
+const STUBS_PATH = join(process.cwd(), 'pybot-stubs', 'pybot', 'v1', 'queries.py');
 
 interface StubQuery {
   readonly name: string;
   readonly params: readonly string[];
 }
 
-/** The `def name(params)` signatures in `pybot-stubs/pybot/queries.py`. */
+/** The `def name(params)` signatures in `pybot-stubs/pybot/v1/queries.py`. */
 function stubQueries(): readonly StubQuery[] {
   const text = readFileSync(STUBS_PATH, 'utf8');
   return [...text.matchAll(/^def ([a-z_]+)\(([^)]*)\)/gm)].map((match) => ({
@@ -29,7 +29,7 @@ function stubQueries(): readonly StubQuery[] {
   }));
 }
 
-describe('charter S3-3: the query table matches pybot-stubs/pybot/queries.py', () => {
+describe('charter S3-3: the query table matches pybot-stubs/pybot/v1/queries.py', () => {
   it('reads all thirteen queries from the stubs file, so the test is not comparing nothing', () => {
     expect(stubQueries().map((query) => query.name)).toEqual([
       'route_cost',

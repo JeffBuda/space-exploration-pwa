@@ -42,7 +42,7 @@ function isPublic(name: string): boolean {
   return !name.startsWith('_');
 }
 
-/** One member of `pybot`, as `from pybot import name` or `pybot.name` sees it; undefined for a private or missing name. */
+/** One member of `pybot`, as `from pybot.v1 import name` sees it; undefined for a private or missing name. */
 export function preludeMember(name: string): Value | undefined {
   return isPublic(name) ? MODULE_NAMES.get(name) : undefined;
 }

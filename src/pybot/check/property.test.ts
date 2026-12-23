@@ -77,7 +77,7 @@ const FRAGMENTS = [
   'in',
   'return',
   'import math',
-  'from pybot import *',
+  'from pybot.v1 import *',
   'from math import sqrt',
   '\t',
   'é',

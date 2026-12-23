@@ -3,12 +3,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PROBE_TIER_IDS } from '@/engine/probeBearing';
 import { checkSource } from './check/check';
-import {
-  ALLOWED_BUILTINS,
-  HOST_GLOBALS,
-  PYBOT_SUBMODULES,
-  UNAVAILABLE_BUILTINS,
-} from './check/names';
+import { ALLOWED_BUILTINS, HOST_GLOBALS, UNAVAILABLE_BUILTINS } from './check/names';
+import { ENUM_NAMES } from './check/enums';
+import { V1_SUBMODULES } from './check/fluentNames';
 import { KEYWORDS } from './grammar/keywords';
 import { DEFAULT_VM_LIMITS, PROBE_VM_LIMITS } from './limits';
 import { queryNames } from './queries/spec';
@@ -161,8 +158,8 @@ describe('PyBot docs cover 100% of live language, VM, PlayKit, and probe surface
       expect(apiDoc).toContain(`\`${globalName}\``);
       expect(languageDoc).toContain(`\`${globalName}\``);
     }
-    for (const sub of PYBOT_SUBMODULES) {
-      expect(languageDoc).toContain(`\`pybot.${sub}\``);
+    for (const sub of V1_SUBMODULES.filter((name) => !ENUM_NAMES.includes(name))) {
+      expect(languageDoc).toContain(`\`pybot.v1.${sub}\``);
     }
   });
 

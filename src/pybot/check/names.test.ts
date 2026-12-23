@@ -131,9 +131,9 @@ describe('helpers and native queries need an import line (PB-144)', () => {
     }
   );
 
-  it('refuses from pybot import * and accepts explicit imports of every helper and native query', () => {
+  it('refuses from pybot.v1 import * and accepts explicit imports of every helper and native query', () => {
     const names = [...HELPERS, ...NATIVE_QUERIES];
-    expect(assertRejected(`from pybot import *\n${inMain('return None')}`)[0]?.code).toBe(
+    expect(assertRejected(`from pybot.v1 import *\n${inMain('return None')}`)[0]?.code).toBe(
       'unsupported.star_import'
     );
     assertAccepted(

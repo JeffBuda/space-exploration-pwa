@@ -9,7 +9,7 @@ def acknowledge_result() -> Any:
     """Acknowledge a held minigame result so the script can carry on.
 
     Example:
-        from pybot.commands import acknowledge_result
+        from pybot.v1 import acknowledge_result
 
         def main():
             return acknowledge_result()

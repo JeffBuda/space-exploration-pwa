@@ -1,5 +1,5 @@
 import { lookup } from '../../lib/records';
-import { ENUM_CANONICAL_ALIASES, ENUM_MODULE_MEMBERS, ENUM_NAMES } from './enums';
+import { ENUM_MODULE_MEMBERS, ENUM_NAMES } from './enums';
 
 /**
  * Module, member, and script-target capability tables for the unified `pybot.v1` PlayKit
@@ -61,6 +61,7 @@ export const V1_SUBMODULES: readonly string[] = Object.freeze([
   'cargo',
   'exchange',
   'flight',
+  'debug',
   'probe',
 ]);
 
@@ -77,17 +78,7 @@ export const FLUENT_MODULE_MEMBERS: Readonly<Record<string, readonly string[]>> 
 });
 
 const SUBMODULE_ALIASES: Readonly<Record<string, string>> = Object.freeze({
-  ...ENUM_CANONICAL_ALIASES,
   'pybot.v1.probe.notes': 'pybot.v1.notes',
-  'pybot.v1.state': 'pybot.state',
-  'pybot.v1.commands': 'pybot.commands',
-  'pybot.v1.queries': 'pybot.queries',
-  'pybot.v1.helpers': 'pybot.helpers',
-  'pybot.v1.debug': 'pybot.debug',
-  'pybot.v1.telemetry': 'pybot.telemetry',
-  'pybot.v1.sensors': 'pybot.sensors',
-  'pybot.v1.nav': 'pybot.nav',
-  'pybot.v1.log': 'pybot.log',
 });
 
 /** Canonicalizes re-exported v1 submodules (e.g. `pybot.v1.probe.notes` -> `pybot.v1.notes`). */
@@ -100,28 +91,12 @@ export function isFluentNotesModule(moduleName: string): boolean {
 }
 
 const SHIP_ONLY_MODULES: readonly string[] = Object.freeze([
-  'pybot.state',
-  'pybot.commands',
-  'pybot.queries',
-  'pybot.helpers',
-  'pybot.v1.state',
-  'pybot.v1.commands',
-  'pybot.v1.queries',
-  'pybot.v1.helpers',
   'pybot.v1.cargo',
   'pybot.v1.exchange',
   'pybot.v1.flight',
 ]);
 
 const PROBE_ONLY_MODULES: readonly string[] = Object.freeze([
-  'pybot.telemetry',
-  'pybot.sensors',
-  'pybot.nav',
-  'pybot.log',
-  'pybot.v1.telemetry',
-  'pybot.v1.sensors',
-  'pybot.v1.nav',
-  'pybot.v1.log',
   'pybot.v1.probe',
   'pybot.v1.probe.notes',
   'pybot.v1.probe.log',
@@ -131,7 +106,6 @@ const PROBE_ONLY_MODULES: readonly string[] = Object.freeze([
 const SHARED_ROOT_MEMBERS: readonly string[] = Object.freeze([
   'memory',
   'debug',
-  'v1',
   'enums',
   'notes',
   ...ENUM_NAMES,
@@ -151,7 +125,7 @@ export function memberTargetOf(moduleName: string, member: string): ScriptTarget
   if (modTarget !== 'shared') {
     return modTarget;
   }
-  if (moduleName === 'pybot' || moduleName === 'pybot.v1') {
+  if (moduleName === 'pybot.v1') {
     if (SHARED_ROOT_MEMBERS.includes(member)) {
       return 'shared';
     }

@@ -35,7 +35,7 @@ def main():
     count += 1
     return count
 """),
-    ("for_target_is_local", r"""from pybot.state import ship
+    ("for_target_is_local", r"""from pybot.v1 import ship
 def main():
     for item in ship.cargo:
         pass
@@ -56,7 +56,7 @@ def main():
     CACHE["k"] = 1
     return CACHE["k"]
 """),
-    ("builtins_are_globals", r"""from pybot.state import ship
+    ("builtins_are_globals", r"""from pybot.v1 import ship
 def main():
     return len(ship.cargo) + abs(-1)
 """),
@@ -65,7 +65,7 @@ def main():
 def helper():
     return 1
 """),
-    ("nested_branches_bind_locals", r"""from pybot.state import ship
+    ("nested_branches_bind_locals", r"""from pybot.v1 import ship
 def main():
     if ship.energy > 0:
         found = 1
@@ -156,7 +156,7 @@ def scale(value):
 def main():
     return scale(4)
 """),
-    ("dict_literal_values_are_loads", r"""from pybot.state import ship, clock
+    ("dict_literal_values_are_loads", r"""from pybot.v1 import ship, clock
 def main():
     prices = {"Fe": ship.energy, "Cu": clock.elapsed_seconds}
     return prices

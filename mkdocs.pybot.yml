@@ -62,8 +62,8 @@ nav:
   - PyBot IDE & Controls: IDE.md
   - Typed API Reference:
       - Ship Commands: reference/commands.md
-      - Telemetry & State Records: reference/state.md
+      - Ship State Records: reference/state.md
       - Queries & Helpers: reference/queries-and-helpers.md
       - PlayKit v1 API & Enums: reference/fluent-v1.md
-      - Probes, Logging, Memory & Debug: reference/probes-and-debug.md
+      - Debug Hooks: reference/probes-and-debug.md
       - Live Runtime Tables: reference/runtime-reference.md

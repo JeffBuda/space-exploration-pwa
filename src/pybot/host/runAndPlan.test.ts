@@ -60,7 +60,7 @@ function listOf(value: Value | undefined): readonly Value[] {
 describe('charter S3-2: an accepted command returns the engine actions it plans', () => {
   it('plans warp() into ENGAGE_WARP with the first leg filled in from the route', () => {
     const result = runScript(
-      'from pybot.commands import warp\ndef main():\n    return warp()\n',
+      'from pybot.v1 import warp\ndef main():\n    return warp()\n',
       withRoute()
     );
     expect(result.report.outcome.status).toBe('returned');
@@ -76,7 +76,7 @@ describe('charter S3-2: an accepted command returns the engine actions it plans'
 
 describe('charter S3-2: a refused command is a CommandRejected fault at its line, rolled back (PB-031, PB-032)', () => {
   const source =
-    'from pybot.state import memory\nfrom pybot.commands import warp\ndef main():\n    memory["seen"] = 1\n    return warp()\n';
+    'from pybot.v1 import memory\nfrom pybot.v1 import warp\ndef main():\n    memory["seen"] = 1\n    return warp()\n';
 
   it('faults at the line of the verb call with the planner message', () => {
     const { report, actions } = runScript(source, noRoute());
@@ -96,7 +96,7 @@ describe('charter S3-2: a refused command is a CommandRejected fault at its line
 
   it('refuses a verb the registry does not allow, with the default-deny message (PB-100)', () => {
     const { report } = runScript(
-      'from pybot.commands import warp\ndef main():\n    return warp()\n',
+      'from pybot.v1 import warp\ndef main():\n    return warp()\n',
       withRoute(),
       () => false
     );
@@ -110,7 +110,7 @@ describe('charter S3-2: the legal list a script reads matches the verbs the game
   const readLegal = (state: GameState): readonly string[] =>
     entryNames(
       runScript(
-        'from pybot.state import memory, legal\ndef main():\n    memory["legal"] = legal\n    return None\n',
+        'from pybot.v1 import memory, legal\ndef main():\n    memory["legal"] = legal\n    return None\n',
         state
       ).report,
       'legal'

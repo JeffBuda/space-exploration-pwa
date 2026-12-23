@@ -1181,24 +1181,12 @@
       "sha256": "68e60d0bb6a39875abf39feb8cef7a0e8b73e71cd61bd5eebc52ddb50680fdfa"
     },
     {
-      "name": "prelude_import_forms",
-      "sha256": "5d13aa3a95f4b9c69c29cddb79c3d6a76014febd2393be42018e3bb1a69db7e9"
-    },
-    {
       "name": "prelude_max_min_by",
       "sha256": "0b276824fcd372a23a6d32a77ad472bdc3a5d8f63b4443e079b28ea63e63848a"
     },
     {
       "name": "prelude_sort_by",
       "sha256": "4465c28b4619a42eaf6ec718370569928d5b700667c5362d440d2780ff4a3c74"
-    },
-    {
-      "name": "prelude_max_min_by_explicit",
-      "sha256": "8bbbcc2167a3285a48b344c5ffd11b0266207de0d694ff447ba46f59a240ebb0"
-    },
-    {
-      "name": "prelude_sort_by_explicit",
-      "sha256": "36415d6b42a39d7a7ae8a8cf73d6abfd1d801d159ad7f8fd30639d3eef16f9ac"
     },
     {
       "name": "isinstance_builtin",
@@ -1215,6 +1203,18 @@
     {
       "name": "list_comprehensions",
       "sha256": "455a9b1126e508f76049270f3d3fd25528aceeb062e4e533721fb6e7438a76ae"
+    },
+    {
+      "name": "prelude_import_forms_v1",
+      "sha256": "ec242a4b3cc17bfc08b2b9d68e0bb46ada38b6be85256ad21d8d3c21270b8ad1"
+    },
+    {
+      "name": "prelude_max_min_by_v1",
+      "sha256": "8cd323bc5655ad1d16fabfa886140d742dd38284527c8fe1757b657f40fb0594"
+    },
+    {
+      "name": "prelude_sort_by_v1",
+      "sha256": "1bfa702f2243a2da7827f544db9b0e48c0e96bd85c928d06fffe33c326316c09"
     }
   ],
   "removed": [
@@ -1225,6 +1225,18 @@
     {
       "name": "prelude_sort_by",
       "reason": "Used wildcard `from pybot import *`, retired in P1-A explicit-import enforcement; replaced by prelude_sort_by_explicit."
+    },
+    {
+      "name": "prelude_import_forms",
+      "reason": "Used `from pybot import` and the `import pybot` module, both retired in favour of `pybot.v1`; replaced by prelude_import_forms_v1."
+    },
+    {
+      "name": "prelude_max_min_by_explicit",
+      "reason": "Used `from pybot import` for the helpers, retired in favour of `pybot.v1`; replaced by prelude_max_min_by_v1."
+    },
+    {
+      "name": "prelude_sort_by_explicit",
+      "reason": "Used `from pybot import` for the helper, retired in favour of `pybot.v1`; replaced by prelude_sort_by_v1."
     }
   ]
 }

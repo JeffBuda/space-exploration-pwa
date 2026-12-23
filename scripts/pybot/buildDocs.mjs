@@ -21,7 +21,7 @@ export const DOCS_DIR = join(ROOT, 'pybot-docs');
 export const STUBS_DIR = join(ROOT, 'pybot-stubs', 'pybot');
 
 const NAV_MD_PATH = /:\s+([A-Za-z0-9_/-]+\.md)\s*$/gm;
-const MKDOCSTRINGS_REF = /^:::\s+pybot\.([a-z_][a-z0-9_]*)\s*$/gm;
+const MKDOCSTRINGS_REF = /^:::\s+pybot\.([a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)*)\s*$/gm;
 
 /** Extracts every Markdown file path listed in `mkdocs.pybot.yml`'s `nav:` section. */
 export function parseNavDocs(yamlText) {
@@ -58,7 +58,7 @@ export function validateDocsLayout({
     }
     const content = readFileSync(fullDoc, 'utf8');
     for (const moduleName of parseMkdocstringsRefs(content)) {
-      const stubFile = join(stubsDir, `${moduleName}.py`);
+      const stubFile = join(stubsDir, ...moduleName.split('.')) + '.py';
       if (!existsSync(stubFile)) {
         problems.push(
           `pybot-docs/${relativeDoc} references missing stub pybot-stubs/pybot/${moduleName}.py`

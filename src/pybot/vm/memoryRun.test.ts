@@ -31,7 +31,7 @@ function entry(report: RunReport, key: DictKey): Value | undefined {
 }
 
 const inMain = (body: string) =>
-  `from pybot.state import memory\ndef main():\n${body}\n    return None\n`;
+  `from pybot.v1 import memory\ndef main():\n${body}\n    return None\n`;
 
 describe('charter S2-6: a returned run keeps its memory writes', () => {
   it('stores a value into memory when main returns', () => {
@@ -42,7 +42,7 @@ describe('charter S2-6: a returned run keeps its memory writes', () => {
 
   it('writes from inside a def reach memory, because memory is the one global a def may change', () => {
     const report = run(
-      'from pybot.state import memory\ndef store(v):\n    memory["x"] = v\n\ndef main():\n    store(3)\n    return None\n'
+      'from pybot.v1 import memory\ndef store(v):\n    memory["x"] = v\n\ndef main():\n    store(3)\n    return None\n'
     );
     expect(entry(report, 'x')).toEqual(intValue(3));
   });
@@ -65,7 +65,7 @@ describe('charter S2-6: a returned run keeps its memory writes', () => {
 
   it('shuffles a list stored in memory through the random module', () => {
     const report = run(
-      'import random\nfrom pybot.state import memory\n\ndef main():\n    memory["xs"] = [1, 2, 3, 4]\n    random.shuffle(memory["xs"])\n    return None\n'
+      'import random\nfrom pybot.v1 import memory\n\ndef main():\n    memory["xs"] = [1, 2, 3, 4]\n    random.shuffle(memory["xs"])\n    return None\n'
     );
     expect(entry(report, 'xs')).toMatchObject({ type: 'list' });
   });

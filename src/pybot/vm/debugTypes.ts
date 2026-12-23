@@ -1,20 +1,20 @@
 import { DEFAULT_VM_LIMITS, type VmRunLimits } from '../limits';
 
-/** In-game runs execute pybot.debug hooks as safe no-ops; PyBotIDE runs pause at breakpoints and steps. */
+/** In-game runs execute pybot.v1.debug hooks as safe no-ops; PyBotIDE runs pause at breakpoints and steps. */
 export type DebugMode = 'noop' | 'ide';
 
 export type StepMode = 'run' | 'step_into' | 'step_over';
 
 export type ProbeLogLevel = 'info' | 'warn' | 'error' | 'debug';
 
-/** One log entry emitted by `pybot.log.emit(message, level="info")`. */
+/** One log entry emitted by `pybot.v1.probe.log` (`info`, `warn`, `error`). */
 export interface ProbeLogLine {
   readonly message: string;
   readonly level: ProbeLogLevel;
   readonly line: number;
 }
 
-/** Structured trace entry recorded by `pybot.debug.{breakpoint,watch,dump_memory}` in both modes. */
+/** Structured trace entry recorded by `pybot.v1.debug.{breakpoint,watch,dump_memory}` in both modes. */
 export interface DebugEvent {
   readonly kind: 'breakpoint' | 'watch' | 'dump_memory';
   readonly line: number;
