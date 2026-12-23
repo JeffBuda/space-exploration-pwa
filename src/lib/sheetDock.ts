@@ -1,0 +1,17 @@
+/** Viewport width (px) from which a phase sheet docks to the right edge of the map stage. */
+export const DESKTOP_SHEET_QUERY = '(min-width: 1280px)';
+
+const SHEET_MAX_WIDTH_REM = 28;
+const SHEET_WIDTH_FRACTION = 0.48;
+const REM_PX = 16;
+
+/** The docked sheet's width: 28rem, or 48% of the stage when that is narrower. */
+export const SHEET_WIDTH_CLASS = 'xl:w-[min(28rem,48%)]';
+
+/** Right padding equal to the docked sheet's width, so a bar under the sheet layer stays in reach. */
+export const SHEET_GUTTER_CLASS = 'pr-[min(28rem,48%)]';
+
+/** Width in px of the docked sheet over a stage `stageWidth` px wide. */
+export function sheetWidthPx(stageWidth: number): number {
+  return Math.min(SHEET_MAX_WIDTH_REM * REM_PX, stageWidth * SHEET_WIDTH_FRACTION);
+}

@@ -11,6 +11,7 @@ import {
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { StarNode, ViewportTransform } from '@/engine/mapTypes';
 import { MAP_ZOOM_TIER_START } from '@/lib/mapZoomTier';
+import { sheetWidthPx } from '@/lib/sheetDock';
 import {
   createProjection,
   zoomAround,
@@ -33,6 +34,8 @@ export interface UseStarMapViewportOptions {
   shipFocus?: { x: number; y: number } | null;
   /** While true (AutoPylot is flying the ship) the view re-centers on the ship each time it arrives. */
   followShip?: boolean;
+  /** A phase sheet covers the right edge: the visible map is the part left of it. */
+  sheetDocked?: boolean;
 }
 
 /** API surface returned by the hook. */
@@ -134,11 +137,10 @@ function computeFitTransform(bounds: WorldBounds, size: ViewportSize): ViewportT
   };
 }
 
-/** Clamp a transform so the world stays reachable inside the visible (un-inset) viewport. */
+/** Clamp a transform so the world stays reachable inside the visible viewport (`size`, insets removed). */
 function clampToPanBounds(
   next: ViewportTransform,
   size: ViewportSize,
-  insetBottom: number,
   bounds: WorldBounds
 ): ViewportTransform {
   const scale = Math.min(
@@ -146,10 +148,9 @@ function clampToPanBounds(
     GAME_CONSTANTS.MAX_MAP_ZOOM
   );
   const pad = GAME_CONSTANTS.PAN_PADDING_PX;
-  const effectiveHeight = size.height - insetBottom;
   const minTranslateX = size.width - pad - bounds.maxX * scale;
   const maxTranslateX = pad - bounds.minX * scale;
-  const minTranslateY = effectiveHeight - pad - bounds.maxY * scale;
+  const minTranslateY = size.height - pad - bounds.maxY * scale;
   const maxTranslateY = pad - bounds.minY * scale;
 
   const x =
@@ -162,6 +163,21 @@ function clampToPanBounds(
       : (minTranslateY + maxTranslateY) / 2;
 
   return { x, y, scale };
+}
+
+/**
+ * The framing before the player touches the map: the whole cluster fitted, or, with a sheet
+ * docked over the right edge, the ship's system centred in the part still visible.
+ */
+function defaultFraming(
+  bounds: WorldBounds,
+  size: ViewportSize,
+  focus: Point | null,
+  sheetDocked: boolean
+): ViewportTransform {
+  const fit = computeFitTransform(bounds, size);
+  const framed = sheetDocked && focus ? centerOnPoint(focus, fit.scale, size) : fit;
+  return clampToPanBounds(framed, size, bounds);
 }
 
 /** Transform that puts canvas point `focus` at the horizontal centre / 45% height of the viewport. */
@@ -180,6 +196,7 @@ export function useStarMapViewport({
   insetBottomPx = 0,
   shipFocus = null,
   followShip = false,
+  sheetDocked = false,
 }: UseStarMapViewportOptions): StarMapViewportApi {
   const containerRef = useRef<HTMLDivElement>(null);
   const [viewportSize, setViewportSize] = useState(INITIAL_VIEWPORT_SIZE);
@@ -189,6 +206,11 @@ export function useStarMapViewport({
 
   const insetBottom = insetBottomPx;
   const initialViewportHeight = INITIAL_VIEWPORT_SIZE.height - insetBottom;
+  const insetRight = sheetDocked ? sheetWidthPx(viewportSize.width) : 0;
+  const visibleSize = useMemo(
+    () => ({ width: viewportSize.width - insetRight, height: viewportSize.height - insetBottom }),
+    [viewportSize, insetRight, insetBottom]
+  );
 
   const [transform, setTransform] = useState<ViewportTransform>(() =>
     computeFitTransform(worldBounds, {
@@ -198,6 +220,17 @@ export function useStarMapViewport({
   );
 
   const hasInitializedCenter = useRef(false);
+  // Once the player pans or zooms, a sheet opening or closing no longer reframes the map.
+  const [userMoved, setUserMoved] = useState(false);
+  const shipPoint = useMemo(() => {
+    const node = lookup(nodes, currentLocationId);
+    return shipFocus ?? (node ? { x: lyToCanvasPx(node.x), y: lyToCanvasPx(node.y) } : null);
+  }, [nodes, currentLocationId, shipFocus]);
+  const [dockedSeen, setDockedSeen] = useState(sheetDocked);
+  if (dockedSeen !== sheetDocked) {
+    setDockedSeen(sheetDocked);
+    if (!userMoved) setTransform(defaultFraming(worldBounds, visibleSize, shipPoint, sheetDocked));
+  }
   // Read inside the (rarely re-armed) ResizeObserver effect without re-subscribing every tick.
   const shipFocusRef = useRef(shipFocus);
   useEffect(() => {
@@ -211,18 +244,15 @@ export function useStarMapViewport({
   // ── Clamp transform within pan bounds ───────────────────────────────────
   const clampTransform = useCallback(
     (next: ViewportTransform): ViewportTransform =>
-      clampToPanBounds(next, viewportSize, insetBottom, worldBounds),
-    [viewportSize, worldBounds, insetBottom]
+      clampToPanBounds(next, visibleSize, worldBounds),
+    [visibleSize, worldBounds]
   );
 
   // ── Re-center on ship ──────────────────────────────────────────────────
   const recenterOnShip = useCallback(() => {
-    const shipNode = lookup(nodes, currentLocationId);
-    const focus =
-      shipFocus ?? (shipNode ? { x: lyToCanvasPx(shipNode.x), y: lyToCanvasPx(shipNode.y) } : null);
-    if (!focus) return;
-    setTransform(clampTransform(centerOnPoint(focus, transform.scale, viewportSize)));
-  }, [nodes, currentLocationId, shipFocus, viewportSize, transform, clampTransform]);
+    if (!shipPoint) return;
+    setTransform(clampTransform(centerOnPoint(shipPoint, transform.scale, visibleSize)));
+  }, [shipPoint, visibleSize, transform, clampTransform]);
 
   // Re-centers when the ship arrives somewhere or AutoPylot starts following, never on a pan/zoom.
   // Adjusted during render (no effect) so the view moves with the same render that shows the arrival.
@@ -241,17 +271,18 @@ export function useStarMapViewport({
       if (!node) return;
       const focus = { x: lyToCanvasPx(node.x), y: lyToCanvasPx(node.y) };
       const scale = Math.max(transform.scale, MAP_ZOOM_TIER_START.deep);
-      setTransform(clampTransform(centerOnPoint(focus, scale, viewportSize)));
+      setTransform(clampTransform(centerOnPoint(focus, scale, visibleSize)));
     },
-    [nodes, transform.scale, viewportSize, clampTransform]
+    [nodes, transform.scale, visibleSize, clampTransform]
   );
 
   const zoomBy = useCallback(
     (factor: number, anchor?: MapPoint) => {
-      const center = { x: viewportSize.width / 2, y: (viewportSize.height - insetBottom) / 2 };
+      const center = { x: visibleSize.width / 2, y: visibleSize.height / 2 };
+      setUserMoved(true);
       setTransform((t) => clampTransform(zoomAround(t, t.scale * factor, anchor ?? center)));
     },
-    [clampTransform, viewportSize, insetBottom]
+    [clampTransform, visibleSize]
   );
 
   const localPoint = useCallback((clientX: number, clientY: number): MapPoint => {
@@ -285,22 +316,30 @@ export function useStarMapViewport({
       if (!hasInitializedCenter.current) {
         hasInitializedCenter.current = true;
         const size = {
-          width: entry.contentRect.width,
+          width:
+            entry.contentRect.width - (sheetDocked ? sheetWidthPx(entry.contentRect.width) : 0),
           height: entry.contentRect.height - insetBottom,
         };
-        const fit = computeFitTransform(worldBounds, size);
         const focus = shipFocusRef.current;
+        const shipNode = lookup(nodes, currentLocationId);
+        const shipAt = shipNode
+          ? { x: lyToCanvasPx(shipNode.x), y: lyToCanvasPx(shipNode.y) }
+          : null;
         // Mid-lane: open framed on the moving ship rather than the whole cluster.
         setTransform(
           focus
-            ? clampToPanBounds(centerOnPoint(focus, fit.scale, size), size, 0, worldBounds)
-            : fit
+            ? clampToPanBounds(
+                centerOnPoint(focus, computeFitTransform(worldBounds, size).scale, size),
+                size,
+                worldBounds
+              )
+            : defaultFraming(worldBounds, size, shipAt, sheetDocked)
         );
       }
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [nodes, currentLocationId, worldBounds, insetBottom]);
+  }, [nodes, currentLocationId, worldBounds, insetBottom, sheetDocked]);
 
   // ── Derived display values ─────────────────────────────────────────────
   // Labels are always shown per design requirement — each node displays its system name.
@@ -336,6 +375,7 @@ export function useStarMapViewport({
         capturedPointers.current.add(e.pointerId);
       }
 
+      if (pointerMovedDistance.current > TAP_TOLERANCE_PX) setUserMoved(true);
       if (activePointers.current.size === 1) {
         setTransform((t) => clampTransform({ ...t, x: t.x + dx, y: t.y + dy }));
       } else if (activePointers.current.size === 2) {

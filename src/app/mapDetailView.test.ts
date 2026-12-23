@@ -32,6 +32,22 @@ describe('buildStarMapDetail', () => {
     expect(first.backdrop).toEqual(buildStarMapDetail(known({ cargo: { Fe: 1 } })).backdrop);
   });
 
+  it('draws the backdrop over the revealed systems only, reaching the ring that holds the farthest', () => {
+    const ids = Object.keys(jobBoard.universeNodes);
+    const farthest = (revealed: readonly string[]) =>
+      Math.max(
+        ...revealed.map((id) =>
+          Math.hypot(jobBoard.universeNodes[id].x, jobBoard.universeNodes[id].y)
+        )
+      );
+    const detail = buildStarMapDetail(known({ revealedNodeIds: ids }));
+    expect(detail.backdrop.reachLY).toBeGreaterThanOrEqual(farthest(ids));
+    expect(detail.backdrop.clouds.length).toBeGreaterThanOrEqual(ids.length);
+    const none = buildStarMapDetail(known({ revealedNodeIds: [] }));
+    expect(none.backdrop.clouds).toEqual([]);
+    expect(none.backdrop.reachLY).toBe(5);
+  });
+
   it('expands only revealed systems that have been scanned', () => {
     const ids = Object.keys(jobBoard.universeNodes);
     const scanned = ids.slice(0, 2);

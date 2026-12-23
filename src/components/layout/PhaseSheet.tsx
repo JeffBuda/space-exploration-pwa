@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Lock } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ScrollRegion } from '@/components/ui/ScrollRegion';
+import { SHEET_WIDTH_CLASS } from '@/lib/sheetDock';
 import { cn } from '@/lib/utils';
 
 export interface PhaseSheetProps {
@@ -28,7 +29,8 @@ export interface PhaseSheetProps {
 const SHEET_CLASS = cn(
   'pointer-events-auto absolute inset-x-0 bottom-0 flex max-h-[88%] min-h-0 flex-col overflow-hidden rounded-t-2xl border-t border-border bg-card shadow-[0_-12px_32px_hsl(var(--background)/0.7)]',
   // Desktop: docked to the right edge of the stage instead of rising from the bottom.
-  'xl:inset-y-0 xl:right-0 xl:left-auto xl:max-h-none xl:w-[min(28rem,48%)] xl:rounded-none xl:border-t-0 xl:border-l'
+  'xl:inset-y-0 xl:right-0 xl:left-auto xl:max-h-none xl:rounded-none xl:border-t-0 xl:border-l',
+  SHEET_WIDTH_CLASS
 );
 
 function SheetHeader({
@@ -116,7 +118,10 @@ export function PhaseSheet({
         onClick={() => {
           if (!locked) setMinimized(true);
         }}
-        className="pointer-events-auto absolute inset-0 touch-none bg-black/45"
+        className={cn(
+          'pointer-events-auto absolute inset-0 touch-none bg-black/45',
+          !locked && 'xl:hidden'
+        )}
       />
       <section
         data-testid="phase-sheet"

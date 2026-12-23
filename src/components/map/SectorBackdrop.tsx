@@ -27,15 +27,22 @@ function ringRadiusPx(ly: number, projection: MapProjection): number {
   return lyToCanvasPx(ly) * (unit.x - origin.x);
 }
 
-/** Every fourth ring (20 LY, 40 LY, ...) is a touch stronger and carries the only label. */
-const isMajorRing = (ly: number): boolean => ly % 20 === 0;
+/** Every fourth ring is a touch stronger and carries the only label. */
+const isMajorRing = (index: number): boolean => index % 4 === 3;
 const isMajorSpoke = (index: number): boolean => index % 3 === 0;
 const GRATICULE_STROKE = 'hsl(var(--primary))';
 
-function RangeRing({ ly, projection }: { ly: number; projection: MapProjection }) {
+function RangeRing({
+  ly,
+  major,
+  projection,
+}: {
+  ly: number;
+  major: boolean;
+  projection: MapProjection;
+}) {
   const sol = projection.project({ x: 0, y: 0 });
   const r = ringRadiusPx(ly, projection);
-  const major = isMajorRing(ly);
   return (
     <>
       <circle cx={sol.x} cy={sol.y} r={r} strokeOpacity={major ? 0.2 : 0.09} />
@@ -80,8 +87,8 @@ function CompassWheel({ backdrop, projection }: Omit<SectorBackdropProps, 'tier'
           strokeOpacity={isMajorSpoke(i) ? 0.14 : 0.07}
         />
       ))}
-      {backdrop.ringsLY.map((ly) => (
-        <RangeRing key={ly} ly={ly} projection={projection} />
+      {backdrop.ringsLY.map((ly, i) => (
+        <RangeRing key={ly} ly={ly} major={isMajorRing(i)} projection={projection} />
       ))}
     </g>
   );
@@ -100,7 +107,7 @@ function CloudGradients({ idBase }: { idBase: string }) {
   );
 }
 
-/** Seeded nebula wisps and specks behind the map; they fade out as the tiers zoom in. */
+/** Nebula wisps and specks over the known galaxy, with its sector rings; they fade out as the tiers zoom in. */
 export function SectorBackdrop({ backdrop, projection, tier }: SectorBackdropProps) {
   const idBase = `cloud-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const opacity = TIER_OPACITY[tier];
@@ -115,7 +122,7 @@ export function SectorBackdrop({ backdrop, projection, tier }: SectorBackdropPro
           key={`cloud-${i}`}
           cx={at(cloud.x, cloud.y).x}
           cy={at(cloud.x, cloud.y).y}
-          r={cloud.radiusPx}
+          r={ringRadiusPx(cloud.radiusLY, projection)}
           fill={`url(#${idBase}-${cloud.tint})`}
           fillOpacity={cloud.opacity * 1.6}
         />

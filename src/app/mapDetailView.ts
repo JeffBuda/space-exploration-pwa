@@ -1,4 +1,4 @@
-import { buildSectorBackdrop } from '@/engine/sectorBackdrop';
+import { buildSectorBackdrop, type BackdropAnchor } from '@/engine/sectorBackdrop';
 import { findShortestPath, routeAnchorId } from '@/engine/routeEngine';
 import { getKnownUniverseSubgraph } from '@/engine/starMapDiscovery';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
@@ -124,6 +124,14 @@ function detailKeys(state: GameState): readonly unknown[] {
 
 let lastBuild: { keys: readonly unknown[]; detail: StarMapDetail } | null = null;
 
+/** Every revealed system, scanned or not: the extent of the known galaxy. */
+function revealedAnchors(state: GameState): readonly BackdropAnchor[] {
+  return state.revealedNodeIds.flatMap((id) => {
+    const node = lookup(state.universeNodes, id);
+    return node ? [{ id, x: node.x, y: node.y }] : [];
+  });
+}
+
 /** Revealed systems whose bodies the player may see: only scanned ones expand. */
 function buildDetail(state: GameState): StarMapDetail {
   const systems = state.scannedSystemIds
@@ -131,7 +139,7 @@ function buildDetail(state: GameState): StarMapDetail {
     .map((id) => systemDetail(id, state));
   return {
     originalSeed: state.originalSeed,
-    backdrop: buildSectorBackdrop(state.originalSeed),
+    backdrop: buildSectorBackdrop(state.originalSeed, revealedAnchors(state)),
     systems: Object.fromEntries(systems.map((system) => [system.systemId, system])),
     contractEdgeIds: contractEdgeIds(state),
   };

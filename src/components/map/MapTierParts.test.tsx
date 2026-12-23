@@ -13,7 +13,10 @@ import { MapReadoutText } from './MapReadoutText';
 import { SectorBackdrop } from './SectorBackdrop';
 import { SystemOrbits } from './SystemOrbits';
 
-const BACKDROP = buildSectorBackdrop('parts-seed');
+const BACKDROP = buildSectorBackdrop('parts-seed', [
+  { id: 'sol', x: 0, y: 0 },
+  { id: 'edge', x: 95, y: 20 },
+]);
 const PROJECTION = createProjection({ x: 195, y: 300, scale: 0.5 });
 
 const renderBackdrop = (tier: MapZoomTier) =>
@@ -54,11 +57,11 @@ describe('Tier 1 sector: SectorBackdrop', () => {
     expect(Number(ring?.getAttribute('r'))).toBeCloseTo(5 * 24 * 0.5);
   });
 
-  it('draws the seeded wisps and specks', () => {
+  it('draws the wisps and specks of the revealed systems', () => {
     renderBackdrop('sector');
     const layer = screen.getByTestId('sector-backdrop');
     expect(layer.querySelectorAll('circle').length).toBe(
-      BACKDROP.clouds.length + BACKDROP.specks.length + 20
+      BACKDROP.clouds.length + BACKDROP.specks.length + BACKDROP.ringsLY.length
     );
   });
 });
