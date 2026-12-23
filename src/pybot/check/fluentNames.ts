@@ -1,5 +1,5 @@
 import { lookup } from '../../lib/records';
-import { ENUM_MODULE_MEMBERS, ENUM_NAMES } from './enums';
+import { ENUM_MODULE_MEMBERS, ENUM_NAMES, enumTargetOf } from './enums';
 
 /**
  * Module, member, and script-target capability tables for the unified `pybot.v1` PlayKit
@@ -103,13 +103,7 @@ const PROBE_ONLY_MODULES: readonly string[] = Object.freeze([
   'pybot.v1.probe.recon',
 ]);
 
-const SHARED_ROOT_MEMBERS: readonly string[] = Object.freeze([
-  'memory',
-  'debug',
-  'enums',
-  'notes',
-  ...ENUM_NAMES,
-]);
+const SHARED_ROOT_MEMBERS: readonly string[] = Object.freeze(['memory', 'debug', 'enums', 'notes']);
 
 /** Capability target required to import `moduleName`: `'ship'`, `'probe'`, or `'shared'`. */
 export function moduleTargetOf(moduleName: string): ScriptTarget | 'shared' {
@@ -124,6 +118,11 @@ export function memberTargetOf(moduleName: string, member: string): ScriptTarget
   const modTarget = moduleTargetOf(moduleName);
   if (modTarget !== 'shared') {
     return modTarget;
+  }
+  const enumTarget =
+    moduleName === 'pybot.v1' || moduleName === 'pybot.v1.enums' ? enumTargetOf(member) : undefined;
+  if (enumTarget !== undefined) {
+    return enumTarget;
   }
   if (moduleName === 'pybot.v1') {
     if (SHARED_ROOT_MEMBERS.includes(member)) {

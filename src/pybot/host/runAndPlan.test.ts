@@ -57,6 +57,68 @@ function listOf(value: Value | undefined): readonly Value[] {
   return value?.type === 'list' ? value.items : [];
 }
 
+function memoryEntry(report: RunReport, key: string): Value | undefined {
+  return report.memory.type === 'dict' ? report.memory.entries.get(key) : undefined;
+}
+
+describe('is_legal_action(command) answers what the planner would do with the command (API.md section 3)', () => {
+  it('answers True for a command the planner accepts and False for one it refuses', () => {
+    const source =
+      'from pybot.v1 import is_legal_action, memory, warp\ndef main():\n    memory["ok"] = is_legal_action(warp())\n    return None\n';
+    expect(memoryEntry(runScript(source, withRoute()).report, 'ok')).toEqual({
+      type: 'bool',
+      value: true,
+    });
+    expect(memoryEntry(runScript(source, noRoute()).report, 'ok')).toEqual({
+      type: 'bool',
+      value: false,
+    });
+  });
+
+  it('agrees with the runner: a command it reports legal is the command the runner plans', () => {
+    const source =
+      'from pybot.v1 import is_legal_action, warp\ndef main():\n    if is_legal_action(warp()):\n        return warp()\n    return None\n';
+    const planned = runScript(source, withRoute());
+    expect(planned.report.outcome.status).toBe('returned');
+    expect(planned.actions.map((action) => action.type)).toEqual(['ENGAGE_WARP']);
+
+    const skipped = runScript(source, noRoute());
+    expect(skipped.report.outcome.status).toBe('returned');
+    expect(skipped.actions).toEqual([]);
+  });
+
+  it('takes exactly one argument, as a call with two or none is a TypeError', () => {
+    const report = runScript(
+      'from pybot.v1 import is_legal_action\ndef main():\n    is_legal_action()\n    return None\n',
+      withRoute()
+    ).report;
+    expect(report.outcome.status === 'raised' ? report.outcome.error.message : '').toBe(
+      'is_legal_action() takes 1 positional argument but 0 were given'
+    );
+  });
+
+  it('refuses an argument that is not a command value', () => {
+    const report = runScript(
+      'from pybot.v1 import is_legal_action\ndef main():\n    is_legal_action("warp")\n    return None\n',
+      withRoute()
+    ).report;
+    expect(report.outcome.status === 'raised' ? report.outcome.error.kind : '').toBe('TypeError');
+    expect(report.outcome.status === 'raised' ? report.outcome.error.message : '').toContain(
+      'must be a command'
+    );
+  });
+});
+
+describe('legal lists verb names that Verb members compare equal to', () => {
+  it('tests membership with a Verb member, the same as with the plain verb name', () => {
+    const source =
+      'from pybot.v1 import Verb, legal, memory\ndef main():\n    memory["warp"] = Verb.WARP in legal\n    memory["undock"] = Verb.UNDOCK in legal\n    return None\n';
+    const report = runScript(source, withRoute()).report;
+    expect(memoryEntry(report, 'warp')).toEqual({ type: 'bool', value: true });
+    expect(memoryEntry(report, 'undock')).toEqual({ type: 'bool', value: false });
+  });
+});
+
 describe('charter S3-2: an accepted command returns the engine actions it plans', () => {
   it('plans warp() into ENGAGE_WARP with the first leg filled in from the route', () => {
     const result = runScript(

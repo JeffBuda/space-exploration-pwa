@@ -1,5 +1,6 @@
 import type { Expression, Statement } from '../ast/nodes';
 import type { VmRunLimits } from '../limits';
+import type { CommandArg } from '../verbs/table';
 import type { DebugConfig, DebugEvent, DebugMode, DebugPause, ProbeLogLine } from './debugTypes';
 import type { PyError } from './errors';
 import type { RandomState } from './random/mersenne';
@@ -34,11 +35,15 @@ export interface ProbeHostApi {
   readonly canAffordHop: (edgeId: string) => Value;
 }
 
+/** Whether the host would accept a command value if the script returned it now (`is_legal_action`, API.md section 3). */
+export type CommandAcceptor = (verb: string, args: readonly CommandArg[]) => boolean;
+
 /** What the host gives one run: its globals, its native queries, and optional probe host bindings. */
 export interface Host {
   readonly global: HostScope;
   readonly query: QueryRunner;
   readonly probe?: ProbeHostApi;
+  readonly accepts?: CommandAcceptor;
 }
 
 /** The host globals of one run: the scope, and the names already built this run, each charged once (SPEC.md section 9). */
@@ -47,6 +52,7 @@ export interface HostedGlobals {
   readonly built: ReadonlySet<string>;
   readonly query: QueryRunner;
   readonly probe?: ProbeHostApi;
+  readonly accepts?: CommandAcceptor;
 }
 
 export interface VmState {

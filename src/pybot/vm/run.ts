@@ -101,7 +101,13 @@ function initialState(config: RunConfig, random: RandomState, memory: Value): Vm
     hosted:
       host === undefined
         ? undefined
-        : { scope: host.global, built: new Set<string>(), query: host.query, probe: host.probe },
+        : {
+            scope: host.global,
+            built: new Set<string>(),
+            query: host.query,
+            probe: host.probe,
+            accepts: host.accepts,
+          },
     instructions: 0,
     allocations: 0,
     copied: 0,

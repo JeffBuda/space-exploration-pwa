@@ -1,4 +1,5 @@
 import type { Statement } from '../ast/nodes';
+import { IS_LEGAL_ACTION } from '../check/names';
 import { parseSource } from '../grammar/parse';
 import { PRELUDE_SOURCE } from '../prelude/helpers.generated';
 import { queryNames } from '../queries/spec';
@@ -30,7 +31,10 @@ function helperEntries(body: readonly Statement[]): readonly (readonly [string, 
 }
 
 function queryEntries(): readonly (readonly [string, Value])[] {
-  return queryNames().map((name): readonly [string, Value] => [name, { type: 'builtin', name }]);
+  return [...queryNames(), IS_LEGAL_ACTION].map((name): readonly [string, Value] => [
+    name,
+    { type: 'builtin', name },
+  ]);
 }
 
 /** The names a helper's body reads as globals: the whole module, private helpers included. */

@@ -28,7 +28,7 @@ export function runAndPlan(
   memory: Value,
   random: RandomState
 ): PlannedRun {
-  const report = runProgram(program, random, memory, hostOf(input));
+  const report = runProgram(program, random, memory, hostOf(input, input));
   const { outcome } = report;
   if (outcome.status !== 'returned' || outcome.value.type !== 'command') {
     return { report, actions: [] };
