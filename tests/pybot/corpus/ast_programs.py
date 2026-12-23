@@ -133,7 +133,7 @@ def bare():
     ("imports", r"""import math
 import random
 from math import sqrt, floor
-from pybot import trade_step, route_cost
+from pybot.v1 import trade, route_cost
 import math as m
 """),
     ("star_import", r"""from pybot import *

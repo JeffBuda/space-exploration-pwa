@@ -303,14 +303,16 @@ def load_route() -> Any:
     ...
 
 
-def mine(symbol: str) -> Any:
+def select_mining_element(symbol: str) -> Any:
     """Select an element to extract while landed on a celestial body.
 
     Args:
-        symbol: Element symbol present in `system.selected_body.minable`.
+        symbol: Element symbol present in `system.selected_body.minable` (e.g. `Element.Fe`).
 
     Example:
-        return mine("Fe")
+        from pybot.v1 import Element, select_mining_element
+
+        return select_mining_element(Element.Fe)
 
     Returns:
         A command value planned as `SELECT_MINING_ELEMENT`.

@@ -16,7 +16,7 @@ export function checkAssign(statement: AssignNode, context: Context): readonly D
   if (!statement.targets.every(isNameTarget)) {
     return [diagnostic('top_level.not_allowed', statement.span)];
   }
-  if (!isConstantShape(statement.value)) {
+  if (!isConstantShape(statement.value, context)) {
     return [diagnostic('top_level.not_constant', statement.span)];
   }
   return assignDiagnostics(statement, context);

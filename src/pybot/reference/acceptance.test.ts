@@ -15,11 +15,11 @@ interface PinnedAcceptance {
 }
 
 const PINNED_SEEDS: readonly PinnedAcceptance[] = [
-  { seed: 'pybot-accept-01', expectedHash: '5f23c63f' },
-  { seed: 'pybot-accept-02', expectedHash: '861f3396' },
-  { seed: 'pybot-accept-03', expectedHash: '9cef9626' },
-  { seed: 'pybot-accept-04', expectedHash: 'ee462e63' },
-  { seed: 'pybot-accept-05', expectedHash: 'ee961972' },
+  { seed: 'pybot-accept-01', expectedHash: '100dde30' },
+  { seed: 'pybot-accept-02', expectedHash: '04703bcb' },
+  { seed: 'pybot-accept-03', expectedHash: '1b289450' },
+  { seed: 'pybot-accept-04', expectedHash: '03d82366' },
+  { seed: 'pybot-accept-05', expectedHash: '8cd7fabb' },
 ];
 
 const MAX_STEPS = 100_000;

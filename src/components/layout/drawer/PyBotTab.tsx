@@ -55,6 +55,10 @@ function sourceOf(script: PyBotLibraryScript, draft: DraftEdit | null): string {
   return draft?.id === script.id ? draft.source : script.source;
 }
 
+function scriptPayload(script: PyBotLibraryScript, source: string) {
+  return { id: script.id, name: script.name, source, languageVersion: script.languageVersion };
+}
+
 /**
  * AutoPylot drawer tab: runtime status, Charter & Standing Orders controls, editable built-in
  * presets with Reset to Default, custom script library, import, Trial runner, and console.
@@ -74,6 +78,7 @@ export function PyBotTab(props: PyBotTabProps) {
     getPyBotConsoleSnapshot
   );
   const [selectedId, setSelectedId] = useState(state.pybot.scriptId || AUTOBOT_SURVEY_CHARTER_ID);
+  const [editorRevision, setEditorRevision] = useState(0);
   const [draft, setDraft] = useState<DraftEdit | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [trial, setTrial] = useState<PyBotTrialOutcome | null>(null);
@@ -97,12 +102,7 @@ export function PyBotTab(props: PyBotTabProps) {
   };
 
   const handleSave = () => {
-    const result = savePyBotScript({
-      id: selectedScript.id,
-      name: selectedScript.name,
-      source: activeSource,
-      languageVersion: selectedScript.languageVersion,
-    });
+    const result = savePyBotScript(scriptPayload(selectedScript, activeSource));
     if (!result.ok) {
       setSaveError(result.error);
       return;
@@ -114,38 +114,23 @@ export function PyBotTab(props: PyBotTabProps) {
   const handleActivate = () => {
     if (!checkOutcome.ok) return;
     if (hasUnsavedChanges) handleSave();
-    onActivate({
-      id: selectedScript.id,
-      name: selectedScript.name,
-      source: activeSource,
-      languageVersion: selectedScript.languageVersion,
-    });
+    onActivate(scriptPayload(selectedScript, activeSource));
   };
 
   const handleLaunchCharter = (initialMemory: PyBotJsonObject) => {
     if (!charterCheck.ok) return;
     if (charterSource !== charterScript.source) {
-      savePyBotScript({
-        id: charterScript.id,
-        name: charterScript.name,
-        source: charterSource,
-        languageVersion: charterScript.languageVersion,
-      });
+      savePyBotScript(scriptPayload(charterScript, charterSource));
       setDraft(null);
     }
     setSelectedId(charterScript.id);
-    onActivate({
-      id: charterScript.id,
-      name: charterScript.name,
-      source: charterSource,
-      languageVersion: charterScript.languageVersion,
-      initialMemory,
-    });
+    onActivate({ ...scriptPayload(charterScript, charterSource), initialMemory });
   };
 
   const handleResetDefault = () => {
     const restored = resetBuiltInPyBotScript(selectedScript.id);
     setDraft(null);
+    setEditorRevision((prev) => prev + 1);
     setSaveError(null);
     setTrial(null);
     onResetMemory();
@@ -186,8 +171,10 @@ export function PyBotTab(props: PyBotTabProps) {
       />
       <PyBotEditorErrorBoundary label="Python Code Editor" resetKey={selectedScript.id}>
         <PyBotSourcePanel
+          editorKey={`${selectedScript.id}:${editorRevision}`}
           scriptName={selectedScript.name}
           source={activeSource}
+          target={activeTarget}
           isBuiltIn={selectedScript.builtIn === true}
           isModified={isPyBotScriptModified(selectedScript) || hasUnsavedChanges}
           hasUnsavedChanges={hasUnsavedChanges}

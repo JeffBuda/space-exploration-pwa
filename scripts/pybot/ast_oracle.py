@@ -170,7 +170,7 @@ def generate(count, seed):
         if kind == 2:
             return [f"{pad}{expr(2)}"]
         if kind == 3:
-            return [f"{pad}import math", f"{pad}from pybot import trade_step"]
+            return [f"{pad}import math", f"{pad}from pybot.v1 import trade"]
         if kind == 4 and in_def:
             return [f"{pad}return {expr(2)}"]
         if kind == 4:

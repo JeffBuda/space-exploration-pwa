@@ -1,18 +1,18 @@
-# PyBot Fluent v1 standard library (`pybot.fluent.v1`).
+# PyBot v1 domain standard library (`pybot.v1`).
 # Written in PyBot Python and compiled into `fluent.generated.ts` by `npm run pybot:sync`.
 # Each function sits directly on top of raw `pybot.state`, `pybot.commands`, `pybot.queries`,
 # `pybot.helpers`, and Phase 1 probe virtual libraries, so power users can freely drop down.
 #
 # Function naming convention inside this prelude file:
-#   __ship_cargo_<name>     -> pybot.fluent.v1.ship.cargo.<name>
-#   __ship_exchange_<name>  -> pybot.fluent.v1.ship.exchange.<name>
-#   __ship_flight_<name>    -> pybot.fluent.v1.ship.flight.<name>
-#   __probe_log_<name>      -> pybot.fluent.v1.probe.log.<name>
-#   __probe_recon_<name>    -> pybot.fluent.v1.probe.recon.<name>
+#   __ship_cargo_<name>     -> pybot.v1.cargo.<name>
+#   __ship_exchange_<name>  -> pybot.v1.exchange.<name>
+#   __ship_flight_<name>    -> pybot.v1.flight.<name>
+#   __probe_log_<name>      -> pybot.v1.probe.log.<name>
+#   __probe_recon_<name>    -> pybot.v1.probe.recon.<name>
 
 
 def __ship_cargo_amount(symbol):
-    return ship.cargo.get(symbol, 0)
+    return ship.cargo_amount(symbol)
 
 
 def __ship_cargo_free_space():
@@ -23,14 +23,14 @@ def __ship_cargo_free_space():
 
 
 def __ship_cargo_sell_all(symbol):
-    held = ship.cargo.get(symbol, 0)
+    held = ship.cargo_amount(symbol)
     if "sell" in legal and held > 0:
         return sell(symbol, held)
     return None
 
 
-def __ship_cargo_mine_until(symbol, units):
-    return mine_step(symbol, units)
+def __ship_cargo_mine(symbol, units):
+    return mine(symbol, units)
 
 
 def __ship_exchange_is_open():
@@ -55,15 +55,11 @@ def __ship_exchange_quote(symbol):
 
 
 def __ship_exchange_trade(symbol):
-    return trade_step(symbol)
-
-
-def __ship_flight_handle_minigame():
-    return minigame_step()
+    return trade(symbol)
 
 
 def __ship_flight_handle_interrupts():
-    if ship.phase == "PIRATE_LOSS" and "acknowledge_toll" in legal:
+    if ship.in_pirate_loss() and "acknowledge_toll" in legal:
         return acknowledge_toll()
     if codex.pending_discovery and "close_discovery" in legal:
         return close_discovery()
@@ -71,7 +67,7 @@ def __ship_flight_handle_interrupts():
         return dismiss_notice()
     if probes.retired_notice is not None and "dismiss_notice" in legal:
         return dismiss_notice()
-    return minigame_step()
+    return None
 
 
 def __ship_flight_first_action(steps):
@@ -83,23 +79,23 @@ def __ship_flight_first_action(steps):
 
 
 def __ship_flight_dock_if_possible():
-    if ship.phase == "STAR_SYSTEM_HUB" and system.has_spaceport and "dock" in legal:
+    if ship.in_star_system_hub() and system.has_spaceport and "dock" in legal:
         return dock()
     return None
 
 
 def __ship_flight_undock_if_docked():
-    if ship.phase == "SPACEPORT_WELCOME" and "undock" in legal:
+    if ship.in_spaceport_welcome() and "undock" in legal:
         return undock()
     return None
 
 
-def __ship_flight_survey_system():
-    return survey_step()
+def __ship_flight_survey():
+    return survey()
 
 
-def __ship_flight_travel_to(system_id):
-    return travel_step(system_id)
+def __ship_flight_travel(system_id):
+    return travel(system_id)
 
 
 def __ship_flight_nearest_port():

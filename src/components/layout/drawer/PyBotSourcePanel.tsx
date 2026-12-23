@@ -1,14 +1,20 @@
+import { lazy, Suspense } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ConfirmAction } from '@/components/elements/ConfirmAction';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { Textarea as SourceTextBox } from '@/components/ui/textarea';
 import type { PyBotTrialOutcome } from '@/lib/pybotRuntime';
+import type { ScriptTarget } from '@/pybot/check/check';
 import type { Diagnostic } from '@/pybot/check/diagnostic';
 import { SettingsGroup } from './SettingsGroup';
 
+const LazyPyBotCodeEditor = lazy(() => import('./PyBotCodeEditor'));
+
 export interface PyBotSourcePanelProps {
+  readonly editorKey: string;
   readonly scriptName: string;
   readonly source: string;
+  readonly target?: ScriptTarget;
   readonly isBuiltIn: boolean;
   readonly isModified: boolean;
   readonly hasUnsavedChanges: boolean;
@@ -84,11 +90,13 @@ function TrialResultView({ trial }: { readonly trial: PyBotTrialOutcome }) {
   );
 }
 
-/** Editable Python source editor, static check diagnostics, Save/Clone/New/Reset to Default, and trial readout. */
+/** Editable Python source editor with lazy CodeMirror syntax highlighting, static check diagnostics, and trial readout. */
 export function PyBotSourcePanel(props: PyBotSourcePanelProps) {
   const {
+    editorKey,
     scriptName,
     source,
+    target,
     isBuiltIn,
     isModified,
     hasUnsavedChanges,
@@ -101,6 +109,8 @@ export function PyBotSourcePanel(props: PyBotSourcePanelProps) {
     onCreateNew,
     onResetDefault,
   } = props;
+
+  const ariaLabel = `Python source for ${scriptName}`;
 
   return (
     <SettingsGroup label={`Editor: ${scriptName}`} cardClassName="space-y-2.5">
@@ -117,15 +127,27 @@ export function PyBotSourcePanel(props: PyBotSourcePanelProps) {
           </StatusBadge>
         ) : null}
       </div>
-      <SourceTextBox
-        value={source}
-        onChange={(event) => onChangeSource(event.target.value)}
-        aria-label={`Python source for ${scriptName}`}
-        spellCheck={false}
-        rows={12}
-        data-testid="pybot-source-editor"
-        className="max-h-72 overflow-auto font-mono text-xs leading-relaxed"
-      />
+      <Suspense
+        fallback={
+          <SourceTextBox
+            value={source}
+            onChange={(event) => onChangeSource(event.target.value)}
+            aria-label={ariaLabel}
+            spellCheck={false}
+            rows={12}
+            data-testid="pybot-source-editor"
+            className="max-h-72 overflow-auto font-mono text-xs leading-relaxed"
+          />
+        }
+      >
+        <LazyPyBotCodeEditor
+          key={editorKey}
+          initialSource={source}
+          ariaLabel={ariaLabel}
+          target={target}
+          onChange={onChangeSource}
+        />
+      </Suspense>
       {saveError ? <p className="text-xs text-destructive">{saveError}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <ActionButton

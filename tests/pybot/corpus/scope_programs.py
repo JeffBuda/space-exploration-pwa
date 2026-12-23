@@ -75,9 +75,9 @@ def main():
         found += 1
     return found
 """),
-    ("explicit_helper_import_is_global", r"""from pybot import trade_step
+    ("explicit_helper_import_is_global", r"""from pybot.v1 import trade
 def main():
-    return trade_step("Fe")
+    return trade("Fe")
 """),
     ("explicit_module_import", r"""import math
 def main():

@@ -76,8 +76,8 @@ const ACCEPTED_TOP_LEVEL: readonly (readonly [string, string])[] = [
   ['a tuple of targets', 'A, B = 1, 2\ndef main():\n    return None\n'],
   ['from pybot import submodule', 'from pybot import sensors, nav\ndef main():\n    return None\n'],
   [
-    'from pybot import names',
-    'from pybot import trade_step, route_cost\ndef main():\n    return trade_step("Fe")\n',
+    'from pybot.v1 import names',
+    'from pybot.v1 import Element, trade, route_cost\ndef main():\n    return trade(Element.Fe)\n',
   ],
 ];
 

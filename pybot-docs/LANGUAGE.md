@@ -8,8 +8,7 @@ Only `import`, `from ... import`, `def`, and top-level assignments are allowed a
 
 ```python
 import math
-from pybot.commands import warp
-from pybot.state import legal, ship
+from pybot.v1 import legal, ship, warp
 
 WARP_RESERVE = 5
 
@@ -27,9 +26,9 @@ def main():
 Only Python builtins are implicitly in scope. **All** host state records, commands, queries, helpers, and probe libraries must be imported explicitly:
 
 - **Allowed:**
-  - Named imports: `from pybot.commands import dock, warp`, `from pybot.state import ship, system, memory`, `from pybot.sensors import scan_system, scan_body`
+  - Named imports: `from pybot.v1 import Element, Phase, ship, dock, mine, survey, warp`, `from pybot.v1.probe import recon, log, notes`, `from pybot.sensors import scan_system, scan_body`
   - Module or submodule imports (with optional `as` alias): `import math`, `import random`, `import pybot.nav as nav`, `from pybot import sensors, telemetry`
-  - Top-level `pybot` convenience re-exports: `from pybot import ship, dock, mine_step, nearest_port`
+  - Legacy aliases: `from pybot import ship, dock` and `from pybot.helpers import survey` still resolve, but new scripts import helpers, verbs, queries and state from `pybot.v1`
 - **Rejected (both by Check and defensively at runtime):**
   - Wildcard imports (`from pybot import *`, `from pybot.sensors import *`)
   - Relative imports (`from . import x`)
@@ -43,18 +42,19 @@ Only Python builtins are implicitly in scope. **All** host state records, comman
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `math`            | `floor`, `ceil`, `sqrt`, `fabs`, `inf`, `pi`                                                                                                                                                                    |
 | `random`          | `random`, `uniform`, `randint`, `randrange`, `choice`, `shuffle`, `sample`                                                                                                                                      |
-| `pybot`           | Submodules (`telemetry`, `sensors`, `nav`, `log`, `memory`, `debug`, `commands`, `queries`, `helpers`, `state`) plus all commands, queries, helpers, and host state records                                     |
+| `pybot`           | Submodules (`v1`, `enums`, `telemetry`, `sensors`, `nav`, `log`, `memory`, `debug`, `commands`, `queries`, `helpers`, `state`) plus enums, commands, queries, helpers, and host state records                   |
+| `pybot.v1`        | Unified PlayKit v1 namespace: enums (`Element`, `Phase`, `Safety`, `ProbeTier`), domain namespaces (`cargo`, `exchange`, `flight`, `notes`, `probe`), state records, commands, queries, and helpers             |
+| `pybot.enums`     | String-valued enums (`Element`, `Phase`, `Safety`, `ProbeTier`) — also exported on `pybot.v1` and `pybot.v1.enums`                                                                                              |
 | `pybot.state`     | `ship`, `system`, `universe`, `market`, `contracts`, `loans`, `probes`, `codex`, `finances`, `clock`, `minigame`, `legal`, `memory`                                                                             |
-| `pybot.commands`  | All 35 ship player verbs (see [PlayKit & Game API](API.md#1-ship-commands-pybotcommands))                                                                                                                       |
+| `pybot.commands`  | All 35 ship player verbs (see [PlayKit & Game API](API.md#1-ship-commands-pybotv1--pybotcommands))                                                                                                              |
 | `pybot.queries`   | `route_cost`, `route_seconds`, `reachable`, `nearest_port`, `best_sell`, `cargo_value`, `energy_for`, `next_hop`, `safe_reachable`, `safe_next_hop`, `safe_energy_for`, `safe_route_seconds`, `transit_expense` |
-| `pybot.helpers`   | `sort_by`, `max_by`, `min_by`, `survey_step`, `mine_step`, `trade_step`, `travel_step`, `minigame_step`                                                                                                         |
+| `pybot.helpers`   | `sort_by`, `max_by`, `min_by`, `survey`, `mine`, `trade`, `travel`                                                                                                                                              |
 | `pybot.telemetry` | `ping_status`, `remaining_range`, `visited_systems`, `current_node`                                                                                                                                             |
 | `pybot.sensors`   | `scan_system`, `scan_body`, `catalog_elements`, `known_bodies`                                                                                                                                                  |
 | `pybot.nav`       | `next_hop_toward`, `available_bearings`, `can_afford_hop`                                                                                                                                                       |
 | `pybot.log`       | `emit`                                                                                                                                                                                                          |
 | `pybot.memory`    | `get`, `set`                                                                                                                                                                                                    |
 | `pybot.debug`     | `breakpoint`, `watch`, `dump_memory`                                                                                                                                                                            |
-| `pybot.fluent`    | Versioned fluent namespaces (`pybot.fluent.v1`, `pybot.fluent.v1.notes`, `pybot.fluent.v1.ship.{cargo,exchange,flight,notes}`, `pybot.fluent.v1.probe.{log,notes,recon}`)                                       |
 
 ## 2. Python 3.12 Keyword Support Matrix
 
@@ -221,7 +221,7 @@ PyBot grows one verified language feature at a time so existing v1 scripts remai
 | L9   | `wake_in(seconds)`                                                                   | Timed wakeups between state changes                                              |
 | L10  | Nested `def`, mutable closures, and `global`                                         | Modular script organization                                                      |
 
-`sort_by(items, fn)`, `max_by(items, fn)`, and `min_by(items, fn)` in `pybot.helpers` remain supported alongside `sorted(..., key=...)`, `min(..., key=...)`, `max(..., key=...)`, and `lambda`.
+`sort_by(items, fn)`, `max_by(items, fn)`, and `min_by(items, fn)` in `pybot.v1` remain supported alongside `sorted(..., key=...)`, `min(..., key=...)`, `max(..., key=...)`, and `lambda`.
 
 ## 11. Language Versioning
 

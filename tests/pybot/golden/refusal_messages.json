@@ -455,11 +455,11 @@
     },
     {
       "name": "a helper used without its import (PB-144)",
-      "source": "def main():\n    return trade_step(\"Fe\")\n",
+      "source": "def main():\n    return trade(\"Fe\")\n",
       "code": "name.helper_not_imported",
-      "at": "trade_step",
+      "at": "trade",
       "ladder": null,
-      "message": "trade_step comes from the pybot module. Add from pybot import trade_step at the top of the script."
+      "message": "trade comes from the pybot.v1 module. Add from pybot.v1 import trade at the top of the script."
     },
     {
       "name": "a name that is not defined",

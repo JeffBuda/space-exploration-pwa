@@ -13,20 +13,16 @@ import {
 import { emptyMemory } from '../vm/memory';
 import { seededRandom } from '../vm/random/mersenne';
 import { runProgram, type RunReport } from '../vm/run';
-import { dictValue, listValue, strValue, type DictKey, type Value } from '../vm/values';
+import { listValue, strValue, type Value } from '../vm/values';
 import { hostOf } from '../host/hostScope';
 import { HOLD_LIMIT_UNITS } from '@/playkit/autopilot/trading';
 import { PRELUDE_SOURCE } from './helpers.generated';
 
 /**
- * Charter S3-4, the helper library (API.md section 3, LANGUAGE.md section 4, PB-060, PB-144).
- * Behaviours: each step helper returns the command API.md names for a state, or None when it has nothing to do now;
- * sort_by, max_by and min_by follow Python's rules (stable, the first of equal winners, None when empty); a helper
- * reads only the library's own names, so a script's def of the same name changes nothing; a private helper is not
- * importable; the library is a valid PyBot program.
- * Oracle (L1): the states below are hand-built from the API table, and the expected commands are written out by hand.
- * The CPython goldens for sort_by, max_by and min_by are in tests/pybot/corpus/run (L2).
- * Hostile: an empty list, a tie, a hidden target, a plotted route to the wrong hop, a pirate toll, a pending discovery.
+ * Charter S3-4, the v1 helper library (API.md section 4, LANGUAGE.md section 4, PB-060, PB-144).
+ * Behaviours: `survey`, `mine`, `trade`, `travel` return the next legal command or None;
+ * `sort_by`, `max_by`, `min_by` follow Python's rules; helpers read only their own namespace;
+ * private helpers are not importable; the library is a valid PyBot program.
  */
 
 const HERE = BASE.currentLocationId;
@@ -47,14 +43,10 @@ const hubScanned = (scannedBodyIds: readonly string[] = []) =>
 const memoryEntry = (report: RunReport, key: string): Value | undefined =>
   report.memory.type === 'dict' ? report.memory.entries.get(key) : undefined;
 
-const dictOf = (entries: readonly (readonly [DictKey, Value])[]): Value =>
-  dictValue(new Map(entries));
-
 /** Runs a script that stores one value in memory and returns nothing, then reads that value back. */
 function storedValue(body: string, key = 'out'): Value | undefined {
   const source = [
-    'from pybot.state import memory',
-    'from pybot.helpers import sort_by, max_by, min_by',
+    'from pybot.v1 import memory, sort_by, max_by, min_by',
     '',
     body,
     '',
@@ -109,15 +101,15 @@ describe('charter S3-4: sort_by, max_by and min_by follow Python', () => {
   });
 });
 
-describe('charter S3-4: survey_step asks for the next scan, orbit or return', () => {
+describe('charter S3-4: survey() asks for the next scan, orbit or return', () => {
   it('scans the system first, in the hub, while it is unscanned', () => {
     const state = make({ gamePhase: 'STAR_SYSTEM_HUB', ...notScannedHere() });
-    expect(returnedCommand(runWithState(returning('survey_step()'), state))).toBe('scan_system()');
+    expect(returnedCommand(runWithState(returning('survey()'), state))).toBe('scan_system()');
   });
 
   it('orbits the first unscanned body once the system is scanned', () => {
     const first = SOL_BODIES[0]?.id ?? '';
-    expect(returnedCommand(runWithState(returning('survey_step()'), hubScanned()))).toBe(
+    expect(returnedCommand(runWithState(returning('survey()'), hubScanned()))).toBe(
       `orbit(${first})`
     );
   });
@@ -130,9 +122,7 @@ describe('charter S3-4: survey_step asks for the next scan, orbit or return', ()
       selectedBodyId: first,
       scannedBodyIds: [],
     });
-    expect(returnedCommand(runWithState(returning('survey_step()'), state))).toBe(
-      `scan_body(${first})`
-    );
+    expect(returnedCommand(runWithState(returning('survey()'), state))).toBe(`scan_body(${first})`);
   });
 
   it('returns to the system once the selected body is scanned, so the next body can be reached', () => {
@@ -143,26 +133,22 @@ describe('charter S3-4: survey_step asks for the next scan, orbit or return', ()
       selectedBodyId: first ?? null,
       scannedBodyIds: [first ?? ''],
     });
-    expect(returnedCommand(runWithState(returning('survey_step()'), state))).toBe(
-      'back_to_system()'
-    );
+    expect(returnedCommand(runWithState(returning('survey()'), state))).toBe('back_to_system()');
   });
 
   it('is None once every body is scanned', () => {
     const everyBody = SOL_BODIES.map((body) => body.id);
-    expect(returnedCommand(runWithState(returning('survey_step()'), hubScanned(everyBody)))).toBe(
+    expect(returnedCommand(runWithState(returning('survey()'), hubScanned(everyBody)))).toBe(
       'none'
     );
   });
 });
 
-describe('charter S3-4: mine_step, trade_step and minigame_step', () => {
+describe('charter S3-4: mine() and trade()', () => {
   it('is None in the hub once the hold holds the units asked for', () => {
     const state = make({ ...hubScanned(), cargo: { [SAFE.body.minableElements[0] ?? '']: 3 } });
     const symbol = SAFE.body.minableElements[0] ?? '';
-    expect(returnedCommand(runWithState(returning(`mine_step("${symbol}", 3)`), state))).toBe(
-      'none'
-    );
+    expect(returnedCommand(runWithState(returning(`mine("${symbol}", 3)`), state))).toBe('none');
   });
 
   it('takes off when the hold is full and the ship is landed', () => {
@@ -174,12 +160,12 @@ describe('charter S3-4: mine_step, trade_step and minigame_step', () => {
       scannedBodyIds: [SAFE.body.id],
       cargo: { [symbol]: 3 },
     });
-    expect(returnedCommand(runWithState(returning(`mine_step("${symbol}", 3)`), state))).toBe(
+    expect(returnedCommand(runWithState(returning(`mine("${symbol}", 3)`), state))).toBe(
       'take_off()'
     );
   });
 
-  it('selects the element on the landed body, then waits while it mines', () => {
+  it('selects the element on the landed body via select_mining_element, then waits while it mines', () => {
     const symbol = SAFE.body.minableElements[0] ?? '';
     const landed = make({
       gamePhase: 'LANDED_MINING',
@@ -188,13 +174,11 @@ describe('charter S3-4: mine_step, trade_step and minigame_step', () => {
       scannedBodyIds: [SAFE.body.id],
       miningElement: null,
     });
-    expect(returnedCommand(runWithState(returning(`mine_step("${symbol}", 3)`), landed))).toBe(
-      `mine(${symbol})`
+    expect(returnedCommand(runWithState(returning(`mine("${symbol}", 3)`), landed))).toBe(
+      `select_mining_element(${symbol})`
     );
     const mining = { ...landed, miningElement: symbol };
-    expect(returnedCommand(runWithState(returning(`mine_step("${symbol}", 3)`), mining))).toBe(
-      'none'
-    );
+    expect(returnedCommand(runWithState(returning(`mine("${symbol}", 3)`), mining))).toBe('none');
   });
 
   it('takes off when the landed body has no such element', () => {
@@ -204,9 +188,7 @@ describe('charter S3-4: mine_step, trade_step and minigame_step', () => {
       selectedBodyId: SAFE.body.id,
       scannedBodyIds: [SAFE.body.id],
     });
-    expect(returnedCommand(runWithState(returning('mine_step("Zz", 3)'), state))).toBe(
-      'take_off()'
-    );
+    expect(returnedCommand(runWithState(returning('mine("Zz", 3)'), state))).toBe('take_off()');
   });
 
   it('orbits a scanned safe body in the hub that has the element', () => {
@@ -218,12 +200,12 @@ describe('charter S3-4: mine_step, trade_step and minigame_step', () => {
       scannedBodyIds: [SAFE.body.id],
       selectedBodyId: null,
     });
-    expect(returnedCommand(runWithState(returning(`mine_step("${symbol}", 3)`), state))).toBe(
+    expect(returnedCommand(runWithState(returning(`mine("${symbol}", 3)`), state))).toBe(
       `orbit(${SAFE.body.id})`
     );
   });
 
-  it('trade_step sells the held units when the port quotes them', () => {
+  it('trade() sells the held units when the port quotes them', () => {
     const symbol = 'Fe';
     const state = make({ gamePhase: 'SPACEPORT_MARKET', cargo: { [symbol]: 4 } });
     const observation = {
@@ -231,7 +213,7 @@ describe('charter S3-4: mine_step, trade_step and minigame_step', () => {
       market: [{ symbol, atomicNumber: 26, bid: 5, ask: 9 }],
     };
     const report = runProgram(
-      assertAccepted(returning(`trade_step("${symbol}")`)),
+      assertAccepted(returning(`trade("${symbol}")`)),
       seededRandom(0),
       emptyMemory(),
       hostOf({ ...hostInputOf(state), observation })
@@ -239,7 +221,7 @@ describe('charter S3-4: mine_step, trade_step and minigame_step', () => {
     expect(returnedCommand(report)).toBe(`sell(${symbol}, 4)`);
   });
 
-  it('trade_step buys only as many units as the hold has room for, the engine hold limit', () => {
+  it('trade() buys only as many units as the hold has room for, the engine hold limit', () => {
     const symbol = 'Fe';
     const state = make({
       gamePhase: 'SPACEPORT_MARKET',
@@ -251,7 +233,7 @@ describe('charter S3-4: mine_step, trade_step and minigame_step', () => {
       market: [{ symbol, atomicNumber: 26, bid: 5, ask: 9 }],
     };
     const report = runProgram(
-      assertAccepted(returning(`trade_step("${symbol}")`)),
+      assertAccepted(returning(`trade("${symbol}")`)),
       seededRandom(0),
       emptyMemory(),
       hostOf({ ...hostInputOf(state), observation })
@@ -259,58 +241,23 @@ describe('charter S3-4: mine_step, trade_step and minigame_step', () => {
     expect(returnedCommand(report)).toBe('buy(Fe, 2)');
   });
 
-  it('trade_step is None while the market is not open and cannot be entered from here', () => {
+  it('trade() is None while the market is not open and cannot be entered from here', () => {
     const state = make({ gamePhase: 'STAR_SYSTEM_HUB' });
-    expect(returnedCommand(runWithState(returning('trade_step("Fe")'), state))).toBe('none');
-  });
-
-  it('minigame_step assists an open minigame once, then waits while its result is held', () => {
-    const state = make({ gamePhase: 'STAR_SYSTEM_HUB' });
-    const open = { ...observe(state, REGISTRY), activeMinigame: 'ORBIT_TRIM' };
-    const source = returning('minigame_step()');
-    const fresh = runProgram(
-      assertAccepted(source),
-      seededRandom(0),
-      emptyMemory(),
-      hostOf({ ...hostInputOf(state), observation: open })
-    );
-    expect(returnedCommand(fresh)).toBe('assist()');
-    const assisted = dictOf([['_helper_assisted', strValue('ORBIT_TRIM')]]);
-    const held = runProgram(
-      assertAccepted(source),
-      seededRandom(0),
-      assisted,
-      hostOf({ ...hostInputOf(state), observation: open })
-    );
-    expect(returnedCommand(held)).toBe('none');
-    expect(returnedCommand(runWithState(source, state))).toBe('none');
-  });
-
-  it('minigame_step forgets the assisted kind once no minigame is open', () => {
-    const state = make({ gamePhase: 'STAR_SYSTEM_HUB' });
-    const assisted = dictOf([['_helper_assisted', strValue('ORBIT_TRIM')]]);
-    const report = runProgram(
-      assertAccepted(returning('minigame_step()')),
-      seededRandom(0),
-      assisted,
-      hostOf(hostInputOf(state))
-    );
-    expect(returnedCommand(report)).toBe('none');
-    expect(memoryEntry(report, '_helper_assisted')).toEqual({ type: 'None' });
+    expect(returnedCommand(runWithState(returning('trade("Fe")'), state))).toBe('none');
   });
 });
 
-describe('charter S3-4: travel_step plots, warps, tolls and discoveries', () => {
+describe('charter S3-4: travel() plots, warps, tolls and discoveries', () => {
   const target = SOL_NEIGHBORS[0] ?? '';
 
   it('is None once the ship is at the target system', () => {
     const state = hubScanned();
-    expect(returnedCommand(runWithState(returning(`travel_step("${HERE}")`), state))).toBe('none');
+    expect(returnedCommand(runWithState(returning(`travel("${HERE}")`), state))).toBe('none');
   });
 
   it('is None for a system the map does not know, as for a missing one', () => {
     const state = hubScanned();
-    expect(returnedCommand(runWithState(returning('travel_step("no-such-system")'), state))).toBe(
+    expect(returnedCommand(runWithState(returning('travel("no-such-system")'), state))).toBe(
       'none'
     );
   });
@@ -318,7 +265,7 @@ describe('charter S3-4: travel_step plots, warps, tolls and discoveries', () => 
   it('plots the first leg of the route to a direct neighbour', () => {
     const state = make({ ...hubScanned(), activeRoute: [] });
     expect(getDirectNeighborIds(HERE, BASE.universeEdges)).toContain(target);
-    expect(returnedCommand(runWithState(returning(`travel_step("${target}")`), state))).toBe(
+    expect(returnedCommand(runWithState(returning(`travel("${target}")`), state))).toBe(
       `plot_route(${target})`
     );
   });
@@ -329,15 +276,13 @@ describe('charter S3-4: travel_step plots, warps, tolls and discoveries', () => 
       activeRoute: [target],
       currentEnergy: BASE.maxEnergy,
     });
-    expect(returnedCommand(runWithState(returning(`travel_step("${target}")`), state))).toBe(
-      'warp()'
-    );
+    expect(returnedCommand(runWithState(returning(`travel("${target}")`), state))).toBe('warp()');
   });
 
   it('clears a plotted route that does not start with the next hop', () => {
     const other = SOL_NEIGHBORS.find((id) => id !== target) ?? '';
     const state = make({ ...hubScanned(), activeRoute: [other] });
-    expect(returnedCommand(runWithState(returning(`travel_step("${target}")`), state))).toBe(
+    expect(returnedCommand(runWithState(returning(`travel("${target}")`), state))).toBe(
       'clear_route()'
     );
   });
@@ -348,14 +293,12 @@ describe('charter S3-4: travel_step plots, warps, tolls and discoveries', () => 
       activeRoute: [],
       activeHop: { fromNodeId: HERE, toNodeId: target, remainingSeconds: 60, energyCost: 5 },
     });
-    expect(returnedCommand(runWithState(returning(`travel_step("${target}")`), state))).toBe(
-      'none'
-    );
+    expect(returnedCommand(runWithState(returning(`travel("${target}")`), state))).toBe('none');
   });
 
   it('acknowledges a pirate toll before anything else', () => {
     const state = make({ gamePhase: 'PIRATE_LOSS' });
-    expect(returnedCommand(runWithState(returning(`travel_step("${target}")`), state))).toBe(
+    expect(returnedCommand(runWithState(returning(`travel("${target}")`), state))).toBe(
       'acknowledge_toll()'
     );
   });
@@ -365,7 +308,7 @@ describe('charter S3-4: travel_step plots, warps, tolls and discoveries', () => 
       ...hubScanned(),
       lastDiscovery: { symbol: 'Fe', atomicNumber: 26, source: 'MINING' },
     });
-    expect(returnedCommand(runWithState(returning(`travel_step("${target}")`), state))).toBe(
+    expect(returnedCommand(runWithState(returning(`travel("${target}")`), state))).toBe(
       'close_discovery()'
     );
   });
@@ -374,7 +317,7 @@ describe('charter S3-4: travel_step plots, warps, tolls and discoveries', () => 
 describe('charter S3-4: a fault inside the library is reported where the script called it', () => {
   it('reports a comparison fault inside sort_by at the script line that called sort_by', () => {
     const source = [
-      'from pybot.helpers import sort_by',
+      'from pybot.v1 import sort_by',
       '',
       'def identity(item):',
       '    return item',
@@ -398,13 +341,13 @@ describe('charter S3-4: the library is its own namespace, and its privates stay 
   it('reads its own next_hop, not a def of the same name in the script', () => {
     const target = SOL_NEIGHBORS[0] ?? '';
     const source = [
-      'from pybot.helpers import travel_step',
+      'from pybot.v1 import travel',
       '',
       'def next_hop(system_id):',
       '    return None',
       '',
       'def main():',
-      `    return travel_step("${target}")`,
+      `    return travel("${target}")`,
       '',
     ].join('\n');
     const state = make({ ...hubScanned(), activeRoute: [] });
@@ -424,16 +367,16 @@ describe('charter S3-4: the library is its own namespace, and its privates stay 
     expect(diagnostics.length).toBeGreaterThan(0);
   });
 
-  it('reads a helper through the module name after import pybot', () => {
+  it('reads a helper through the module name after import pybot.v1', () => {
     const source = [
-      'import pybot',
-      'from pybot.state import memory',
+      'import pybot.v1',
+      'from pybot.v1 import memory',
       '',
       'def size(text):',
       '    return len(text)',
       '',
       'def main():',
-      '    memory["out"] = pybot.max_by(["a", "bbb"], size)',
+      '    memory["out"] = pybot.v1.max_by(["a", "bbb"], size)',
       '    return None',
       '',
     ].join('\n');
@@ -445,13 +388,12 @@ describe('charter S3-4: the library is its own namespace, and its privates stay 
 
 describe('charter S3-4: the library is a valid PyBot program', () => {
   const preludeImports = [
-    'from pybot.state import ship, system, market, minigame, legal, memory',
-    'from pybot.commands import (',
-    '    acknowledge_result, acknowledge_toll, assist, back_to_system, buy, clear_route,',
-    '    close_discovery, enter_market, land, leave_market, mine, orbit, plot_route,',
-    '    scan_body, scan_system, sell, take_off, warp,',
+    'from pybot.v1 import (',
+    '    acknowledge_toll, back_to_system, buy, clear_route, close_discovery,',
+    '    enter_market, land, leave_market, legal, market, next_hop, orbit,',
+    '    plot_route, scan_body, scan_system, select_mining_element, sell,',
+    '    ship, system, take_off, warp,',
     ')',
-    'from pybot.queries import next_hop',
   ].join('\n');
   const asScript = `${preludeImports}\n${PRELUDE_SOURCE}\ndef main():\n    return None\n`;
 
@@ -461,7 +403,7 @@ describe('charter S3-4: the library is a valid PyBot program', () => {
 
   it('is only defs, so no top-level statement runs when the library is imported', () => {
     const body = assertAccepted(asScript).module.body;
-    const library = body.slice(3, -1);
+    const library = body.slice(1, -1);
     expect(library.length).toBeGreaterThan(0);
     expect(library.every((statement) => statement.kind === 'FunctionDef')).toBe(true);
   });

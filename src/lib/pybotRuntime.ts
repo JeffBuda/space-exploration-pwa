@@ -19,6 +19,8 @@ import { isRegistryCallable } from '@/pybot/host/intents';
 import type { PlannedAction } from '@/pybot/host/plannedAction';
 import { runAndPlan } from '@/pybot/host/runAndPlan';
 import {
+  hostMinigamePlan,
+  isMinigamePhase,
   jsonToValue,
   knownMapOf,
   observeWithRegistry,
@@ -213,6 +215,26 @@ export interface PyBotTrialOutcome {
   readonly memoryKeys: readonly string[];
 }
 
+/** A minigame trial: the host resolves the d100 roll itself, so the script is never run. */
+function minigameTrial(state: GameState, reduce: PyBotStepReducer): PyBotTrialOutcome {
+  const plan = hostMinigamePlan(state);
+  const valid =
+    plan !== null &&
+    isRegistryCallable(plan.action.type) &&
+    toGameActions([plan.action]).reduce((current, action) => reduce(current, action), state) !==
+      state;
+  return {
+    ok: true,
+    diagnostics: [],
+    commandText: valid ? `${plan.command.verb}()` : null,
+    plannedActionTypes: valid ? [plan.action.type] : [],
+    consoleLines: ['Host resolves minigame via d100 roll (script skipped)'],
+    fault: null,
+    instructionsUsed: 0,
+    memoryKeys: Object.keys(state.pybot.memory),
+  };
+}
+
 /**
  * Run a read-only Trial run of `source` against `state` without mutating or dispatching.
  * Used by both the Comms PyBot tab ("Test now") and StarBot (`pybot test`).
@@ -235,6 +257,9 @@ export function runPyBotTrial(
       instructionsUsed: 0,
       memoryKeys: Object.keys(state.pybot.memory),
     };
+  }
+  if (isMinigamePhase(state)) {
+    return minigameTrial(state, reduce);
   }
   const runnerState = toPyBotRunnerState(state.pybot, state.originalSeed);
   const runnerGameState: RunnerGameState = state;

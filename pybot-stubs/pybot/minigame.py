@@ -10,7 +10,8 @@ class Minigame:
     """Read-only active minigame state (`minigame`).
 
     Invariants:
-        When `result_pending` is `True`, call `acknowledge_result()` before issuing another command.
+        When an AutoPylot script is active during `Phase.MINIGAME`, the host skips invoking `main()`
+        and automatically resolves the minigame using the seeded d100 assist roll.
 
     Attributes:
         active: Active minigame kind string, or `None` when none is open. Visibility: always.

@@ -1,8 +1,7 @@
-# The PyBot helper library (API.md section 3). `from pybot import *` binds these names.
+# The PyBot v1 helper library (API.md section 3). `from pybot.v1 import ...` binds these names.
 # This file is the source: src/pybot/prelude/helpers.generated.ts is rendered from it by `npm run pybot:sync`,
 # and scripts/pybot/golden.py runs it under CPython. A helper reads the game and returns the next command, or None
-# when it has nothing to do now. Each one issues only verbs that `legal` lists. The only progress a helper keeps is
-# in memory under a `_helper_` key (API.md section 3), and only where the game state alone cannot say what happened.
+# when it has nothing to do now. Each one issues only verbs that `legal` lists.
 
 
 def sort_by(items, fn):
@@ -48,27 +47,10 @@ def _quote(symbol):
     return None
 
 
-def minigame_step():
-    if minigame.result_pending:
-        if "acknowledge_result" in legal:
-            return acknowledge_result()
-        return None
-    if minigame.active is None:
-        if memory.get("_helper_assisted") is not None:
-            memory["_helper_assisted"] = None
-        return None
-    if memory.get("_helper_assisted") == minigame.active:
-        return None
-    if "assist" in legal:
-        memory["_helper_assisted"] = minigame.active
-        return assist()
-    return None
-
-
-def survey_step():
+def survey():
     if "scan_system" in legal and not system.scanned:
         return scan_system()
-    if ship.phase == "ORBITING_BODY":
+    if ship.is_orbiting():
         body = system.selected_body
         if body is not None and not body.scanned and "scan_body" in legal:
             return scan_body(body.id)
@@ -82,46 +64,46 @@ def survey_step():
     return None
 
 
-def mine_step(symbol, units):
-    if ship.cargo.get(symbol, 0) >= units:
-        if ship.phase == "LANDED_MINING" and "take_off" in legal:
+def mine(symbol, units):
+    if ship.cargo_amount(symbol) >= units:
+        if ship.is_mining() and "take_off" in legal:
             return take_off()
         return None
-    if ship.phase == "LANDED_MINING":
+    if ship.is_mining():
         body = system.selected_body
         if body is not None and symbol in body.minable:
-            if ship.mining_element != symbol and "mine" in legal:
-                return mine(symbol)
+            if ship.mining_element != symbol and "select_mining_element" in legal:
+                return select_mining_element(symbol)
             return None
         if "take_off" in legal:
             return take_off()
         return None
-    if ship.phase == "ORBITING_BODY":
+    if ship.is_orbiting():
         body = system.selected_body
         if body is None or not body.scanned:
-            return survey_step()
+            return survey()
         if symbol in body.minable and body.safety == "Safe" and "land" in legal:
             return land()
         if "back_to_system" in legal:
             return back_to_system()
         return None
-    if ship.phase == "STAR_SYSTEM_HUB":
+    if ship.in_star_system_hub():
         for body in system.bodies:
             if body.scanned and body.safety == "Safe" and symbol in body.minable:
                 if "orbit" in legal:
                     return orbit(body.id)
                 return None
-        return survey_step()
+        return survey()
     return None
 
 
-def trade_step(symbol):
+def trade(symbol):
     if not market.open:
         if "enter_market" in legal:
             return enter_market()
         return None
     quote = _quote(symbol)
-    held = ship.cargo.get(symbol, 0)
+    held = ship.cargo_amount(symbol)
     if quote is not None and held > 0 and "sell" in legal:
         return sell(symbol, held)
     if quote is not None and quote.ask > 0 and "buy" in legal:
@@ -136,8 +118,8 @@ def trade_step(symbol):
     return None
 
 
-def travel_step(system_id):
-    if ship.phase == "PIRATE_LOSS":
+def travel(system_id):
+    if ship.in_pirate_loss():
         if "acknowledge_toll" in legal:
             return acknowledge_toll()
         return None
@@ -148,7 +130,7 @@ def travel_step(system_id):
     hop = next_hop(system_id)
     if hop is None:
         return None
-    if len(ship.route) > 0:
+    if ship.has_route():
         if ship.route[0] != hop:
             if "clear_route" in legal:
                 return clear_route()

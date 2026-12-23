@@ -6,28 +6,35 @@
 export { AUTOBOT_SURVEY_CHARTER_ID, AUTOBOT_SURVEY_CHARTER_SOURCE } from './pybotPresetSurvey';
 export { FULL_CODEX_EXPLORER_SOURCE } from './pybotPresetExplorer';
 
-export const STARTER_MINER_SOURCE = `# Auto-Miner & Port Seller (PlayKit / PyBot)
+export const STARTER_MINER_SOURCE = `# Auto-Miner & Port Seller (PlayKit / PyBot v1)
 # Mines a target element, respects energy reserves, and sells safely at the nearest port.
-from pybot.state import legal, market, memory, minigame, ship, system
-from pybot.commands import (
-    acknowledge_result,
-    assist,
+# Active minigames are resolved automatically by the host via the d100 roll.
+from pybot.v1 import (
+    Element,
     clear_route,
     dock,
     enter_market,
     leave_market,
+    legal,
+    market,
+    memory,
+    mine,
+    nearest_port,
     plot_route,
+    safe_energy_for,
+    safe_next_hop,
     sell,
+    ship,
+    survey,
+    system,
+    transit_expense,
     undock,
     warp,
 )
-from pybot.helpers import mine_step, survey_step
-from pybot.queries import nearest_port, safe_energy_for, safe_next_hop, transit_expense
 
-DEFAULT_SYMBOL = "Fe"
+DEFAULT_SYMBOL = Element.Fe
 DEFAULT_TARGET_UNITS = 6
 DEFAULT_MIN_ENERGY_RESERVE = 20
-DEFAULT_ALLOW_MINIGAME_D100 = False
 
 
 def get_setting(section, key, fallback):
@@ -39,26 +46,11 @@ def main():
     symbol = get_setting("miner", "symbol", DEFAULT_SYMBOL)
     target_units = get_setting("miner", "target_units", DEFAULT_TARGET_UNITS)
     reserve = get_setting("orders", "min_energy_reserve", DEFAULT_MIN_ENERGY_RESERVE)
-    allow_d100 = get_setting("orders", "allow_minigame_d100", DEFAULT_ALLOW_MINIGAME_D100)
 
-    if ship.phase == "MINIGAME":
-        if allow_d100:
-            if minigame.result_pending and "acknowledge_result" in legal:
-                memory["_status"] = "Acknowledging d100 assist result"
-                memory["_holding"] = False
-                return acknowledge_result()
-            if minigame.active is not None and "assist" in legal:
-                memory["_status"] = "Rolling d100 assist"
-                memory["_holding"] = False
-                return assist()
-        memory["_status"] = "Waiting for minigame at the helm"
-        memory["_holding"] = True
-        return None
-
-    held = ship.cargo.get(symbol, 0)
+    held = ship.cargo_amount(symbol)
     if held >= target_units:
         if system.has_spaceport:
-            if ship.phase == "STAR_SYSTEM_HUB" and "dock" in legal:
+            if ship.in_star_system_hub() and "dock" in legal:
                 memory["_status"] = "Docking to sell " + symbol
                 memory["_holding"] = False
                 return dock()
@@ -76,9 +68,9 @@ def main():
         if port is not None and port != ship.location:
             hop = safe_next_hop(port)
             if hop is not None:
-                if len(ship.route) > 0 and ship.route[0] != hop and "clear_route" in legal:
+                if ship.has_route() and ship.route[0] != hop and "clear_route" in legal:
                     return clear_route()
-                if len(ship.route) == 0 and "plot_route" in legal:
+                if not ship.has_route() and "plot_route" in legal:
                     memory["_status"] = "Routing to port " + port
                     memory["_holding"] = False
                     return plot_route(hop)
@@ -97,18 +89,18 @@ def main():
                     memory["_holding"] = False
                     return warp()
 
-    if ship.phase == "SPACEPORT_WELCOME" and "undock" in legal:
+    if ship.in_spaceport_welcome() and "undock" in legal:
         memory["_status"] = "Undocking to mine " + symbol
         memory["_holding"] = False
         return undock()
 
-    step_cmd = mine_step(symbol, target_units)
-    if step_cmd is not None:
+    mine_cmd = mine(symbol, target_units)
+    if mine_cmd is not None:
         memory["_status"] = "Mining " + symbol + " (" + str(held) + "/" + str(target_units) + ")"
         memory["_holding"] = False
-        return step_cmd
+        return mine_cmd
 
-    survey_cmd = survey_step()
+    survey_cmd = survey()
     if survey_cmd is not None:
         memory["_status"] = "Surveying for " + symbol
         memory["_holding"] = False
@@ -119,29 +111,36 @@ def main():
     return None
 `;
 
-export const CONTRACT_TRADER_SOURCE = `# Contract Runner & Trader (PlayKit / PyBot)
+export const CONTRACT_TRADER_SOURCE = `# Contract Runner & Trader (PlayKit / PyBot v1)
 # Delivers active contracts, accepts safe affordable jobs, and sells cargo at spaceports.
-from pybot.state import contracts, legal, market, memory, minigame, ship, system
-from pybot.commands import (
+# Active minigames are resolved automatically by the host via the d100 roll.
+from pybot.v1 import (
     accept_contract,
-    acknowledge_result,
-    assist,
     clear_route,
     complete_contract,
+    contracts,
     dock,
     enter_job_board,
     enter_market,
     leave_job_board,
     leave_market,
+    legal,
+    market,
+    memory,
+    nearest_port,
     plot_route,
+    safe_energy_for,
+    safe_next_hop,
+    safe_reachable,
     sell,
+    ship,
+    system,
+    transit_expense,
     warp,
 )
-from pybot.queries import nearest_port, safe_energy_for, safe_next_hop, safe_reachable, transit_expense
 
 DEFAULT_CREDIT_RESERVE = 300
 DEFAULT_MIN_ENERGY_RESERVE = 20
-DEFAULT_ALLOW_MINIGAME_D100 = False
 
 
 def get_setting(section, key, fallback):
@@ -155,9 +154,9 @@ def fly_safe(target_id, reserve):
         memory["_status"] = "No pirate-safe route to " + target_id
         memory["_control"] = "PAUSE"
         return None
-    if len(ship.route) > 0 and ship.route[0] != hop and "clear_route" in legal:
+    if ship.has_route() and ship.route[0] != hop and "clear_route" in legal:
         return clear_route()
-    if len(ship.route) == 0 and "plot_route" in legal:
+    if not ship.has_route() and "plot_route" in legal:
         memory["_status"] = "Plotting safe route to " + target_id
         memory["_holding"] = False
         return plot_route(hop)
@@ -180,20 +179,9 @@ def fly_safe(target_id, reserve):
 
 def main():
     reserve = get_setting("orders", "min_energy_reserve", DEFAULT_MIN_ENERGY_RESERVE)
-    allow_d100 = get_setting("orders", "allow_minigame_d100", DEFAULT_ALLOW_MINIGAME_D100)
     credit_reserve = get_setting("trader", "credit_reserve", DEFAULT_CREDIT_RESERVE)
 
-    if ship.phase == "MINIGAME":
-        if allow_d100:
-            if minigame.result_pending and "acknowledge_result" in legal:
-                return acknowledge_result()
-            if minigame.active is not None and "assist" in legal:
-                return assist()
-        memory["_status"] = "Waiting for minigame at the helm"
-        memory["_holding"] = True
-        return None
-
-    if ship.phase == "IN_TRANSIT":
+    if ship.in_transit():
         memory["_status"] = "In warp transit"
         memory["_holding"] = True
         return None
@@ -204,10 +192,10 @@ def main():
         memory["_holding"] = False
         return complete_contract(cid)
 
-    if ship.phase == "SPACEPORT_MARKET":
-        if ship.cargo_used > 0 and "sell" in legal:
+    if ship.in_market():
+        if ship.has_cargo() and "sell" in legal:
             for quote in market.prices:
-                qty = ship.cargo.get(quote.symbol, 0)
+                qty = ship.cargo_amount(quote.symbol)
                 if qty > 0:
                     memory["_status"] = "Selling " + str(qty) + " " + quote.symbol
                     memory["_holding"] = False
@@ -216,7 +204,7 @@ def main():
             return leave_market()
         return None
 
-    if ship.phase == "SPACEPORT_JOB_BOARD":
+    if ship.in_job_board():
         best_offer = None
         best_bid = -1
         for offer in contracts.offers:
@@ -235,15 +223,15 @@ def main():
 
     if len(contracts.active) > 0:
         goal = contracts.active[0].to
-        if goal == ship.location and ship.phase == "STAR_SYSTEM_HUB" and "dock" in legal:
+        if goal == ship.location and ship.in_star_system_hub() and "dock" in legal:
             return dock()
         if goal != ship.location:
             return fly_safe(goal, reserve)
 
     if system.has_spaceport:
-        if ship.phase == "STAR_SYSTEM_HUB" and "dock" in legal:
+        if ship.in_star_system_hub() and "dock" in legal:
             return dock()
-        if ship.cargo_used > 0 and "enter_market" in legal:
+        if ship.has_cargo() and "enter_market" in legal:
             return enter_market()
         if memory.get("checked_board_at", "") != ship.location and "enter_job_board" in legal:
             return enter_job_board()
@@ -257,9 +245,9 @@ def main():
     return None
 `;
 
-export const RECON_PROBE_STARTER_SOURCE = `# Recon Probe Starter (Fluent v1 Probe API)
+export const RECON_PROBE_STARTER_SOURCE = `# Recon Probe Starter (PyBot v1 Probe API)
 # Surveys each system completely before hopping onward and counts hops in notes.
-from pybot.fluent.v1.probe import log, notes, recon
+from pybot.v1.probe import log, notes, recon
 
 
 def survey_here():
@@ -286,14 +274,14 @@ def main():
     return recon.first_action([survey_here, hop_forward])
 `;
 
-export const BLANK_CUSTOM_SCRIPT_SOURCE = `# Custom AutoPylot Script (Fluent v1 Ship API)
+export const BLANK_CUSTOM_SCRIPT_SOURCE = `# Custom AutoPylot Script (PyBot v1 API)
 # Scans the current system and its bodies, resolving any interrupts first.
-from pybot.fluent.v1.ship import flight, notes
+from pybot.v1 import flight, notes
 
 
 def survey_or_hold():
     # Survey the current star system if anything remains unscanned.
-    action = flight.survey_system()
+    action = flight.survey()
     if action is not None:
         notes.write("_status", "Surveying current system")
         notes.write("_holding", False)
@@ -305,6 +293,6 @@ def survey_or_hold():
 
 
 def main():
-    # Handle active minigames or interrupts before running custom orders.
+    # Handle active interrupts before running custom orders.
     return flight.first_action([flight.handle_interrupts, survey_or_hold])
 `;

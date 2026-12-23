@@ -13,15 +13,21 @@ export type Callee =
 
 const user = (): Callee => ({ tag: 'user' });
 
-/** The pybot helpers and pure-Python fluent helpers could keep their arguments, so they count as user functions. */
+/** The pybot helpers and pure-Python v1 helpers could keep their arguments, so they count as user functions. */
+const PURE_PYBOT_MODULES: readonly string[] = Object.freeze([
+  'pybot',
+  'pybot.v1',
+  'pybot.helpers',
+  'pybot.v1.helpers',
+  'pybot.v1.cargo',
+  'pybot.v1.exchange',
+  'pybot.v1.flight',
+  'pybot.v1.probe.log',
+  'pybot.v1.probe.recon',
+]);
+
 function isPurePyBotModule(module: string): boolean {
-  if (module === 'pybot' || module === 'pybot.helpers') {
-    return true;
-  }
-  return (
-    (module.startsWith('pybot.fluent.v1.ship.') || module.startsWith('pybot.fluent.v1.probe.')) &&
-    !module.endsWith('.notes')
-  );
+  return PURE_PYBOT_MODULES.includes(module);
 }
 
 function fromModule(module: string, member: string): Callee {

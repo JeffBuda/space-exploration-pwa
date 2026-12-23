@@ -14,7 +14,7 @@ import { fail, ok, type Outcome } from './outcome';
 import { done, failure, type Step, type VmState } from './state';
 import { boolValue, dictValue, intValue, NONE, typeName, type DictKey, type Value } from './values';
 
-const NOTES_PREFIX = 'pybot.fluent.v1.notes.';
+const NOTES_PREFIX = 'pybot.v1.notes.';
 
 export function isFluentNotesFn(name: string): boolean {
   return name.startsWith(NOTES_PREFIX);

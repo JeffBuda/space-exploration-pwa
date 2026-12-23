@@ -4,11 +4,11 @@ import { FLUENT_SOURCE } from '../prelude/fluent.generated';
 import { boolValue, floatValue, intValue, NONE, strValue, type Value } from './values';
 
 const MODULE_PREFIXES: readonly (readonly [string, string])[] = Object.freeze([
-  ['pybot.fluent.v1.ship.cargo', '__ship_cargo_'],
-  ['pybot.fluent.v1.ship.exchange', '__ship_exchange_'],
-  ['pybot.fluent.v1.ship.flight', '__ship_flight_'],
-  ['pybot.fluent.v1.probe.log', '__probe_log_'],
-  ['pybot.fluent.v1.probe.recon', '__probe_recon_'],
+  ['pybot.v1.cargo', '__ship_cargo_'],
+  ['pybot.v1.exchange', '__ship_exchange_'],
+  ['pybot.v1.flight', '__ship_flight_'],
+  ['pybot.v1.probe.log', '__probe_log_'],
+  ['pybot.v1.probe.recon', '__probe_recon_'],
 ]);
 
 function constantDefault(literal: Literal): Value {

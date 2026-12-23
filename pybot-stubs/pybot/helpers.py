@@ -1,4 +1,4 @@
-"""PyBot prelude helpers imported explicitly via `from pybot.helpers import ...` or `from pybot import ...`."""
+"""PyBot v1 prelude helpers imported explicitly via `from pybot.v1 import ...` or `from pybot.helpers import ...`."""
 
 from __future__ import annotations
 
@@ -14,8 +14,7 @@ def sort_by(items: list[Any], fn: Callable[[Any], Any]) -> list[Any]:
 
     Example:
         ```python
-        from pybot.helpers import sort_by
-        from pybot.state import market
+        from pybot.v1 import market, sort_by
 
         def bid_of(price):
             return price.bid
@@ -38,8 +37,7 @@ def max_by(items: list[Any], fn: Callable[[Any], Any]) -> Any:
 
     Example:
         ```python
-        from pybot.helpers import max_by
-        from pybot.state import market
+        from pybot.v1 import market, max_by
 
         def bid_of(price):
             return price.bid
@@ -62,8 +60,7 @@ def min_by(items: list[Any], fn: Callable[[Any], Any]) -> Any:
 
     Example:
         ```python
-        from pybot.helpers import min_by
-        from pybot.state import market
+        from pybot.v1 import market, min_by
 
         def ask_of(price):
             return price.ask
@@ -77,25 +74,11 @@ def min_by(items: list[Any], fn: Callable[[Any], Any]) -> Any:
     ...
 
 
-def minigame_step() -> Any:
-    """Return `acknowledge_result()` or `assist()` when a minigame needs action, else `None`.
-
-    Example:
-        step = minigame_step()
-        if step is not None:
-            return step
-
-    Returns:
-        A command value or `None`.
-    """
-    ...
-
-
-def survey_step() -> Any:
+def survey() -> Any:
     """Return the next command to scan the current system and its unscanned bodies.
 
     Example:
-        return survey_step()
+        return survey()
 
     Returns:
         A command value or `None` when the current system is fully surveyed.
@@ -103,15 +86,15 @@ def survey_step() -> Any:
     ...
 
 
-def mine_step(symbol: str, units: int) -> Any:
+def mine(symbol: str, units: int) -> Any:
     """Return the next command to land on a safe body and mine until `units` of `symbol` are held.
 
     Args:
-        symbol: Element symbol to extract.
+        symbol: Element symbol to extract (e.g. `Element.Fe`).
         units: Target cargo units count.
 
     Example:
-        return mine_step("Fe", 6)
+        return mine(Element.Fe, 6)
 
     Returns:
         A command value or `None` once the target is met.
@@ -119,14 +102,14 @@ def mine_step(symbol: str, units: int) -> Any:
     ...
 
 
-def trade_step(symbol: str) -> Any:
+def trade(symbol: str) -> Any:
     """Return the next command to enter the market, sell held `symbol`, or buy affordable units.
 
     Args:
-        symbol: Element symbol to trade.
+        symbol: Element symbol to trade (e.g. `Element.Fe`).
 
     Example:
-        return trade_step("Fe")
+        return trade(Element.Fe)
 
     Returns:
         A command value or `None`.
@@ -134,14 +117,14 @@ def trade_step(symbol: str) -> Any:
     ...
 
 
-def travel_step(system_id: str) -> Any:
+def travel(system_id: str) -> Any:
     """Return the next command to handle hazards and travel toward `system_id`.
 
     Args:
         system_id: Destination star system identifier.
 
     Example:
-        return travel_step("sirius")
+        return travel("sirius")
 
     Returns:
         A command value or `None` once arrived or while waiting on transit.

@@ -110,6 +110,38 @@ describe('step — execution semantics (SPEC.md §4)', () => {
     expect(ended.dirty).toBe(true);
   });
 
+  it('skips invoking the script during MINIGAME and resolves automatically via host d100 assist + acknowledge', () => {
+    // Even a script that would immediately divide by zero is never called during MINIGAME.
+    const crashingDeps = makeDeps('def main():\n    return 1 / 0\n');
+    const initialBot = activeBot(7, { kept: 'yes' });
+    const minigameState: GameState = {
+      ...PHASE_STATES.MINIGAME,
+      elapsedSeconds: 12,
+    };
+
+    const assisted = step(minigameState, initialBot, crashingDeps);
+    expect(assisted.executed).toBe(true);
+    expect(assisted.usage).toBeNull();
+    expect(assisted.actions.map((a) => a.type)).toEqual(['MINIGAME_ASSIST']);
+    expect(assisted.command).toEqual({ verb: 'assist', args: [] });
+    expect(assisted.pybot.mode).toBe('ACTIVE');
+    expect(assisted.pybot.counters).toEqual({ runs: 0, commandsSent: 1 });
+    expect(assisted.pybot.memory).toEqual(initialBot.memory);
+    expect(assisted.pybot.rng).toEqual(initialBot.rng);
+
+    const afterAssist = assisted.actions.reduce(
+      (current, action) => gameReducer(current, action),
+      minigameState
+    );
+    const acked = step({ ...afterAssist, elapsedSeconds: 13 }, assisted.pybot, crashingDeps);
+    expect(acked.executed).toBe(true);
+    expect(acked.usage).toBeNull();
+    expect(acked.actions.map((a) => a.type)).toEqual(['MINIGAME_ACKNOWLEDGE_RESULT']);
+    expect(acked.command).toEqual({ verb: 'acknowledge_result', args: [] });
+    expect(acked.pybot.mode).toBe('ACTIVE');
+    expect(acked.pybot.counters).toEqual({ runs: 0, commandsSent: 2 });
+  });
+
   it('triggers on offline wake after resolveOfflineProgression and clears offlineSeconds', () => {
     const source =
       'from pybot.state import memory, clock\ndef main():\n    memory["off"] = clock.offline_seconds\n    return None\n';

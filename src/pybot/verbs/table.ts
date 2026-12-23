@@ -67,7 +67,11 @@ export const VERB_SPECS: readonly VerbSpec[] = Object.freeze([
   verb('orbit', [str('body_id')], plans('SELECT_BODY', { bodyId: 'body_id' })),
   verb('scan_body', [str('body_id')], plans('START_OR_ADVANCE_SCAN', { bodyId: 'body_id' })),
   verb('land', [], plans('APPROACH_LANDING')),
-  verb('mine', [str('symbol')], plans('SELECT_MINING_ELEMENT', { elementSymbol: 'symbol' })),
+  verb(
+    'select_mining_element',
+    [str('symbol')],
+    plans('SELECT_MINING_ELEMENT', { elementSymbol: 'symbol' })
+  ),
   verb('take_off', [], plans('TAKE_OFF')),
   verb('back_to_system', [], plans('BACK_TO_SYSTEM')),
   verb('enter_market', [], plans('ENTER_MARKET')),

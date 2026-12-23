@@ -23,7 +23,7 @@ describe('the whitelisted modules import (PB-048, PB-144)', () => {
   it.each([
     ['import math', 'import math\ndef main():\n    return math.floor(2.5)\n'],
     ['import random', 'import random\ndef main():\n    return random.randint(1, 6)\n'],
-    ['import pybot', 'import pybot\ndef main():\n    return pybot.trade_step("Fe")\n'],
+    ['import pybot', 'import pybot\ndef main():\n    return pybot.trade("Fe")\n'],
     [
       'from math import sqrt, floor',
       'from math import sqrt, floor\ndef main():\n    return sqrt(floor(4.0))\n',

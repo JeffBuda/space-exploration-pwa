@@ -125,7 +125,7 @@ describe('charter S3-3: the pybot import binds helpers and queries together (S3-
   it('binds a helper and a query named in the same import', () => {
     const { host } = hostAnswering(() => NONE);
     const report = runWith(
-      'from pybot import route_cost, trade_step\n\ndef main():\n    return None\n',
+      'from pybot.v1 import route_cost, trade\n\ndef main():\n    return None\n',
       host
     );
     expect(report.outcome).toMatchObject({ status: 'returned' });

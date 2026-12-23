@@ -6,6 +6,7 @@ import { PYTHON_NAMES } from './knownMethods';
 import { LIST_METHODS } from './listMethods';
 import type { Method, MethodResult } from './methodTypes';
 import { fail, ok, type Outcome } from './outcome';
+import { recordMethodOf } from './recordMethods';
 import { STR_METHODS } from './stringMethods';
 import { typeName, type Value } from './values';
 
@@ -36,7 +37,14 @@ function tableFor(receiver: Value, name: string): BoundMethod | undefined {
   if (receiver.type === 'list') {
     return bind(LIST_METHODS, receiver, name);
   }
-  return receiver.type === 'dict' ? bind(DICT_METHODS, receiver, name) : undefined;
+  if (receiver.type === 'dict') {
+    return bind(DICT_METHODS, receiver, name);
+  }
+  if (receiver.type === 'record') {
+    const method = recordMethodOf(receiver, name);
+    return method === undefined ? undefined : (args, span) => method(receiver, args, span);
+  }
+  return undefined;
 }
 
 /**

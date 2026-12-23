@@ -1,6 +1,7 @@
 import { lookup } from '../../lib/records';
 import { verbNames } from '../verbs/table';
-import { FLUENT_MODULE_MEMBERS } from './fluentNames';
+import { ENUM_NAMES } from './enums';
+import { FLUENT_MODULE_MEMBERS, V1_SUBMODULES } from './fluentNames';
 
 export {
   canonicalModuleName,
@@ -14,7 +15,7 @@ export {
 
 /**
  * The names Check resolves (PLAN.md §4.1). Only Python builtins are ambient; all host records, verbs, helpers,
- * native queries, and Phase 1 virtual library functions require an explicit import.
+ * native queries, string enums, and Phase 1 virtual library functions require an explicit import.
  */
 
 export const HOST_GLOBALS: readonly string[] = Object.freeze([
@@ -83,11 +84,10 @@ const HELPERS: readonly string[] = Object.freeze([
   'sort_by',
   'max_by',
   'min_by',
-  'survey_step',
-  'mine_step',
-  'trade_step',
-  'travel_step',
-  'minigame_step',
+  'survey',
+  'mine',
+  'trade',
+  'travel',
 ]);
 
 const NATIVE_QUERIES: readonly string[] = Object.freeze([
@@ -126,6 +126,8 @@ const RANDOM_MEMBERS: readonly string[] = Object.freeze([
 ]);
 
 export const PYBOT_SUBMODULES: readonly string[] = Object.freeze([
+  'v1',
+  'enums',
   'telemetry',
   'sensors',
   'nav',
@@ -136,7 +138,6 @@ export const PYBOT_SUBMODULES: readonly string[] = Object.freeze([
   'queries',
   'helpers',
   'state',
-  'fluent',
 ]);
 
 export const PYBOT_TELEMETRY_MEMBERS: readonly string[] = Object.freeze([
@@ -169,8 +170,34 @@ export const PYBOT_DEBUG_MEMBERS: readonly string[] = Object.freeze([
   'dump_memory',
 ]);
 
+export const PYBOT_V1_MEMBERS: readonly string[] = Object.freeze([
+  ...new Set([
+    ...V1_SUBMODULES,
+    ...HELPERS,
+    ...NATIVE_QUERIES,
+    ...VERBS,
+    ...HOST_GLOBALS,
+    'state',
+    'commands',
+    'queries',
+    'helpers',
+    'debug',
+    'telemetry',
+    'sensors',
+    'nav',
+    'log',
+  ]),
+]);
+
 export const PYBOT_MEMBERS: readonly string[] = Object.freeze([
-  ...new Set([...PYBOT_SUBMODULES, ...HELPERS, ...NATIVE_QUERIES, ...VERBS, ...HOST_GLOBALS]),
+  ...new Set([
+    ...PYBOT_SUBMODULES,
+    ...ENUM_NAMES,
+    ...HELPERS,
+    ...NATIVE_QUERIES,
+    ...VERBS,
+    ...HOST_GLOBALS,
+  ]),
 ]);
 
 /** The modules a script may import (PLAN.md §4.1), and the members each one exposes. */
@@ -178,6 +205,16 @@ export const MODULE_MEMBERS: Readonly<Record<string, readonly string[]>> = Objec
   math: MATH_MEMBERS,
   random: RANDOM_MEMBERS,
   pybot: PYBOT_MEMBERS,
+  'pybot.v1': PYBOT_V1_MEMBERS,
+  'pybot.v1.state': HOST_GLOBALS,
+  'pybot.v1.commands': VERBS,
+  'pybot.v1.queries': NATIVE_QUERIES,
+  'pybot.v1.helpers': HELPERS,
+  'pybot.v1.debug': PYBOT_DEBUG_MEMBERS,
+  'pybot.v1.telemetry': PYBOT_TELEMETRY_MEMBERS,
+  'pybot.v1.sensors': PYBOT_SENSORS_MEMBERS,
+  'pybot.v1.nav': PYBOT_NAV_MEMBERS,
+  'pybot.v1.log': PYBOT_LOG_MEMBERS,
   'pybot.telemetry': PYBOT_TELEMETRY_MEMBERS,
   'pybot.sensors': PYBOT_SENSORS_MEMBERS,
   'pybot.nav': PYBOT_NAV_MEMBERS,
@@ -199,10 +236,12 @@ export const RESERVED_NAMES: readonly string[] = Object.freeze([...HOST_GLOBALS,
 
 /** Ordered table mapping un-imported PyBot symbols to the module a player should import them from. */
 const IMPORT_SUGGESTION_GROUPS: readonly (readonly [string, readonly string[]])[] = Object.freeze([
-  ['pybot', HELPERS],
-  ['pybot', NATIVE_QUERIES],
-  ['pybot.state', HOST_GLOBALS],
-  ['pybot.commands', VERBS],
+  ['pybot.v1', ENUM_NAMES],
+  ['pybot.v1', HELPERS],
+  ['pybot.v1', NATIVE_QUERIES],
+  ['pybot.v1', HOST_GLOBALS],
+  ['pybot.v1', VERBS],
+  ['pybot.v1', V1_SUBMODULES],
   ['pybot.telemetry', PYBOT_TELEMETRY_MEMBERS],
   ['pybot.sensors', PYBOT_SENSORS_MEMBERS],
   ['pybot.nav', PYBOT_NAV_MEMBERS],
@@ -233,5 +272,8 @@ export function isPyBotSubmodule(name: string): boolean {
 /** Returns the child module name if `parent.attr` is itself an importable submodule. */
 export function submoduleOf(parent: string, attr: string): string | undefined {
   const child = `${parent}.${attr}`;
-  return isImportable(child) ? child : undefined;
+  if (isImportable(child)) {
+    return child;
+  }
+  return parent === 'pybot' && ENUM_NAMES.includes(attr) ? `pybot.v1.${attr}` : undefined;
 }

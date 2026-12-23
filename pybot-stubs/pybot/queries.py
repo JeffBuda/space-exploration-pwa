@@ -41,7 +41,7 @@ def reachable(system_id: str) -> bool:
 
     Example:
         if reachable("sirius"):
-            return travel_step("sirius")
+            return travel("sirius")
 
     Returns:
         `True` if reachable over known lanes, else `False`.

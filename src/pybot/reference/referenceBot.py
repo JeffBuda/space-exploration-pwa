@@ -1,37 +1,39 @@
 # PyBot v1 reference script (S5-1): discovers all 118 Periodic Table elements
 # and achieves CODEX_VICTORY using explicit imports only.
 
-from pybot.state import (
-    codex,
-    contracts,
-    legal,
-    market,
-    memory,
-    probes,
-    ship,
-    system,
-    universe,
-)
-from pybot.commands import (
+from pybot.v1 import (
+    Safety,
     acknowledge_toll,
     back_to_system,
     buy,
     chart_edge,
     close_discovery,
+    codex,
+    contracts,
     dismiss_notice,
+    energy_for,
     enter_market,
     land,
     leave_market,
-    mine,
+    legal,
+    market,
+    memory,
+    nearest_port,
+    next_hop,
     orbit,
+    probes,
+    reachable,
     scan_body,
     scan_system,
+    select_mining_element,
     sell,
+    ship,
     skip_time,
+    system,
     take_off,
+    travel,
+    universe,
 )
-from pybot.helpers import minigame_step, travel_step
-from pybot.queries import energy_for, nearest_port, next_hop, reachable
 
 ELEMENT_NUM = {
     "H": 1, "He": 2, "Li": 3, "Be": 4, "B": 5, "C": 6, "N": 7, "O": 8, "F": 9, "Ne": 10,
@@ -164,7 +166,7 @@ def want_cash():
 
 
 def handle_interrupts():
-    if ship.phase == "PIRATE_LOSS" and "acknowledge_toll" in legal:
+    if ship.in_pirate_loss() and "acknowledge_toll" in legal:
         return acknowledge_toll()
     if codex.pending_discovery and "close_discovery" in legal:
         return close_discovery()
@@ -172,7 +174,7 @@ def handle_interrupts():
         return dismiss_notice()
     if probes.retired_notice is not None and "dismiss_notice" in legal:
         return dismiss_notice()
-    return minigame_step()
+    return None
 
 
 def handle_transit():
@@ -205,8 +207,8 @@ def handle_mining():
         return None
     sym = first_undiscovered(body.minable)
     if sym is not None:
-        if ship.mining_element != sym and "mine" in legal:
-            return mine(sym)
+        if ship.mining_element != sym and "select_mining_element" in legal:
+            return select_mining_element(sym)
         if "skip_time" in legal:
             return skip_time(20)
         return None
@@ -215,8 +217,8 @@ def handle_mining():
         rate = element_rate(rich)
         record_rich_system(rate)
         if want_cash() and ship.cargo_used < MINING_CARGO_TARGET and rate >= min_cash_rate():
-            if ship.mining_element != rich and "mine" in legal:
-                return mine(rich)
+            if ship.mining_element != rich and "select_mining_element" in legal:
+                return select_mining_element(rich)
             if "skip_time" in legal:
                 return skip_time(20)
             return None
@@ -226,7 +228,7 @@ def handle_mining():
 
 
 def body_worth_landing(body):
-    if body.safety != "Safe":
+    if body.safety != Safety.SAFE:
         return False
     if first_undiscovered(body.minable) is not None:
         return True
@@ -318,7 +320,7 @@ def pick_body_in_system():
         if not body.scanned and first_undiscovered(body.resource_hints) is not None:
             return body
     for body in system.bodies:
-        if body.scanned and body.safety == "Safe" and first_undiscovered(body.minable) is not None:
+        if body.scanned and body.safety == Safety.SAFE and first_undiscovered(body.minable) is not None:
             return body
     if want_cash() and ship.cargo_used < MINING_CARGO_TARGET:
         floor_rate = min_cash_rate()
@@ -328,7 +330,7 @@ def pick_body_in_system():
                 if rich is not None and element_rate(rich) >= floor_rate:
                     return body
         for body in system.bodies:
-            if body.scanned and body.safety == "Safe":
+            if body.scanned and body.safety == Safety.SAFE:
                 rich = richest_symbol(body.minable)
                 if rich is not None and element_rate(rich) >= floor_rate:
                     return body
@@ -409,7 +411,7 @@ def navigate():
     cost = energy_for(hop)
     if cost is not None and ship.energy < cost:
         return None
-    return travel_step(target)
+    return travel(target)
 
 
 def handle_spaceport():
@@ -452,16 +454,16 @@ def main():
     cmd = handle_interrupts()
     if cmd is not None:
         return cmd
-    if ship.phase == "IN_TRANSIT":
+    if ship.in_transit():
         return handle_transit()
-    if ship.phase == "LANDED_MINING":
+    if ship.is_mining():
         return handle_mining()
-    if ship.phase == "ORBITING_BODY":
+    if ship.is_orbiting():
         return handle_orbit()
-    if ship.phase == "SPACEPORT_MARKET":
+    if ship.in_market():
         return handle_market()
-    if ship.phase == "SPACEPORT_WELCOME":
+    if ship.in_spaceport_welcome():
         return handle_spaceport()
-    if ship.phase == "STAR_SYSTEM_HUB":
+    if ship.in_star_system_hub():
         return handle_hub()
     return None

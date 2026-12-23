@@ -114,7 +114,7 @@ describe('autopylot / pybot status', () => {
     expect(card?.rows).toEqual([
       { label: 'Status', value: 'Fault' },
       { label: 'Script', value: 'Starter Miner' },
-      { label: 'Orders', value: 'Reserve 20 EN · Max 10 hops · d100 off' },
+      { label: 'Orders', value: 'Reserve 20 EN · Max 10 hops · Auto d100' },
       { label: 'Runs', value: '7' },
       { label: 'Commands', value: '3' },
       { label: 'Memory keys', value: '1' },

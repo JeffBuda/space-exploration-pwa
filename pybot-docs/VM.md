@@ -36,6 +36,7 @@ AutoPylot does not burn CPU on every animation frame. The runner (`src/pybot/run
 
 Key runtime guarantees:
 
+- **Automatic Minigame Resolution:** While AutoPylot is `ACTIVE` and the ship enters `Phase.MINIGAME`, the host **skips invoking `main()`** and automatically resolves the minigame via the seeded d100 roll (`MINIGAME_ASSIST` followed by `MINIGAME_ACKNOWLEDGE_RESULT`).
 - **Manual Override Precedence:** Manual player controls (docking, undocking, warping, pausing/aborting AutoPylot) always preempt automation.
 - **Fault Isolation:** On any runtime fault, AutoPylot enters `FAULT` mode, rolls back `memory` and `random`, records the fault details and call stack, and leaves manual flight controls fully responsive.
 - **Quiet Heartbeats:** If a heartbeat run returns `None`, makes no changes to `memory`, and prints nothing, it does not spam the log or dirty save state.

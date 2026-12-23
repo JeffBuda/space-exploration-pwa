@@ -1,36 +1,41 @@
 /**
- * Full 1:1 PyBot PlayKit reimplementation of AutoBot:
+ * Full 1:1 PyBot v1 PlayKit reimplementation of AutoBot:
  * - All 4 charter objectives (SURVEY_SYSTEMS, SCAN_CURRENT_SYSTEM, SCAN_LOCAL_BODIES, ROUTE_AND_SCAN)
- * - All 8 standing orders (energy reserve, max hops, scan systems/bodies, body filter,
- *   stop on safe/unsafe body, opt-in d100 assist)
+ * - Standing orders (energy reserve, max hops, scan systems/bodies, body filter, stop on safe/unsafe body)
  * - Safety guards: pirate-lane avoidance, transit credit expense check, energy reserve hold, phase gates
  * - Live progress counters, human-readable status reasons, auto-completion
+ * - Active minigames are resolved automatically by the host via the d100 roll (script skipped)
  */
 
 export const AUTOBOT_SURVEY_CHARTER_ID = 'autobot-survey-charter';
 
-export const AUTOBOT_SURVEY_CHARTER_SOURCE = `# AutoBot Survey Charter (PlayKit / PyBot)
+export const AUTOBOT_SURVEY_CHARTER_SOURCE = `# AutoBot Survey Charter (PlayKit / PyBot v1)
 # Edit constants below or use the Charter & Orders panel / StarBot commands.
-from pybot.state import codex, contracts, legal, memory, minigame, probes, ship, system, universe
-from pybot.commands import (
-    acknowledge_result,
-    assist,
+from pybot.v1 import (
+    Phase,
+    Safety,
     back_to_system,
     clear_route,
     close_discovery,
+    codex,
+    contracts,
     dismiss_notice,
+    legal,
+    memory,
     orbit,
     plot_route,
-    scan_body,
-    scan_system,
-    undock,
-    warp,
-)
-from pybot.queries import (
+    probes,
     safe_energy_for,
     safe_next_hop,
     safe_reachable,
+    scan_body,
+    scan_system,
+    ship,
+    system,
     transit_expense,
+    undock,
+    universe,
+    warp,
 )
 
 DEFAULT_OBJECTIVE = "SURVEY_SYSTEMS"
@@ -42,7 +47,6 @@ DEFAULT_SCAN_BODIES = True
 DEFAULT_BODY_FILTER = "ALL"
 DEFAULT_STOP_ON_SAFE_BODY = False
 DEFAULT_STOP_ON_UNSAFE_BODY = False
-DEFAULT_ALLOW_MINIGAME_D100 = False
 SYSTEM_SCAN_COST = 5
 
 
@@ -56,7 +60,6 @@ def get_orders():
         "body_filter": raw.get("body_filter", DEFAULT_BODY_FILTER),
         "stop_on_safe_body": raw.get("stop_on_safe_body", DEFAULT_STOP_ON_SAFE_BODY),
         "stop_on_unsafe_body": raw.get("stop_on_unsafe_body", DEFAULT_STOP_ON_UNSAFE_BODY),
-        "allow_minigame_d100": raw.get("allow_minigame_d100", DEFAULT_ALLOW_MINIGAME_D100),
     }
 
 
@@ -120,9 +123,9 @@ def sync_progress(charter, orders):
         if body.scanned and body.id not in seen:
             seen.append(body.id)
             updated["bodies_scanned"] = updated["bodies_scanned"] + 1
-            if orders["stop_on_safe_body"] and body.safety == "Safe":
+            if orders["stop_on_safe_body"] and body.safety == Safety.SAFE:
                 stop_hit = "Stop rule triggered: safe body " + body.name
-            if orders["stop_on_unsafe_body"] and body.safety == "Unsafe":
+            if orders["stop_on_unsafe_body"] and body.safety == Safety.UNSAFE:
                 stop_hit = "Stop rule triggered: unsafe body " + body.name
     memory["_seen_bodies"] = list(seen)
     return (dict(updated), stop_hit)
@@ -136,18 +139,6 @@ def handle_interrupts(charter):
     if probes.retired_notice is not None and "dismiss_notice" in legal:
         return act_with(charter, "Dismissing probe notice", dismiss_notice())
     return None
-
-
-def handle_minigame(charter, orders):
-    if orders["allow_minigame_d100"]:
-        if minigame.result_pending and "acknowledge_result" in legal:
-            return act_with(charter, "Acknowledging d100 assist result", acknowledge_result())
-        if minigame.active is not None and "assist" in legal:
-            return act_with(charter, "Rolling d100 assist for minigame", assist())
-        return hold_with(charter, "Waiting for minigame resolution")
-    if minigame.result_pending:
-        return hold_with(charter, "Waiting for you to acknowledge the minigame result")
-    return hold_with(charter, "Waiting for the minigame at the helm to finish")
 
 
 def duties_for(charter, orders):
@@ -217,10 +208,10 @@ def fly_toward(charter, orders, target_id):
     hop = safe_next_hop(target_id)
     if hop is None:
         return pause_with(charter, "No pirate-safe route available to target")
-    if len(ship.route) > 0 and ship.route[0] != hop:
+    if ship.has_route() and ship.route[0] != hop:
         if "clear_route" in legal:
             return act_with(charter, "Clearing stale route", clear_route())
-    if len(ship.route) == 0:
+    if not ship.has_route():
         if "plot_route" in legal:
             return act_with(charter, "Plotting safe hop to " + hop, plot_route(hop))
         return hold_with(charter, "Waiting to plot route")
@@ -255,22 +246,20 @@ def main():
     if interrupt is not None:
         return interrupt
 
-    if ship.phase in ("INSTALL_GATE", "PIRATE_LOSS", "LANDED_MINING", "END_GAME"):
+    if ship.phase in (Phase.INSTALL_GATE, Phase.PIRATE_LOSS, Phase.LANDED_MINING, Phase.END_GAME):
         return pause_with(charter, "Manual helm required in current phase")
-    if ship.phase == "SPACEPORT_MARKET":
+    if ship.in_market():
         return hold_with(charter, "Waiting for you to leave the market")
-    if ship.phase == "SPACEPORT_JOB_BOARD":
+    if ship.in_job_board():
         return hold_with(charter, "Waiting for you to leave the job board")
-    if ship.phase == "SPACEPORT_BANK":
+    if ship.in_bank():
         return hold_with(charter, "Waiting for you to leave the bank")
-    if ship.phase == "MINIGAME":
-        return handle_minigame(charter, orders)
-    if ship.phase == "IN_TRANSIT":
+    if ship.in_transit():
         return hold_with(charter, "In warp transit — awaiting arrival")
 
     want_sys, want_bodies = duties_for(charter, orders)
 
-    if ship.phase == "ORBITING_BODY":
+    if ship.is_orbiting():
         body = system.selected_body
         if body is not None and not body.scanned and want_bodies and body_matches(body, orders):
             if "scan_body" in legal:
@@ -293,7 +282,7 @@ def main():
         if want_bodies:
             body = next_unscanned_body(orders)
             if body is not None:
-                if ship.phase == "SPACEPORT_WELCOME" and "undock" in legal:
+                if ship.in_spaceport_welcome() and "undock" in legal:
                     return act_with(charter, "Undocking to scan " + body.name, undock())
                 if "orbit" in legal:
                     return act_with(charter, "Orbiting " + body.name, orbit(body.id))

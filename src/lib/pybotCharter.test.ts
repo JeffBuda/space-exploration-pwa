@@ -199,33 +199,15 @@ describe('AutoBot Survey Charter — 1:1 behavioral parity in the PyBot VM', () 
     expect(readScriptStatusFromMemory(after.pybot.memory).completed).toBe(true);
   });
 
-  it('holds on minigames by default (allowMinigameD100=false) and auto-assists when opted in', () => {
+  it('skips calling the script during MINIGAME and resolves automatically via host d100 roll', () => {
     const base = started({ currentEnergy: 90, gamePhase: 'STAR_SYSTEM_HUB' });
-    // Default: allowMinigameD100 = false -> starts scan minigame and HOLDS waiting for captain
-    const waitingCharter = activateCharter(base, {
+    const scanCharter = activateCharter(base, {
       objective: 'SCAN_LOCAL_BODIES',
-      orders: { allowMinigameD100: false, scanSystems: false, scanBodies: true },
+      orders: { scanSystems: false, scanBodies: true },
     });
-    const reachedMinigame = runStepsWithTicks(waitingCharter, 12);
-    expect(reachedMinigame.gamePhase).toBe('MINIGAME');
-    expect(reachedMinigame.pybot.mode).toBe('ACTIVE');
-    const status = readScriptStatusFromMemory(reachedMinigame.pybot.memory);
-    expect(status.holding).toBe(true);
-    expect(status.statusReason).toContain('Waiting for the minigame');
-
-    // Opt-in: allowMinigameD100 = true -> calls assist() + acknowledge_result() hands-off
-    const d100Patched = gameReducer(reachedMinigame, {
-      type: 'PYBOT_PATCH_MEMORY',
-      payload: {
-        patch: buildOrdersMemoryPatch(
-          reachedMinigame.pybot.memory,
-          { allowMinigameD100: true },
-          reachedMinigame.maxEnergy
-        ),
-      },
-    });
-    const afterAssist = runStepsWithTicks(d100Patched, 20);
-    expect(afterAssist.scannedBodyIds.length).toBeGreaterThan(0);
+    const afterScan = runStepsWithTicks(scanCharter, 25);
+    expect(afterScan.scannedBodyIds.length).toBeGreaterThan(0);
+    expect(afterScan.pybot.mode).not.toBe('FAULT');
   });
 
   it('holds in port sub-screens (market/bank/job board) and pauses in manual-helm phases', () => {

@@ -52,9 +52,9 @@ describe('explicit-import enforcement: Check and defensive VM runtime FAULT', ()
   );
 
   it.each([
-    ['ship.credits', 'pybot.state'],
-    ['memory.get("k", 0)', 'pybot.state'],
-    ['warp()', 'pybot.commands'],
+    ['ship.credits', 'pybot.v1'],
+    ['memory.get("k", 0)', 'pybot.v1'],
+    ['warp()', 'pybot.v1'],
     ['ping_status()', 'pybot.telemetry'],
     ['catalog_elements()', 'pybot.sensors'],
     ['next_hop_toward("N")', 'pybot.nav'],
