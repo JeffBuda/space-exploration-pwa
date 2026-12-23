@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { GameLogViewer } from '@/components/elements/GameLogViewer';
-import type { LogTransition } from '@/components/elements/logRows';
+import { createLogNames, type LogTransition } from '@/components/elements/logRows';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameAction } from '@/engine/gameStateMachine.types';
 import { reduceLogged } from '@/game/gameReducer';
@@ -13,6 +13,8 @@ const ACTIONS: readonly GameAction[] = [
   { type: 'UNDOCK_TO_ORBIT' },
 ];
 
+const START = createInitialGameState('story-seed');
+
 /** A real engine run, stamped with simulated seconds, as the IDE's Log pane receives it. */
 function engineTransitions(): readonly LogTransition[] {
   const run = ACTIONS.reduce<{
@@ -23,7 +25,7 @@ function engineTransitions(): readonly LogTransition[] {
       const { state, entry } = reduceLogged(acc.state, action, () => (index + 1) * 1_000);
       return { state, entries: entry === null ? acc.entries : [...acc.entries, entry] };
     },
-    { state: createInitialGameState('story-seed'), entries: [] }
+    { state: START, entries: [] }
   );
   return run.entries;
 }
@@ -34,6 +36,7 @@ const meta: Meta<typeof GameLogViewer> = {
   tags: ['autodocs'],
   args: {
     transitions: engineTransitions(),
+    names: createLogNames(START.universeNodes, START.universeBodies),
     formatTimestamp: (ms: number) => `T+${String(ms / 1000)}s`,
     onCopy: noop,
   },

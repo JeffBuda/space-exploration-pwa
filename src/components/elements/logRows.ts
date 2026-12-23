@@ -1,5 +1,8 @@
-import { formatLogEntry } from '@/components/layout/drawer/logFormat';
+import { createLogNames, formatLogEntry } from '@/components/layout/drawer/logFormat';
 import type { LogEntry, LogNames, RawLogEntry } from '@/components/layout/drawer/logTypes';
+
+/** Resolves engine ids to the names the player sees; built from a run's universe. */
+export { createLogNames };
 
 /** One engine state transition as the reducer's logger emits it. */
 export interface LogTransition extends Omit<RawLogEntry, 'action'> {
