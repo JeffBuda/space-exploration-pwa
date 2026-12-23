@@ -10,7 +10,7 @@ import {
 import { newRecord, type ScriptPatch, type ScriptRecord } from '../library/schema';
 import type { OpenedLibrary, ScriptShell, ScriptStore } from '../library/scriptStore';
 import { STARTER_SOURCE } from '../samples/starter';
-import { activeScript, nextOrder, type BottomTab, type IdeAction, type IdeState } from './ideState';
+import { activeScript, nextOrder, type IdeAction, type IdeState } from './ideState';
 import { forkCommands, runCommands } from './simCommands';
 
 const SAVE_FAILED = 'This script could not be saved. Export it to keep a copy.';
@@ -18,7 +18,12 @@ const READ_FAILED = 'That file could not be read.';
 
 export interface IdeCommands {
   readonly edit: (source: string) => void;
+  /** Writes the text to the library; the editor calls it with its own text on Ctrl/Cmd+S. */
+  readonly save: (source: string) => void;
   readonly select: (id: string) => void;
+  readonly closeTab: (id: string) => void;
+  readonly confirmCloseSave: () => void;
+  readonly confirmCloseDiscard: () => void;
   readonly newScript: () => void;
   readonly exportScript: () => void;
   readonly openRename: () => void;
@@ -40,8 +45,9 @@ export interface IdeCommands {
   readonly stepRun: () => void;
   readonly resetSession: () => void;
   readonly copyFaultDump: () => void;
+  readonly copyLog: (text: string) => void;
   readonly toggleWhitespace: () => void;
-  readonly selectBottomTab: (tab: BottomTab) => void;
+  readonly toggleReference: () => void;
 }
 
 interface Writes {
@@ -78,11 +84,16 @@ function addScript(session: Session, name: string, source: string): void {
   session.writes.create(record);
 }
 
-function scriptCommands(session: Session): Group<'edit' | 'select' | 'newScript' | 'exportScript'> {
+function scriptCommands(
+  session: Session
+): Group<'edit' | 'save' | 'select' | 'newScript' | 'exportScript'> {
   const { state, dispatch, writes, shell } = session;
   return {
     edit: (source) => {
       dispatch({ type: 'edited', source });
+    },
+    save: (source) => {
+      dispatch({ type: 'saved', id: state.activeId, source });
       writes.update(state.activeId, { source });
     },
     select: (id) => {
@@ -95,6 +106,31 @@ function scriptCommands(session: Session): Group<'edit' | 'select' | 'newScript'
       const active = activeScript(state);
       if (active !== undefined)
         shell.download(exportFileName(active.record.name), active.record.source);
+    },
+  };
+}
+
+function tabCommands(
+  session: Session
+): Group<'closeTab' | 'confirmCloseSave' | 'confirmCloseDiscard'> {
+  const { state, dispatch, writes } = session;
+  const closing = (): string | null => (state.dialog?.kind === 'closeTab' ? state.dialog.id : null);
+  return {
+    closeTab: (id) => {
+      dispatch({ type: 'closeTabAsked', id });
+    },
+    confirmCloseSave: () => {
+      const id = closing();
+      const entry = state.scripts.find((candidate) => candidate.record.id === id);
+      if (id === null || entry === undefined) return;
+      const { source } = entry.record;
+      dispatch({ type: 'saved', id, source });
+      dispatch({ type: 'tabClosed', id, discard: false });
+      writes.update(id, { source });
+    },
+    confirmCloseDiscard: () => {
+      const id = closing();
+      if (id !== null) dispatch({ type: 'tabClosed', id, discard: true });
     },
   };
 }
@@ -145,7 +181,7 @@ function importCommands(session: Session): Group<'openImport' | 'importFile' | '
 
 function uiCommands(
   dispatch: Dispatch<IdeAction>
-): Group<'closeDialog' | 'dismissNotices' | 'toggleWhitespace' | 'selectBottomTab'> {
+): Group<'closeDialog' | 'dismissNotices' | 'toggleWhitespace' | 'toggleReference'> {
   return {
     closeDialog: () => {
       dispatch({ type: 'dialogClosed' });
@@ -156,8 +192,8 @@ function uiCommands(
     toggleWhitespace: () => {
       dispatch({ type: 'whitespaceToggled' });
     },
-    selectBottomTab: (tab) => {
-      dispatch({ type: 'bottomTabSelected', tab });
+    toggleReference: () => {
+      dispatch({ type: 'referenceToggled' });
     },
   };
 }
@@ -171,6 +207,7 @@ export function ideCommands(
   const session: Session = { state, dispatch, shell, writes: writesFor(dispatch, library.store) };
   return {
     ...scriptCommands(session),
+    ...tabCommands(session),
     ...renameCommands(session),
     ...importCommands(session),
     ...forkCommands(session),

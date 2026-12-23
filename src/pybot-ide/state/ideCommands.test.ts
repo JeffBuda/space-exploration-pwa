@@ -58,10 +58,13 @@ function harness(store: ScriptStore = storeWith(), shell: ScriptShell = shellWit
 }
 
 describe('PyBotIDE commands', () => {
-  it('an edit applies the text to the open script and saves that script as a source patch', () => {
+  it('an edit changes the open text only; nothing is written until Save', () => {
     const { now, dispatch, store } = harness();
     now().edit('y = 2\n');
     expect(dispatch).toHaveBeenCalledWith({ type: 'edited', source: 'y = 2\n' });
+    expect(store.update).not.toHaveBeenCalled();
+    now().save('y = 2\n');
+    expect(dispatch).toHaveBeenLastCalledWith({ type: 'saved', id: 'a', source: 'y = 2\n' });
     expect(store.update).toHaveBeenCalledWith('a', { source: 'y = 2\n' });
   });
 
@@ -150,7 +153,7 @@ describe('PyBotIDE commands', () => {
   it('a write that fails becomes a notice, so the player knows the copy may be lost', async () => {
     const store = storeWith({ update: vi.fn(() => Promise.reject(new Error('quota'))) });
     const { now, dispatch } = harness(store);
-    now().edit('y = 2\n');
+    now().save('y = 2\n');
     await vi.waitFor(() => {
       expect(dispatch).toHaveBeenCalledWith({
         type: 'noticed',
@@ -206,15 +209,15 @@ describe('PyBotIDE commands', () => {
     });
   });
 
-  it('toggles whitespace, selects bottom tab, checks now and resets session', () => {
+  it('toggles whitespace and the reference pane, checks now and resets session', () => {
     const { now, dispatch } = harness();
     now().toggleWhitespace();
-    now().selectBottomTab('reference');
+    now().toggleReference();
     now().checkNow();
     now().resetSession();
     expect(dispatch.mock.calls.map(([action]) => action.type)).toEqual([
       'whitespaceToggled',
-      'bottomTabSelected',
+      'referenceToggled',
       'checkedNow',
       'sessionForked',
     ]);

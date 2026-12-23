@@ -51,11 +51,11 @@ function ForkActions({
     <div className="flex flex-wrap gap-2">
       <FileInput
         accept=".json,application/json"
-        triggerLabel="Choose save JSON"
+        triggerLabel="Choose save file…"
         onChange={onFile}
       />
       <ActionButton variant="outline" size="sm" onClick={onLoadLocal}>
-        Fork from game save
+        Use this browser’s game save
       </ActionButton>
     </div>
   );
@@ -77,9 +77,9 @@ export function ForkSaveDialog({
   };
   return (
     <ModalSheet
-      title="Fork from save"
-      description="Load a read-only copy of an Export Save file, paste save JSON, or read the game save in this browser."
-      primaryActionLabel="Fork pasted JSON"
+      title="Load a game save into the test game"
+      description="Copies a real saved game into the IDE so you can try a script in the middle of a playthrough. Your real save is never changed. Reset game returns to this loaded save."
+      primaryActionLabel="Load pasted JSON"
       onPrimaryAction={handlePaste}
       primaryActionDisabled={pasteDraft.trim() === ''}
       secondaryActionLabel="Cancel"

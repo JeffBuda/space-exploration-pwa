@@ -68,19 +68,15 @@ function typeIntoEditor(container: HTMLElement, text: string): void {
   }
 }
 
-const scriptList = () => screen.getByRole('list', { name: 'Scripts' });
+const tabList = () => screen.getByRole('tablist', { name: 'Open scripts' });
+const tab = (name: string) => within(tabList()).getByRole('tab', { name });
 const header = () => screen.getByRole('banner');
 
 describe('PyBotIDE library workspace', () => {
-  it('lists every saved script, marks the open one and shows the open script Check result in the header', async () => {
+  it('shows the first script as a tab, marks it selected and shows its Check result in the header', async () => {
     await renderIde(libraryWith());
-    expect(within(scriptList()).getByRole('button', { name: /Mining/ })).toHaveAttribute(
-      'aria-current',
-      'true'
-    );
-    expect(within(scriptList()).getByRole('button', { name: /Trade/ })).not.toHaveAttribute(
-      'aria-current'
-    );
+    expect(tab('Mining')).toHaveAttribute('aria-selected', 'true');
+    expect(within(tabList()).queryByRole('tab', { name: 'Trade' })).not.toBeInTheDocument();
     expect(within(header()).getByText('Check passes')).toBeInTheDocument();
   });
 
@@ -89,14 +85,18 @@ describe('PyBotIDE library workspace', () => {
     expect(container.querySelector('.cm-content')?.textContent).toContain('def main():');
   });
 
-  it('an edit saves the open script as a source patch and the header counts its problems', async () => {
+  it('an edit marks the tab unsaved and counts its problems; Save writes the text and clears the mark', async () => {
     const { container, library } = await renderIde(libraryWith());
     typeIntoEditor(container, 'def main():\n    return 2\n');
-    await waitFor(() => {
-      expect(library.store.update).toHaveBeenCalledWith('a', {
-        source: 'def main():\n    return 2\n',
-      });
+    expect(within(tabList()).getByRole('img', { name: 'Unsaved changes' })).toBeInTheDocument();
+    expect(library.store.update).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(library.store.update).toHaveBeenCalledWith('a', {
+      source: 'def main():\n    return 2\n',
     });
+    expect(
+      within(tabList()).queryByRole('img', { name: 'Unsaved changes' })
+    ).not.toBeInTheDocument();
     expect(within(header()).getByText('Check passes')).toBeInTheDocument();
     typeIntoEditor(container, 'def main(:\n');
     expect(within(header()).getByText(/to fix/)).toBeInTheDocument();
@@ -110,14 +110,13 @@ describe('PyBotIDE library workspace', () => {
     expect(container.querySelector('.cm-content')).toBe(before);
   });
 
-  it('choosing another script shows its text and marks it open', async () => {
+  it('a closed script comes back from the Open script list and shows its text', async () => {
     const { container } = await renderIde(libraryWith());
-    fireEvent.click(within(scriptList()).getByRole('button', { name: /Trade/ }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Open a closed script' }), {
+      target: { value: 'b' },
+    });
     expect(container.querySelector('.cm-content')?.textContent).toContain('x = 1');
-    expect(within(scriptList()).getByRole('button', { name: /Trade/ })).toHaveAttribute(
-      'aria-current',
-      'true'
-    );
+    expect(tab('Trade')).toHaveAttribute('aria-selected', 'true');
   });
 
   it('New script adds a starter script, opens it and stores it', async () => {
@@ -126,10 +125,7 @@ describe('PyBotIDE library workspace', () => {
     expect(library.store.create).toHaveBeenCalledWith(
       record('new-id', 'Script 3', STARTER_SOURCE, 3)
     );
-    expect(within(scriptList()).getByRole('button', { name: /Script 3/ })).toHaveAttribute(
-      'aria-current',
-      'true'
-    );
+    expect(tab('Script 3')).toHaveAttribute('aria-selected', 'true');
     expect(container.querySelector('.cm-content')?.textContent).toContain('def main():');
   });
 
@@ -142,7 +138,7 @@ describe('PyBotIDE library workspace', () => {
     fireEvent.change(field, { target: { value: '  Hauling   loop ' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Rename' }));
     expect(library.store.update).toHaveBeenCalledWith('a', { name: 'Hauling loop' });
-    expect(within(scriptList()).getByRole('button', { name: /Hauling loop/ })).toBeInTheDocument();
+    expect(tab('Hauling loop')).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Rename script' })).not.toBeInTheDocument();
   });
 
@@ -216,10 +212,11 @@ describe('PyBotIDE library workspace', () => {
     });
     const { container } = await renderIde(library);
     typeIntoEditor(container, 'x = 1\n');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Export it to keep a copy.');
   });
 
-  it('shows State Viewer, Run controls, Trial run result, Reference toggle and Fork save dialog', async () => {
+  it('shows the state panes, run controls, trial result, reference pane and the load-save dialog', async () => {
     const { container } = await renderIde(libraryWith());
     expect(screen.getByRole('region', { name: 'What the script sees' })).toBeInTheDocument();
     expect(screen.getByText('scripts cannot see this')).toBeInTheDocument();
@@ -235,7 +232,98 @@ describe('PyBotIDE library workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reference' }));
     expect(screen.getByRole('region', { name: 'Reference' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Fork save' }));
-    expect(screen.getByRole('dialog', { name: 'Fork from save' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Load game save…' }));
+    expect(
+      screen.getByRole('dialog', { name: 'Load a game save into the test game' })
+    ).toBeInTheDocument();
+  });
+
+  it('closing a saved tab closes it at once and the next tab takes over', async () => {
+    const { container } = await renderIde(libraryWith());
+    fireEvent.click(screen.getByRole('button', { name: 'New script' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close Script 3' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(tabList()).queryByRole('tab', { name: 'Script 3' })).not.toBeInTheDocument();
+    expect(tab('Mining')).toHaveAttribute('aria-selected', 'true');
+    expect(container.querySelector('.cm-content')?.textContent).toContain('def main():');
+  });
+
+  it('closing an unsaved tab asks first; Cancel keeps the tab and its edits', async () => {
+    const { container } = await renderIde(libraryWith());
+    typeIntoEditor(container, 'x = 9\n');
+    fireEvent.click(screen.getByRole('button', { name: 'Close Mining' }));
+    const dialog = screen.getByRole('dialog', { name: 'Save changes to Mining?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(tab('Mining')).toBeInTheDocument();
+    expect(container.querySelector('.cm-content')?.textContent).toContain('x = 9');
+  });
+
+  it('Save in the close dialog writes the text and closes the tab', async () => {
+    const { container, library } = await renderIde(libraryWith());
+    typeIntoEditor(container, 'x = 9\n');
+    fireEvent.click(screen.getByRole('button', { name: 'Close Mining' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }));
+    expect(library.store.update).toHaveBeenCalledWith('a', { source: 'x = 9\n' });
+    expect(within(tabList()).queryByRole('tab', { name: 'Mining' })).not.toBeInTheDocument();
+  });
+
+  it('Don’t save closes the tab and brings the saved text back when it is reopened', async () => {
+    const { container, library } = await renderIde(libraryWith());
+    typeIntoEditor(container, 'x = 9\n');
+    fireEvent.click(screen.getByRole('button', { name: 'Close Mining' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Don’t save' }));
+    expect(library.store.update).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Open a closed script' }), {
+      target: { value: 'a' },
+    });
+    expect(container.querySelector('.cm-content')?.textContent).toContain('def main():');
+  });
+
+  it('with every tab closed the editor offers a new script from the default AutoPylot script', async () => {
+    const { container } = await renderIde(libraryWith());
+    fireEvent.click(screen.getByRole('button', { name: 'Close Mining' }));
+    expect(container.querySelector('.cm-content')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /New script from the default/ }));
+    expect(container.querySelector('.cm-content')?.textContent).toContain('def main():');
+  });
+
+  it('every pane has a help button that explains the pane', async () => {
+    await renderIde(libraryWith());
+    fireEvent.click(screen.getByRole('button', { name: 'About Game log' }));
+    const dialog = screen.getByRole('dialog', { name: 'Game log' });
+    expect(within(dialog).getByText('What it is')).toBeInTheDocument();
+    expect(within(dialog).getByText('How to use it')).toBeInTheDocument();
+    expect(within(dialog).getByText('Why it helps')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Got it' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('a Step writes what the engine did into the game log, and Reset game clears it', async () => {
+    const { container } = await renderIde(libraryWith());
+    const log = screen.getByRole('region', { name: 'Game log' });
+    expect(within(log).getByText('Log Empty')).toBeInTheDocument();
+    typeIntoEditor(
+      container,
+      'from pybot.v1 import enter_market\ndef main():\n    return enter_market()\n'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Step' }));
+    expect(within(log).getAllByTestId('log-entry').length).toBeGreaterThan(0);
+    expect(within(log).getAllByTestId('log-entry')[0]).toHaveTextContent(/^T\+/);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset game' }));
+    expect(within(log).getByText('Log Empty')).toBeInTheDocument();
+  });
+
+  it('the log pane copies its visible lines through the shell', async () => {
+    const { container, shell } = await renderIde(libraryWith());
+    typeIntoEditor(
+      container,
+      'from pybot.v1 import enter_market\ndef main():\n    return enter_market()\n'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Step' }));
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Game log' })).getByRole('button', { name: 'Copy' })
+    );
+    expect(shell.copyText).toHaveBeenCalledWith(expect.stringContaining('T+'));
   });
 });
