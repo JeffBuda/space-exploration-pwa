@@ -41,11 +41,11 @@ describe('Tier 1 sector: SectorBackdrop', () => {
       expect(Number(el.getAttribute('stroke-opacity'))).toBeLessThanOrEqual(0.2);
     }
     expect([...wheel.querySelectorAll('text')].map((t) => t.textContent)).toEqual([
-      '20 LY',
       '40 LY',
-      '60 LY',
       '80 LY',
-      '100 LY',
+      '120 LY',
+      '160 LY',
+      '200 LY',
     ]);
   });
 
@@ -54,15 +54,25 @@ describe('Tier 1 sector: SectorBackdrop', () => {
     const ring = screen.getByTestId('compass-wheel').querySelector('circle');
     expect(Number(ring?.getAttribute('cx'))).toBeCloseTo(195);
     expect(Number(ring?.getAttribute('cy'))).toBeCloseTo(300);
-    expect(Number(ring?.getAttribute('r'))).toBeCloseTo(5 * 24 * 0.5);
+    expect(Number(ring?.getAttribute('r'))).toBeCloseTo(10 * 24 * 0.5);
   });
 
-  it('draws the wisps and specks of the revealed systems', () => {
+  it('draws the wisps, the haze discs and the rings of the revealed galaxy', () => {
     renderBackdrop('sector');
     const layer = screen.getByTestId('sector-backdrop');
     expect(layer.querySelectorAll('circle').length).toBe(
-      BACKDROP.clouds.length + BACKDROP.specks.length + BACKDROP.ringsLY.length
+      BACKDROP.clouds.length + BACKDROP.anchors.length + BACKDROP.ringsLY.length
     );
+    expect(screen.getByTestId('sky-haze').querySelectorAll('line')).toHaveLength(
+      BACKDROP.lanes.length
+    );
+  });
+
+  it('batches the specks into a few paths rather than one element each', () => {
+    renderBackdrop('sector');
+    const paths = screen.getByTestId('sky-specks').querySelectorAll('path');
+    expect(paths.length).toBeGreaterThan(0);
+    expect(paths.length).toBeLessThan(BACKDROP.specks.length);
   });
 });
 
