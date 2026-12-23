@@ -32,16 +32,13 @@ describe('buildStarMapDetail', () => {
     expect(first.backdrop).toEqual(buildStarMapDetail(known({ cargo: { Fe: 1 } })).backdrop);
   });
 
-  it('lays the sky only along lanes whose two ends are both revealed', () => {
+  it('scatters specks only over revealed systems, so a fresh galaxy has none', () => {
+    const none = buildStarMapDetail(known({ revealedNodeIds: [] }));
+    expect(none.backdrop.specks).toEqual([]);
     const ids = Object.keys(jobBoard.universeNodes);
-    const revealedAt = new Set(
-      ids.map((id) => `${jobBoard.universeNodes[id].x},${jobBoard.universeNodes[id].y}`)
-    );
-    const detail = buildStarMapDetail(known({ revealedNodeIds: ids }));
-    for (const lane of detail.backdrop.lanes) {
-      expect(revealedAt.has(`${lane.from.x},${lane.from.y}`)).toBe(true);
-      expect(revealedAt.has(`${lane.to.x},${lane.to.y}`)).toBe(true);
-    }
+    expect(
+      buildStarMapDetail(known({ revealedNodeIds: ids })).backdrop.specks.length
+    ).toBeGreaterThan(0);
   });
 
   it('draws the backdrop over the revealed systems only, reaching the ring that holds the farthest', () => {
@@ -54,9 +51,7 @@ describe('buildStarMapDetail', () => {
       );
     const detail = buildStarMapDetail(known({ revealedNodeIds: ids }));
     expect(detail.backdrop.reachLY).toBeGreaterThanOrEqual(farthest(ids));
-    expect(detail.backdrop.clouds.length).toBeGreaterThanOrEqual(ids.length);
     const none = buildStarMapDetail(known({ revealedNodeIds: [] }));
-    expect(none.backdrop.clouds).toEqual([]);
     expect(none.backdrop.reachLY).toBe(5);
   });
 

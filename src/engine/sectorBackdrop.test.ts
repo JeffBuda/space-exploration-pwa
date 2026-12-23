@@ -47,16 +47,15 @@ describe('buildSectorBackdrop', () => {
 
   it('draws nothing but one ring until a system is revealed', () => {
     const backdrop = buildSectorBackdrop('seed-a');
-    expect(backdrop.clouds).toEqual([]);
     expect(backdrop.specks).toEqual([]);
     expect(backdrop.galaxies).toEqual([]);
     expect(backdrop.ringsLY).toEqual([5]);
   });
 
-  it('keeps every speck, wisp and galaxy inside the halo of a revealed system or lane', () => {
+  it('keeps every speck and galaxy inside the halo of a revealed system or lane', () => {
     const anchors = [SOL, NEAR, FAR];
     const backdrop = buildSectorBackdrop('seed-a', anchors, [SOL_NEAR]);
-    const points = [...backdrop.clouds, ...backdrop.specks, ...backdrop.galaxies];
+    const points = [...backdrop.specks, ...backdrop.galaxies];
     expect(points.length).toBeGreaterThan(0);
     for (const point of points) {
       expect(distanceToRevealed(point, anchors, [SOL_NEAR])).toBeLessThanOrEqual(
@@ -79,17 +78,20 @@ describe('buildSectorBackdrop', () => {
     const before = buildSectorBackdrop('seed-a', [SOL]);
     const after = buildSectorBackdrop('seed-a', [SOL, NEAR]);
     expect(after.specks.slice(0, before.specks.length)).toEqual(before.specks);
-    expect(after.clouds.slice(0, before.clouds.length)).toEqual(before.clouds);
+    expect(after.galaxies.slice(0, before.galaxies.length)).toEqual(before.galaxies);
   });
 
-  it('keeps wisps faint and specks dim, in one of three tints', () => {
-    const { clouds, specks } = buildSectorBackdrop('seed-a', [FAR]);
-    expect(clouds.length).toBeGreaterThan(0);
-    for (const cloud of clouds) {
-      expect(cloud.opacity).toBeGreaterThan(0);
-      expect(cloud.opacity).toBeLessThanOrEqual(0.05);
-      expect(cloud.radiusLY).toBeGreaterThan(0);
-    }
+  it('keeps specks dim, in one of three tints, and leaves the sky otherwise black', () => {
+    const backdrop = buildSectorBackdrop('seed-a', [FAR]);
+    const { specks } = backdrop;
+    expect(specks.length).toBeGreaterThan(0);
+    expect(Object.keys(backdrop).sort()).toEqual([
+      'galaxies',
+      'reachLY',
+      'ringsLY',
+      'specks',
+      'spokeAngles',
+    ]);
     for (const speck of specks) {
       expect(speck.opacity).toBeGreaterThan(0);
       expect(speck.opacity).toBeLessThanOrEqual(0.5);

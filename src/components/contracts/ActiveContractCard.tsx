@@ -9,12 +9,17 @@ import {
   type SystemNameResolver,
 } from '@/lib/contractView';
 import { formatCredits } from '@/lib/game';
+import type { ContractFocus } from '@/lib/contractFocus';
+import { cn } from '@/lib/utils';
 import { ContractStatusChip, FeasibilityText } from './ContractChips';
+import { ContractFocusToggle, FOCUSED_CARD_CLASS } from './ContractFocusToggle';
 
 export interface ActiveContractCardProps {
   item: DeliveryItem;
   nameOf: SystemNameResolver;
   onComplete?: (contractId: string) => void;
+  /** Lets the player show this contract's route on the map. */
+  focus?: ContractFocus;
 }
 
 function DecisionRow({ decision }: { decision: ContractDecision }) {
@@ -32,13 +37,17 @@ function DecisionRow({ decision }: { decision: ContractDecision }) {
 }
 
 /** An accepted contract: order, route, live countdown, terms, status and Complete Delivery. */
-export function ActiveContractCard({ item, nameOf, onComplete }: ActiveContractCardProps) {
+export function ActiveContractCard({ item, nameOf, onComplete, focus }: ActiveContractCardProps) {
   const { contract, atDestination, blockReason, decision } = item;
   const payout = contract.bidCredits + contract.depositCredits;
+  const focused = focus?.destinationId === contract.destinationSystemId;
   return (
     <article
       data-testid={`active-contract-${contract.id}`}
-      className="space-y-1 rounded-lg border border-border bg-muted/30 p-2 text-sm xl:rounded-md xl:text-[13px]"
+      className={cn(
+        'space-y-1 rounded-lg border border-border bg-muted/30 p-2 text-sm xl:rounded-md xl:text-[13px]',
+        focused && FOCUSED_CARD_CLASS
+      )}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="truncate font-semibold">{contractOrderLabel(contract)}</span>
@@ -46,7 +55,16 @@ export function ActiveContractCard({ item, nameOf, onComplete }: ActiveContractC
           {formatContractTime(contract.remainingSeconds)}
         </span>
       </div>
-      <p className="text-xs text-muted-foreground">{formatRoute(contract, nameOf)}</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">{formatRoute(contract, nameOf)}</p>
+        {focus ? (
+          <ContractFocusToggle
+            destinationName={nameOf(contract.destinationSystemId)}
+            focused={focused}
+            onToggle={() => focus.onToggle(contract.destinationSystemId)}
+          />
+        ) : null}
+      </div>
       <p className="font-mono text-xs">
         +{formatCredits(contract.bidCredits)} CR · Deposit {formatCredits(contract.depositCredits)}{' '}
         CR

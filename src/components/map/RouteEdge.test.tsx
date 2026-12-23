@@ -123,3 +123,35 @@ describe('RouteEdgeLayer', () => {
     expect(screen.getByTestId('route-edge-b-c')).not.toHaveAttribute('data-contract');
   });
 });
+
+describe('contract route focus', () => {
+  it('draws a picked-route lane bolder than a plain contract lane, in the contract colour', () => {
+    const { unmount } = renderEdge({ isContract: true });
+    const plain = Number(mainLine('route-edge-a-b')?.getAttribute('stroke-width'));
+    unmount();
+    renderEdge({ isContract: true, isFocus: true });
+    const edge = screen.getByTestId('route-edge-a-b');
+    expect(edge).toHaveAttribute('data-focus', 'true');
+    expect(Number(mainLine('route-edge-a-b')?.getAttribute('stroke-width'))).toBeGreaterThan(plain);
+    expect(mainLine('route-edge-a-b')).toHaveAttribute('stroke', 'hsl(var(--accent))');
+    expect(Number(screen.getByTestId('lane-contract-halo').getAttribute('stroke-width'))).toBe(12);
+  });
+
+  it('the layer treats focus lanes as contract lanes and marks only them as focused', () => {
+    render(
+      <svg>
+        <RouteEdgeLayer
+          edges={EDGES}
+          nodes={NODES}
+          focusEdgeIds={['b--c']}
+          routeAnchorId="a"
+          activeRoute={[]}
+        />
+      </svg>
+    );
+    expect(screen.getByTestId('route-edge-b-c')).toHaveAttribute('data-focus', 'true');
+    expect(screen.getByTestId('route-edge-b-c')).toHaveAttribute('data-contract', 'true');
+    expect(screen.getByTestId('route-edge-a-b')).not.toHaveAttribute('data-focus');
+    expect(screen.getByTestId('route-edge-a-b')).not.toHaveAttribute('data-contract');
+  });
+});

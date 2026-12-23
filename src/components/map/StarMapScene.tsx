@@ -1,5 +1,6 @@
 import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { StarMapDetail } from '@/lib/mapDetail';
+import type { MapFocusPath } from '@/lib/contractFocus';
 import type { MapProjection } from '@/lib/mapProjection';
 import { showsOrbits, type MapZoomTier } from '@/lib/mapZoomTier';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
@@ -15,6 +16,7 @@ export interface StarMapSceneProps {
   nodes: Record<string, StarNode>;
   edges: RouteEdge[];
   detail?: StarMapDetail;
+  focusPath?: MapFocusPath | null;
   currentLocationId: string;
   routeAnchorId: string;
   activeRoute: string[];
@@ -47,6 +49,7 @@ export function StarMapScene(props: StarMapSceneProps) {
         edges={props.edges}
         piratedEdgeIds={props.piratedEdgeIds}
         contractEdgeIds={detail?.contractEdgeIds}
+        focusEdgeIds={props.focusPath?.edgeIds}
         nodes={nodes}
         routeAnchorId={props.routeAnchorId}
         activeRoute={props.activeRoute}
@@ -79,6 +82,7 @@ export function StarMapScene(props: StarMapSceneProps) {
         projection={projection}
         nodeTags={props.nodeTags}
         detail={detail}
+        focusNodeIds={props.focusPath?.nodeIds}
       />
       {activeTransit ? (
         <TransitMarker transit={activeTransit} nodes={nodes} projection={projection} />

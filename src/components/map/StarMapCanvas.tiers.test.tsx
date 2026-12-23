@@ -222,11 +222,18 @@ describe('Star Map cues', () => {
     expect(ring('NEAR')).toHaveLength(0);
   });
 
-  it('shows the spaceport ring on a port system', () => {
+  it('marks a port system with the spaceport diamond and a plain star without one', () => {
     renderMap(SCANNED);
     expect(
-      screen.getByRole('button', { name: /^SOL/ }).querySelectorAll('circle[r="11"]')
+      screen
+        .getByRole('button', { name: /^SOL/ })
+        .querySelectorAll('[data-testid="spaceport-mark"]')
     ).toHaveLength(1);
+    expect(
+      screen
+        .getByRole('button', { name: /^NEAR/ })
+        .querySelectorAll('[data-testid="spaceport-mark"]')
+    ).toHaveLength(0);
   });
 
   it('draws a contract lane that is also pirated with both channels', () => {
@@ -266,9 +273,11 @@ describe.each(['sector', 'nav', 'system', 'deep'] as const)(
       fireEvent.click(screen.getByRole('button', { name: /Re-center Ship/ }));
     });
 
-    it('keeps the spaceport ring, the needs-scan ring and the barren fade', () => {
+    it('keeps the spaceport diamond, the needs-scan ring and the barren fade', () => {
       expect(
-        screen.getByRole('button', { name: /^SOL/ }).querySelectorAll('circle[r="11"]')
+        screen
+          .getByRole('button', { name: /^SOL/ })
+          .querySelectorAll('[data-testid="spaceport-mark"]')
       ).toHaveLength(1);
       expect(
         screen

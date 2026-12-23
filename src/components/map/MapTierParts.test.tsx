@@ -57,15 +57,11 @@ describe('Tier 1 sector: SectorBackdrop', () => {
     expect(Number(ring?.getAttribute('r'))).toBeCloseTo(10 * 24 * 0.5);
   });
 
-  it('draws the wisps, the haze discs and the rings of the revealed galaxy', () => {
+  it('draws only the rings, specks and galaxies over the black map: no haze or wisps', () => {
     renderBackdrop('sector');
     const layer = screen.getByTestId('sector-backdrop');
-    expect(layer.querySelectorAll('circle').length).toBe(
-      BACKDROP.clouds.length + BACKDROP.anchors.length + BACKDROP.ringsLY.length
-    );
-    expect(screen.getByTestId('sky-haze').querySelectorAll('line')).toHaveLength(
-      BACKDROP.lanes.length
-    );
+    expect(layer.querySelectorAll('circle')).toHaveLength(BACKDROP.ringsLY.length);
+    expect(screen.queryByTestId('sky-haze')).not.toBeInTheDocument();
   });
 
   it('batches the specks into a few paths rather than one element each', () => {

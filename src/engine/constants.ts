@@ -51,7 +51,6 @@ export const GAME_CONSTANTS = {
   MAP_ZOOM_STEP: 1.25,
   PIXELS_PER_LY: 24,
   MIN_TOUCH_TARGET_PX: 44,
-  PAN_PADDING_PX: 160,
   /** Glyph (font / marker / ring) scale is clamped to this band: zoom spreads stars apart but
    *  never inflates text or strokes, so labels stay crisp from the widest to the closest zoom. */
   MAP_GLYPH_MIN_SCALE: 0.9,

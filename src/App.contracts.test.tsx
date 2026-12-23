@@ -249,6 +249,42 @@ describe('Cargo tab', () => {
   });
 });
 
+describe('Contract route on the star map', () => {
+  const focusedLanes = () =>
+    within(screen.getByTestId('star-map-canvas'))
+      .queryAllByTestId(/^route-edge-/)
+      .filter((lane) => lane.getAttribute('data-focus') === 'true');
+  const focusRings = () =>
+    within(screen.getByTestId('star-map-canvas')).queryAllByTestId('focus-destination-ring');
+
+  it('picking an offer on the Job Board highlights the shortest path to its destination, and again clears it', async () => {
+    renderApp({ overrides: { gamePhase: 'SPACEPORT_JOB_BOARD', credits: 500 } });
+    expect(focusedLanes()).toHaveLength(0);
+    const card = screen.getByTestId(`contract-listing-${NEIGHBOR.id}`);
+    await userEvent.click(
+      within(card).getByRole('button', { name: `Show route to ${NEIGHBOR_NAME} on the map` })
+    );
+    expect(focusedLanes().length).toBeGreaterThan(0);
+    expect(focusRings()).toHaveLength(1);
+    await userEvent.click(
+      within(card).getByRole('button', { name: `Hide route to ${NEIGHBOR_NAME} on the map` })
+    );
+    expect(focusedLanes()).toHaveLength(0);
+  });
+
+  it('picking an accepted contract in the Missions Next list highlights its path too', async () => {
+    renderApp({ overrides: { gamePhase: 'STAR_SYSTEM_HUB', activeContracts: [held()] } });
+    const drawer = screen.getByTestId('bottom-drawer');
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Missions' }));
+    await userEvent.click(within(drawer).getByRole('radio', { name: 'Next' }));
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: `Show route to ${NEIGHBOR_NAME} on the map` })
+    );
+    expect(focusedLanes().length).toBeGreaterThan(0);
+    expect(focusRings()).toHaveLength(1);
+  });
+});
+
 describe('Contract expiry alert', () => {
   const expired = { recentExpiredContracts: [NOTICE] };
 

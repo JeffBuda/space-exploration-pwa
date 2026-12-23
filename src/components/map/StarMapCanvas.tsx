@@ -14,6 +14,7 @@ import { MapControlsBar, PyBotOverlay } from './MapControlsBar';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
 import type { PyBotPillControl, PyBotPillView } from '@/lib/pybotView';
 import type { StarMapDetail } from '@/lib/mapDetail';
+import type { MapFocusPath } from '@/lib/contractFocus';
 import { mapZoomTier } from '@/lib/mapZoomTier';
 
 export interface StarMapCanvasProps {
@@ -34,6 +35,8 @@ export interface StarMapCanvasProps {
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
   /** Zoom-tier detail (backdrop, expanded systems, contract lanes); omit for the plain map. */
   detail?: StarMapDetail;
+  /** Lanes and stars of the contract route the player picked; drawn bold in the contract colour. */
+  focusPath?: MapFocusPath | null;
   /** AutoPylot status pill overlay, shown while a script is active, paused, faulted, or loaded. */
   pybot?: PyBotPillView | null;
   onPyBotAction?: (control: PyBotPillControl) => void;
@@ -195,6 +198,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             nodes={nodes}
             edges={edges}
             detail={detail}
+            focusPath={props.focusPath}
             currentLocationId={currentLocationId}
             routeAnchorId={routeAnchorId}
             activeRoute={activeRoute}

@@ -122,6 +122,7 @@ function overMap(env: ShellEnv, options: OverMapOptions = {}): React.ReactNode {
     locked: sheet?.locked,
     covered: sheet !== undefined && (sheet.closes !== undefined || !view.sheets.minimized),
     inspectsSystem,
+    canScan: !sheet?.locked,
     sheet: sheet ? phaseSheet(view, sheet) : null,
   });
   return renderShell(

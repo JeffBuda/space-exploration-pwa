@@ -111,7 +111,7 @@ export const _04_MiningLocked: Story = {
     docs: {
       description: {
         story:
-          'A locked loop sheet: no minimize, no backdrop dismissal, and the map beneath is inert with Edit Route disabled.',
+          'A locked loop sheet: no minimize and no backdrop dismissal. On a phone the map beneath is inert with Edit Route disabled; on the desktop deck it stays live beside the sheet (see Desktop Map Interactivity).',
       },
     },
   },

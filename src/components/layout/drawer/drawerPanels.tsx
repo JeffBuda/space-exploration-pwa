@@ -54,7 +54,12 @@ export type PanelRenderer = (data: BottomDrawerTabData, onCollapse: () => void) 
 
 const PANEL_RENDERERS: Readonly<Record<DrawerTabId, PanelRenderer>> = {
   cargo: (data) => (
-    <CargoTab cargoHold={data.cargoHold} contracts={data.contracts} nameOf={data.systemNameOf} />
+    <CargoTab
+      cargoHold={data.cargoHold}
+      contracts={data.contracts}
+      nameOf={data.systemNameOf}
+      focus={data.contractFocus}
+    />
   ),
   chat: (data) => <ChatTab {...data.chat} />,
   pybot: (data) =>

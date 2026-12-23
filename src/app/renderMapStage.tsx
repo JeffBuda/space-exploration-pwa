@@ -8,6 +8,8 @@ import { isPyBotEnabled } from '@/lib/featureFlags';
 import { pybotPillView } from '@/lib/pybotView';
 import type { HubView } from '@/app/shellTypes';
 import { buildMapStageData } from '@/app/mapStageView';
+import { buildFocusPath } from '@/app/contractFocusView';
+import { routeAnchorId } from '@/engine/routeEngine';
 
 export interface MapStageOptions {
   /** A blocking sheet holds the ship (mining, ambush loss, colony build): the map is inert. */
@@ -41,9 +43,12 @@ export function renderMapStage(
   const { locked, covered, inspectsSystem = false, canvasOverlay, toolbarInfo } = options;
   const { sheet, canScan = true } = options;
   const data = buildMapStageData(state, nodes, edges, view.summary);
+  const focusId = view.contracts.focus.destinationId;
+  const focusPath = focusId ? buildFocusPath(edges, routeAnchorId(state), focusId) : null;
   return (
     <MapStage
       {...data}
+      focusPath={focusPath}
       probeMarkers={view.probes.markers}
       pybot={isPyBotEnabled(false) ? pybotPillView(state) : null}
       onPyBotAction={(control) =>
