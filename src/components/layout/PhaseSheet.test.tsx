@@ -81,6 +81,18 @@ describe('PhaseSheet', () => {
     expect(onMinimizedChange).not.toHaveBeenCalled();
   });
 
+  it('hides the scrim on desktop for a dismissible sheet but keeps it for a locked one', () => {
+    const { unmount } = render(<PhaseSheet title="Orbit">body</PhaseSheet>);
+    expect(screen.getByTestId('phase-sheet-scrim')).toHaveClass('xl:hidden');
+    unmount();
+    render(
+      <PhaseSheet title="Mining" locked>
+        body
+      </PhaseSheet>
+    );
+    expect(screen.getByTestId('phase-sheet-scrim')).not.toHaveClass('xl:hidden');
+  });
+
   it('labels a locked sheet “In progress” unless told otherwise', () => {
     renderSheet({ locked: true });
     expect(screen.getByText('In progress')).toBeInTheDocument();

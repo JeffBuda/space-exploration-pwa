@@ -1,4 +1,6 @@
 import { Orbit } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { SHEET_GUTTER_CLASS } from '@/lib/sheetDock';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { FLOATING_SURFACE_CLASS } from '@/lib/floatingSurface';
 import type { PyBotPillControl, PyBotPillView } from '@/lib/pybotView';
@@ -31,6 +33,8 @@ export interface MapControlsBarProps {
   mode?: MapInteractionMode;
   onModeChange?: (mode: MapInteractionMode) => void;
   locked?: boolean;
+  /** A sheet is docked over the right edge: keep the controls to its left. */
+  sheetDocked?: boolean;
   scale: number;
   onZoom: (factor: number) => void;
   onRecenter: () => void;
@@ -58,6 +62,7 @@ export function MapControlsBar({
   mode,
   onModeChange,
   locked = false,
+  sheetDocked = false,
   scale,
   onZoom,
   onRecenter,
@@ -75,7 +80,12 @@ export function MapControlsBar({
     );
   }
   return (
-    <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-2 py-1.5">
+    <div
+      className={cn(
+        'flex shrink-0 flex-col gap-1.5 border-b border-border px-2 py-1.5',
+        sheetDocked && SHEET_GUTTER_CLASS
+      )}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         {mode && onModeChange ? (
           <MapModeSwitcher mode={mode} onModeChange={onModeChange} locked={locked} />

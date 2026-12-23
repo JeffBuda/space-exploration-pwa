@@ -5,6 +5,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import type { RouteSheetView } from '@/lib/routeSheetView';
 import { deepFreeze } from '@/test/deepFreeze';
+import { SHEET_GUTTER_CLASS } from '@/lib/sheetDock';
 import { stubPointerEvents } from '@/test/mapDom';
 import { richSystem, starMapDetail } from '@/test/mapDetailFixture';
 import { MapStage, type MapStageProps } from './MapStage';
@@ -300,6 +301,35 @@ describe('MapStage while a blocking sheet holds the ship', () => {
     renderStage();
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).toBeNull();
     expect(modeButton('Edit Route')).toBeEnabled();
+  });
+});
+
+describe('MapStage with a dismissible sheet open', () => {
+  const stubDesktop = (matches: boolean) =>
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is inert on a phone, where the sheet covers the map', () => {
+    stubDesktop(false);
+    renderStage({ covered: true });
+    expect(screen.getByTestId('star-map-canvas').closest('[inert]')).not.toBeNull();
+  });
+
+  it('stays live on desktop and keeps its controls clear of the docked sheet', () => {
+    stubDesktop(true);
+    renderStage({ covered: true });
+    expect(screen.getByTestId('star-map-canvas').closest('[inert]')).toBeNull();
+    expect(modeButton('Edit Route')).toBeEnabled();
+    expect(modeButton('Edit Route').closest(`.${CSS.escape(SHEET_GUTTER_CLASS)}`)).not.toBeNull();
+  });
+
+  it('stays inert on desktop while the sheet is locked', () => {
+    stubDesktop(true);
+    renderStage({ covered: true, locked: true });
+    expect(screen.getByTestId('star-map-canvas').closest('[inert]')).not.toBeNull();
   });
 });
 

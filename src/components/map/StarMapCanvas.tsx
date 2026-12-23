@@ -51,6 +51,8 @@ export interface StarMapCanvasProps {
   insetBottomPx?: number;
   /** Hides the Plan/Info switch: the map only pans, zooms and inspects (e.g. while warping). */
   readOnly?: boolean;
+  /** A phase sheet is docked over the right edge: frame the map and keep its controls clear of it. */
+  sheetDocked?: boolean;
   /** Zoom and re-center float translucent over the map instead of a bar above it (read-only maps). */
   floatingControls?: boolean;
 }
@@ -84,6 +86,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     insetBottomPx = 0,
     readOnly,
     floatingControls,
+    sheetDocked = false,
   } = props;
 
   // Mid-lane the ship is the interpolated point on the edge, not the origin star.
@@ -107,7 +110,14 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     transform,
     viewportSize,
     zoomBy,
-  } = useStarMapViewport({ nodes, currentLocationId, insetBottomPx, shipFocus, followShip });
+  } = useStarMapViewport({
+    nodes,
+    currentLocationId,
+    insetBottomPx,
+    shipFocus,
+    followShip,
+    sheetDocked,
+  });
 
   const handleNodeTap = useCallback(
     (nodeId: string) => {
@@ -159,6 +169,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         mode={readOnly ? undefined : mode}
         onModeChange={onModeChange}
         locked={props.locked}
+        sheetDocked={sheetDocked}
         scale={transform.scale}
         onZoom={zoomBy}
         onRecenter={recenterOnShip}

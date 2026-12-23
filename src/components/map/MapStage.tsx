@@ -5,6 +5,9 @@ import { StarMapCanvas, type StarMapCanvasProps } from '@/components/map/StarMap
 import { NodePeek, type NodePeekActions } from '@/components/map/NodePeek';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
 import type { RouteSheetView } from '@/lib/routeSheetView';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { DESKTOP_SHEET_QUERY, SHEET_GUTTER_CLASS } from '@/lib/sheetDock';
+import { cn } from '@/lib/utils';
 
 export type MapStageCanvasProps = Omit<
   StarMapCanvasProps,
@@ -16,6 +19,7 @@ export type MapStageCanvasProps = Omit<
   | 'onBodyTap'
   | 'onPortTap'
   | 'locked'
+  | 'sheetDocked'
 >;
 
 export interface MapStageProps extends MapStageCanvasProps {
@@ -39,7 +43,7 @@ export interface MapStageProps extends MapStageCanvasProps {
   nodePeek?: NodePeekActions;
   /** A blocking sheet holds the ship: the map is inert and Edit Route is locked. */
   locked?: boolean;
-  /** A dismissible sheet is open over the map: its controls are out of reach, but not locked. */
+  /** A dismissible sheet is open over the map. On phones it covers the map (inert); on desktop it docks at the right and the map stays live. */
   covered?: boolean;
   /** Floats over the bottom of the map itself, above the route peek (the in-transit countdown). */
   canvasOverlay?: ReactNode;
@@ -96,6 +100,15 @@ function RouteFooter(props: RouteFooterProps) {
 }
 
 /**
+ * How a sheet over the map treats it. A locked sheet always holds the map inert; a dismissible one
+ * covers it on phones but docks at the right on desktop, where the map stays live beside it.
+ */
+function useSheetDock(locked: boolean, covered: boolean) {
+  const desktop = useMediaQuery(DESKTOP_SHEET_QUERY);
+  return { mapInert: locked || (covered && !desktop), sheetDocked: desktop && (locked || covered) };
+}
+
+/**
  * MapStage — the Star Map as the main screen. It owns the Edit Route / Inspect mode and the
  * system telemetry peek; every game phase renders its contextual sheet as `children` over it, so
  * the map (zoom, pan, mode) stays mounted underneath. Switching mode never touches the route, an
@@ -111,6 +124,7 @@ export function MapStage(props: MapStageProps) {
   const [inspectedId, setInspectedId] = useState<string | null>(props.defaultInspectedId ?? null);
   const inspectedNode = inspectedId ? (props.nodes[inspectedId] ?? null) : null;
   const closePeek = useCallback(() => setInspectedId(null), []);
+  const { mapInert, sheetDocked } = useSheetDock(locked, covered);
 
   const handleEditTap = useCallback(
     (nodeId: string) => {
@@ -140,7 +154,7 @@ export function MapStage(props: MapStageProps) {
   return (
     <div data-testid="map-stage" className="flex h-full min-h-0 flex-col">
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <div className="flex min-h-0 flex-1 flex-col" inert={locked || covered}>
+        <div className="flex min-h-0 flex-1 flex-col" inert={mapInert}>
           <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
             <StarMapCanvas
               nodes={props.nodes}
@@ -157,6 +171,7 @@ export function MapStage(props: MapStageProps) {
               onPyBotAction={props.onPyBotAction}
               mode={mode}
               locked={locked}
+              sheetDocked={sheetDocked}
               inspectedNodeId={inspectedId}
               onModeChange={setMode}
               onEditModeNodeTap={handleEditTap}
@@ -167,7 +182,7 @@ export function MapStage(props: MapStageProps) {
             {canvasOverlay}
           </div>
           {inspectedNode ? (
-            <div className="shrink-0 px-2 pt-1">
+            <div className={cn('shrink-0 px-2 pt-1', sheetDocked && SHEET_GUTTER_CLASS)}>
               <NodePeek
                 node={inspectedNode}
                 mode={mode}

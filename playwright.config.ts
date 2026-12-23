@@ -60,6 +60,7 @@ const APP_MATCH = [
   'tests/e2e/undock-password-gate.spec.ts',
   'tests/e2e/star-map-zoom.spec.ts',
   'tests/e2e/star-map-zoom-tiers.spec.ts',
+  'tests/e2e/star-map-known-galaxy.spec.ts',
   'tests/e2e/chaos.spec.ts',
   'tests/e2e/accessibility-app.spec.ts',
   'tests/e2e/type-floor.spec.ts',
