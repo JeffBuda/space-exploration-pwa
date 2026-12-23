@@ -42,6 +42,30 @@ function TabLabel({ entry }: { readonly entry: LibraryScript }): IdeElement {
   );
 }
 
+/** The mouse close ×. Hidden from the tab list and the tab order, because a tablist may hold only tabs; keyboard users press Delete on the tab. */
+function CloseTabButton({
+  name,
+  onClose,
+}: {
+  readonly name: string;
+  readonly onClose: () => void;
+}): IdeElement {
+  return (
+    <ActionButton
+      variant="ghost"
+      size="sm"
+      iconOnly
+      aria-label={`Close ${name}`}
+      aria-hidden="true"
+      tabIndex={-1}
+      className="h-8 min-h-0 w-7 min-w-0 rounded-none rounded-tr-md px-0 text-base leading-none"
+      onClick={onClose}
+    >
+      ×
+    </ActionButton>
+  );
+}
+
 function ScriptTab({ entry, active, onSelect, onClose }: TabProps): IdeElement {
   const { id, name } = entry.record;
   return (
@@ -55,25 +79,23 @@ function ScriptTab({ entry, active, onSelect, onClose }: TabProps): IdeElement {
         role="tab"
         aria-selected={active}
         aria-label={name}
+        title="Press Delete to close this tab"
         className={`${COMPACT_BUTTON} gap-1.5 rounded-none rounded-tl-md pr-1 text-xs`}
         onClick={() => {
           onSelect(id);
         }}
+        onKeyDown={(event) => {
+          if (event.key === 'Delete') onClose(id);
+        }}
       >
         <TabLabel entry={entry} />
       </ActionButton>
-      <ActionButton
-        variant="ghost"
-        size="sm"
-        iconOnly
-        aria-label={`Close ${name}`}
-        className="h-8 min-h-0 w-7 min-w-0 rounded-none rounded-tr-md px-0 text-base leading-none"
-        onClick={() => {
+      <CloseTabButton
+        name={name}
+        onClose={() => {
           onClose(id);
         }}
-      >
-        ×
-      </ActionButton>
+      />
     </div>
   );
 }

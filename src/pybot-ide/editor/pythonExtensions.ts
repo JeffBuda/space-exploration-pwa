@@ -136,7 +136,7 @@ export function pythonIdeExtensions(
   const whitespace = options.showWhitespace === true ? [highlightWhitespace()] : [];
   return [
     editorTheme(),
-    EditorView.contentAttributes.of({ 'aria-label': 'Script editor' }),
+    EditorView.contentAttributes.of({ 'aria-label': 'Script editor', tabindex: '0' }),
     lineNumbers(),
     highlightActiveLine(),
     bracketMatching(),
