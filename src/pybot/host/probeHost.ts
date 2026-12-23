@@ -187,7 +187,7 @@ export function runProbeScript(
   state: ProbeRunState,
   options?: VmOptions
 ): ProbeScriptRunResult {
-  const checked = checkSource(source);
+  const checked = checkSource(source, { target: 'probe' });
   if (!checked.ok) {
     return {
       ok: false,

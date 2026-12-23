@@ -1,213 +1,185 @@
 # Example Scripts & Recipes
 
-Every script on this page uses **explicit imports**, obeys PyBot v1 language and aliasing rules, and is **automatically verified** against the real PyBot static checker (`checkSource`) in the test suite. You can paste any of them directly into **[PyBot IDE](/space-exploration-pwa/pybot-ide/)** or **Comms → PyBot**.
+Every script on this page uses **explicit imports**, obeys PyBot language and aliasing rules, and is **automatically verified** against the real PyBot static checker (`checkSource`) in the test suite. You can paste any of them directly into **[PyBot IDE](/space-exploration-pwa/pybot-ide/)** or **Comms → PyBot**.
 
-## 1. Starter Miner (AutoPylot)
+Examples 1–5 use the natural-language **`pybot.fluent.v1`** layer organized by craft (`pybot.fluent.v1.ship` for AutoPylot, `pybot.fluent.v1.probe` for Recon Probes). Example 6 shows how power users can drop down directly to the raw `pybot.state` and `pybot.commands` APIs.
 
-Mines Iron (`Fe`) until holding `6` units, then docks and sells at the nearest known spaceport while automatically assisting minigames.
+## 1. Starter Miner (AutoPylot — Fluent v1)
+
+Mines Iron (`Fe`) until holding `6` units, then docks and sells at the nearest known spaceport while automatically handling interrupts and minigames.
 
 ```python
-from pybot.commands import dock
-from pybot.helpers import mine_step, minigame_step, survey_step, trade_step, travel_step
-from pybot.queries import nearest_port
-from pybot.state import ship, system
+from pybot.fluent.v1.ship import cargo, exchange, flight
 
 SYMBOL = "Fe"
 TARGET_UNITS = 6
 
 
-def main():
-    step = minigame_step()
-    if step is not None:
-        return step
-
-    held = ship.cargo.get(SYMBOL, 0)
-    if held >= TARGET_UNITS and system.has_spaceport:
-        if ship.phase == "STAR_SYSTEM_HUB":
-            return dock()
-        return trade_step(SYMBOL)
-
-    if held < TARGET_UNITS:
-        return mine_step(SYMBOL, TARGET_UNITS)
-
-    port = nearest_port()
+def sell_if_full():
+    # Wait until we hold at least TARGET_UNITS before heading to market.
+    if cargo.amount(SYMBOL) < TARGET_UNITS:
+        return None
+    # Dock if a spaceport is right here, otherwise trade or travel to the nearest port.
+    port = flight.nearest_port()
     if port is None:
-        return survey_step()
-    return travel_step(port)
+        return flight.survey_system()
+    return flight.first_action([
+        flight.dock_if_possible,
+        lambda: exchange.trade(SYMBOL),
+        lambda: flight.travel_to(port),
+    ])
+
+
+def main():
+    # Always resolve interrupts/minigames first, sell if full, otherwise keep mining.
+    return flight.first_action([
+        flight.handle_interrupts,
+        sell_if_full,
+        lambda: cargo.mine_until(SYMBOL, TARGET_UNITS),
+    ])
 ```
 
-## 2. System Scout (AutoPylot)
+## 2. System Scout (AutoPylot — Fluent v1)
 
 Undocks from a spaceport concourse and systematically scans the current star system and every celestial body orbiting it.
 
 ```python
-from pybot.commands import undock
-from pybot.helpers import minigame_step, survey_step
-from pybot.state import legal, ship
+from pybot.fluent.v1.ship import flight
 
 
 def main():
-    step = minigame_step()
-    if step is not None:
-        return step
-    if ship.phase == "SPACEPORT_WELCOME" and "undock" in legal:
-        return undock()
-    survey = survey_step()
-    if survey is not None:
-        return survey
-    return None
+    # Resolve minigames first, undock if still at a spaceport, then survey the system.
+    return flight.first_action([
+        flight.handle_minigame,
+        flight.undock_if_docked,
+        flight.survey_system,
+    ])
 ```
 
-## 3. Careful Trader with Persistent Memory (AutoPylot)
+## 3. Careful Trader with Persistent Notes (AutoPylot — Fluent v1)
 
-Records the highest bid seen in `memory` across runs and sells held cargo once inside an open spaceport market.
+Records the highest bid seen in persistent `notes` across runs and sells held cargo once inside an open spaceport market.
+
+```python
+from pybot.fluent.v1.ship import cargo, exchange, flight, notes
+
+
+def trade_best_cargo():
+    # Check today's highest market bid and update our persistent record if it beats the old max.
+    top = exchange.highest_bid()
+    if top is not None and notes.write_if_max("best_bid", top.bid):
+        notes.write("best_symbol", top.symbol)
+
+    # Read our best-paying element (defaulting to Iron) and sell all held units when legal.
+    target = notes.read("best_symbol", "Fe")
+    return cargo.sell_all(target)
+
+
+def main():
+    # Always finish any active minigame before running market trade logic.
+    return flight.first_action([
+        flight.handle_minigame,
+        trade_best_cargo,
+    ])
+```
+
+## 4. Safe Navigation & Route Budgeting (AutoPylot — Fluent v1)
+
+Handles pirate tolls, discovery cards, and minigames via `flight.handle_interrupts()`, accelerates transit with `flight.fast_forward()`, and checks energy affordability before travelling to the nearest spaceport.
+
+```python
+from pybot.fluent.v1.ship import flight
+
+
+def travel_to_port():
+    # Find the closest known spaceport and verify our drive energy covers the trip.
+    port = flight.nearest_port()
+    if port is None:
+        return None
+    if not flight.can_afford_trip(port):
+        print("Waiting for energy before hopping to " + port)
+        return None
+    return flight.travel_to(port)
+
+
+def main():
+    # Priority order: clear interrupts, fast-forward active transit, then plot/warp to port.
+    return flight.first_action([
+        flight.handle_interrupts,
+        lambda: flight.fast_forward(tier=5),
+        travel_to_port,
+    ])
+```
+
+## 5. Phase 1 Recon Probe Explorer (Fluent v1 Probe API)
+
+Scans each arrived star system, scans every celestial body, catalogs discovered Periodic Table elements, logs structured progress to **Comms → Log (Probe)**, counts hops in persistent `notes`, and continues along its resolved compass bearing.
+
+```python
+from pybot.fluent.v1.probe import log, notes, recon
+
+
+def survey_here():
+    # Scan the current system, then every unscanned body, then catalog discovered elements.
+    action = recon.scan_system_and_bodies()
+    if action is not None:
+        log.info("Surveying " + recon.current_system())
+    return action
+
+
+def advance_and_count():
+    # Advance along our resolved compass bearing if enough range remains.
+    hop = recon.advance()
+    if hop is None:
+        log.warn("No outbound hop from " + recon.current_system())
+        return None
+    # Increment persistent hop counter and log progress to Comms -> Log (Probe).
+    hops = notes.increment("hops")
+    log.info("Hop " + str(hops) + " departing " + recon.current_system())
+    return hop
+
+
+def main():
+    # Finish surveying this system completely before hopping to the next one.
+    return recon.first_action([survey_here, advance_and_count])
+```
+
+## 6. Dropping Down to the Raw API (Sorting, Comprehensions & Debugging)
+
+Power users can drop down directly to raw `pybot.state`, `pybot.commands`, `pybot.debug`, `sorted(..., key=...)`, list comprehensions, and `lambda`. You can also mix `pybot.fluent.v1` and raw `pybot.*` freely in the same script.
 
 ```python
 from pybot.commands import sell
-from pybot.helpers import minigame_step
-from pybot.state import legal, market, memory, ship
-
-
-def main():
-    step = minigame_step()
-    if step is not None:
-        return step
-
-    best_bid = memory.get("best_bid", 0)
-    for price in market.prices:
-        if price.bid > best_bid:
-            best_bid = price.bid
-            memory["best_bid"] = best_bid
-            memory["best_symbol"] = price.symbol
-
-    target = memory.get("best_symbol", "Fe")
-    held = ship.cargo.get(target, 0)
-    if "sell" in legal and held > 0:
-        return sell(target, held)
-    return None
-```
-
-## 4. Safe Navigation & Route Budgeting (AutoPylot)
-
-Checks energy costs with `energy_for()` before travelling to the nearest spaceport, accelerates transit with `skip_time()`, and handles pirate tolls or discovery cards cleanly.
-
-```python
-from pybot.commands import acknowledge_toll, close_discovery, dismiss_notice, skip_time
-from pybot.helpers import minigame_step, travel_step
-from pybot.queries import energy_for, nearest_port, reachable
-from pybot.state import codex, contracts, legal, probes, ship
-
-
-def handle_interrupts():
-    if ship.phase == "PIRATE_LOSS" and "acknowledge_toll" in legal:
-        return acknowledge_toll()
-    if codex.pending_discovery and "close_discovery" in legal:
-        return close_discovery()
-    if len(contracts.expired_notices) > 0 and "dismiss_notice" in legal:
-        return dismiss_notice()
-    if probes.retired_notice is not None and "dismiss_notice" in legal:
-        return dismiss_notice()
-    return minigame_step()
-
-
-def main():
-    interrupt = handle_interrupts()
-    if interrupt is not None:
-        return interrupt
-
-    if ship.hop is not None and "skip_time" in legal:
-        return skip_time(5)
-
-    port = nearest_port()
-    if port is None or port == ship.location or not reachable(port):
-        return None
-
-    needed = energy_for(port)
-    if needed is None or ship.energy < needed:
-        print("Waiting for energy before hopping to " + port)
-        return None
-
-    return travel_step(port)
-```
-
-## 5. Phase 1 Recon Probe Explorer
-
-Scans each arrived star system, scans every celestial body, catalogs discovered Periodic Table elements, logs structured progress to **Comms → Log (Probe)**, tracks hop count in `pybot.memory`, and continues along its resolved compass bearing.
-
-```python
-from pybot.log import emit
-from pybot.memory import get, set
-from pybot.nav import available_bearings, next_hop_toward
-from pybot.sensors import catalog_elements, known_bodies, scan_body, scan_system
-from pybot.telemetry import ping_status, remaining_range
-
-
-def main():
-    status = ping_status()
-    if not status.system_scanned:
-        emit("Scanning system " + status.current_node, "info")
-        return scan_system()
-
-    bodies = known_bodies()
-    for body in bodies:
-        if not body.scanned:
-            emit("Scanning body " + body.name, "info")
-            return scan_body(body.id)
-
-    for body in bodies:
-        if body.scanned and len(body.elements) > 0 and not body.elements_cataloged:
-            emit("Cataloging elements in " + status.current_node, "info")
-            return catalog_elements()
-
-    bearings = available_bearings()
-    if len(bearings) == 0 or remaining_range() <= 0:
-        emit("No outbound hop from " + status.current_node, "warn")
-        return None
-
-    target_bearing = status.resolved_direction
-    if target_bearing not in bearings:
-        target_bearing = bearings[0]
-
-    hops = get("hops", 0) + 1
-    set("hops", hops)
-    emit("Hop " + str(hops) + " toward " + target_bearing, "info")
-    return next_hop_toward(target_bearing)
-```
-
-## 6. Sorting & Debugging Without `lambda`
-
-PyBot v1 does not include `lambda` or `sorted(..., key=...)`. Define a top-level key function and pass it to `sort_by`, `max_by`, or `min_by` from `pybot.helpers`. You can also instrument scripts with `pybot.debug` (`watch`, `dump_memory`, `breakpoint`)—safe no-ops logged to `PythonVM` in the live game and interactive pause hooks in PyBot IDE.
-
-```python
 from pybot.debug import breakpoint, dump_memory, watch
-from pybot.helpers import max_by, sort_by
-from pybot.state import market, ship
-
-
-def price_spread(quote):
-    return quote.bid - quote.ask
-
-
-def price_ask(quote):
-    return quote.ask
+from pybot.state import legal, market, ship
 
 
 def main():
+    # Inspect the raw market record directly when open.
     if not market.open or len(market.prices) == 0:
         return None
 
-    cheapest_first = sort_by(market.prices, price_ask)
-    best_spread = max_by(cheapest_first, price_spread)
+    # Use list comprehensions, lambda, and sorted(..., key=..., reverse=True) directly.
+    held_quotes = [q for q in market.prices if ship.cargo.get(q.symbol, 0) > 0]
+    by_spread = sorted(market.prices, key=lambda q: q.bid - q.ask, reverse=True)
+    best_spread = by_spread[0]
+
+    # Emit debug telemetry (safe no-op logged to PythonVM in-game; pauses in PyBot IDE).
     watch(best_spread.symbol)
     watch(ship.credits)
     dump_memory()
     breakpoint()
+
+    # Sell the highest-bid held element using the raw sell() command when legal.
+    if len(held_quotes) > 0 and "sell" in legal:
+        best_held = max(held_quotes, key=lambda q: q.bid)
+        return sell(best_held.symbol, ship.cargo.get(best_held.symbol, 0))
     return None
 ```
 
 ## 7. Full Codex Victory Reference Bot
 
-For a complete end-to-end AutoPylot script that discovers all 118 Periodic Table elements and reaches `CODEX_VICTORY` using only PyBot v1 and explicit imports, inspect `src/pybot/reference/referenceBot.py` in the repository. It demonstrates:
+For a complete end-to-end AutoPylot script that discovers all 118 Periodic Table elements and reaches `CODEX_VICTORY` using explicit imports, inspect `src/pybot/reference/referenceBot.py` in the repository. It demonstrates:
 
 - Interrupt priority (`PIRATE_LOSS` → pending discovery → notices → `minigame_step()`).
 - Safe `memory` list/mark helpers that obey PyBot's aliasing rules (`list(out)` copies).

@@ -81,12 +81,13 @@ export function PyBotTab(props: PyBotTabProps) {
   const selectedScript = pickScript(scripts, selectedId);
   const activeSource = sourceOf(selectedScript, draft);
   const hasUnsavedChanges = activeSource !== selectedScript.source;
-  const checkOutcome = checkPyBotScript(activeSource);
+  const activeTarget = selectedScript.id === 'starter-recon-probe' ? 'probe' : 'ship';
+  const checkOutcome = checkPyBotScript(activeSource, undefined, activeTarget);
   const diagnostics = checkOutcome.ok ? [] : checkOutcome.diagnostics;
 
   const charterScript = pickScript(scripts, AUTOBOT_SURVEY_CHARTER_ID);
   const charterSource = sourceOf(charterScript, draft);
-  const charterCheck = checkPyBotScript(charterSource);
+  const charterCheck = checkPyBotScript(charterSource, undefined, 'ship');
 
   const handleSelect = (id: string) => {
     setSelectedId(id);

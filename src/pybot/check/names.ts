@@ -1,5 +1,16 @@
 import { lookup } from '../../lib/records';
 import { verbNames } from '../verbs/table';
+import { FLUENT_MODULE_MEMBERS } from './fluentNames';
+
+export {
+  canonicalModuleName,
+  FLUENT_MODULE_MEMBERS,
+  isFluentNotesModule,
+  memberTargetOf,
+  moduleTargetOf,
+  targetLabel,
+  type ScriptTarget,
+} from './fluentNames';
 
 /**
  * The names Check resolves (PLAN.md §4.1). Only Python builtins are ambient; all host records, verbs, helpers,
@@ -125,6 +136,7 @@ export const PYBOT_SUBMODULES: readonly string[] = Object.freeze([
   'queries',
   'helpers',
   'state',
+  'fluent',
 ]);
 
 export const PYBOT_TELEMETRY_MEMBERS: readonly string[] = Object.freeze([
@@ -176,6 +188,7 @@ export const MODULE_MEMBERS: Readonly<Record<string, readonly string[]>> = Objec
   'pybot.queries': NATIVE_QUERIES,
   'pybot.helpers': HELPERS,
   'pybot.state': HOST_GLOBALS,
+  ...FLUENT_MODULE_MEMBERS,
 });
 
 /** Names that a script may read with no import or binding of its own: Python builtins only. */
@@ -215,4 +228,10 @@ export function isImportable(module: string): boolean {
 
 export function isPyBotSubmodule(name: string): boolean {
   return PYBOT_SUBMODULES.includes(name);
+}
+
+/** Returns the child module name if `parent.attr` is itself an importable submodule. */
+export function submoduleOf(parent: string, attr: string): string | undefined {
+  const child = `${parent}.${attr}`;
+  return isImportable(child) ? child : undefined;
 }

@@ -13,7 +13,7 @@ import type {
 } from '@/engine/gameStateMachine.types';
 import { gameMinigameRegistry, gameReducer } from '@/game/gameReducer';
 import { appendPyBotVmLog, type PyBotVmEntityKind, type PyBotVmLogInput } from '@/lib/pybotVmLog';
-import { checkSource, type CheckOutcome } from '@/pybot/check/check';
+import { checkSource, type CheckOutcome, type ScriptTarget } from '@/pybot/check/check';
 import type { Diagnostic } from '@/pybot/check/diagnostic';
 import { isRegistryCallable } from '@/pybot/host/intents';
 import type { PlannedAction } from '@/pybot/host/plannedAction';
@@ -39,18 +39,23 @@ export function observeGameForPyBot(state: GameState) {
 
 interface CachedCheck {
   readonly source: string;
+  readonly target: ScriptTarget | undefined;
   readonly outcome: CheckOutcome;
 }
 
 let cachedCheck: CachedCheck | null = null;
 
-/** Check a Python source string using the real PyBot static analyzer, cached by source text. */
-export function checkPyBotScript(source: string, nowMs: () => number = () => 0): CheckOutcome {
-  if (cachedCheck !== null && cachedCheck.source === source) {
+/** Check a Python source string using the real PyBot static analyzer, cached by source text and target. */
+export function checkPyBotScript(
+  source: string,
+  nowMs: () => number = () => 0,
+  target?: ScriptTarget
+): CheckOutcome {
+  if (cachedCheck !== null && cachedCheck.source === source && cachedCheck.target === target) {
     return cachedCheck.outcome;
   }
   const startedAt = nowMs();
-  const outcome = checkSource(source);
+  const outcome = target === undefined ? checkSource(source) : checkSource(source, { target });
   const finishedAt = nowMs();
   const checkDurationMs = Math.max(0, Math.round((finishedAt - startedAt) * 100) / 100);
   appendPyBotVmLog(
@@ -73,7 +78,7 @@ export function checkPyBotScript(source: string, nowMs: () => number = () => 0):
     ],
     finishedAt
   );
-  cachedCheck = { source, outcome };
+  cachedCheck = { source, target, outcome };
   return outcome;
 }
 
@@ -218,7 +223,7 @@ export function runPyBotTrial(
   reduce: PyBotStepReducer = gameReducer,
   nowMs: () => number = () => 0
 ): PyBotTrialOutcome {
-  const checked = checkPyBotScript(source, nowMs);
+  const checked = checkPyBotScript(source, nowMs, 'ship');
   if (!checked.ok) {
     return {
       ok: false,

@@ -257,32 +257,54 @@ def main():
     return None
 `;
 
-export const RECON_PROBE_STARTER_SOURCE = `from pybot.telemetry import current_node, remaining_range
-from pybot.sensors import catalog_elements, known_bodies, scan_body, scan_system
-from pybot.nav import available_bearings, next_hop_toward
-from pybot.log import emit
+export const RECON_PROBE_STARTER_SOURCE = `# Recon Probe Starter (Fluent v1 Probe API)
+# Surveys each system completely before hopping onward and counts hops in notes.
+from pybot.fluent.v1.probe import log, notes, recon
+
+
+def survey_here():
+    # Scan the star system, then every unscanned body, then catalog discovered elements.
+    action = recon.scan_system_and_bodies()
+    if action is not None:
+        log.info("Surveying " + recon.current_system())
+    return action
+
+
+def hop_forward():
+    # Move to the next system along our compass bearing if enough range remains.
+    hop = recon.advance()
+    if hop is None:
+        log.warn("Out of outbound hops at " + recon.current_system())
+        return None
+    hops = notes.increment("hops")
+    log.info("Hop " + str(hops) + " (" + str(recon.remaining_range()) + " LY left)")
+    return hop
+
 
 def main():
-    scan_system()
-    for body in known_bodies():
-        scan_body(body)
-    catalog_elements()
-    emit("Scanned " + str(current_node()) + " (" + str(remaining_range()) + " LY left)")
-    bearings = available_bearings()
-    if len(bearings) > 0:
-        return next_hop_toward(bearings[0])
-    return None
+    # Priority order: finish surveying the current system before advancing.
+    return recon.first_action([survey_here, hop_forward])
 `;
 
-export const BLANK_CUSTOM_SCRIPT_SOURCE = `# Custom AutoPylot Script
-from pybot.state import legal, memory, ship, system
-from pybot.commands import scan_system
+export const BLANK_CUSTOM_SCRIPT_SOURCE = `# Custom AutoPylot Script (Fluent v1 Ship API)
+# Scans the current system and its bodies, resolving any interrupts first.
+from pybot.fluent.v1.ship import flight, notes
+
+
+def survey_or_hold():
+    # Survey the current star system if anything remains unscanned.
+    action = flight.survey_system()
+    if action is not None:
+        notes.write("_status", "Surveying current system")
+        notes.write("_holding", False)
+        return action
+    # Otherwise hold position until the player updates this script.
+    notes.write("_status", "Holding")
+    notes.write("_holding", True)
+    return None
+
 
 def main():
-    if not system.scanned and "scan_system" in legal:
-        memory["_status"] = "Scanning current system"
-        return scan_system()
-    memory["_status"] = "Holding"
-    memory["_holding"] = True
-    return None
+    # Handle active minigames or interrupts before running custom orders.
+    return flight.first_action([flight.handle_interrupts, survey_or_hold])
 `;
