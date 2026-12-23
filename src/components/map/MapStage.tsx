@@ -20,6 +20,7 @@ export type MapStageCanvasProps = Omit<
   | 'onPortTap'
   | 'locked'
   | 'sheetDocked'
+  | 'toolbarInfo'
 >;
 
 export interface MapStageProps extends MapStageCanvasProps {
@@ -47,6 +48,8 @@ export interface MapStageProps extends MapStageCanvasProps {
   covered?: boolean;
   /** Floats over the bottom of the map itself, above the route peek (the in-transit countdown). */
   canvasOverlay?: ReactNode;
+  /** Replaces `canvasOverlay` on desktop: shown in the toolbar beside Edit Route / Inspect. */
+  toolbarInfo?: ReactNode;
   /** The mode the stage opens in (default Edit Route). */
   defaultMode?: MapInteractionMode;
   /** A star whose telemetry peek is already open. */
@@ -103,9 +106,13 @@ function RouteFooter(props: RouteFooterProps) {
  * How a sheet over the map treats it. A locked sheet always holds the map inert; a dismissible one
  * covers it on phones but docks at the right on desktop, where the map stays live beside it.
  */
-function useSheetDock(locked: boolean, covered: boolean) {
+function useSheetDock(locked: boolean, covered: boolean, toolbarInfo: ReactNode) {
   const desktop = useMediaQuery(DESKTOP_SHEET_QUERY);
-  return { mapInert: locked || (covered && !desktop), sheetDocked: desktop && (locked || covered) };
+  return {
+    inlineInfo: desktop ? toolbarInfo : undefined,
+    mapInert: locked || (covered && !desktop),
+    sheetDocked: desktop && (locked || covered),
+  };
 }
 
 /**
@@ -124,7 +131,7 @@ export function MapStage(props: MapStageProps) {
   const [inspectedId, setInspectedId] = useState<string | null>(props.defaultInspectedId ?? null);
   const inspectedNode = inspectedId ? (props.nodes[inspectedId] ?? null) : null;
   const closePeek = useCallback(() => setInspectedId(null), []);
-  const { mapInert, sheetDocked } = useSheetDock(locked, covered);
+  const { inlineInfo, mapInert, sheetDocked } = useSheetDock(locked, covered, props.toolbarInfo);
 
   const handleEditTap = useCallback(
     (nodeId: string) => {
@@ -173,13 +180,14 @@ export function MapStage(props: MapStageProps) {
               locked={locked}
               sheetDocked={sheetDocked}
               inspectedNodeId={inspectedId}
+              toolbarInfo={inlineInfo}
               onModeChange={setMode}
               onEditModeNodeTap={handleEditTap}
               onInfoModeNodeTap={setInspectedId}
               onBodyTap={handleBodyTap}
               onPortTap={handlePortTap}
             />
-            {canvasOverlay}
+            {inlineInfo ? null : canvasOverlay}
           </div>
           {inspectedNode ? (
             <div className={cn('shrink-0 px-2 pt-1', sheetDocked && SHEET_GUTTER_CLASS)}>
