@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 
 def breakpoint() -> None:
     """Pause execution in PyBotIDE; safe no-op logged to PythonVM in the live game.
@@ -21,11 +19,11 @@ def breakpoint() -> None:
     ...
 
 
-def watch(expr: Any) -> None:
+def watch(expr: object) -> None:
     """Record a watched expression value in the PythonVM / PyBotIDE debug trace.
 
     Args:
-        expr: Any PyBot expression value to inspect.
+        expr: A PyBot value of any type to inspect.
 
     Example:
         from pybot.v1.debug import watch

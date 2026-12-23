@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+type Cargo = dict[str, int]
+
 
 @dataclass(frozen=True)
 class Ship:

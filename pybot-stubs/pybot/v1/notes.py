@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Any
+type Json = None | bool | int | float | str | list[Json] | dict[str, Json]
 
 
-def read(key: str, default: Any = None) -> Any:
+def read[D](key: str, default: D | None = None) -> Json | D:
     """Return the stored JSON value for `key`, or `default` when absent.
 
     Args:
         key: String key in persistent memory.
-        default: Value returned when `key` is absent.
+        default: Value returned when `key` is absent. A PyBot value of any type, not only JSON.
 
     Returns:
         The stored value, or `default`.
@@ -18,12 +18,12 @@ def read(key: str, default: Any = None) -> Any:
     ...
 
 
-def write(key: str, value: Any) -> None:
+def write(key: str, value: Json) -> None:
     """Persist a JSON-safe `value` under string `key` in entity memory (64 KB cap).
 
     Args:
         key: String key in persistent memory.
-        value: JSON-safe value to store.
+        value: JSON-safe value to store: `None`, a bool, an int, a finite float, a str, a list, or a dict with str keys.
 
     Returns:
         `None`.

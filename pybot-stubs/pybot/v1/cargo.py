@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from pybot.v1.commands import Command
 
 
 def amount(symbol: str) -> int:
@@ -26,7 +26,7 @@ def free_space() -> int:
     ...
 
 
-def sell_all(symbol: str) -> Any:
+def sell_all(symbol: str) -> Command | None:
     """Return `sell(symbol, held)` when inside a market holding `symbol`, else `None`.
 
     Args:
@@ -38,7 +38,7 @@ def sell_all(symbol: str) -> Any:
     ...
 
 
-def mine(symbol: str, units: int) -> Any:
+def mine(symbol: str, units: int) -> Command | None:
     """Return the next command to land on a safe body and mine `symbol` until holding `units`.
 
     Args:
@@ -46,6 +46,6 @@ def mine(symbol: str, units: int) -> Any:
         units: Target cargo quantity of `symbol`.
 
     Returns:
-        The next action toward the mining target.
+        The next action toward the mining target, or `None` once the target is met.
     """
     ...

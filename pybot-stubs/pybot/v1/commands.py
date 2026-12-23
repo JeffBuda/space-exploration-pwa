@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from pybot.v1.enums import Direction, ProbeTier
 
 
-def accept_contract(id: str) -> Any:
+class Command:
+    """A command value: the inert result of calling a player verb such as `warp()`.
+
+    The host plans it after the run, when `main()` returns it. A script can return a command or pass it to
+    `is_legal_action`, but cannot read anything inside it.
+    """
+
+
+def accept_contract(id: str) -> Command:
     """Accept a contract listing from the spaceport job board.
 
     Args:
@@ -22,7 +28,7 @@ def accept_contract(id: str) -> Any:
     ...
 
 
-def acknowledge_result() -> Any:
+def acknowledge_result() -> Command:
     """Acknowledge a pending minigame result so gameplay continues.
 
     Example:
@@ -35,7 +41,7 @@ def acknowledge_result() -> Any:
     ...
 
 
-def acknowledge_toll() -> Any:
+def acknowledge_toll() -> Command:
     """Acknowledge a pirate ambush toll in `PIRATE_LOSS` and resume transit.
 
     Example:
@@ -48,7 +54,7 @@ def acknowledge_toll() -> Any:
     ...
 
 
-def assist() -> Any:
+def assist() -> Command:
     """Settle the active minigame using the seeded d100 assist roll.
 
     Example:
@@ -61,7 +67,7 @@ def assist() -> Any:
     ...
 
 
-def back_to_system() -> Any:
+def back_to_system() -> Command:
     """Leave body orbit and return to the star system hub.
 
     Example:
@@ -74,7 +80,7 @@ def back_to_system() -> Any:
     ...
 
 
-def buy(symbol: str, qty: int) -> Any:
+def buy(symbol: str, qty: int) -> Command:
     """Buy whole units of an element at the current spaceport market.
 
     Args:
@@ -90,7 +96,7 @@ def buy(symbol: str, qty: int) -> Any:
     ...
 
 
-def buy_probe(tier: ProbeTier) -> Any:
+def buy_probe(tier: ProbeTier) -> Command:
     """Purchase an unmanned recon probe in the spaceport market.
 
     Args:
@@ -108,7 +114,7 @@ def buy_probe(tier: ProbeTier) -> Any:
     ...
 
 
-def chart_edge(system_id: str) -> Any:
+def chart_edge(system_id: str) -> Command:
     """Chart a frontier hyperlane edge to a revealed neighbour system.
 
     Args:
@@ -123,7 +129,7 @@ def chart_edge(system_id: str) -> Any:
     ...
 
 
-def clear_route() -> Any:
+def clear_route() -> Command:
     """Clear the currently plotted multi-hop route.
 
     Example:
@@ -136,7 +142,7 @@ def clear_route() -> Any:
     ...
 
 
-def close_discovery() -> Any:
+def close_discovery() -> Command:
     """Acknowledge a pending new-element discovery card.
 
     Example:
@@ -149,7 +155,7 @@ def close_discovery() -> Any:
     ...
 
 
-def complete_contract(id: str) -> Any:
+def complete_contract(id: str) -> Command:
     """Complete a deliverable active contract at the current port.
 
     Args:
@@ -164,7 +170,7 @@ def complete_contract(id: str) -> Any:
     ...
 
 
-def dismiss_notice() -> Any:
+def dismiss_notice() -> Command:
     """Dismiss an active expired-contract or retired-probe notice.
 
     Example:
@@ -177,7 +183,7 @@ def dismiss_notice() -> Any:
     ...
 
 
-def dock() -> Any:
+def dock() -> Command:
     """Dock at the current system's spaceport from the star system hub.
 
     Example:
@@ -190,7 +196,7 @@ def dock() -> Any:
     ...
 
 
-def enter_bank() -> Any:
+def enter_bank() -> Command:
     """Enter the spaceport bank from the spaceport concourse.
 
     Example:
@@ -202,7 +208,7 @@ def enter_bank() -> Any:
     ...
 
 
-def enter_job_board() -> Any:
+def enter_job_board() -> Command:
     """Enter the spaceport job board from the spaceport concourse.
 
     Example:
@@ -214,7 +220,7 @@ def enter_job_board() -> Any:
     ...
 
 
-def enter_market() -> Any:
+def enter_market() -> Command:
     """Enter the spaceport market from the spaceport concourse.
 
     Example:
@@ -226,7 +232,7 @@ def enter_market() -> Any:
     ...
 
 
-def land() -> Any:
+def land() -> Command:
     """Begin landing approach onto the orbited safe, scanned celestial body.
 
     Example:
@@ -238,7 +244,7 @@ def land() -> Any:
     ...
 
 
-def launch_probe(tier: ProbeTier, direction: Direction) -> Any:
+def launch_probe(tier: ProbeTier, direction: Direction) -> Command:
     """Launch an owned unmanned recon probe in a compass direction.
 
     Args:
@@ -257,7 +263,7 @@ def launch_probe(tier: ProbeTier, direction: Direction) -> Any:
     ...
 
 
-def leave_bank() -> Any:
+def leave_bank() -> Command:
     """Leave the spaceport bank back to the concourse.
 
     Example:
@@ -269,7 +275,7 @@ def leave_bank() -> Any:
     ...
 
 
-def leave_job_board() -> Any:
+def leave_job_board() -> Command:
     """Leave the spaceport job board back to the concourse.
 
     Example:
@@ -281,7 +287,7 @@ def leave_job_board() -> Any:
     ...
 
 
-def leave_market() -> Any:
+def leave_market() -> Command:
     """Leave the spaceport market back to the concourse.
 
     Example:
@@ -293,7 +299,7 @@ def leave_market() -> Any:
     ...
 
 
-def load_route() -> Any:
+def load_route() -> Command:
     """Load the saved course into the active route.
 
     Example:
@@ -305,7 +311,7 @@ def load_route() -> Any:
     ...
 
 
-def select_mining_element(symbol: str) -> Any:
+def select_mining_element(symbol: str) -> Command:
     """Select an element to extract while landed on a celestial body.
 
     Args:
@@ -322,7 +328,7 @@ def select_mining_element(symbol: str) -> Any:
     ...
 
 
-def orbit(body_id: str) -> Any:
+def orbit(body_id: str) -> Command:
     """Enter orbit around a celestial body in the current system.
 
     Args:
@@ -337,7 +343,7 @@ def orbit(body_id: str) -> Any:
     ...
 
 
-def payoff_loan(id: str) -> Any:
+def payoff_loan(id: str) -> Command:
     """Pay off an active bank loan in full.
 
     Args:
@@ -352,7 +358,7 @@ def payoff_loan(id: str) -> Any:
     ...
 
 
-def plot_route(system_id: str) -> Any:
+def plot_route(system_id: str) -> Command:
     """Append a revealed neighbouring system to the active route.
 
     Args:
@@ -367,7 +373,7 @@ def plot_route(system_id: str) -> Any:
     ...
 
 
-def save_route() -> Any:
+def save_route() -> Command:
     """Save the active route to the ship's saved course slot.
 
     Example:
@@ -379,7 +385,7 @@ def save_route() -> Any:
     ...
 
 
-def scan_body(body_id: str) -> Any:
+def scan_body(body_id: str) -> Command:
     """Scan the orbited celestial body to reveal safety and minable elements.
 
     Args:
@@ -394,7 +400,7 @@ def scan_body(body_id: str) -> Any:
     ...
 
 
-def scan_system() -> Any:
+def scan_system() -> Command:
     """Scan the current star system to reveal outgoing hyperlanes.
 
     Example:
@@ -407,7 +413,7 @@ def scan_system() -> Any:
     ...
 
 
-def sell(symbol: str, qty: int) -> Any:
+def sell(symbol: str, qty: int) -> Command:
     """Sell whole units of an element from cargo at the current market.
 
     Args:
@@ -423,7 +429,7 @@ def sell(symbol: str, qty: int) -> Any:
     ...
 
 
-def skip_time(tier: int) -> Any:
+def skip_time(tier: int) -> Command:
     """Accelerate active transit or mining using the engine's time-skip combo tier.
 
     Args:
@@ -438,7 +444,7 @@ def skip_time(tier: int) -> Any:
     ...
 
 
-def take_loan(offer_id: str) -> Any:
+def take_loan(offer_id: str) -> Command:
     """Accept a spaceport bank loan offer.
 
     Args:
@@ -453,7 +459,7 @@ def take_loan(offer_id: str) -> Any:
     ...
 
 
-def take_off() -> Any:
+def take_off() -> Command:
     """Lift off from the planet surface back to body orbit.
 
     Example:
@@ -465,7 +471,7 @@ def take_off() -> Any:
     ...
 
 
-def undock() -> Any:
+def undock() -> Command:
     """Undock from the spaceport concourse back to the star system hub.
 
     Example:
@@ -478,7 +484,7 @@ def undock() -> Any:
     ...
 
 
-def warp() -> Any:
+def warp() -> Command:
     """Engage warp along the first leg of the plotted active route.
 
     Example:

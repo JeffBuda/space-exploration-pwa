@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Any
+from pybot.v1.commands import Command
 
 
-def is_legal_action(action: Any) -> bool:
+def is_legal_action(action: Command) -> bool:
     """Check whether the host would accept a command value if the script returned it now.
 
     Reads the game only: it spends nothing and runs no action. A legal verb does not make every argument legal,
