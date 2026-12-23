@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable, Iterable
+
+from pybot.v1.commands import Command
 
 
-def handle_interrupts() -> Any:
+def handle_interrupts() -> Command | None:
     """Resolve pirate tolls, pending discoveries, and notices in priority order.
 
     Note:
@@ -18,11 +20,11 @@ def handle_interrupts() -> Any:
     ...
 
 
-def first_action(steps: list[Callable[[], Any]]) -> Any:
+def first_action(steps: Iterable[Callable[[], Command | None]]) -> Command | None:
     """Call each zero-argument callable in `steps` in order and return the first non-`None` action.
 
     Args:
-        steps: Zero-argument callables tried in order.
+        steps: Zero-argument callables tried in order, each returning a command or `None`.
 
     Returns:
         The first non-`None` action, or `None` when every step returns `None`.
@@ -30,7 +32,7 @@ def first_action(steps: list[Callable[[], Any]]) -> Any:
     ...
 
 
-def dock_if_possible() -> Any:
+def dock_if_possible() -> Command | None:
     """Return `dock()` when in `Phase.STAR_SYSTEM_HUB` at a system with a spaceport, else `None`.
 
     Returns:
@@ -39,7 +41,7 @@ def dock_if_possible() -> Any:
     ...
 
 
-def undock_if_docked() -> Any:
+def undock_if_docked() -> Command | None:
     """Return `undock()` when on the spaceport concourse and undocking is legal, else `None`.
 
     Returns:
@@ -48,23 +50,23 @@ def undock_if_docked() -> Any:
     ...
 
 
-def survey() -> Any:
+def survey() -> Command | None:
     """Return the next command to scan the current star system and all unscanned celestial bodies.
 
     Returns:
-        The next survey action.
+        The next survey action, or `None` when the current system is fully surveyed.
     """
     ...
 
 
-def travel(system_id: str) -> Any:
+def travel(system_id: str) -> Command | None:
     """Return the next command to plot a route hop toward `system_id` and engage warp.
 
     Args:
         system_id: Destination star system identifier.
 
     Returns:
-        The next travel action toward `system_id`.
+        The next travel action toward `system_id`, or `None` once arrived or while waiting on transit.
     """
     ...
 
@@ -90,7 +92,7 @@ def can_afford_trip(system_id: str) -> bool:
     ...
 
 
-def fast_forward(tier: int = 5) -> Any:
+def fast_forward(tier: int = 5) -> Command | None:
     """Return `skip_time(tier)` when time-skipping is legal (in transit or landed mining), else `None`.
 
     Args:

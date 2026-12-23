@@ -235,13 +235,18 @@ def statement_problem(path: Path, index: int, node: ast.stmt) -> list[Problem]:
         if value is None or (isinstance(value, ast.Constant) and value.value is Ellipsis):
             return []
         return [Problem(path, node.lineno, "H1", "assigns a value; stubs only declare")]
-    if isinstance(node, (ast.ClassDef, ast.FunctionDef)) or (index == 0 and is_docstring(node)):
+    if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.TypeAlias)) or (
+        index == 0 and is_docstring(node)
+    ):
         return []
     return [Problem(path, node.lineno, "H1", "runs code at module level")]
 
 
 def run_problems(path: Path, tree: ast.Module) -> list[Problem]:
-    """H1: a stub only declares names; it imports the standard typing modules and nothing else."""
+    """H1: a stub only declares names (classes, functions, PEP 695 `type` aliases).
+
+    It imports the standard typing modules and nothing else.
+    """
     return [
         problem
         for index, node in enumerate(tree.body)

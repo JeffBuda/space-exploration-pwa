@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable, Iterable, Sequence
+
+from pybot.v1.commands import Command
+
+type Sortable = int | float | str | Sequence[Sortable]
 
 
-def sort_by(items: list[Any], fn: Callable[[Any], Any]) -> list[Any]:
+def sort_by[T, K: Sortable](items: Iterable[T], fn: Callable[[T], K]) -> list[T]:
     """Return a stably sorted copy of `items` ordered by `fn(item)`.
 
     Args:
-        items: Sequence of elements to sort.
-        fn: Key projection function.
+        items: Elements to sort.
+        fn: Key projection. Its results must be orderable with each other: numbers, strings, or lists and tuples of those.
 
     Example:
         ```python
@@ -28,12 +32,12 @@ def sort_by(items: list[Any], fn: Callable[[Any], Any]) -> list[Any]:
     ...
 
 
-def max_by(items: list[Any], fn: Callable[[Any], Any]) -> Any:
+def max_by[T, K: Sortable](items: Iterable[T], fn: Callable[[T], K]) -> T | None:
     """Return the item with the largest `fn(item)` value, or `None` for an empty list.
 
     Args:
-        items: Sequence of items to compare.
-        fn: Key projection function.
+        items: Elements to compare.
+        fn: Key projection. Its results must be orderable with each other: numbers, strings, or lists and tuples of those.
 
     Example:
         ```python
@@ -51,12 +55,12 @@ def max_by(items: list[Any], fn: Callable[[Any], Any]) -> Any:
     ...
 
 
-def min_by(items: list[Any], fn: Callable[[Any], Any]) -> Any:
+def min_by[T, K: Sortable](items: Iterable[T], fn: Callable[[T], K]) -> T | None:
     """Return the item with the smallest `fn(item)` value, or `None` for an empty list.
 
     Args:
-        items: Sequence of items to compare.
-        fn: Key projection function.
+        items: Elements to compare.
+        fn: Key projection. Its results must be orderable with each other: numbers, strings, or lists and tuples of those.
 
     Example:
         ```python
@@ -74,7 +78,7 @@ def min_by(items: list[Any], fn: Callable[[Any], Any]) -> Any:
     ...
 
 
-def survey() -> Any:
+def survey() -> Command | None:
     """Return the next command to scan the current system and its unscanned bodies.
 
     Example:
@@ -86,7 +90,7 @@ def survey() -> Any:
     ...
 
 
-def mine(symbol: str, units: int) -> Any:
+def mine(symbol: str, units: int) -> Command | None:
     """Return the next command to land on a safe body and mine until `units` of `symbol` are held.
 
     Args:
@@ -102,7 +106,7 @@ def mine(symbol: str, units: int) -> Any:
     ...
 
 
-def trade(symbol: str) -> Any:
+def trade(symbol: str) -> Command | None:
     """Return the next command to enter the market, sell held `symbol`, or buy affordable units.
 
     Args:
@@ -117,7 +121,7 @@ def trade(symbol: str) -> Any:
     ...
 
 
-def travel(system_id: str) -> Any:
+def travel(system_id: str) -> Command | None:
     """Return the next command to handle hazards and travel toward `system_id`.
 
     Args:

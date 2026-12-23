@@ -697,7 +697,7 @@ describe('pybot-stubs/pybot/v1 mirrors every live v1 export', () => {
     const members = FLUENT_MODULE_MEMBERS[modName] ?? [];
     expect(members.length).toBeGreaterThan(0);
     for (const member of members) {
-      expect(content).toContain(`def ${member}(`);
+      expect(content).toMatch(new RegExp(`def ${member}[[(]`));
     }
   });
 });
