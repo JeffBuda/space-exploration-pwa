@@ -164,7 +164,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
       data-testid="star-map-canvas"
       data-low-zoom={tier === 'sector'}
       data-zoom-tier={tier}
-      className="flex h-full min-h-0 w-full flex-1 touch-none flex-col overflow-hidden bg-background font-sans text-foreground select-none"
+      className="flex h-full min-h-0 w-full flex-1 touch-none flex-col overflow-hidden bg-space font-sans text-foreground select-none"
     >
       <MapControlsBar
         floating={floatingControls}

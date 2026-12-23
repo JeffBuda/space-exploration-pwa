@@ -1,5 +1,7 @@
 import type { SectorBackdrop } from '@/engine/sectorBackdrop';
 
+export type { BackdropSpeck, SkyTint } from '@/engine/sectorBackdrop';
+
 /** What the player knows about one element on a body or at a port. */
 export type ElementKnowledge = 'held' | 'discovered' | 'undiscovered';
 

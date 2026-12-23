@@ -15,6 +15,9 @@
   --color-ring: hsl(var(--ring));
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
+  --color-space: hsl(var(--space));
+  --color-star-warm: hsl(var(--star-warm));
+  --color-star-cool: hsl(var(--star-cool));
 
   --color-primary: hsl(var(--primary));
   --color-primary-hover: hsl(var(--color-primary-hover));
@@ -108,6 +111,9 @@
   :root {
     /* ── Shadcn / base semantic colors ── */
     --background: 230 40% 6%;
+    --space: 0 0% 0%;
+    --star-warm: 35 55% 80%;
+    --star-cool: 205 70% 80%;
     --foreground: 190 60% 90%;
     --card: 230 40% 8%;
     --card-foreground: 190 60% 90%;

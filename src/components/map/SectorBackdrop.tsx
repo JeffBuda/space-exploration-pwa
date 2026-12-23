@@ -1,17 +1,19 @@
-import { useId } from 'react';
-import { lyToCanvasPx } from '@/engine/constants';
-import type { StarMapDetail } from '@/lib/mapDetail';
+import { memo, useId } from 'react';
+import type { SkyTint, StarMapDetail } from '@/lib/mapDetail';
 import type { MapProjection } from '@/lib/mapProjection';
 import type { MapZoomTier } from '@/lib/mapZoomTier';
+import { SkyHaze } from './SkyHaze';
+import { batchSpecks, ringRadiusPx, screenPoint } from './skyPaths';
 
 type Backdrop = StarMapDetail['backdrop'];
 
 const TIER_OPACITY: Record<MapZoomTier, number> = { sector: 1, nav: 0.85, system: 0.4, deep: 0 };
-const TINTS = [
-  'hsl(var(--primary))',
-  'hsl(var(--accent))',
-  'hsl(var(--muted-foreground))',
-] as const;
+const SKY_TINTS: Record<SkyTint, string> = {
+  0: 'hsl(var(--foreground))',
+  1: 'hsl(var(--star-cool))',
+  2: 'hsl(var(--star-warm))',
+};
+const GRATICULE_STROKE = 'hsl(var(--primary))';
 const RING_LABEL_FONT_PX = 10;
 
 export interface SectorBackdropProps {
@@ -20,17 +22,14 @@ export interface SectorBackdropProps {
   tier: MapZoomTier;
 }
 
-/** Screen radius of a range ring: canvas px per light-year times the projection's zoom. */
-function ringRadiusPx(ly: number, projection: MapProjection): number {
-  const origin = projection.project({ x: 0, y: 0 });
-  const unit = projection.project({ x: 1, y: 0 });
-  return lyToCanvasPx(ly) * (unit.x - origin.x);
+interface LayerProps {
+  backdrop: Backdrop;
+  projection: MapProjection;
 }
 
 /** Every fourth ring is a touch stronger and carries the only label. */
 const isMajorRing = (index: number): boolean => index % 4 === 3;
 const isMajorSpoke = (index: number): boolean => index % 3 === 0;
-const GRATICULE_STROKE = 'hsl(var(--primary))';
 
 function RangeRing({
   ly,
@@ -65,7 +64,7 @@ function RangeRing({
 }
 
 /** Soft graticule centred on Sol: fine concentric range rings and radial lines, in screen px. */
-function CompassWheel({ backdrop, projection }: Omit<SectorBackdropProps, 'tier'>) {
+function CompassWheel({ backdrop, projection }: LayerProps) {
   const sol = projection.project({ x: 0, y: 0 });
   const innerPx = ringRadiusPx(backdrop.ringsLY[0], projection);
   const reachPx = ringRadiusPx(backdrop.reachLY, projection);
@@ -94,49 +93,82 @@ function CompassWheel({ backdrop, projection }: Omit<SectorBackdropProps, 'tier'
   );
 }
 
-function CloudGradients({ idBase }: { idBase: string }) {
+/** Faint nebula wisps inside the revealed halos. Drawn first, so the haze and stars sit over them. */
+function WispField({ backdrop, projection }: LayerProps) {
   return (
-    <defs>
-      {TINTS.map((tint, i) => (
-        <radialGradient key={tint} id={`${idBase}-${i}`}>
-          <stop offset="0%" stopColor={tint} stopOpacity="1" />
-          <stop offset="100%" stopColor={tint} stopOpacity="0" />
-        </radialGradient>
-      ))}
-    </defs>
+    <>
+      {backdrop.clouds.map((cloud, i) => {
+        const at = screenPoint(projection, cloud.x, cloud.y);
+        return (
+          <circle
+            key={`cloud-${i}`}
+            cx={at.x}
+            cy={at.y}
+            r={ringRadiusPx(cloud.radiusLY, projection)}
+            fill={SKY_TINTS[cloud.tint]}
+            fillOpacity={cloud.opacity}
+          />
+        );
+      })}
+    </>
   );
 }
 
-/** Nebula wisps and specks over the known galaxy, with its sector rings; they fade out as the tiers zoom in. */
+/** Dim specks, batched into a few paths so the sky stays cheap to draw. */
+const SpeckField = memo(function SpeckField({ backdrop, projection }: LayerProps) {
+  const batches = batchSpecks(backdrop.specks, (x, y) => screenPoint(projection, x, y));
+  return (
+    <g data-testid="sky-specks" fill="none">
+      {batches.map((batch) => (
+        <path
+          key={batch.key}
+          d={batch.d}
+          fill={SKY_TINTS[batch.tint]}
+          fillOpacity={batch.opacity}
+        />
+      ))}
+    </g>
+  );
+});
+
+/** A few tiny galaxies, each a small ellipse at its own angle. */
+function GalaxyField({ backdrop, projection }: LayerProps) {
+  return (
+    <g data-testid="sky-galaxies">
+      {backdrop.galaxies.map((galaxy, i) => {
+        const at = screenPoint(projection, galaxy.x, galaxy.y);
+        const degrees = (galaxy.angle * 180) / Math.PI;
+        return (
+          <ellipse
+            key={`galaxy-${i}`}
+            cx={at.x}
+            cy={at.y}
+            rx={galaxy.radiusPx}
+            ry={galaxy.radiusPx * galaxy.axisRatio}
+            transform={`rotate(${degrees} ${at.x} ${at.y})`}
+            fill={SKY_TINTS[0]}
+            fillOpacity={galaxy.opacity}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+/**
+ * The revealed sky: wisps, then the black haze over the halos and lanes, then specks and galaxies
+ * on top, with the sector rings. It fades out as the tiers zoom in.
+ */
 export function SectorBackdrop({ backdrop, projection, tier }: SectorBackdropProps) {
-  const idBase = `cloud-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const idBase = `sky-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const opacity = TIER_OPACITY[tier];
   if (opacity === 0) return null;
-  const at = (x: number, y: number) =>
-    projection.project({ x: lyToCanvasPx(x), y: lyToCanvasPx(y) });
   return (
     <g data-testid="sector-backdrop" opacity={opacity} pointerEvents="none">
-      <CloudGradients idBase={idBase} />
-      {backdrop.clouds.map((cloud, i) => (
-        <circle
-          key={`cloud-${i}`}
-          cx={at(cloud.x, cloud.y).x}
-          cy={at(cloud.x, cloud.y).y}
-          r={ringRadiusPx(cloud.radiusLY, projection)}
-          fill={`url(#${idBase}-${cloud.tint})`}
-          fillOpacity={cloud.opacity * 1.6}
-        />
-      ))}
-      {backdrop.specks.map((speck, i) => (
-        <circle
-          key={`speck-${i}`}
-          cx={at(speck.x, speck.y).x}
-          cy={at(speck.x, speck.y).y}
-          r={speck.radiusPx}
-          fill="hsl(var(--foreground))"
-          fillOpacity={speck.opacity}
-        />
-      ))}
+      <WispField backdrop={backdrop} projection={projection} />
+      <SkyHaze backdrop={backdrop} projection={projection} idBase={idBase} />
+      <SpeckField backdrop={backdrop} projection={projection} />
+      <GalaxyField backdrop={backdrop} projection={projection} />
       <CompassWheel backdrop={backdrop} projection={projection} />
     </g>
   );

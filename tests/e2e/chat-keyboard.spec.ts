@@ -148,7 +148,9 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     await expect(page.getByTestId('top-hud-bar')).toBeVisible();
     await expect(page.getByRole('tablist')).toBeVisible();
 
-    // No soft keyboard exists in Playwright: set the tracker's flag directly.
+    // No soft keyboard exists in Playwright: set the tracker's flag directly. The tracker re-checks
+    // 350 ms after a focus change and would overwrite the flag, so wait for that check to pass.
+    await page.waitForTimeout(400);
     await page.evaluate(() => document.documentElement.setAttribute('data-keyboard-open', 'true'));
     await expect(page.getByTestId('top-hud-bar')).toHaveCount(0);
     await expect(page.getByTestId('bottom-drawer-header')).toHaveCount(0);
