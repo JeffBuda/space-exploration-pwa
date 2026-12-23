@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from pybot.v1.enums import BodyKind, Safety
+
 
 @dataclass(frozen=True)
 class Body:
@@ -15,19 +17,19 @@ class Body:
     Attributes:
         id: Unique celestial body identifier. Visibility: current system.
         name: Display name of the planet or moon. Visibility: current system.
-        kind: Body classification (`"planet"` or `"moon"`). Visibility: current system.
+        kind: Body classification (`BodyKind.PLANET` or `BodyKind.MOON`). Visibility: current system.
         scanned: Whether orbital scan completed. Visibility: current system.
         resource_hints: Spectral resource hints before scanning. Visibility: current system.
-        safety: `"Safe"`, `"Unsafe"`, or `None` before scanning. Visibility: scanned only.
+        safety: `Safety.SAFE`, `Safety.UNSAFE`, or `None` before scanning. Visibility: scanned only.
         minable: Minable element symbols, empty until scanned. Visibility: scanned only.
     """
 
     id: str
     name: str
-    kind: str
+    kind: BodyKind
     scanned: bool
     resource_hints: list[str]
-    safety: str | None
+    safety: Safety | None
     minable: list[str]
 
 

@@ -90,6 +90,11 @@ const HELPERS: readonly string[] = Object.freeze([
   'travel',
 ]);
 
+/** The native that asks the host whether a command value would be accepted now (API.md section 3). */
+export const IS_LEGAL_ACTION = 'is_legal_action';
+
+const NATIVE_CHECKS: readonly string[] = Object.freeze([IS_LEGAL_ACTION]);
+
 const NATIVE_QUERIES: readonly string[] = Object.freeze([
   'route_cost',
   'route_seconds',
@@ -162,7 +167,14 @@ export const HOST_SERVICE_MEMBERS: Readonly<Record<string, readonly string[]>> =
 });
 
 export const PYBOT_V1_MEMBERS: readonly string[] = Object.freeze([
-  ...new Set([...V1_SUBMODULES, ...HELPERS, ...NATIVE_QUERIES, ...VERBS, ...HOST_GLOBALS]),
+  ...new Set([
+    ...V1_SUBMODULES,
+    ...HELPERS,
+    ...NATIVE_QUERIES,
+    ...NATIVE_CHECKS,
+    ...VERBS,
+    ...HOST_GLOBALS,
+  ]),
 ]);
 
 /** The modules a script may import (PLAN.md §4.1), and the members each one exposes. */
@@ -185,6 +197,7 @@ const IMPORT_SUGGESTION_GROUPS: readonly (readonly [string, readonly string[]])[
   ['pybot.v1', ENUM_NAMES],
   ['pybot.v1', HELPERS],
   ['pybot.v1', NATIVE_QUERIES],
+  ['pybot.v1', NATIVE_CHECKS],
   ['pybot.v1', HOST_GLOBALS],
   ['pybot.v1', VERBS],
   ['pybot.v1', V1_SUBMODULES],

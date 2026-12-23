@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from pybot.v1.enums import Phase
+
 
 @dataclass(frozen=True)
 class Hop:
@@ -46,7 +48,7 @@ class Ship:
         endless: Whether endless play mode is active. Visibility: always.
     """
 
-    phase: str
+    phase: Phase
     credits: int
     energy: float
     max_energy: float

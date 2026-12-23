@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { PROBE_TIER_IDS } from '@/engine/probeBearing';
 import { checkSource } from './check/check';
 import { ALLOWED_BUILTINS, HOST_GLOBALS, UNAVAILABLE_BUILTINS } from './check/names';
-import { ENUM_NAMES } from './check/enums';
+import { ENUM_MODULE_MEMBERS, ENUM_NAMES, enumMemberValue } from './check/enums';
 import { V1_SUBMODULES } from './check/fluentNames';
 import { KEYWORDS } from './grammar/keywords';
 import { DEFAULT_VM_LIMITS, PROBE_VM_LIMITS } from './limits';
@@ -186,4 +186,51 @@ describe('PyBot docs cover 100% of live language, VM, PlayKit, and probe surface
     expect(ideDoc).toContain('What the script sees');
     expect(ideDoc).toContain('Engine truth');
   });
+});
+
+/** The enum classes in the public stub: each class name, and its members as `[name, value]` in declaration order. */
+function stubEnumClasses(
+  source: string
+): ReadonlyMap<string, readonly (readonly [string, string])[]> {
+  const classes = new Map<string, (readonly [string, string])[]>();
+  let current: (readonly [string, string])[] | undefined;
+  for (const line of source.split('\n')) {
+    const header = /^class (\w+)\(StrEnum\):/.exec(line);
+    if (header?.[1] !== undefined) {
+      current = [];
+      classes.set(header[1], current);
+    } else if (line.startsWith('class ')) {
+      current = undefined;
+    } else {
+      const member = /^ {4}([A-Za-z_]\w*) = "([^"]*)"$/.exec(line);
+      if (member?.[1] !== undefined && member[2] !== undefined && current !== undefined) {
+        current.push([member[1], member[2]]);
+      }
+    }
+  }
+  return classes;
+}
+
+describe('the public enum stub matches the runtime enum tables member for member', () => {
+  const enumStub = stubEnumClasses(
+    readFileSync(join(STUBS_DIR, 'v1', 'enums.py'), 'utf8').replace(/\r\n/g, '\n')
+  );
+
+  it('declares exactly the enums the runtime exports from pybot.v1', () => {
+    expect([...enumStub.keys()].sort()).toEqual([...ENUM_NAMES].sort());
+  });
+
+  it.each([...enumStub.keys()])(
+    '%s has the same members and string values as the runtime',
+    (name) => {
+      const moduleName = `pybot.v1.${name}`;
+      const members = enumStub.get(name) ?? [];
+      expect(members.map(([member]) => member).sort()).toEqual(
+        [...(ENUM_MODULE_MEMBERS[moduleName] ?? [])].sort()
+      );
+      for (const [member, value] of members) {
+        expect(enumMemberValue(moduleName, member)).toBe(value);
+      }
+    }
+  );
 });

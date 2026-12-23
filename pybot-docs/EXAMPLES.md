@@ -44,11 +44,11 @@ def main():
 Undocks from a spaceport concourse using `ship.in_spaceport_welcome()` and systematically scans the current star system and every celestial body orbiting it.
 
 ```python
-from pybot.v1 import legal, ship, survey, undock
+from pybot.v1 import Verb, legal, ship, survey, undock
 
 
 def main():
-    if ship.in_spaceport_welcome() and "undock" in legal:
+    if ship.in_spaceport_welcome() and Verb.UNDOCK in legal:
         return undock()
     return survey()
 ```
@@ -146,7 +146,7 @@ Power users can use `ship.in_market()`, `ship.cargo_amount(...)`, `sorted(..., k
 
 ```python
 from pybot.v1.debug import breakpoint, dump_memory, watch
-from pybot.v1 import legal, market, sell, ship
+from pybot.v1 import Verb, legal, market, sell, ship
 
 
 def main():
@@ -166,7 +166,7 @@ def main():
     breakpoint()
 
     # Sell the highest-bid held element using the raw sell() command when legal.
-    if len(held_quotes) > 0 and "sell" in legal:
+    if len(held_quotes) > 0 and Verb.SELL in legal:
         best_held = max(held_quotes, key=lambda q: q.bid)
         return sell(best_held.symbol, ship.cargo_amount(best_held.symbol))
     return None

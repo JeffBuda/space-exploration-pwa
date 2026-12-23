@@ -14,11 +14,11 @@ You can write, test, and step through scripts on desktop in **[PyBot IDE](/space
 Every PyBot script uses **explicit imports** (no wildcard `import *` and no ambient game globals) and defines a zero-argument `main()` function that returns either a **command** or `None`.
 
 ```python
-from pybot.v1 import legal, scan_system, ship, system
+from pybot.v1 import Verb, legal, scan_system, ship, system
 
 
 def main():
-    if not system.scanned and "scan_system" in legal:
+    if not system.scanned and Verb.SCAN_SYSTEM in legal:
         return scan_system()
     print("At " + ship.location + " with " + str(ship.credits) + " credits")
     return None
@@ -27,7 +27,7 @@ def main():
 What happens when this script runs:
 
 1. PyBot runs the top-level imports once and calls `main()`.
-2. If the current system has not been scanned yet and `"scan_system"` is legal, `main()` returns the `scan_system()` command value.
+2. If the current system has not been scanned yet and `Verb.SCAN_SYSTEM` is in `legal`, `main()` returns the `scan_system()` command value. To check a command before returning it, call `is_legal_action(scan_system())`, which answers whether the host would accept it now.
 3. The host validates the command against the PlayKit intent ledger and applies it to the game engine.
 4. During `Phase.MINIGAME`, the host skips invoking `main()` and automatically resolves the minigame using the seeded d100 roll.
 5. Otherwise `main()` prints a status line to the PyBot console and returns `None` (idle until the next state change or 10-second heartbeat).

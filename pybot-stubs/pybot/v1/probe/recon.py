@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from pybot.v1.enums import Direction
+
 
 def status() -> Any:
     """Return the fog-safe probe telemetry snapshot.
@@ -74,7 +76,7 @@ def scan_system_and_bodies() -> Any:
     ...
 
 
-def advance(preferred_bearing: str | None = None) -> Any:
+def advance(preferred_bearing: Direction | None = None) -> Any:
     """Hop onward along `preferred_bearing` or the probe's resolved compass bearing if range allows.
 
     Args:
@@ -88,7 +90,7 @@ def advance(preferred_bearing: str | None = None) -> Any:
         from pybot.v1.probe.recon import advance
 
         def main():
-            return advance("N")
+            return advance(Direction.N)
         ```
     """
     ...

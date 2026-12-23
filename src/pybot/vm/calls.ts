@@ -16,6 +16,8 @@ import { enterFunction, enterLambda } from './scope';
 import { done, failure, pausedStep, type Step, type VmState } from './state';
 import { NONE, typeName, type FunctionValue, type LambdaValue, type Value } from './values';
 import { callVerb } from './verbs';
+import { IS_LEGAL_ACTION } from '../check/names';
+import { callIsLegalAction } from './legalAction';
 import { callVirtualLib, isVirtualLibFn } from './virtualLibs';
 
 /** Calls a function, lambda, or builtin with evaluated positional and keyword arguments. */
@@ -66,6 +68,7 @@ function callSpecialNative(
   if (isVirtualLibFn(name)) return callVirtualLib(state, name, args, span);
   if (isVerbName(name)) return callVerb(state, name, args, span);
   if (isQueryName(name)) return callQuery(state, name, args, span);
+  if (name === IS_LEGAL_ACTION) return callIsLegalAction(state, args, span);
   if (isPrintBuiltin(name)) return printCall(state, args, span);
   return isRandomFunction(name) ? callRandom(state, name, args, span) : undefined;
 }
