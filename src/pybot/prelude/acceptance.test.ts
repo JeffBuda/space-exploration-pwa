@@ -12,19 +12,14 @@ import { emptyMemory } from '../vm/memory';
 import { seededRandom } from '../vm/random/mersenne';
 
 /**
- * Charter S3-4, the helper library played headlessly (L9; TESTING.md "Prelude helpers"). A script built only from the
- * library, the real reducer and the real universe (L8) does its job: it surveys the start system and every body in it,
- * then travels to a neighbour (a spaceport docks the ship on arrival, as in the game). Each run is planned against the reducer, so a helper that asks for a command the engine
- * refuses faults the test. A minigame's held result is acknowledged by the player here, as the UI does, because
- * PyBot cannot acknowledge it until observe() reports the pending result (PLAN.md, to-do list).
- * Oracle: the engine's own state (the system and its bodies are scanned, the ship is at the neighbour and no hop is
- * running). Hostile: a run cap, so a helper that stalls fails the test instead of hanging.
+ * Charter S3-4, the v1 helper library played headlessly (L9).
+ * Active minigames are resolved by the host via d100 assist + result acknowledgement without
+ * calling the Python script, matching the live AutoPylot runner.
  */
 
 const MAX_RUNS = 400;
 const TICK = { type: 'TICK' as const, payload: { deltaMs: 10_000, deltaSeconds: 10 } };
 
-/** The hub at the start system, with the system and its bodies not yet scanned (the engine's own fixture). */
 function startState(): GameState {
   return {
     ...BASE,
@@ -35,11 +30,15 @@ function startState(): GameState {
   };
 }
 
-/** The player's click on a held minigame result, which PyBot cannot make yet. */
-function acknowledgeHeldResult(state: GameState): GameState {
-  return state.minigames.pendingResult
-    ? gameReducer(state, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' })
-    : state;
+/** Host auto-resolution of active minigames via d100 roll without invoking the Python script. */
+function resolveHostMinigameStep(state: GameState): GameState | null {
+  if (state.minigames.pendingResult) {
+    return gameReducer(state, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+  }
+  if (state.minigames.active !== null) {
+    return gameReducer(state, { type: 'MINIGAME_ASSIST' });
+  }
+  return null;
 }
 
 function inputFor(state: GameState): PlannedRunInput {
@@ -55,20 +54,19 @@ interface Playthrough {
   readonly runs: number;
 }
 
-/**
- * Runs the script once per step: plans what it returns against the real reducer and applies it. A run that returns no
- * command lets the clock advance, as the runner's heartbeat does, until `finished` holds or the run cap is reached.
- */
 function playUntil(
   source: string,
   initial: GameState,
   finished: (state: GameState) => boolean
 ): Playthrough {
   const program = assertAccepted(source);
-  const loop = (held: GameState, runs: number): Playthrough => {
-    const state = acknowledgeHeldResult(held);
+  const loop = (state: GameState, runs: number): Playthrough => {
     if (finished(state) || runs >= MAX_RUNS) {
       return { state, runs };
+    }
+    const minigameResolved = resolveHostMinigameStep(state);
+    if (minigameResolved !== null) {
+      return loop(minigameResolved, runs + 1);
     }
     const planned = runAndPlan(program, inputFor(state), emptyMemory(), seededRandom(0));
     expect(planned.report.outcome.status, JSON.stringify(planned.report.outcome)).not.toBe(
@@ -84,13 +82,10 @@ function playUntil(
 }
 
 const SURVEY_SOURCE = [
-  'from pybot.helpers import minigame_step, survey_step',
+  'from pybot.v1 import survey',
   '',
   'def main():',
-  '    step = minigame_step()',
-  '    if step is not None:',
-  '        return step',
-  '    return survey_step()',
+  '    return survey()',
   '',
 ].join('\n');
 
@@ -102,7 +97,7 @@ function surveyed(state: GameState): boolean {
   );
 }
 
-describe('charter S3-4 (L9): a survey script built from the library scans the start system', () => {
+describe('charter S3-4 (L9): a survey script built from the v1 library scans the start system', () => {
   it('scans the system and every body in it, with every command accepted by the engine', () => {
     const result = playUntil(SURVEY_SOURCE, startState(), (state) => {
       const observation = observe(state, REGISTRY);
@@ -115,20 +110,17 @@ describe('charter S3-4 (L9): a survey script built from the library scans the st
 
 const travelSource = (target: string): string =>
   [
-    'from pybot.helpers import minigame_step, survey_step, travel_step',
+    'from pybot.v1 import survey, travel',
     '',
     'def main():',
-    '    step = minigame_step()',
-    '    if step is not None:',
-    '        return step',
-    '    step = survey_step()',
-    '    if step is not None:',
-    '        return step',
-    `    return travel_step("${target}")`,
+    '    action = survey()',
+    '    if action is not None:',
+    '        return action',
+    `    return travel("${target}")`,
     '',
   ].join('\n');
 
-describe('charter S3-4 (L9): a travel script built from the library reaches a neighbour', () => {
+describe('charter S3-4 (L9): a travel script built from the v1 library reaches a neighbour', () => {
   it('surveys the start system, then warps to a neighbour and stops there', () => {
     const target = SOL_NEIGHBORS[0] ?? '';
     const result = playUntil(travelSource(target), startState(), (state) => {

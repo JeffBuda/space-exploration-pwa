@@ -45,7 +45,7 @@ const OTHER_MESSAGES: Readonly<
   },
   'name.helper_not_imported': {
     text: ({ subject, extra }: Detail) => {
-      const mod = extra === '' ? 'pybot' : extra;
+      const mod = extra === '' ? 'pybot.v1' : extra;
       return `${subject} comes from the ${mod} module. Add from ${mod} import ${subject} at the top of the script.`;
     },
     ladder: null,
@@ -70,7 +70,7 @@ const OTHER_MESSAGES: Readonly<
   'main.parameters': fixed('main() takes no parameters in PyBot. Remove them.'),
   'import.module': {
     text: ({ subject }: Detail) =>
-      `Only math, random and pybot can be imported. ${subject} is not available.`,
+      `Only math, random and pybot.v1 can be imported. ${subject} is not available.`,
     ladder: null,
   },
   'import.member': {

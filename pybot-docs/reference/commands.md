@@ -1,7 +1,7 @@
-# Ship Commands Reference (`pybot.commands`)
+# Ship Commands Reference (`pybot.v1.commands`)
 
-Auto-generated from `pybot-stubs/pybot/commands.py` and verified against `src/engine/commands.ts` (`pybot-stubs/manifest.json`) on every docs build.
+Auto-generated from `pybot-stubs/pybot/v1/commands.py` and verified against `src/engine/commands.ts` (`pybot-stubs/manifest.json`) on every docs build.
 
-Import explicitly via `from pybot.commands import <verb>` (or `from pybot import <verb>`).
+Import explicitly via `from pybot.v1 import <verb>`.
 
-::: pybot.commands
+::: pybot.v1.commands

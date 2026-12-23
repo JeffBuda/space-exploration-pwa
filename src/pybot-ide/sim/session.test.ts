@@ -57,8 +57,8 @@ describe('PyBotIDE simulation session', () => {
       credits: state.credits,
     });
     const source = [
-      'from pybot.commands import enter_market',
-      'from pybot.state import memory, ship',
+      'from pybot.v1 import enter_market',
+      'from pybot.v1 import memory, ship',
       'def main():',
       '    memory["seen"] = ship.energy',
       '    print("hello trial")',
@@ -86,7 +86,7 @@ describe('PyBotIDE simulation session', () => {
   it('Step executes a valid command, advances runner state, and records command history', () => {
     const state = createSeedGameState(DEFAULT_SEED);
     const source =
-      'from pybot.commands import enter_market\nfrom pybot.state import memory\ndef main():\n    memory["step"] = 1\n    return enter_market()\n';
+      'from pybot.v1 import enter_market\nfrom pybot.v1 import memory\ndef main():\n    memory["step"] = 1\n    return enter_market()\n';
     const first = stepSession(source, state, createIdlePyBot(0), []);
     expect(first.status).toBe('ok');
     expect(first.commandText).toBe('enter_market()');
@@ -99,7 +99,7 @@ describe('PyBotIDE simulation session', () => {
     const state = createSeedGameState(DEFAULT_SEED);
     const startBot = { ...createIdlePyBot(0), memory: { keep: 7 } };
     const source =
-      'from pybot.commands import warp\nfrom pybot.state import memory\ndef main():\n    memory["dirty"] = 9\n    return warp()\n';
+      'from pybot.v1 import warp\nfrom pybot.v1 import memory\ndef main():\n    memory["dirty"] = 9\n    return warp()\n';
     const result = stepSession(source, state, startBot, ['prior()']);
     expect(result.status).toBe('fault');
     expect(result.pybot.mode).toBe('FAULT');

@@ -1,6 +1,7 @@
 import { lookup } from '../../lib/records';
 import { verbNames } from '../verbs/table';
-import { FLUENT_MODULE_MEMBERS } from './fluentNames';
+import { ENUM_NAMES } from './enums';
+import { FLUENT_MODULE_MEMBERS, V1_SUBMODULES } from './fluentNames';
 
 export {
   canonicalModuleName,
@@ -14,7 +15,7 @@ export {
 
 /**
  * The names Check resolves (PLAN.md §4.1). Only Python builtins are ambient; all host records, verbs, helpers,
- * native queries, and Phase 1 virtual library functions require an explicit import.
+ * native queries, string enums, and Phase 1 virtual library functions require an explicit import.
  */
 
 export const HOST_GLOBALS: readonly string[] = Object.freeze([
@@ -83,11 +84,10 @@ const HELPERS: readonly string[] = Object.freeze([
   'sort_by',
   'max_by',
   'min_by',
-  'survey_step',
-  'mine_step',
-  'trade_step',
-  'travel_step',
-  'minigame_step',
+  'survey',
+  'mine',
+  'trade',
+  'travel',
 ]);
 
 const NATIVE_QUERIES: readonly string[] = Object.freeze([
@@ -125,20 +125,6 @@ const RANDOM_MEMBERS: readonly string[] = Object.freeze([
   'sample',
 ]);
 
-export const PYBOT_SUBMODULES: readonly string[] = Object.freeze([
-  'telemetry',
-  'sensors',
-  'nav',
-  'log',
-  'memory',
-  'debug',
-  'commands',
-  'queries',
-  'helpers',
-  'state',
-  'fluent',
-]);
-
 export const PYBOT_TELEMETRY_MEMBERS: readonly string[] = Object.freeze([
   'ping_status',
   'remaining_range',
@@ -161,33 +147,30 @@ export const PYBOT_NAV_MEMBERS: readonly string[] = Object.freeze([
 
 export const PYBOT_LOG_MEMBERS: readonly string[] = Object.freeze(['emit']);
 
-export const PYBOT_MEMORY_MEMBERS: readonly string[] = Object.freeze(['get', 'set']);
-
 export const PYBOT_DEBUG_MEMBERS: readonly string[] = Object.freeze([
   'breakpoint',
   'watch',
   'dump_memory',
 ]);
 
-export const PYBOT_MEMBERS: readonly string[] = Object.freeze([
-  ...new Set([...PYBOT_SUBMODULES, ...HELPERS, ...NATIVE_QUERIES, ...VERBS, ...HOST_GLOBALS]),
+/** Probe services the prelude calls through its internal `host` root. No script can import them. */
+export const HOST_SERVICE_MEMBERS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  'host.telemetry': PYBOT_TELEMETRY_MEMBERS,
+  'host.sensors': PYBOT_SENSORS_MEMBERS,
+  'host.nav': PYBOT_NAV_MEMBERS,
+  'host.log': PYBOT_LOG_MEMBERS,
+});
+
+export const PYBOT_V1_MEMBERS: readonly string[] = Object.freeze([
+  ...new Set([...V1_SUBMODULES, ...HELPERS, ...NATIVE_QUERIES, ...VERBS, ...HOST_GLOBALS]),
 ]);
 
 /** The modules a script may import (PLAN.md §4.1), and the members each one exposes. */
 export const MODULE_MEMBERS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   math: MATH_MEMBERS,
   random: RANDOM_MEMBERS,
-  pybot: PYBOT_MEMBERS,
-  'pybot.telemetry': PYBOT_TELEMETRY_MEMBERS,
-  'pybot.sensors': PYBOT_SENSORS_MEMBERS,
-  'pybot.nav': PYBOT_NAV_MEMBERS,
-  'pybot.log': PYBOT_LOG_MEMBERS,
-  'pybot.memory': PYBOT_MEMORY_MEMBERS,
-  'pybot.debug': PYBOT_DEBUG_MEMBERS,
-  'pybot.commands': VERBS,
-  'pybot.queries': NATIVE_QUERIES,
-  'pybot.helpers': HELPERS,
-  'pybot.state': HOST_GLOBALS,
+  'pybot.v1': PYBOT_V1_MEMBERS,
+  'pybot.v1.debug': PYBOT_DEBUG_MEMBERS,
   ...FLUENT_MODULE_MEMBERS,
 });
 
@@ -199,17 +182,13 @@ export const RESERVED_NAMES: readonly string[] = Object.freeze([...HOST_GLOBALS,
 
 /** Ordered table mapping un-imported PyBot symbols to the module a player should import them from. */
 const IMPORT_SUGGESTION_GROUPS: readonly (readonly [string, readonly string[]])[] = Object.freeze([
-  ['pybot', HELPERS],
-  ['pybot', NATIVE_QUERIES],
-  ['pybot.state', HOST_GLOBALS],
-  ['pybot.commands', VERBS],
-  ['pybot.telemetry', PYBOT_TELEMETRY_MEMBERS],
-  ['pybot.sensors', PYBOT_SENSORS_MEMBERS],
-  ['pybot.nav', PYBOT_NAV_MEMBERS],
-  ['pybot.log', PYBOT_LOG_MEMBERS],
-  ['pybot.memory', PYBOT_MEMORY_MEMBERS],
-  ['pybot.debug', PYBOT_DEBUG_MEMBERS],
-  ['pybot', PYBOT_SUBMODULES],
+  ['pybot.v1', ENUM_NAMES],
+  ['pybot.v1', HELPERS],
+  ['pybot.v1', NATIVE_QUERIES],
+  ['pybot.v1', HOST_GLOBALS],
+  ['pybot.v1', VERBS],
+  ['pybot.v1', V1_SUBMODULES],
+  ['pybot.v1.debug', PYBOT_DEBUG_MEMBERS],
 ]);
 
 /** Returns the module name to suggest importing `name` from, or undefined if `name` is not a PyBot symbol. */
@@ -217,17 +196,13 @@ export function importSuggestionOf(name: string): string | undefined {
   return IMPORT_SUGGESTION_GROUPS.find(([, names]) => names.includes(name))?.[0];
 }
 
-/** The members a whitelisted module exposes; empty for any other module name. */
+/** The members a module exposes: those of an importable module, or of an internal host service; empty otherwise. */
 export function membersOf(module: string): readonly string[] {
-  return lookup(MODULE_MEMBERS, module) ?? [];
+  return lookup(MODULE_MEMBERS, module) ?? lookup(HOST_SERVICE_MEMBERS, module) ?? [];
 }
 
 export function isImportable(module: string): boolean {
   return lookup(MODULE_MEMBERS, module) !== undefined;
-}
-
-export function isPyBotSubmodule(name: string): boolean {
-  return PYBOT_SUBMODULES.includes(name);
 }
 
 /** Returns the child module name if `parent.attr` is itself an importable submodule. */

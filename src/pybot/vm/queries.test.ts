@@ -9,7 +9,7 @@ import { intValue, NONE, tupleValue, floatValue, type Value } from './values';
 /**
  * Charter S3-3, the VM side of native queries (LANGUAGE.md section 8, API.md section 3): a query call is checked like a
  * verb call, costs what the table says, is answered by the host and nothing else, and is imported only with
- * `from pybot import`. Oracle: the host's stub answers, and the table's costs read through usage.instructions.
+ * `from pybot.v1 import`. Oracle: the host's stub answers, and the table's costs read through usage.instructions.
  * Hostile: a wrong argument count or type, a call with no host, a tuple answer (one allocation), and a helper named in
  * the same import as a query (bound from S3-4 on).
  */
@@ -39,7 +39,7 @@ function runWith(source: string, host?: Host): RunReport {
 }
 
 const imports = (name: string) =>
-  `from pybot.state import memory\nfrom pybot import ${name}\n\ndef main():\n`;
+  `from pybot.v1 import memory\nfrom pybot.v1 import ${name}\n\ndef main():\n`;
 
 /** A script that stores the query's answer in `memory`, the one channel a run returns through. */
 const storing = (name: string, call: string) =>
@@ -125,7 +125,7 @@ describe('charter S3-3: the pybot import binds helpers and queries together (S3-
   it('binds a helper and a query named in the same import', () => {
     const { host } = hostAnswering(() => NONE);
     const report = runWith(
-      'from pybot import route_cost, trade_step\n\ndef main():\n    return None\n',
+      'from pybot.v1 import route_cost, trade\n\ndef main():\n    return None\n',
       host
     );
     expect(report.outcome).toMatchObject({ status: 'returned' });

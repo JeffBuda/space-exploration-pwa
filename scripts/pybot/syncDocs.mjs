@@ -132,15 +132,9 @@ export async function renderRuntimeReference(sources, formatter = prettier) {
   const hostGlobals = extractStringArray(sources.names, 'HOST_GLOBALS');
   const allowedBuiltins = extractStringArray(sources.names, 'ALLOWED_BUILTINS');
   const unavailableBuiltins = extractStringArray(sources.names, 'UNAVAILABLE_BUILTINS');
-  const submodules = extractStringArray(sources.names, 'PYBOT_SUBMODULES');
   const mathMembers = extractStringArray(sources.names, 'MATH_MEMBERS');
   const randomMembers = extractStringArray(sources.names, 'RANDOM_MEMBERS');
   const helpers = extractStringArray(sources.names, 'HELPERS');
-  const telemetryMembers = extractStringArray(sources.names, 'PYBOT_TELEMETRY_MEMBERS');
-  const sensorsMembers = extractStringArray(sources.names, 'PYBOT_SENSORS_MEMBERS');
-  const navMembers = extractStringArray(sources.names, 'PYBOT_NAV_MEMBERS');
-  const logMembers = extractStringArray(sources.names, 'PYBOT_LOG_MEMBERS');
-  const memoryMembers = extractStringArray(sources.names, 'PYBOT_MEMORY_MEMBERS');
   const debugMembers = extractStringArray(sources.names, 'PYBOT_DEBUG_MEMBERS');
   const probeTiers = parseProbeSpecs(sources.probeBearing);
   const probeDirections = extractStringArray(sources.probeBearing, 'PROBE_DIRECTIONS');
@@ -176,16 +170,11 @@ export async function renderRuntimeReference(sources, formatter = prettier) {
   const moduleRows = [
     ['math', mathMembers],
     ['random', randomMembers],
-    ['pybot.state', hostGlobals],
-    ['pybot.commands', verbs.map((v) => v.name)],
-    ['pybot.queries', queries.map((q) => q.name)],
-    ['pybot.helpers', helpers],
-    ['pybot.telemetry', telemetryMembers],
-    ['pybot.sensors', sensorsMembers],
-    ['pybot.nav', navMembers],
-    ['pybot.log', logMembers],
-    ['pybot.memory', memoryMembers],
-    ['pybot.debug', debugMembers],
+    ['pybot.v1 (records)', hostGlobals],
+    ['pybot.v1 (verbs)', verbs.map((v) => v.name)],
+    ['pybot.v1 (queries)', queries.map((q) => q.name)],
+    ['pybot.v1 (helpers)', helpers],
+    ['pybot.v1.debug', debugMembers],
   ]
     .map(([mod, members]) => `| \`${mod}\` | ${members.map((m) => `\`${m}\``).join(', ')} |`)
     .join('\n');
@@ -216,7 +205,7 @@ export async function renderRuntimeReference(sources, formatter = prettier) {
     '| --- | --- |',
     queryRows,
     '',
-    `## Whitelisted Modules & Exported Members (${submodules.length} \`pybot.*\` submodules + \`math\`, \`random\`)`,
+    '## Whitelisted Modules & Exported Members (`math`, `random`, `pybot.v1` and its submodules)',
     '',
     '| Module | Members |',
     '| --- | --- |',

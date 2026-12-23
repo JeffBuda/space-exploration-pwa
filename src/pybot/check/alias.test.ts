@@ -26,7 +26,7 @@ function main(...lines: readonly string[]): string {
 }
 
 function stateMain(...lines: readonly string[]): string {
-  return `from pybot.state import ship, memory\n\ndef main():\n${lines
+  return `from pybot.v1 import ship, memory\n\ndef main():\n${lines
     .map((line) => `    ${line}`)
     .join('\n')}\n`;
 }
@@ -409,7 +409,7 @@ describe('C6 memory round trips and boundaries', () => {
     ];
     lines.forEach((line) => {
       const source =
-        'from pybot.state import memory\ndef helper(v):\n    return v\n\n' +
+        'from pybot.v1 import memory\ndef helper(v):\n    return v\n\n' +
         main('memory["route"].append(1)', line, 'return None');
       expect(codesOf(source)).toContain('alias.memory_read');
     });
@@ -454,8 +454,7 @@ describe('C6 memory round trips and boundaries', () => {
     'refuses to assign, return or pass the whole of memory: %s',
     (line) => {
       const source =
-        'from pybot.state import memory\ndef helper(v):\n    return v\n\n' +
-        main(line, 'return None');
+        'from pybot.v1 import memory\ndef helper(v):\n    return v\n\n' + main(line, 'return None');
       expect(codesOf(source)).toContain('alias.memory_bare');
     }
   );

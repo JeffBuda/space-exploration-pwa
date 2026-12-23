@@ -55,7 +55,7 @@ function raisedMessage(report: RunReport): string | undefined {
   return report.outcome.status === 'raised' ? report.outcome.error.message : undefined;
 }
 
-const STATE_IMPORTS = 'from pybot.state import ship, system, universe, finances, memory\n';
+const STATE_IMPORTS = 'from pybot.v1 import ship, system, universe, finances, memory\n';
 const inMain = (body: string) => `${STATE_IMPORTS}def main():\n${body}\n    return None\n`;
 
 describe('charter S3-1: a script reads the projection', () => {

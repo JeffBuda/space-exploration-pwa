@@ -212,8 +212,10 @@ describe('calls and arguments the generator refuses fault with the kind CPython 
     expect(outcome.kind).toBe('KeyError');
   });
 
-  it('runs import pybot from S3-4 on, so the module binds and its members can be read', () => {
-    expect(runAccepted('import pybot\n\ndef main():\n    return None\n').status).toBe('returned');
+  it('runs import pybot.v1 as v1 from S3-4 on, so the module binds and its members can be read', () => {
+    expect(runAccepted('import pybot.v1 as v1\n\ndef main():\n    return None\n').status).toBe(
+      'returned'
+    );
   });
 });
 

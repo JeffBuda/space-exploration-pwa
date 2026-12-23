@@ -18,14 +18,14 @@ import {
  * either. Hostile: a verb name that is reserved but not run (acknowledge_result) is not a runnable verb.
  */
 
-const STUBS_PATH = join(process.cwd(), 'pybot-stubs', 'pybot', 'commands.py');
+const STUBS_PATH = join(process.cwd(), 'pybot-stubs', 'pybot', 'v1', 'commands.py');
 
 interface StubSignature {
   readonly name: string;
   readonly params: readonly string[];
 }
 
-/** The `def name(params)` signatures in `pybot-stubs/pybot/commands.py`. */
+/** The `def name(params)` signatures in `pybot-stubs/pybot/v1/commands.py`. */
 function stubSignatures(): readonly StubSignature[] {
   const text = readFileSync(STUBS_PATH, 'utf8');
   return [...text.matchAll(/^def ([a-z_]+)\(([^)]*)\)/gm)].map((match) => ({
@@ -39,8 +39,8 @@ function stubSignatures(): readonly StubSignature[] {
 
 const stubNames = (): readonly string[] => stubSignatures().map((signature) => signature.name);
 
-describe('charter S3-2: the verb table matches pybot-stubs/pybot/commands.py', () => {
-  it('has the same verb names as pybot-stubs/pybot/commands.py, no more and no fewer', () => {
+describe('charter S3-2: the verb table matches pybot-stubs/pybot/v1/commands.py', () => {
+  it('has the same verb names as pybot-stubs/pybot/v1/commands.py, no more and no fewer', () => {
     expect([...new Set(stubNames())].sort()).toEqual([...verbNames()].sort());
   });
 

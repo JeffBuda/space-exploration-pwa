@@ -1,9 +1,9 @@
 /**
- * Default Phase 1 Recon Probe script using `pybot.fluent.v1.probe` (PLAN.md §3.2 & §4.2).
+ * Default Phase 1 Recon Probe script using `pybot.v1.probe` (PLAN.md §3.2 & §4.2).
  * Uses ONLY explicit imports — zero wildcard imports and zero ambient globals.
  */
-export const DEFAULT_RECON_PROBE_SOURCE = `# Default Recon Probe script using the fluent v1 probe API.
-from pybot.fluent.v1.probe import log, notes, recon
+export const DEFAULT_RECON_PROBE_SOURCE = `# Default Recon Probe script using the PyBot v1 probe API.
+from pybot.v1.probe import log, notes, recon
 
 
 def survey_current_system():

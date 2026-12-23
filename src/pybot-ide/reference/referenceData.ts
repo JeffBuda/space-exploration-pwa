@@ -73,7 +73,7 @@ export const QUERY_REFERENCE: readonly QueryReferenceEntry[] = Object.freeze(
   })
 );
 
-/** Helper library functions imported explicitly from `pybot.helpers` or `pybot`. */
+/** Helper library functions imported explicitly from `pybot.v1`. */
 export const HELPER_REFERENCE: readonly HelperReferenceEntry[] = Object.freeze([
   {
     name: 'sort_by',
@@ -91,33 +91,28 @@ export const HELPER_REFERENCE: readonly HelperReferenceEntry[] = Object.freeze([
     summary: 'Returns the item with lowest fn(item).',
   },
   {
-    name: 'minigame_step',
-    signature: 'minigame_step()',
-    summary: 'Assists an active minigame once.',
-  },
-  {
-    name: 'survey_step',
-    signature: 'survey_step()',
+    name: 'survey',
+    signature: 'survey()',
     summary: 'Scans the current system and bodies.',
   },
   {
-    name: 'mine_step',
-    signature: 'mine_step(symbol, units)',
+    name: 'mine',
+    signature: 'mine(symbol, units)',
     summary: 'Mines until holding units of symbol.',
   },
   {
-    name: 'trade_step',
-    signature: 'trade_step(symbol)',
+    name: 'trade',
+    signature: 'trade(symbol)',
     summary: 'Sells held symbol or buys what fits.',
   },
   {
-    name: 'travel_step',
-    signature: 'travel_step(system_id)',
+    name: 'travel',
+    signature: 'travel(system_id)',
     summary: 'Plots and warps one hop toward system_id.',
   },
 ]);
 
-/** Read-only host state records imported from `pybot.state` (plus persistent `memory`). */
+/** Read-only host state records imported from `pybot.v1` (plus persistent `memory`). */
 export const GLOBAL_REFERENCE: readonly GlobalReferenceEntry[] = Object.freeze([
   { name: 'ship', summary: 'Phase, location, credits, energy, cargo, route, and hop state.' },
   { name: 'system', summary: 'Current system scan state, bodies, and selected body.' },

@@ -209,7 +209,7 @@ export const COMMANDS = {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
     args: ['elementSymbol'],
-    pybot: 'mine',
+    pybot: 'select_mining_element',
   },
   START_OR_ADVANCE_SCAN: {
     callers: ['ui', 'starbot'],

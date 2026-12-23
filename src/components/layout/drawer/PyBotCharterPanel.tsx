@@ -88,11 +88,6 @@ function StandingOrdersSection(props: {
           checked={orders.stopOnUnsafeBody}
           onChange={(stopOnUnsafeBody) => onChange({ stopOnUnsafeBody })}
         />
-        <ToggleSwitch
-          label="Auto d100 minigame assist"
-          checked={orders.allowMinigameD100}
-          onChange={(allowMinigameD100) => onChange({ allowMinigameD100 })}
-        />
       </div>
       <div className="space-y-1">
         <span className="text-xs text-muted-foreground">Body filter</span>

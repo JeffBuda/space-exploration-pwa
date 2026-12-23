@@ -34,17 +34,17 @@ describe('pybotProbeRunner', () => {
     ).toBe(true);
   });
 
-  it('executes pybot.debug hooks as safe no-ops in-game and logs them to PythonVM', () => {
+  it('executes pybot.v1.debug hooks as safe no-ops in-game and logs them to PythonVM', () => {
     const script = [
-      'from pybot.debug import breakpoint, watch, dump_memory',
-      'from pybot.nav import next_hop_toward',
-      'from pybot.log import emit',
+      'from pybot.v1.debug import breakpoint, watch, dump_memory',
+      'from pybot.v1.probe.recon import advance',
+      'from pybot.v1.probe.log import info',
       'def main():',
       '    breakpoint()',
       '    watch(1 + 2)',
       '    dump_memory()',
-      '    emit("debug checked", "info")',
-      '    return next_hop_toward("N")',
+      '    info("debug checked")',
+      '    return advance("N")',
       '',
     ].join('\n');
     const state = stateWithLaunchedProbe(script);

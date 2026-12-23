@@ -50,11 +50,10 @@ describe('referenceData', () => {
       'sort_by',
       'max_by',
       'min_by',
-      'minigame_step',
-      'survey_step',
-      'mine_step',
-      'trade_step',
-      'travel_step',
+      'survey',
+      'mine',
+      'trade',
+      'travel',
     ]);
   });
 

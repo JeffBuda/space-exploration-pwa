@@ -90,10 +90,6 @@
       "pybot": "load_route"
     },
     {
-      "action": "SELECT_MINING_ELEMENT",
-      "pybot": "mine"
-    },
-    {
       "action": "SELECT_BODY",
       "pybot": "orbit"
     },
@@ -116,6 +112,10 @@
     {
       "action": "SCAN_CURRENT_SYSTEM",
       "pybot": "scan_system"
+    },
+    {
+      "action": "SELECT_MINING_ELEMENT",
+      "pybot": "select_mining_element"
     },
     {
       "action": "EXECUTE_TRADE",

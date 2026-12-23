@@ -23,7 +23,7 @@ function importBinding(alias: AliasNode): readonly [string, Value] {
   return [root, { type: 'module', name: root }];
 }
 
-/** `import math`, `import pybot`, `import pybot.sensors as s`: binds each whitelisted module or alias. */
+/** `import math`, `import pybot.v1 as v1`, `import pybot.v1.probe.log as log`: binds each whitelisted module or alias. */
 export function execImport(state: VmState, node: ImportNode): Step<null> {
   const modules = node.names.map((alias) => alias.name);
   const refused = disallowedModule(modules, node.span);

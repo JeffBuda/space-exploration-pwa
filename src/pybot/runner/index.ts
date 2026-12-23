@@ -7,6 +7,7 @@ export {
   type HeadlessOptions,
   type HeadlessResult,
 } from './harness';
+export { hostMinigamePlan, isMinigamePhase } from './hostMinigame';
 export { knownMapOf } from './knownMap';
 export {
   createObserver,

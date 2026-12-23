@@ -8,7 +8,9 @@ import type { DebugEvent } from '../vm/debugTypes';
 import type { PyError } from '../vm/errors';
 import type { RunReport, Usage } from '../vm/run';
 import { fingerprint, HEARTBEAT_SECONDS, isRunDue } from './fingerprint';
+import { isMinigamePhase, resolveHostMinigame } from './hostMinigame';
 import { knownMapOf } from './knownMap';
+import { applyAll, changedNothing } from './stateChanges';
 import {
   canonicalJson,
   jsonToValue,
@@ -65,28 +67,6 @@ function noopResult(
     logged: false,
     pauseReason,
   };
-}
-
-function changedNothing(before: RunnerGameState, after: RunnerGameState): boolean {
-  if (before === after) {
-    return true;
-  }
-  const afterByKey = new Map(Object.entries(after));
-  const beforeEntries = Object.entries(before);
-  return (
-    beforeEntries.length === afterByKey.size &&
-    beforeEntries.every((entry: readonly [string, unknown]) =>
-      Object.is(entry[1], afterByKey.get(entry[0]))
-    )
-  );
-}
-
-function applyAll<S extends RunnerGameState>(
-  reduce: StepDeps<S>['reduce'],
-  state: S,
-  actions: readonly PlannedAction[]
-): S {
-  return actions.reduce<S>((current, action) => reduce(current, action), state);
 }
 
 function buildFault(error: PyError, pybot: PyBotState): PyBotFault {
@@ -212,7 +192,29 @@ function commitResult<S extends RunnerGameState>(
 }
 
 function runDue<S extends RunnerGameState>(context: RunContext<S>, deps: StepDeps<S>): StepResult {
-  const { state, pybot } = context;
+  const { state, pybot, fp } = context;
+  if (isMinigamePhase(state)) {
+    const resolved = resolveHostMinigame({
+      state,
+      pybot,
+      fp,
+      heartbeatOnly: isHeartbeatOnly(context),
+      callable: deps.callable,
+      changesState: (action) => !changedNothing(state, applyAll(deps.reduce, state, [action])),
+    });
+    return {
+      executed: true,
+      pybot: resolved.pybot,
+      actions: resolved.actions,
+      command: resolved.command,
+      consoleLines: [],
+      debugEvents: [],
+      usage: null,
+      dirty: resolved.dirty,
+      logged: resolved.logged,
+      pauseReason: null,
+    };
+  }
   const input: PlannedRunInput = {
     observation: deps.observe(state),
     runner: { offlineSeconds: pybot.offlineSeconds, runCount: pybot.counters.runs },

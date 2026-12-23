@@ -34,16 +34,16 @@ describe('the modules PyBot does not run yet raise NotYetSupported', () => {
     expect(outcome).toMatchObject({ status: 'returned' });
   });
 
-  it('defensively faults on from pybot import * if Check is bypassed', () => {
+  it('defensively faults on from pybot.v1 import * if Check is bypassed', () => {
     const outcome = evaluateMain(
-      programWithoutCheck('from pybot import *\n\ndef main():\n    return None\n')
+      programWithoutCheck('from pybot.v1 import *\n\ndef main():\n    return None\n')
     );
     expect(outcome).toMatchObject({ status: 'raised', error: { kind: 'SyntaxError' } });
   });
 
   it('runs explicit pybot imports and aliases', () => {
     const outcome = outcomeOf(
-      'from pybot.helpers import sort_by as s\n\ndef main():\n    return None\n'
+      'from pybot.v1 import sort_by as s\n\ndef main():\n    return None\n'
     );
     expect(outcome).toEqual({ status: 'returned', value: NONE });
   });

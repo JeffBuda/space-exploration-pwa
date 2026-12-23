@@ -1,15 +1,15 @@
 # Native Queries & Helper Library Reference
 
-Auto-generated from `pybot-stubs/pybot/queries.py` and `pybot-stubs/pybot/helpers.py`.
+Auto-generated from `pybot-stubs/pybot/v1/queries.py` and `pybot-stubs/pybot/v1/helpers.py`.
 
-## Native Queries (`pybot.queries`)
+## Native Queries (`pybot.v1`)
 
-Import explicitly via `from pybot.queries import route_cost, nearest_port, ...`.
+Import explicitly via `from pybot.v1 import route_cost, nearest_port, ...`.
 
-::: pybot.queries
+::: pybot.v1.queries
 
-## Helper Library (`pybot.helpers`)
+## Helper Library (`pybot.v1`)
 
-Import explicitly via `from pybot.helpers import survey_step, mine_step, sort_by, ...`.
+Import explicitly via `from pybot.v1 import survey, mine, trade, travel, sort_by, ...`.
 
-::: pybot.helpers
+::: pybot.v1.helpers

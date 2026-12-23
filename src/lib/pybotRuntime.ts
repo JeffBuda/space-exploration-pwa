@@ -19,6 +19,8 @@ import { isRegistryCallable } from '@/pybot/host/intents';
 import type { PlannedAction } from '@/pybot/host/plannedAction';
 import { runAndPlan } from '@/pybot/host/runAndPlan';
 import {
+  hostMinigamePlan,
+  isMinigamePhase,
   jsonToValue,
   knownMapOf,
   observeWithRegistry,
@@ -172,7 +174,7 @@ export function formatPyBotCommand(verb: string, args: readonly (string | number
   return `${verb}(${rendered.join(', ')})`;
 }
 
-/** Format in-game `pybot.debug` safe no-op events for the `PythonVM` observability log. */
+/** Format in-game `pybot.v1.debug` safe no-op events for the `PythonVM` observability log. */
 export function formatDebugVmLogs(
   events: readonly DebugEvent[],
   elapsedSeconds: number,
@@ -197,7 +199,7 @@ export function formatDebugVmLogs(
       memoryBytes: event.memoryBytes ?? memoryBytes,
       elapsedMs: 0,
       debugEvent: event.kind,
-      message: `pybot.debug.${event.kind}() no-op at L${event.line}:${event.col}${detail}`,
+      message: `pybot.v1.debug.${event.kind}() no-op at L${event.line}:${event.col}${detail}`,
     };
   });
 }
@@ -211,6 +213,26 @@ export interface PyBotTrialOutcome {
   readonly fault: { readonly kind: string; readonly line: number; readonly message: string } | null;
   readonly instructionsUsed: number;
   readonly memoryKeys: readonly string[];
+}
+
+/** A minigame trial: the host resolves the d100 roll itself, so the script is never run. */
+function minigameTrial(state: GameState, reduce: PyBotStepReducer): PyBotTrialOutcome {
+  const plan = hostMinigamePlan(state);
+  const valid =
+    plan !== null &&
+    isRegistryCallable(plan.action.type) &&
+    toGameActions([plan.action]).reduce((current, action) => reduce(current, action), state) !==
+      state;
+  return {
+    ok: true,
+    diagnostics: [],
+    commandText: valid ? `${plan.command.verb}()` : null,
+    plannedActionTypes: valid ? [plan.action.type] : [],
+    consoleLines: ['Host resolves minigame via d100 roll (script skipped)'],
+    fault: null,
+    instructionsUsed: 0,
+    memoryKeys: Object.keys(state.pybot.memory),
+  };
 }
 
 /**
@@ -235,6 +257,9 @@ export function runPyBotTrial(
       instructionsUsed: 0,
       memoryKeys: Object.keys(state.pybot.memory),
     };
+  }
+  if (isMinigamePhase(state)) {
+    return minigameTrial(state, reduce);
   }
   const runnerState = toPyBotRunnerState(state.pybot, state.originalSeed);
   const runnerGameState: RunnerGameState = state;

@@ -13,7 +13,7 @@ import { seededRandom } from './random/mersenne';
  */
 
 const VERB_IMPORTS =
-  'from pybot.commands import warp, dock, skip_time, plot_route, buy, sell, launch_probe, dismiss_notice, acknowledge_result, undock\n';
+  'from pybot.v1 import warp, dock, skip_time, plot_route, buy, sell, launch_probe, dismiss_notice, acknowledge_result, undock\n';
 const inMain = (body: string) => `${VERB_IMPORTS}def main():\n    ${body}\n`;
 
 function outcomeOf(source: string, bypassCheck = false): RunOutcome {
@@ -59,7 +59,7 @@ describe('charter S3-2: a verb call returns a command value that names the verb 
 
   it('keeps the line of the call, so a refusal can point at it', () => {
     const outcome = outcomeOf(
-      'from pybot.commands import warp\ndef main():\n    x = 1\n    return warp()\n'
+      'from pybot.v1 import warp\ndef main():\n    x = 1\n    return warp()\n'
     );
     expect(
       outcome.status === 'returned' && outcome.value.type === 'command'
@@ -136,7 +136,7 @@ describe('charter S3-2: the run contract accepts a command and still refuses oth
 
   it('keeps a command out of memory: a command is not JSON (MemoryTypeError)', () => {
     const outcome = outcomeOf(
-      'from pybot.state import memory\nfrom pybot.commands import warp\ndef main():\n    memory["next"] = warp()\n    return None\n'
+      'from pybot.v1 import memory\nfrom pybot.v1 import warp\ndef main():\n    memory["next"] = warp()\n    return None\n'
     );
     expect(faultOf(outcome).kind).toBe('MemoryTypeError');
   });

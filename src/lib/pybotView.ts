@@ -154,7 +154,7 @@ export function pybotStatusRows(state: Readonly<GameState>): readonly CopilotCar
   rows.push(
     {
       label: 'Orders',
-      value: `Reserve ${orders.minEnergyReserve} EN · Max ${orders.maxHops} hops · d100 ${orders.allowMinigameD100 ? 'on' : 'off'}`,
+      value: `Reserve ${orders.minEnergyReserve} EN · Max ${orders.maxHops} hops · Auto d100`,
     },
     { label: 'Runs', value: formatWholeNumber(pybot.counters.runs) },
     { label: 'Commands', value: formatWholeNumber(pybot.counters.commandsSent) },

@@ -99,7 +99,7 @@ describe('charter S2-4: builtins, math and the import whitelist', () => {
 
   it('runs the pybot helper library at run time via explicit imports', () => {
     expect(
-      runAccepted('from pybot.helpers import sort_by\n\ndef main():\n    return None\n').status
+      runAccepted('from pybot.v1 import sort_by\n\ndef main():\n    return None\n').status
     ).toBe('returned');
   });
 });

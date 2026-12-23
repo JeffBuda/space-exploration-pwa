@@ -7,7 +7,7 @@ import { assertAccepted, assertRejected } from '../../../tests/pybot/support/che
  */
 
 const inMain = (body: string) =>
-  `from pybot.state import ship, system, memory\n\ndef main():\n    ${body}\n`;
+  `from pybot.v1 import ship, system, memory\n\ndef main():\n    ${body}\n`;
 
 const ALLOWED_STATEMENTS: readonly (readonly [string, string])[] = [
   ['assignment', inMain('x = 1\n    return x')],
@@ -74,10 +74,13 @@ const ACCEPTED_TOP_LEVEL: readonly (readonly [string, string])[] = [
     'T = (1, 2)\nL = [1, 2]\nD = {"k": 1}\ndef main():\n    return None\n',
   ],
   ['a tuple of targets', 'A, B = 1, 2\ndef main():\n    return None\n'],
-  ['from pybot import submodule', 'from pybot import sensors, nav\ndef main():\n    return None\n'],
   [
-    'from pybot import names',
-    'from pybot import trade_step, route_cost\ndef main():\n    return trade_step("Fe")\n',
+    'from pybot.v1 import submodule',
+    'from pybot.v1 import cargo, flight\ndef main():\n    return None\n',
+  ],
+  [
+    'from pybot.v1 import names',
+    'from pybot.v1 import Element, trade, route_cost\ndef main():\n    return trade(Element.Fe)\n',
   ],
 ];
 

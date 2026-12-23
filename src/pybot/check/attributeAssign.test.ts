@@ -24,7 +24,7 @@ import { describeDiagnostic } from './diagnostic';
  */
 
 const inMain = (body: string) =>
-  `from pybot.state import ship, system, memory\ndef main():\n${body}\n    return None\n`;
+  `from pybot.v1 import ship, system, memory\ndef main():\n${body}\n    return None\n`;
 
 const codesOf = (source: string): readonly string[] =>
   assertRejected(source).map((item) => item.code);

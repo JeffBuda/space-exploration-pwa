@@ -22,8 +22,8 @@ describe('pybot:docs layout & parser helpers', () => {
   });
 
   it('extracts mkdocstrings pybot module references', () => {
-    const md = '# Ref\n\n::: pybot.commands\n\n::: pybot.sensors\n';
-    expect(parseMkdocstringsRefs(md)).toEqual(['commands', 'sensors']);
+    const md = '# Ref\n\n::: pybot.v1.commands\n\n::: pybot.v1.cargo\n';
+    expect(parseMkdocstringsRefs(md)).toEqual(['v1.commands', 'v1.cargo']);
   });
 
   it('reports missing nav files and missing stub modules', () => {

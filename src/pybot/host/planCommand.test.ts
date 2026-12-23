@@ -121,7 +121,7 @@ const LEGAL: readonly LegalRow[] = [
   },
   { verb: 'land', args: [], state: landing(), expect: ['APPROACH_LANDING'] },
   {
-    verb: 'mine',
+    verb: 'select_mining_element',
     args: [SAFE.body.minableElements[0] ?? 'Fe'],
     state: mining({ miningElement: null }),
     expect: ['SELECT_MINING_ELEMENT'],

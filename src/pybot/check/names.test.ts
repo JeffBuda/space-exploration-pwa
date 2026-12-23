@@ -55,16 +55,7 @@ const ALLOWED_BUILTINS = [
   'print',
 ];
 
-const HELPERS = [
-  'sort_by',
-  'max_by',
-  'min_by',
-  'survey_step',
-  'mine_step',
-  'trade_step',
-  'travel_step',
-  'minigame_step',
-];
+const HELPERS = ['sort_by', 'max_by', 'min_by', 'survey', 'mine', 'trade', 'travel'];
 
 const NATIVE_QUERIES = [
   'route_cost',
@@ -77,31 +68,28 @@ const NATIVE_QUERIES = [
 ];
 
 describe('host globals and verbs require explicit imports (PLAN.md §4.1)', () => {
-  it.each(HOST_GLOBALS)(
-    'refuses ambient host global %s and suggests pybot.state import',
-    (name) => {
-      const diagnostic = assertOnlyDiagnostic(inMain(`return ${name} is None`));
-      expect(diagnostic.code).toBe('name.helper_not_imported');
-      expect(diagnostic.message).toBe(
-        `${name} comes from the pybot.state module. Add from pybot.state import ${name} at the top of the script.`
-      );
-    }
-  );
-
-  it.each(HOST_GLOBALS)('accepts host global %s once imported from pybot.state', (name) => {
-    assertAccepted(`from pybot.state import ${name}\n${inMain(`return ${name} is None`)}`);
-  });
-
-  it.each(VERBS)('refuses ambient verb %s and suggests pybot.commands import', (name) => {
-    const diagnostic = assertOnlyDiagnostic(inMain(`return ${name}()`));
+  it.each(HOST_GLOBALS)('refuses ambient host global %s and suggests pybot.v1 import', (name) => {
+    const diagnostic = assertOnlyDiagnostic(inMain(`return ${name} is None`));
     expect(diagnostic.code).toBe('name.helper_not_imported');
     expect(diagnostic.message).toBe(
-      `${name} comes from the pybot.commands module. Add from pybot.commands import ${name} at the top of the script.`
+      `${name} comes from the pybot.v1 module. Add from pybot.v1 import ${name} at the top of the script.`
     );
   });
 
-  it.each(VERBS)('accepts verb %s once imported from pybot.commands', (name) => {
-    assertAccepted(`from pybot.commands import ${name}\n${inMain(`return ${name}()`)}`);
+  it.each(HOST_GLOBALS)('accepts host global %s once imported from pybot.v1', (name) => {
+    assertAccepted(`from pybot.v1 import ${name}\n${inMain(`return ${name} is None`)}`);
+  });
+
+  it.each(VERBS)('refuses ambient verb %s and suggests pybot.v1 import', (name) => {
+    const diagnostic = assertOnlyDiagnostic(inMain(`return ${name}()`));
+    expect(diagnostic.code).toBe('name.helper_not_imported');
+    expect(diagnostic.message).toBe(
+      `${name} comes from the pybot.v1 module. Add from pybot.v1 import ${name} at the top of the script.`
+    );
+  });
+
+  it.each(VERBS)('accepts verb %s once imported from pybot.v1', (name) => {
+    assertAccepted(`from pybot.v1 import ${name}\n${inMain(`return ${name}()`)}`);
   });
 });
 
@@ -138,31 +126,31 @@ describe('helpers and native queries need an import line (PB-144)', () => {
       const diagnostic = assertOnlyDiagnostic(inMain(`return ${name}()`));
       expect(diagnostic.code).toBe('name.helper_not_imported');
       expect(diagnostic.message).toBe(
-        `${name} comes from the pybot module. Add from pybot import ${name} at the top of the script.`
+        `${name} comes from the pybot.v1 module. Add from pybot.v1 import ${name} at the top of the script.`
       );
     }
   );
 
-  it('refuses from pybot import * and accepts explicit imports of every helper and native query', () => {
+  it('refuses from pybot.v1 import * and accepts explicit imports of every helper and native query', () => {
     const names = [...HELPERS, ...NATIVE_QUERIES];
-    expect(assertRejected(`from pybot import *\n${inMain('return None')}`)[0]?.code).toBe(
+    expect(assertRejected(`from pybot.v1 import *\n${inMain('return None')}`)[0]?.code).toBe(
       'unsupported.star_import'
     );
     assertAccepted(
-      `from pybot import ${names.join(', ')}\n${inMain(`return [${names.join(', ')}]`)}`
+      `from pybot.v1 import ${names.join(', ')}\n${inMain(`return [${names.join(', ')}]`)}`
     );
   });
 
   it('binds only the names listed in a from-import, so an unlisted helper is still refused', () => {
     const diagnostic = assertOnlyDiagnostic(
-      `from pybot import trade_step\n${inMain('return route_cost("Fe")')}`
+      `from pybot.v1 import trade\n${inMain('return route_cost("Fe")')}`
     );
     expect(diagnostic.code).toBe('name.helper_not_imported');
   });
 
   it('a helper imported at the top is in scope in every def', () => {
     assertAccepted(
-      `from pybot import trade_step\ndef helper():\n    return trade_step("Fe")\ndef main():\n    return helper()\n`
+      `from pybot.v1 import Element, trade\ndef helper():\n    return trade(Element.Fe)\ndef main():\n    return helper()\n`
     );
   });
 });

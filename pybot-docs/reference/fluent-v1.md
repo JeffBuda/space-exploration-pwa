@@ -1,27 +1,33 @@
-# Typed API Reference — Fluent v1 (`pybot.fluent.v1`)
+# Typed API Reference — PlayKit v1 (`pybot.v1`)
 
-Generated directly from the typed Python stubs under `pybot-stubs/pybot/fluent/v1/`.
+Generated directly from the typed Python stubs under `pybot-stubs/pybot/v1/`.
 
-## Shared Persistent Notes (`pybot.fluent.v1.notes`)
+## String-Valued Enums (`pybot.v1.enums`)
 
-::: pybot.fluent.v1.notes
+Import directly via `from pybot.v1 import Element, Phase, Safety, ProbeTier` (or `from pybot.v1.enums import ...`).
 
-## Ship AutoPylot — Cargo (`pybot.fluent.v1.ship.cargo`)
+::: pybot.v1.enums
 
-::: pybot.fluent.v1.ship.cargo
+## Shared Persistent Notes (`pybot.v1.notes`)
 
-## Ship AutoPylot — Exchange (`pybot.fluent.v1.ship.exchange`)
+::: pybot.v1.notes
 
-::: pybot.fluent.v1.ship.exchange
+## Ship AutoPylot — Cargo (`pybot.v1.cargo`)
 
-## Ship AutoPylot — Flight (`pybot.fluent.v1.ship.flight`)
+::: pybot.v1.cargo
 
-::: pybot.fluent.v1.ship.flight
+## Ship AutoPylot — Exchange (`pybot.v1.exchange`)
 
-## Recon Probe — Log (`pybot.fluent.v1.probe.log`)
+::: pybot.v1.exchange
 
-::: pybot.fluent.v1.probe.log
+## Ship AutoPylot — Flight (`pybot.v1.flight`)
 
-## Recon Probe — Recon (`pybot.fluent.v1.probe.recon`)
+::: pybot.v1.flight
 
-::: pybot.fluent.v1.probe.recon
+## Recon Probe — Log (`pybot.v1.probe.log`)
+
+::: pybot.v1.probe.log
+
+## Recon Probe — Recon (`pybot.v1.probe.recon`)
+
+::: pybot.v1.probe.recon

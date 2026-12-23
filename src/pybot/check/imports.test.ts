@@ -23,7 +23,7 @@ describe('the whitelisted modules import (PB-048, PB-144)', () => {
   it.each([
     ['import math', 'import math\ndef main():\n    return math.floor(2.5)\n'],
     ['import random', 'import random\ndef main():\n    return random.randint(1, 6)\n'],
-    ['import pybot', 'import pybot\ndef main():\n    return pybot.trade_step("Fe")\n'],
+    ['import pybot.v1 as v1', 'import pybot.v1 as v1\ndef main():\n    return v1.trade("Fe")\n'],
     [
       'from math import sqrt, floor',
       'from math import sqrt, floor\ndef main():\n    return sqrt(floor(4.0))\n',
@@ -33,8 +33,8 @@ describe('the whitelisted modules import (PB-048, PB-144)', () => {
       'from random import choice\ndef main():\n    return choice([1, 2])\n',
     ],
     [
-      'from pybot import route_cost',
-      'from pybot import route_cost\ndef main():\n    return route_cost("A")\n',
+      'from pybot.v1 import route_cost',
+      'from pybot.v1 import route_cost\ndef main():\n    return route_cost("A")\n',
     ],
   ])('accepts %s', (_label, source) => {
     assertAccepted(source);
@@ -71,7 +71,7 @@ describe('the members of each module are the v1 members (LANGUAGE.md section 6, 
     ['from math import pow', 'pow', 'math'],
     ['from random import seed', 'seed', 'random'],
     ['from random import Random', 'Random', 'random'],
-    ['from pybot import nope', 'nope', 'pybot'],
+    ['from pybot.v1 import nope', 'nope', 'pybot.v1'],
   ])('refuses %s and lists the names the module has', (source, name, module) => {
     const diagnostic = assertOnlyDiagnostic(source);
     expect(diagnostic.code).toBe('import.member');
@@ -93,8 +93,8 @@ describe('the members of each module are the v1 members (LANGUAGE.md section 6, 
   });
 
   it('refuses an unknown pybot attribute through the module name', () => {
-    const source = 'import pybot\ndef main():\n    return pybot.nope()\n';
-    expectImportRefused(source, 'import.member', 'pybot.nope');
+    const source = 'import pybot.v1 as v1\ndef main():\n    return v1.nope()\n';
+    expectImportRefused(source, 'import.member', 'v1.nope');
   });
 
   it('does not check attributes of a local that shadows the module name', () => {
@@ -113,8 +113,8 @@ describe('imports and star imports sit at the top level (LANGUAGE.md section 2)'
 
   it('refuses a star import from any module, including pybot and random', () => {
     expect(assertOnlyDiagnostic('from random import *\n').code).toBe('unsupported.star_import');
-    expect(assertOnlyDiagnostic('from pybot import *\n').code).toBe('unsupported.star_import');
-    expect(assertOnlyDiagnostic('from pybot.sensors import *\n').code).toBe(
+    expect(assertOnlyDiagnostic('from pybot.v1 import *\n').code).toBe('unsupported.star_import');
+    expect(assertOnlyDiagnostic('from pybot.v1.probe import *\n').code).toBe(
       'unsupported.star_import'
     );
   });
@@ -122,21 +122,21 @@ describe('imports and star imports sit at the top level (LANGUAGE.md section 2)'
   it('accepts explicit as aliases on whitelisted module and submodule imports', () => {
     assertAccepted('import math as m\ndef main():\n    return m.sqrt(4)\n');
     assertAccepted('from math import sqrt as root\ndef main():\n    return root(4)\n');
-    assertAccepted('from pybot import sensors as s\ndef main():\n    return s.scan_system()\n');
+    assertAccepted('from pybot.v1 import scan_system as s\ndef main():\n    return s()\n');
   });
 
   it('checks submodule attribute access on pybot.<submod> and imported submodules', () => {
-    assertAccepted('import pybot\ndef main():\n    return pybot.sensors.scan_system()\n');
-    assertAccepted('from pybot import nav\ndef main():\n    return nav.next_hop_toward("N")\n');
+    assertAccepted('import pybot.v1 as v1\ndef main():\n    return v1.cargo.amount("Fe")\n');
+    assertAccepted('from pybot.v1 import cargo\ndef main():\n    return cargo.amount("Fe")\n');
     expectImportRefused(
-      'from pybot import sensors\ndef main():\n    return sensors.bogus()\n',
+      'from pybot.v1 import cargo\ndef main():\n    return cargo.bogus()\n',
       'import.member',
-      'sensors.bogus'
+      'cargo.bogus'
     );
     expectImportRefused(
-      'import pybot\ndef main():\n    return pybot.nav.bogus()\n',
+      'import pybot.v1 as v1\ndef main():\n    return v1.cargo.bogus()\n',
       'import.member',
-      'pybot.nav.bogus'
+      'v1.cargo.bogus'
     );
   });
 });

@@ -6,9 +6,9 @@ PyBot interacts with Space Exploration PWA through the **PlayKit** layer (`src/p
 - **Player verbs only:** Scripts never supply prices, toll amounts, or raw engine payloads—the PlayKit intent ledger derives authoritative payloads from game state and rejects illegal or no-op commands with `CommandRejected`.
 - **Explicit imports everywhere:** Import every state record, command, query, helper, or probe virtual function explicitly from `pybot.*`.
 
-## 1. Ship Commands (`pybot.commands`)
+## 1. Ship Commands (`pybot.v1`)
 
-Import ship verbs via `from pybot.commands import <verb>` (or `from pybot import <verb>`). Calling a verb constructs an inert command value; **returning it from `main()`** asks the host to plan and execute it.
+Import ship verbs via `from pybot.v1 import <verb>`. Calling a verb constructs an inert command value; **returning it from `main()`** asks the host to plan and execute it.
 
 For full typed signatures and docstrings, see [Typed API Reference — Ship Commands](reference/commands.md).
 
@@ -27,15 +27,15 @@ For full typed signatures and docstrings, see [Typed API Reference — Ship Comm
 
 ### Celestial Bodies, Mining & Flight
 
-| Verb                 | Engine Action           | When Legal                                                      |
-| -------------------- | ----------------------- | --------------------------------------------------------------- |
-| `orbit(body_id)`     | `SELECT_BODY`           | Body `body_id` exists in `system.bodies`                        |
-| `scan_body(body_id)` | `START_OR_ADVANCE_SCAN` | In orbit around an unscanned body                               |
-| `land()`             | `APPROACH_LANDING`      | In orbit around a scanned `"Safe"` body                         |
-| `mine(symbol)`       | `SELECT_MINING_ELEMENT` | Landed on a body where `symbol in system.selected_body.minable` |
-| `take_off()`         | `TAKE_OFF`              | Currently landed (`LANDED_MINING`)                              |
-| `back_to_system()`   | `BACK_TO_SYSTEM`        | Currently orbiting a body (`ORBITING_BODY`)                     |
-| `skip_time(tier)`    | `TIME_SKIP_CLICK`       | In transit or landed mining; `tier` is clamped to `0..20`       |
+| Verb                            | Engine Action           | When Legal                                                      |
+| ------------------------------- | ----------------------- | --------------------------------------------------------------- |
+| `orbit(body_id)`                | `SELECT_BODY`           | Body `body_id` exists in `system.bodies`                        |
+| `scan_body(body_id)`            | `START_OR_ADVANCE_SCAN` | In orbit around an unscanned body                               |
+| `land()`                        | `APPROACH_LANDING`      | In orbit around a scanned `"Safe"` body                         |
+| `select_mining_element(symbol)` | `SELECT_MINING_ELEMENT` | Landed on a body where `symbol in system.selected_body.minable` |
+| `take_off()`                    | `TAKE_OFF`              | Currently landed (`LANDED_MINING`)                              |
+| `back_to_system()`              | `BACK_TO_SYSTEM`        | Currently orbiting a body (`ORBITING_BODY`)                     |
+| `skip_time(tier)`               | `TIME_SKIP_CLICK`       | In transit or landed mining; `tier` is clamped to `0..20`       |
 
 ### Spaceport, Market, Contracts, Bank & Probes
 
@@ -56,37 +56,39 @@ For full typed signatures and docstrings, see [Typed API Reference — Ship Comm
 
 ### Minigames & Hazards
 
+When an AutoPylot script is active during `Phase.MINIGAME`, the host **skips calling `main()`** and automatically resolves the minigame using the seeded d100 roll (`assist()` followed by `acknowledge_result()`). Scripts never need minigame boilerplate.
+
 | Verb                   | Engine Action                 | When Legal                                                                              |
 | ---------------------- | ----------------------------- | --------------------------------------------------------------------------------------- |
 | `assist()`             | `MINIGAME_ASSIST`             | A minigame is active (`minigame.active is not None`); resolves using seeded d100 assist |
 | `acknowledge_result()` | `MINIGAME_ACKNOWLEDGE_RESULT` | A minigame result is pending (`minigame.result_pending`)                                |
-| `acknowledge_toll()`   | `ACKNOWLEDGE_PIRATE_LOSS`     | Ship is in `PIRATE_LOSS` after a pirate ambush                                          |
+| `acknowledge_toll()`   | `ACKNOWLEDGE_PIRATE_LOSS`     | Ship is in `Phase.PIRATE_LOSS` after a pirate ambush                                    |
 
-## 2. Ship Telemetry & State Records (`pybot.state`)
+## 2. Ship State Records (`pybot.v1`)
 
-Import read-only state records (and persistent `memory`) via `from pybot.state import ship, system, legal, memory`. Records are materialized lazily on first read and are strictly read-only.
+Import read-only state records (and persistent `memory`) via `from pybot.v1 import ship, system, legal, memory`. Records are materialized lazily on first read and are strictly read-only.
 
-See [Typed API Reference — Telemetry & State Records](reference/state.md) for full field-level types and invariants.
+See [Typed API Reference — Ship State Records](reference/state.md) for full field-level types and invariants.
 
-| Name        | Key Fields                                                                                                                                                                                                                        |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ship`      | `phase`, `credits`, `energy`, `max_energy`, `location`, `last_port`, `cargo` (`dict[str, int]`), `cargo_used`, `route`, `saved_course`, `hop` (`to`, `remaining_seconds`, `total_seconds` or `None`), `mining_element`, `endless` |
-| `system`    | `id`, `has_spaceport`, `scanned`, `bodies` (each has `id`, `name`, `kind`, `scanned`, `resource_hints`, `safety`, `minable`), `selected_body`, `destination_has_spaceport`                                                        |
-| `universe`  | `revealed` (system IDs), `scanned_systems` (system IDs)                                                                                                                                                                           |
-| `market`    | `open` (`bool`), `prices` (each has `symbol`, `atomic_number`, `bid`, `ask`; empty outside market)                                                                                                                                |
-| `contracts` | `offers`, `active` (includes `remaining_seconds`), `deliverable` (IDs), `expired_notices`                                                                                                                                         |
-| `loans`     | `active_count`, `active` (`id`, `offer_id`, `system_id`, `principal`, `interest_rate`, `term_hours`, `total_owed`, `remaining_principal`, `hours_billed`, `pending_payment`)                                                      |
-| `probes`    | `stock` (`dict[tier, count]`), `active` (`id`, `tier`, `direction`, `current_system`, `destination`), `retired_notice` (`id`, `tier`, `direction`, `systems_revealed`, `last_system`, `reason` or `None`)                         |
-| `codex`     | `discovered_elements` (atomic numbers `1..118`), `pending_discovery` (`bool`)                                                                                                                                                     |
-| `finances`  | `maintenance_due`, `loan_payment_due`, `bankruptcy_limit`                                                                                                                                                                         |
-| `clock`     | `elapsed_seconds`, `offline_seconds`, `run_count`                                                                                                                                                                                 |
-| `minigame`  | `active` (kind string or `None`), `result_pending` (`bool`), `attempt` (`int                                                                                                                                                      | None`) |
-| `legal`     | `list[str]` of verb names currently legal to issue                                                                                                                                                                                |
-| `memory`    | Persistent per-script JSON dict (`64 KB` cap)                                                                                                                                                                                     |
+| Name        | Key Fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ship`      | `phase`, `credits`, `energy`, `max_energy`, `location`, `last_port`, `cargo` (`dict[str, int]`), `cargo_used`, `route`, `saved_course`, `hop` (`to`, `remaining_seconds`, `total_seconds` or `None`), `mining_element`, `endless`; plus convenience methods `in_star_system_hub()`, `in_spaceport_welcome()`, `in_spaceport_market()`, `in_market()`, `in_spaceport_job_board()`, `in_job_board()`, `in_spaceport_bank()`, `in_bank()`, `is_docked()`, `in_transit()`, `in_pirate_loss()`, `is_orbiting()`, `in_minigame()`, `is_mining()`, `has_route()`, `has_cargo()`, `cargo_amount(symbol)` |
+| `system`    | `id`, `has_spaceport`, `scanned`, `bodies` (each has `id`, `name`, `kind`, `scanned`, `resource_hints`, `safety`, `minable`), `selected_body`, `destination_has_spaceport`                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `universe`  | `revealed` (system IDs), `scanned_systems` (system IDs)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `market`    | `open` (`bool`), `prices` (each has `symbol`, `atomic_number`, `bid`, `ask`; empty outside market)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `contracts` | `offers`, `active` (includes `remaining_seconds`), `deliverable` (IDs), `expired_notices`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `loans`     | `active_count`, `active` (`id`, `offer_id`, `system_id`, `principal`, `interest_rate`, `term_hours`, `total_owed`, `remaining_principal`, `hours_billed`, `pending_payment`)                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `probes`    | `stock` (`dict[tier, count]`), `active` (`id`, `tier`, `direction`, `current_system`, `destination`), `retired_notice` (`id`, `tier`, `direction`, `systems_revealed`, `last_system`, `reason` or `None`)                                                                                                                                                                                                                                                                                                                                                                                        |
+| `codex`     | `discovered_elements` (atomic numbers `1..118`), `pending_discovery` (`bool`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `finances`  | `maintenance_due`, `loan_payment_due`, `bankruptcy_limit`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `clock`     | `elapsed_seconds`, `offline_seconds`, `run_count`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `minigame`  | `active` (kind string or `None`), `result_pending` (`bool`), `attempt` (`int                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | None`) |
+| `legal`     | `list[str]` of verb names currently legal to issue                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `memory`    | Persistent per-script JSON dict (`64 KB` cap)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
-## 3. Native Queries (`pybot.queries`)
+## 3. Native Queries (`pybot.v1`)
 
-Import via `from pybot.queries import ...`. Implemented in TypeScript over the fog-filtered known star map for low instruction cost.
+Import via `from pybot.v1 import ...`. Implemented in TypeScript over the fog-filtered known star map for low instruction cost.
 
 | Query                           | Returns                                                                            | Cost |
 | ------------------------------- | ---------------------------------------------------------------------------------- | ---- |
@@ -104,33 +106,31 @@ Import via `from pybot.queries import ...`. Implemented in TypeScript over the f
 | `best_sell(symbol)`             | `(system_id, bid)` at the current open market, or `None`                           | `10` |
 | `cargo_value()`                 | Total credits current cargo would sell for at the open market (`0` outside market) | `5`  |
 
-## 4. Helper Library (`pybot.helpers`)
+## 4. Helper Library (`pybot.v1`)
 
-Written in PyBot Python (`src/pybot/prelude/helpers.py`) and imported explicitly via `from pybot.helpers import ...`. Step helpers inspect the current game state and return the next single legal command (or `None`).
+Written in PyBot Python (`src/pybot/prelude/helpers.py`) and imported explicitly via `from pybot.v1 import ...`. Multi-turn helpers inspect the current game state and return the next single legal command (or `None`).
 
-| Helper                     | Purpose                                                                                      |
-| -------------------------- | -------------------------------------------------------------------------------------------- |
-| `sort_by(items, fn)`       | Stable sort returning a new list ordered by `fn(item)`                                       |
-| `max_by(items, fn)`        | Item with largest `fn(item)` (or `None` if empty)                                            |
-| `min_by(items, fn)`        | Item with smallest `fn(item)` (or `None` if empty)                                           |
-| `minigame_step()`          | Returns `acknowledge_result()` or `assist()` when a minigame needs action                    |
-| `survey_step()`            | Scans current system and orbits/scans any unscanned celestial bodies                         |
-| `mine_step(symbol, units)` | Orbits a safe body, lands, mines `symbol` until `units` are held, then takes off             |
-| `trade_step(symbol)`       | Enters market, sells held `symbol` or buys affordable units up to hold capacity, then leaves |
-| `travel_step(system_id)`   | Handles tolls/discoveries, plots next hop toward `system_id`, and warps                      |
+| Helper                | Purpose                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| `sort_by(items, fn)`  | Stable sort returning a new list ordered by `fn(item)`                                       |
+| `max_by(items, fn)`   | Item with largest `fn(item)` (or `None` if empty)                                            |
+| `min_by(items, fn)`   | Item with smallest `fn(item)` (or `None` if empty)                                           |
+| `survey()`            | Scans current system and orbits/scans any unscanned celestial bodies                         |
+| `mine(symbol, units)` | Orbits a safe body, lands, selects & mines `symbol` until `units` are held, then takes off   |
+| `trade(symbol)`       | Enters market, sells held `symbol` or buys affordable units up to hold capacity, then leaves |
+| `travel(system_id)`   | Handles tolls/discoveries, plots next hop toward `system_id`, and warps                      |
 
-## 5. Phase 1 Recon Probe & Virtual Libraries
+## 5. Recon Probe Libraries
 
-Recon Probes run with strict fog projection and use six dedicated virtual modules instead of ship globals. See [Typed API Reference — Probes, Logging, Memory & Debug](reference/probes-and-debug.md) for complete signatures.
+Recon Probes run with strict fog projection and import their own submodules instead of ship globals. See [Typed API Reference — PlayKit v1 API & Enums](reference/fluent-v1.md) and [Debug Hooks](reference/probes-and-debug.md) for complete signatures.
 
-| Module            | Functions                                                                     | Behaviour                                                                                                                                                                     |
-| ----------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pybot.telemetry` | `ping_status()`, `remaining_range()`, `visited_systems()`, `current_node()`   | Fog-safe probe telemetry snapshot (`id`, `tier`, `status`, `direction`, `resolved_direction`, `current_node`, `system_scanned`, `remaining_range`, `max_range`, `turn_index`) |
-| `pybot.sensors`   | `scan_system()`, `scan_body(body_id)`, `catalog_elements()`, `known_bodies()` | Sensor commands and fog-safe body summaries (`elements` and `safety` stay hidden until scanned)                                                                               |
-| `pybot.nav`       | `next_hop_toward(bearing)`, `available_bearings()`, `can_afford_hop(edge_id)` | Compass navigation (`"N"`, `"NE"`, `"E"`, `"SE"`, `"S"`, `"SW"`, `"W"`, `"NW"`) and pre-flight range checks                                                                   |
-| `pybot.log`       | `emit(message, level="info")`                                                 | Writes structured logs (`"info"`, `"warn"`, `"error"`, `"debug"`) to the probe log and **Comms → Log (Probe)**                                                                |
-| `pybot.memory`    | `get(key, default=None)`, `set(key, value)`                                   | Reads/writes bounded `64 KB` JSON memory for either probes or ship scripts                                                                                                    |
-| `pybot.debug`     | `breakpoint()`, `watch(expr)`, `dump_memory()`                                | Pauses/inspects in PyBot IDE; safe no-op logged to **Comms → Log (PythonVM)** in the live game                                                                                |
+| Module                 | Functions                                                                                                                            | Behaviour                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `pybot.v1.probe.recon` | `status()`, `current_system()`, `remaining_range()`, `scan_system_and_bodies()`, `advance(preferred_bearing)`, `first_action(steps)` | Fog-safe probe telemetry and scouting; `advance("N")` hops along a compass bearing when range allows |
+| `pybot.v1.probe.log`   | `info(message)`, `warn(message)`, `error(message)`                                                                                   | Writes structured logs to the probe log and **Comms → Log (Probe)**                                  |
+| `pybot.v1.debug`       | `breakpoint()`, `watch(expr)`, `dump_memory()`                                                                                       | Pauses/inspects in PyBot IDE; safe no-op logged to **Comms → Log (PythonVM)** in the live game       |
+
+Probes read and write the same bounded `64 KB` JSON `memory` record as ship scripts (`from pybot.v1 import memory`).
 
 ### Recon Probe Hardware Tiers
 
@@ -142,21 +142,25 @@ Recon Probes run with strict fog projection and use six dedicated virtual module
 
 When a requested compass bearing has no unvisited outgoing hyperlane, the engine resolves the closest available bearing deterministically by angular delta with lexicographic tie-breaking (`status.resolved_direction`).
 
-## 6. Fluent v1 API (`pybot.fluent.v1`)
+## 6. Unified PlayKit v1 API & Enums (`pybot.v1`)
 
-`pybot.fluent.v1` provides a natural-language `subject.verb(...)` layer on top of the raw `pybot.*` APIs, organized by programmable craft target so static **Check** catches incompatible capabilities at compile time:
+`pybot.v1` unifies ship state, verbs, queries, helpers, string-valued enums, and natural-language domain namespaces under one versioned root, with target-aware static **Check**:
 
-- **Ship AutoPylot:** `from pybot.fluent.v1.ship import cargo, exchange, flight, notes`
-- **Recon Probe:** `from pybot.fluent.v1.probe import log, notes, recon`
-- **Shared persistent memory:** `from pybot.fluent.v1 import notes` (also re-exported inside `ship` and `probe`)
+- **Ship AutoPylot (direct or domain):** `from pybot.v1 import Element, Phase, Safety, ship, survey, mine, trade, travel, cargo, exchange, flight, notes`
+- **Recon Probe:** `from pybot.v1.probe import log, notes, recon`
+- **String-valued enums (shared):** `from pybot.v1 import Element, Phase, Safety, ProbeTier` (also under `pybot.v1.enums`) — every member resolves to a plain `str` at runtime while **Check** rejects typos statically.
 
-| Namespace       | Functions                                                                                                                                                                                                                        | Target                    |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `notes`         | `read(key, default=None)`, `write(key, value)`, `delete(key)`, `write_if_max(key, candidate)`, `increment(key, amount=1)`                                                                                                        | Shared (`ship` & `probe`) |
-| `ship.cargo`    | `amount(symbol)`, `free_space()`, `sell_all(symbol)`, `mine_until(symbol, units)`                                                                                                                                                | Ship AutoPylot            |
-| `ship.exchange` | `is_open()`, `highest_bid()`, `quote(symbol)`, `trade(symbol)`                                                                                                                                                                   | Ship AutoPylot            |
-| `ship.flight`   | `handle_minigame()`, `handle_interrupts()`, `first_action(steps)`, `dock_if_possible()`, `undock_if_docked()`, `survey_system()`, `travel_to(system_id)`, `nearest_port()`, `can_afford_trip(system_id)`, `fast_forward(tier=5)` | Ship AutoPylot            |
-| `probe.log`     | `info(message)`, `warn(message)`, `error(message)`                                                                                                                                                                               | Recon Probe               |
-| `probe.recon`   | `status()`, `current_system()`, `remaining_range()`, `scan_system_and_bodies()`, `advance(preferred_bearing=None)`, `first_action(steps)`                                                                                        | Recon Probe               |
+| Namespace     | Members                                                                                                                                                                                           | Target                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `Element`     | All 118 Periodic Table elements by symbol (`Element.Fe == "Fe"`) and uppercase name (`Element.IRON == "Fe"`)                                                                                      | Shared (`ship` & `probe`) |
+| `Phase`       | All 12 `GamePhase` names (`Phase.STAR_SYSTEM_HUB`, `Phase.SPACEPORT_WELCOME`, `Phase.IN_TRANSIT`, …)                                                                                              | Shared (`ship` & `probe`) |
+| `Safety`      | `Safety.SAFE` (`"Safe"`), `Safety.UNSAFE` (`"Unsafe"`)                                                                                                                                            | Shared (`ship` & `probe`) |
+| `ProbeTier`   | `ProbeTier.RECON_MK1` (`"recon_mk1"`), `ProbeTier.RECON_MK2` (`"recon_mk2"`), `ProbeTier.RECON_MK3` (`"recon_mk3"`)                                                                               | Shared (`ship` & `probe`) |
+| `notes`       | `read(key, default=None)`, `write(key, value)`, `delete(key)`, `write_if_max(key, candidate)`, `increment(key, amount=1)`                                                                         | Shared (`ship` & `probe`) |
+| `cargo`       | `amount(symbol)`, `free_space()`, `sell_all(symbol)`, `mine(symbol, units)`                                                                                                                       | Ship AutoPylot            |
+| `exchange`    | `is_open()`, `highest_bid()`, `quote(symbol)`, `trade(symbol)`                                                                                                                                    | Ship AutoPylot            |
+| `flight`      | `handle_interrupts()`, `first_action(steps)`, `dock_if_possible()`, `undock_if_docked()`, `survey()`, `travel(system_id)`, `nearest_port()`, `can_afford_trip(system_id)`, `fast_forward(tier=5)` | Ship AutoPylot            |
+| `probe.log`   | `info(message)`, `warn(message)`, `error(message)`                                                                                                                                                | Recon Probe               |
+| `probe.recon` | `status()`, `current_system()`, `remaining_range()`, `scan_system_and_bodies()`, `advance(preferred_bearing=None)`, `first_action(steps)`                                                         | Recon Probe               |
 
-Power users can freely mix `pybot.fluent.v1` with raw `pybot.state`, `pybot.commands`, `pybot.queries`, or `pybot.telemetry`/`pybot.sensors`/`pybot.nav` in the same script without naming collisions. See [Typed API Reference — Fluent v1](reference/fluent-v1.md) for full docstrings.
+See [Typed API Reference — PlayKit v1](reference/fluent-v1.md) for full docstrings.

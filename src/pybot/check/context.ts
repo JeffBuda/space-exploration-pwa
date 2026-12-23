@@ -89,7 +89,7 @@ function fromImportEntries(statement: ImportFromNode): readonly (readonly [strin
   });
 }
 
-/** Maps each module or submodule binding (`import math`, `from pybot import sensors as s`) to its canonical module name. */
+/** Maps each module or submodule binding (`import math`, `from pybot.v1 import cargo as c`) to its canonical module name. */
 function importedModuleEntries(body: readonly Statement[]): readonly (readonly [string, string])[] {
   return body.flatMap((statement): readonly (readonly [string, string])[] => {
     if (statement.kind === 'Import') {

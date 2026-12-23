@@ -275,7 +275,7 @@ describe('charter S3-3: a script reads a query through memory (L8)', () => {
     const host = hostOf(inputOf(state));
     const report = runProgram(
       assertAccepted(
-        `from pybot.state import memory\nfrom pybot import energy_for\n\ndef main():\n    memory["e"] = energy_for("${target}")\n    return None\n`
+        `from pybot.v1 import memory\nfrom pybot.v1 import energy_for\n\ndef main():\n    memory["e"] = energy_for("${target}")\n    return None\n`
       ),
       seededRandom(0),
       emptyMemory(),

@@ -55,8 +55,7 @@ export function runWithState(source: string, state: GameState): RunReport {
   );
 }
 
-const ALL_HELPERS =
-  'from pybot.helpers import sort_by, max_by, min_by, survey_step, mine_step, trade_step, travel_step, minigame_step';
+const ALL_HELPERS = 'from pybot.v1 import sort_by, max_by, min_by, survey, mine, trade, travel';
 
 /** A `main` that returns one helper call, behind explicit helper imports. */
 export const returning = (expression: string): string =>

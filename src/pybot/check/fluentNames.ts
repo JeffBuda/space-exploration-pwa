@@ -1,12 +1,15 @@
+import { lookup } from '../../lib/records';
+import { ENUM_MODULE_MEMBERS, ENUM_NAMES } from './enums';
+
 /**
- * Module, member, and script-target capability tables for `pybot.fluent.v1`
- * (`ship`, `probe`, and shared `notes`). Imported by `src/pybot/check/names.ts`
- * and `src/pybot/vm/modules.ts` to keep `names.ts` under the 250-line budget.
+ * Module, member, and script-target capability tables for the unified `pybot.v1` PlayKit
+ * namespaces (`cargo`, `exchange`, `flight`, `notes`, `probe`, `enums`). Imported by
+ * `src/pybot/check/names.ts` and `src/pybot/vm/modules.ts` to keep `names.ts` compact.
  */
 
 export type ScriptTarget = 'ship' | 'probe';
 
-export const FLUENT_NOTES_MEMBERS: readonly string[] = Object.freeze([
+export const V1_NOTES_MEMBERS: readonly string[] = Object.freeze([
   'read',
   'write',
   'delete',
@@ -14,36 +17,35 @@ export const FLUENT_NOTES_MEMBERS: readonly string[] = Object.freeze([
   'increment',
 ]);
 
-export const FLUENT_SHIP_CARGO_MEMBERS: readonly string[] = Object.freeze([
+export const V1_CARGO_MEMBERS: readonly string[] = Object.freeze([
   'amount',
   'free_space',
   'sell_all',
-  'mine_until',
+  'mine',
 ]);
 
-export const FLUENT_SHIP_EXCHANGE_MEMBERS: readonly string[] = Object.freeze([
+export const V1_EXCHANGE_MEMBERS: readonly string[] = Object.freeze([
   'is_open',
   'highest_bid',
   'quote',
   'trade',
 ]);
 
-export const FLUENT_SHIP_FLIGHT_MEMBERS: readonly string[] = Object.freeze([
-  'handle_minigame',
+export const V1_FLIGHT_MEMBERS: readonly string[] = Object.freeze([
   'handle_interrupts',
   'first_action',
   'dock_if_possible',
   'undock_if_docked',
-  'survey_system',
-  'travel_to',
+  'survey',
+  'travel',
   'nearest_port',
   'can_afford_trip',
   'fast_forward',
 ]);
 
-export const FLUENT_PROBE_LOG_MEMBERS: readonly string[] = Object.freeze(['info', 'warn', 'error']);
+export const V1_PROBE_LOG_MEMBERS: readonly string[] = Object.freeze(['info', 'warn', 'error']);
 
-export const FLUENT_PROBE_RECON_MEMBERS: readonly string[] = Object.freeze([
+export const V1_PROBE_RECON_MEMBERS: readonly string[] = Object.freeze([
   'status',
   'current_system',
   'remaining_range',
@@ -52,59 +54,62 @@ export const FLUENT_PROBE_RECON_MEMBERS: readonly string[] = Object.freeze([
   'first_action',
 ]);
 
+export const V1_SUBMODULES: readonly string[] = Object.freeze([
+  'enums',
+  ...ENUM_NAMES,
+  'notes',
+  'cargo',
+  'exchange',
+  'flight',
+  'debug',
+  'probe',
+]);
+
 export const FLUENT_MODULE_MEMBERS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  'pybot.fluent': Object.freeze(['v1']),
-  'pybot.fluent.v1': Object.freeze(['notes', 'ship', 'probe']),
-  'pybot.fluent.v1.notes': FLUENT_NOTES_MEMBERS,
-  'pybot.fluent.v1.ship': Object.freeze(['cargo', 'exchange', 'flight', 'notes']),
-  'pybot.fluent.v1.ship.notes': FLUENT_NOTES_MEMBERS,
-  'pybot.fluent.v1.ship.cargo': FLUENT_SHIP_CARGO_MEMBERS,
-  'pybot.fluent.v1.ship.exchange': FLUENT_SHIP_EXCHANGE_MEMBERS,
-  'pybot.fluent.v1.ship.flight': FLUENT_SHIP_FLIGHT_MEMBERS,
-  'pybot.fluent.v1.probe': Object.freeze(['log', 'notes', 'recon']),
-  'pybot.fluent.v1.probe.notes': FLUENT_NOTES_MEMBERS,
-  'pybot.fluent.v1.probe.log': FLUENT_PROBE_LOG_MEMBERS,
-  'pybot.fluent.v1.probe.recon': FLUENT_PROBE_RECON_MEMBERS,
+  ...ENUM_MODULE_MEMBERS,
+  'pybot.v1.notes': V1_NOTES_MEMBERS,
+  'pybot.v1.cargo': V1_CARGO_MEMBERS,
+  'pybot.v1.exchange': V1_EXCHANGE_MEMBERS,
+  'pybot.v1.flight': V1_FLIGHT_MEMBERS,
+  'pybot.v1.probe': Object.freeze(['log', 'notes', 'recon']),
+  'pybot.v1.probe.notes': V1_NOTES_MEMBERS,
+  'pybot.v1.probe.log': V1_PROBE_LOG_MEMBERS,
+  'pybot.v1.probe.recon': V1_PROBE_RECON_MEMBERS,
 });
 
 const SUBMODULE_ALIASES: Readonly<Record<string, string>> = Object.freeze({
-  'pybot.fluent.v1.ship.notes': 'pybot.fluent.v1.notes',
-  'pybot.fluent.v1.probe.notes': 'pybot.fluent.v1.notes',
+  'pybot.v1.probe.notes': 'pybot.v1.notes',
 });
 
-/** Canonicalizes re-exported fluent submodules (`ship.notes` / `probe.notes` -> `pybot.fluent.v1.notes`). */
+/** Canonicalizes re-exported v1 submodules (e.g. `pybot.v1.probe.notes` -> `pybot.v1.notes`). */
 export function canonicalModuleName(moduleName: string): string {
-  return SUBMODULE_ALIASES[moduleName] ?? moduleName;
+  return lookup(SUBMODULE_ALIASES, moduleName) ?? moduleName;
 }
 
 export function isFluentNotesModule(moduleName: string): boolean {
-  return canonicalModuleName(moduleName) === 'pybot.fluent.v1.notes';
+  return canonicalModuleName(moduleName) === 'pybot.v1.notes';
 }
 
 const SHIP_ONLY_MODULES: readonly string[] = Object.freeze([
-  'pybot.state',
-  'pybot.commands',
-  'pybot.queries',
-  'pybot.helpers',
-  'pybot.fluent.v1.ship',
-  'pybot.fluent.v1.ship.notes',
-  'pybot.fluent.v1.ship.cargo',
-  'pybot.fluent.v1.ship.exchange',
-  'pybot.fluent.v1.ship.flight',
+  'pybot.v1.cargo',
+  'pybot.v1.exchange',
+  'pybot.v1.flight',
 ]);
 
 const PROBE_ONLY_MODULES: readonly string[] = Object.freeze([
-  'pybot.telemetry',
-  'pybot.sensors',
-  'pybot.nav',
-  'pybot.log',
-  'pybot.fluent.v1.probe',
-  'pybot.fluent.v1.probe.notes',
-  'pybot.fluent.v1.probe.log',
-  'pybot.fluent.v1.probe.recon',
+  'pybot.v1.probe',
+  'pybot.v1.probe.notes',
+  'pybot.v1.probe.log',
+  'pybot.v1.probe.recon',
 ]);
 
-const SHARED_ROOT_MEMBERS: readonly string[] = Object.freeze(['memory', 'debug', 'fluent']);
+const SHARED_ROOT_MEMBERS: readonly string[] = Object.freeze([
+  'memory',
+  'debug',
+  'enums',
+  'notes',
+  ...ENUM_NAMES,
+]);
 
 /** Capability target required to import `moduleName`: `'ship'`, `'probe'`, or `'shared'`. */
 export function moduleTargetOf(moduleName: string): ScriptTarget | 'shared' {
@@ -120,13 +125,12 @@ export function memberTargetOf(moduleName: string, member: string): ScriptTarget
   if (modTarget !== 'shared') {
     return modTarget;
   }
-  const child = `${moduleName}.${member}`;
-  const childTarget = moduleTargetOf(child);
-  if (childTarget !== 'shared') {
-    return childTarget;
-  }
-  if (moduleName === 'pybot' && !SHARED_ROOT_MEMBERS.includes(member)) {
-    return 'ship';
+  if (moduleName === 'pybot.v1') {
+    if (SHARED_ROOT_MEMBERS.includes(member)) {
+      return 'shared';
+    }
+    const subTarget = moduleTargetOf(`${moduleName}.${member}`);
+    return subTarget === 'probe' ? 'probe' : 'ship';
   }
   return 'shared';
 }
