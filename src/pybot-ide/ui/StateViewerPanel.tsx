@@ -1,9 +1,11 @@
-import { StatusBadge } from '@/components/elements/StatusBadge';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { IdeElement } from './element';
 
-interface StateViewerPanelProps {
+interface ScriptViewPanelProps {
   readonly scriptView: Readonly<Record<string, unknown>>;
+}
+
+interface EngineTruthPanelProps {
   readonly gameState: GameState;
 }
 
@@ -34,59 +36,24 @@ function engineTruthSummary(state: GameState): Readonly<Record<string, unknown>>
   };
 }
 
-function StatePane({
-  title,
-  badge,
-  tone,
-  jsonLabel,
-  json,
+function JsonView({
+  label,
+  value,
 }: {
-  readonly title: string;
-  readonly badge: string;
-  readonly tone: 'neutral' | 'caution';
-  readonly jsonLabel: string;
-  readonly json: string;
+  readonly label: string;
+  readonly value: unknown;
 }): IdeElement {
   return (
-    <section
-      aria-label={title}
-      className="flex min-w-0 flex-col gap-1 rounded-md border border-border p-2"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xs font-semibold">{title}</h2>
-        <StatusBadge tone={tone} compact>
-          {badge}
-        </StatusBadge>
-      </div>
-      <pre
-        role="tabpanel"
-        tabIndex={0}
-        aria-label={jsonLabel}
-        className="max-h-64 overflow-auto rounded bg-muted/40 p-2 font-mono text-xs"
-      >
-        {json}
-      </pre>
-    </section>
+    <pre aria-label={label} className="p-2 font-mono text-xs">
+      {JSON.stringify(value, null, 2)}
+    </pre>
   );
 }
 
-export function StateViewerPanel({ scriptView, gameState }: StateViewerPanelProps): IdeElement {
-  return (
-    <div className="grid grid-cols-1 gap-2 lg:grid-cols-2" aria-label="State viewer">
-      <StatePane
-        title="What the script sees"
-        badge="Read-only"
-        tone="neutral"
-        jsonLabel="Script view JSON"
-        json={JSON.stringify(scriptView, null, 2)}
-      />
-      <StatePane
-        title="Engine truth"
-        badge="scripts cannot see this"
-        tone="caution"
-        jsonLabel="Engine truth JSON"
-        json={JSON.stringify(engineTruthSummary(gameState), null, 2)}
-      />
-    </div>
-  );
+export function ScriptViewPanel({ scriptView }: ScriptViewPanelProps): IdeElement {
+  return <JsonView label="Script view JSON" value={scriptView} />;
+}
+
+export function EngineTruthPanel({ gameState }: EngineTruthPanelProps): IdeElement {
+  return <JsonView label="Engine truth JSON" value={engineTruthSummary(gameState)} />;
 }

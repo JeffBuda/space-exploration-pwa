@@ -115,10 +115,7 @@ export function ConsolePanel({
   onCopyDump,
 }: ConsolePanelProps): IdeElement {
   return (
-    <section
-      aria-label="Console and last command"
-      className="flex flex-col gap-2 overflow-auto px-3 py-2 text-sm"
-    >
+    <div className="flex flex-col gap-2 px-3 py-2 text-sm">
       <ConsoleHeader pybotMode={pybotMode} counters={counters} />
       {summary === null ? (
         <p className="text-xs text-muted-foreground">
@@ -140,6 +137,6 @@ export function ConsolePanel({
           {`Recent: ${lastCommands.slice(-5).join(' → ')}`}
         </p>
       )}
-    </section>
+    </div>
   );
 }

@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SEED, LANGUAGE_VERSION, type ScriptRecord } from '../library/schema';
 import type { OpenedLibrary } from '../library/scriptStore';
 import { STARTER_SOURCE } from '../samples/starter';
-import { activeScript, createIdeState, ideReducer, type IdeState, nextOrder } from './ideState';
+import {
+  activeScript,
+  createIdeState,
+  ideReducer,
+  isDirty,
+  type IdeAction,
+  type IdeState,
+  MAX_GAME_LOG,
+  nextOrder,
+} from './ideState';
 
 const record = (id: string, name: string, source = STARTER_SOURCE, order = 1): ScriptRecord => ({
   id,
@@ -131,11 +140,11 @@ describe('PyBot IDE state', () => {
     expect(activeScript({ ...start(), activeId: 'gone' })).toBeUndefined();
   });
 
-  it('supports seed drafting, session fork, whitespace toggle, bottom tab, and fork save dialog errors', () => {
+  it('supports seed drafting, session fork, whitespace toggle, reference toggle, and fork save dialog errors', () => {
     const initial = start();
     expect(initial.seed).toBe('1234');
     expect(initial.showWhitespace).toBe(false);
-    expect(initial.bottomTab).toBe('problems');
+    expect(initial.referenceOpen).toBe(false);
 
     const drafted = ideReducer(initial, { type: 'seedDrafted', draft: '7777' });
     expect(drafted.seedDraft).toBe('7777');
@@ -143,8 +152,8 @@ describe('PyBot IDE state', () => {
     const toggled = ideReducer(drafted, { type: 'whitespaceToggled' });
     expect(toggled.showWhitespace).toBe(true);
 
-    const tabbed = ideReducer(toggled, { type: 'bottomTabSelected', tab: 'reference' });
-    expect(tabbed.bottomTab).toBe('reference');
+    const tabbed = ideReducer(toggled, { type: 'referenceToggled' });
+    expect(tabbed.referenceOpen).toBe(true);
 
     const forkOpen = ideReducer(tabbed, { type: 'dialogOpened', kind: 'forkSave' });
     expect(forkOpen.dialog).toEqual({ kind: 'forkSave', problem: null });
@@ -156,10 +165,130 @@ describe('PyBot IDE state', () => {
       type: 'sessionForked',
       seed: '7777',
       gameState: initial.gameState,
+      origin: 'save',
       notice: 'Forked',
     });
     expect(forked.seed).toBe('7777');
     expect(forked.dialog).toBeNull();
     expect(forked.notices).toContain('Forked');
+    expect(forked.origin).toBe('save');
+    expect(forked.baseState).toBe(initial.gameState);
+  });
+
+  it('opens one tab; selecting a closed script opens it in front, and the same script again changes nothing', () => {
+    const initial = start();
+    expect(initial.openIds).toEqual(['a']);
+    const opened = ideReducer(initial, { type: 'selected', id: 'b' });
+    expect(opened.openIds).toEqual(['a', 'b']);
+    expect(opened.activeId).toBe('b');
+    expect(ideReducer(opened, { type: 'selected', id: 'b' })).toBe(opened);
+    expect(ideReducer(opened, { type: 'selected', id: 'nope' })).toBe(opened);
+  });
+
+  it('an edit makes the script dirty and a save makes it clean', () => {
+    const edited = ideReducer(start(), { type: 'edited', source: 'y = 2\n' });
+    const entry = activeScript(edited);
+    expect(entry !== undefined && isDirty(entry)).toBe(true);
+    const saved = ideReducer(edited, { type: 'saved', id: 'a', source: 'y = 2\n' });
+    const clean = activeScript(saved);
+    expect(clean !== undefined && isDirty(clean)).toBe(false);
+  });
+
+  it('closing a clean tab closes it at once; the left neighbour takes over, else the next', () => {
+    const both = ideReducer(start(), { type: 'selected', id: 'b' });
+    const closedFront = ideReducer(both, { type: 'closeTabAsked', id: 'b' });
+    expect(closedFront.openIds).toEqual(['a']);
+    expect(closedFront.activeId).toBe('a');
+    const first = ideReducer({ ...both, activeId: 'a' }, { type: 'closeTabAsked', id: 'a' });
+    expect(first.activeId).toBe('b');
+    const none = ideReducer(closedFront, { type: 'closeTabAsked', id: 'a' });
+    expect(none.openIds).toEqual([]);
+    expect(none.activeId).toBe('');
+  });
+
+  it('closing a background tab leaves the front tab and the editor alone', () => {
+    const both = ideReducer(start(), { type: 'selected', id: 'b' });
+    const closed = ideReducer(both, { type: 'closeTabAsked', id: 'a' });
+    expect(closed.activeId).toBe('b');
+    expect(closed.revision).toBe(both.revision);
+  });
+
+  it('closing a dirty tab asks first; discarding restores the saved text', () => {
+    const edited = ideReducer(start(), { type: 'edited', source: 'y = 2\n' });
+    const asked = ideReducer(edited, { type: 'closeTabAsked', id: 'a' });
+    expect(asked.dialog).toEqual({ kind: 'closeTab', id: 'a' });
+    expect(asked.openIds).toEqual(['a']);
+    const discarded = ideReducer(asked, { type: 'tabClosed', id: 'a', discard: true });
+    expect(discarded.dialog).toBeNull();
+    expect(discarded.openIds).toEqual([]);
+    expect(discarded.scripts[0]?.record.source).toBe(STARTER_SOURCE);
+  });
+
+  it('closing a tab that is not open, or a script that does not exist, only clears the dialog', () => {
+    const initial = start();
+    expect(ideReducer(initial, { type: 'tabClosed', id: 'b', discard: false }).openIds).toEqual([
+      'a',
+    ]);
+    expect(ideReducer(initial, { type: 'closeTabAsked', id: 'nope' }).openIds).toEqual(['a']);
+  });
+
+  it('a new script opens in a tab', () => {
+    const added = ideReducer(start(), {
+      type: 'added',
+      record: record('c', 'Script 3', 'x = 3\n', 3),
+    });
+    expect(added.openIds).toEqual(['a', 'c']);
+    expect(added.activeId).toBe('c');
+  });
+
+  it('a session fork becomes the base the game resets to, and it clears the game log', () => {
+    const initial = start();
+    const logged = ideReducer(initial, {
+      type: 'stepCompleted',
+      result: stepResult(initial, 3),
+    });
+    expect(logged.gameLog).toHaveLength(3);
+    const forked = ideReducer(logged, {
+      type: 'sessionForked',
+      seed: 's',
+      gameState: initial.gameState,
+    });
+    expect(forked.origin).toBe('seed');
+    expect(forked.gameLog).toEqual([]);
+    expect(forked.baseState).toBe(initial.gameState);
+  });
+
+  it('keeps only the newest game log entries', () => {
+    const initial = start();
+    const flooded = ideReducer(initial, {
+      type: 'stepCompleted',
+      result: stepResult(initial, MAX_GAME_LOG + 25),
+    });
+    expect(flooded.gameLog).toHaveLength(MAX_GAME_LOG);
   });
 });
+
+function stepResult(
+  state: IdeState,
+  entries: number
+): Extract<IdeAction, { type: 'stepCompleted' }>['result'] {
+  return {
+    status: 'idle',
+    state: state.gameState,
+    pybot: state.pybot,
+    commandText: 'None',
+    plannedActions: [],
+    consoleLines: [],
+    usage: null,
+    lastCommands: [],
+    fault: null,
+    diagnostics: [],
+    log: Array.from({ length: entries }, (_, index) => ({
+      timestampMs: index,
+      fromPhase: 'SPACEPORT_WELCOME',
+      toPhase: 'SPACEPORT_WELCOME',
+      stateDiff: {},
+      action: { type: 'ENTER_MARKET' },
+    })),
+  };
+}
