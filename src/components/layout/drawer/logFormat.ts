@@ -88,11 +88,14 @@ export function formatLogEntry(
 export type LogFilter = LogCategory | 'all' | 'debug' | 'financial' | 'starbot' | 'pythonvm';
 
 /** Game log entries as pasteable dated, typed lines. */
-export function gameLogToText(entries: readonly LogEntry[]): string {
+export function gameLogToText(
+  entries: readonly LogEntry[],
+  formatTimestamp: (timestampMs: number) => string = formatLogTimestamp
+): string {
   return entries
     .map(
       (e) =>
-        `${formatLogTimestamp(e.timestamp)} [${LOG_CATEGORY_LABELS[e.category]}] ${e.message} (${e.phase})`
+        `${formatTimestamp(e.timestamp)} [${LOG_CATEGORY_LABELS[e.category]}] ${e.message} (${e.phase})`
     )
     .join('\n');
 }

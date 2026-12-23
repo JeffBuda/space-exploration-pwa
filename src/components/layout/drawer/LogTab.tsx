@@ -1,8 +1,9 @@
 import { X } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { SelectField } from '@/components/elements/InputControls';
-import { ScrollableList } from '@/components/ui/ScrollableList';
+import { GameLogList } from '@/components/elements/GameLogList';
+import { newestFirst } from '@/components/elements/logRows';
+import { LogViewer } from '@/components/elements/LogViewer';
 import { useDebugLog } from '@/hooks/useDebugLog';
 import type { DebugLogFilter } from '@/lib/debugLog';
 import { isControlEnabled } from '@/lib/featureFlags';
@@ -48,17 +49,6 @@ const FILTER_OPTIONS = [
   { value: 'debug', label: 'Debug' },
 ];
 
-/**
- * Newest entry first. Sorts a copy by timestamp (later list position wins a tie, so the
- * order is stable for entries logged in the same millisecond); the input is never mutated.
- */
-function newestFirst<T extends { timestamp: number }>(entries: readonly T[]): T[] {
-  return entries
-    .map((entry, index) => ({ entry, index }))
-    .sort((a, b) => b.entry.timestamp - a.entry.timestamp || b.index - a.index)
-    .map(({ entry }) => entry);
-}
-
 interface ContractAlertsProps {
   alerts: ContractAlertEntry[];
   onDismiss?: (alertId: string) => void;
@@ -101,47 +91,6 @@ function ContractAlerts({ alerts, onDismiss }: ContractAlertsProps) {
   );
 }
 
-function LogRow({ entry }: { entry: LogEntry }) {
-  return (
-    <div
-      data-testid="log-entry"
-      className="rounded-lg border border-border bg-muted/30 p-2 text-xs"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-muted-foreground">
-          {formatLogTimestamp(entry.timestamp)}
-        </span>
-        <StatusBadge tone="neutral" compact className="h-5 text-label font-bold uppercase">
-          {LOG_CATEGORY_LABELS[entry.category]}
-        </StatusBadge>
-      </div>
-      <p className="mt-1 font-medium text-foreground">{entry.message}</p>
-      <p className="text-label text-muted-foreground">{entry.phase}</p>
-    </div>
-  );
-}
-
-function GameLog({
-  entries,
-  filter,
-}: {
-  entries: readonly LogEntry[];
-  filter: Exclude<LogFilter, 'debug' | 'financial' | 'starbot' | 'pythonvm'>;
-}) {
-  const visible = filter === 'all' ? entries : entries.filter((e) => e.category === filter);
-  if (entries.length === 0) return <p className="text-sm text-muted-foreground">Log Empty</p>;
-  if (visible.length === 0) {
-    return <p className="text-sm text-muted-foreground">No entries of this type</p>;
-  }
-  return (
-    <ScrollableList maxHeight="max-h-[300px]" className="space-y-1 pr-1">
-      {newestFirst(visible).map((entry, idx) => (
-        <LogRow key={`${String(entry.timestamp)}-${String(idx)}`} entry={entry} />
-      ))}
-    </ScrollableList>
-  );
-}
-
 interface LogBodyProps {
   filter: LogFilter;
   debugFilter: DebugLogFilter;
@@ -163,7 +112,7 @@ function LogBody({
   if (filter === 'starbot') return <StarbotLogSection />;
   if (filter === 'pythonvm') return <PyBotVmLogSection />;
   if (filter === 'financial') return <FinancialLog entries={financialLedger} />;
-  return <GameLog entries={logEntries} filter={filter} />;
+  return <GameLogList entries={logEntries} filter={filter} formatTimestamp={formatLogTimestamp} />;
 }
 
 export function LogTab({
@@ -196,38 +145,40 @@ export function LogTab({
     <div className="space-y-2">
       <ContractAlerts alerts={contractAlerts} onDismiss={onDismissContractAlert} />
       <FinancialAlerts alerts={financialAlerts} onDismiss={onDismissFinancialAlert} />
-      <p className="text-xs font-medium text-secondary-foreground">Log</p>
-      <div className="flex items-center gap-2">
-        <SelectField
-          ariaLabel="Filter by type"
-          value={filter}
-          onChange={(next) => setFilter(next as LogFilter)}
-          options={FILTER_OPTIONS}
-          className="min-w-0 flex-1"
-        />
-        {filter === 'debug' ? (
-          <DebugFilterSelect
-            filter={debugFilter}
-            onChange={setDebugFilter}
-            className="min-w-0 flex-1"
-          />
-        ) : null}
-        {showCopy ? (
-          <CopyTextButton
-            iconOnly
-            label="Copy Logs"
-            getText={() => copyText}
-            disabled={copyText === ''}
-          />
-        ) : null}
-      </div>
-      <LogBody
+      <LogViewer
         filter={filter}
-        debugFilter={debugFilter}
-        onDebugFilterChange={setDebugFilter}
-        logEntries={logEntries}
-        financialLedger={financialLedger}
-      />
+        onFilterChange={(next) => {
+          setFilter(next as LogFilter);
+        }}
+        options={FILTER_OPTIONS}
+        toolbar={
+          <>
+            {filter === 'debug' ? (
+              <DebugFilterSelect
+                filter={debugFilter}
+                onChange={setDebugFilter}
+                className="min-w-0 flex-1"
+              />
+            ) : null}
+            {showCopy ? (
+              <CopyTextButton
+                iconOnly
+                label="Copy Logs"
+                getText={() => copyText}
+                disabled={copyText === ''}
+              />
+            ) : null}
+          </>
+        }
+      >
+        <LogBody
+          filter={filter}
+          debugFilter={debugFilter}
+          onDebugFilterChange={setDebugFilter}
+          logEntries={logEntries}
+          financialLedger={financialLedger}
+        />
+      </LogViewer>
     </div>
   );
 }
