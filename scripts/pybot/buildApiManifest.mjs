@@ -1,5 +1,5 @@
 // Writes pybot-stubs/manifest.json from the command registry (src/engine/commands.ts), or with --check fails when
-// the committed manifest is missing or stale (docs/pybot/API-DOCS.md, rule R4). Run as `npm run pybot:manifest`
+// the committed manifest is missing or stale (rule R4 in scripts/pybot/api_contract.py). Run as `npm run pybot:manifest`
 // and `npm run pybot:manifest -- --check`.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

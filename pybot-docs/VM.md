@@ -79,7 +79,7 @@ All runtime and source caps come from `PYBOT_LIMITS`, `DEFAULT_VM_LIMITS`, and `
 - Builtin or method scanning `n` items: **1 + ceil(n / 8)** instructions (`len()` is O(1)).
 - `sorted()` or `.sort()` on `n` items: **1 + n** instructions.
 - `random` draws: **5 instructions** per draw.
-- Native host queries (`route_cost`, `nearest_port`, etc.): **5 to 20 instructions** (see [Native Queries](API.md#3-native-queries-pybotqueries)).
+- Native host queries (`route_cost`, `nearest_port`, etc.): **5 to 20 instructions** (see [Native Queries](API.md#3-native-queries-pybotv1)).
 - Lazy host globals (`ship`, `system`, `market`, etc.): materialized only on first read per run.
 - Immutable collection copies: charged to the `200,000`-element copy budget rather than instructions.
 

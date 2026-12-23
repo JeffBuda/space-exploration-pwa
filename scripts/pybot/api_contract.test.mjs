@@ -11,7 +11,7 @@ const CONTRACT_DIR = join(ROOT, 'tests', 'pybot', 'contract');
 
 const RULES = ['R1', 'R2', 'R3', 'R4', 'R5', 'H1', 'H2'];
 
-/** Each failing fixture names the one rule it breaks (docs/pybot/API-DOCS.md section 4). */
+/** Each failing fixture names the one rule it breaks (rules checked in scripts/pybot/api_contract.py). */
 const FAILING = [
   ['r1-no-summary', 'R1'],
   ['r1-no-example', 'R1'],

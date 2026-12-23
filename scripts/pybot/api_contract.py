@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PyBot API contract check: the typed stubs, their docstrings and the command registry must agree.
 
-Rules are in docs/pybot/API-DOCS.md section 4. R1 to R5 read the stubs with `ast`; H1 and H2 keep the
+Each rule is named by its code where it is checked: R1 to R5 read the stubs with `ast`; H1 and H2 keep the
 stubs inert. Nothing is executed and no game code is imported. Usage:
 `python3 scripts/pybot/api_contract.py [--stubs DIR] [--fixture-manifest]`. It prints `path:line rule message`
 for each failure and exits 1 when there is any.
@@ -334,7 +334,7 @@ def check(stubs_dir: Path, manifest_path: Path) -> list[Problem]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="PyBot API contract check (API-DOCS.md section 4).")
+    parser = argparse.ArgumentParser(description="PyBot API contract check (rules R1 to R5, H1, H2).")
     parser.add_argument("--stubs", type=repo_path, default=DEFAULT_STUBS)
     parser.add_argument(
         "--fixture-manifest",
