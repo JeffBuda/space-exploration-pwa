@@ -26,6 +26,7 @@ async function storedScripts(page: Page): Promise<readonly unknown[]> {
 }
 
 const editor = (page: Page) => page.locator('.cm-content');
+const saveButton = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });
 
 test.describe('PyBotIDE library in a real browser', () => {
   test('first load opens the starter script, passes Check and logs no errors', async ({ page }) => {
@@ -46,11 +47,13 @@ test.describe('PyBotIDE library in a real browser', () => {
   test('a renamed script with an edit is still there after a reload', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'New script' }).click();
+    await expect(editor(page)).toContainText('survey_or_hold');
     await page.getByRole('button', { name: 'Rename' }).click();
     const dialog = page.getByRole('dialog', { name: 'Rename script' });
     await dialog.getByRole('textbox', { name: 'Script name' }).fill('Hauling loop');
     await dialog.getByRole('button', { name: 'Rename' }).click();
     await editor(page).fill('def main():\n    return 42\n');
+    await saveButton(page).click();
     await expect
       .poll(() => storedScripts(page))
       .toContainEqual(
@@ -58,7 +61,9 @@ test.describe('PyBotIDE library in a real browser', () => {
       );
 
     await page.reload();
-    await page.getByRole('button', { name: /Hauling loop/ }).click();
+    await page
+      .getByRole('combobox', { name: 'Open a closed script' })
+      .selectOption({ label: 'Hauling loop' });
     await expect(editor(page)).toContainText('return 42');
   });
 
@@ -68,6 +73,7 @@ test.describe('PyBotIDE library in a real browser', () => {
     const text = 'def main():\n    return 7\n';
     await page.goto('./');
     await editor(page).fill(text);
+    await saveButton(page).click();
     await expect
       .poll(() => storedScripts(page))
       .toContainEqual(expect.objectContaining({ source: text }));
@@ -86,9 +92,9 @@ test.describe('PyBotIDE library in a real browser', () => {
       mimeType: 'text/x-python',
       buffer: bytes,
     });
-    await expect(page.getByRole('button', { name: /starter script/i })).toHaveCount(2);
-    await expect(page.getByRole('button', { name: /starter script/i }).last()).toHaveAttribute(
-      'aria-current',
+    await expect(page.getByRole('tab', { name: /starter script/i })).toHaveCount(2);
+    await expect(page.getByRole('tab', { name: /starter script/i }).last()).toHaveAttribute(
+      'aria-selected',
       'true'
     );
     await expect(editor(page)).toContainText('return 7');

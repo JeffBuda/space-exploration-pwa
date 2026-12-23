@@ -55,7 +55,7 @@ test.describe('PyBotIDE simulation, truth pane, fork and accessibility', () => {
     );
     await page.getByRole('button', { name: 'Trial run' }).click();
 
-    const consolePanel = page.getByRole('region', { name: 'Console and last command' });
+    const consolePanel = page.getByRole('region', { name: 'Console' });
     await expect(consolePanel).toContainText('Trial run:');
     await expect(consolePanel).toContainText(/Instructions: \d+/);
     await expect(consolePanel).toContainText(/Command: .*enter_market/);
@@ -123,7 +123,7 @@ test.describe('PyBotIDE simulation, truth pane, fork and accessibility', () => {
     await replaceEditorText(page, 'def main():\n    x = 1 // 0\n    return None\n');
     await page.getByRole('button', { name: 'Step' }).click();
 
-    const consolePanel = page.getByRole('region', { name: 'Console and last command' });
+    const consolePanel = page.getByRole('region', { name: 'Console' });
     await expect(consolePanel.getByText('FAULT', { exact: true })).toBeVisible();
     const alert = consolePanel.getByRole('alert');
     await expect(alert).toContainText('ZeroDivisionError');
@@ -150,16 +150,16 @@ test.describe('PyBotIDE simulation, truth pane, fork and accessibility', () => {
     );
   });
 
-  test('Fork save loads an exported save JSON and starts the viewer at that game state', async ({
+  test('Load game save loads an exported save JSON and starts the viewer at that game state', async ({
     page,
   }) => {
     const initial = createInitialGameState('fork-e2e-seed');
     const saveJson = exportSave(initial, 1_700_000_000_000);
 
     await page.goto('./');
-    await page.getByRole('button', { name: 'Fork save' }).click();
+    await page.getByRole('button', { name: /Load game save/ }).click();
 
-    const dialog = page.getByRole('dialog', { name: 'Fork from save' });
+    const dialog = page.getByRole('dialog', { name: 'Load a game save into the test game' });
     await expect(dialog).toBeVisible();
     await dialog.locator('input[type="file"]').setInputFiles({
       name: 'fork-e2e-save.json',
@@ -200,7 +200,7 @@ test.describe('PyBotIDE simulation, truth pane, fork and accessibility', () => {
 
     expect(await scanPage()).toEqual([]);
 
-    await page.getByRole('button', { name: 'Reference' }).click();
+    await page.getByRole('button', { name: 'Reference', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Reference' })).toBeVisible();
 
     expect(await scanPage()).toEqual([]);

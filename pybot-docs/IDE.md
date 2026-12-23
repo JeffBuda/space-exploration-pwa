@@ -26,7 +26,7 @@ The workbench fills the browser window and never scrolls as a page; each pane sc
 
 ### Editor & Script Library
 
-- **Tabs:** Each open script is a tab with a close **×**. A dot on a tab means unsaved changes. Closing a tab with unsaved changes asks **Save**, **Don’t save** or **Cancel**. Closed scripts stay in the library and come back from the **Open script…** list; **+** starts a new script from the default AutoPylot script.
+- **Tabs:** Each open script is a tab with a close **×** (with the keyboard, press **Delete** on the tab). A dot on a tab means unsaved changes. Closing a tab with unsaved changes asks **Save**, **Don’t save** or **Cancel**. Closed scripts stay in the library and come back from the **Open script…** list; **+** starts a new script from the default AutoPylot script.
 - **Save:** Edits live in the open tab until you press **Save** or Ctrl/Cmd+S. Rename, Import and the library list save at once.
 - **CodeMirror 6 Editor:** Dark theme that follows the app's colors, Python syntax highlighting, line numbers, bracket matching, 4-space `Tab` / `Shift-Tab` indentation, automatic conversion of pasted tabs to spaces, and a **Whitespace** toggle.
 - **Live Static Check:** Runs `checkSource()` as you edit, displaying inline diagnostics and populating the **Check** pane with exact `(line, col)` locations and links to [Language & Keywords](LANGUAGE.md) or the [language ladder](LANGUAGE.md#10-the-ladder-after-v1).

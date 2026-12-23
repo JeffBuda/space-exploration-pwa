@@ -241,17 +241,26 @@ describe('PyBotIDE library workspace', () => {
   it('closing a saved tab closes it at once and the next tab takes over', async () => {
     const { container } = await renderIde(libraryWith());
     fireEvent.click(screen.getByRole('button', { name: 'New script' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Close Script 3' }));
+    fireEvent.click(screen.getByLabelText('Close Script 3'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(within(tabList()).queryByRole('tab', { name: 'Script 3' })).not.toBeInTheDocument();
     expect(tab('Mining')).toHaveAttribute('aria-selected', 'true');
     expect(container.querySelector('.cm-content')?.textContent).toContain('def main():');
   });
 
+  it('pressing Delete on a saved tab closes it, for keyboard users', async () => {
+    await renderIde(libraryWith());
+    fireEvent.click(screen.getByRole('button', { name: 'New script' }));
+    fireEvent.keyDown(tab('Script 3'), { key: 'Delete' });
+    expect(within(tabList()).queryByRole('tab', { name: 'Script 3' })).not.toBeInTheDocument();
+    fireEvent.keyDown(tab('Mining'), { key: 'a' });
+    expect(tab('Mining')).toBeInTheDocument();
+  });
+
   it('closing an unsaved tab asks first; Cancel keeps the tab and its edits', async () => {
     const { container } = await renderIde(libraryWith());
     typeIntoEditor(container, 'x = 9\n');
-    fireEvent.click(screen.getByRole('button', { name: 'Close Mining' }));
+    fireEvent.click(screen.getByLabelText('Close Mining'));
     const dialog = screen.getByRole('dialog', { name: 'Save changes to Mining?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -262,7 +271,7 @@ describe('PyBotIDE library workspace', () => {
   it('Save in the close dialog writes the text and closes the tab', async () => {
     const { container, library } = await renderIde(libraryWith());
     typeIntoEditor(container, 'x = 9\n');
-    fireEvent.click(screen.getByRole('button', { name: 'Close Mining' }));
+    fireEvent.click(screen.getByLabelText('Close Mining'));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }));
     expect(library.store.update).toHaveBeenCalledWith('a', { source: 'x = 9\n' });
     expect(within(tabList()).queryByRole('tab', { name: 'Mining' })).not.toBeInTheDocument();
@@ -271,7 +280,7 @@ describe('PyBotIDE library workspace', () => {
   it('Don’t save closes the tab and brings the saved text back when it is reopened', async () => {
     const { container, library } = await renderIde(libraryWith());
     typeIntoEditor(container, 'x = 9\n');
-    fireEvent.click(screen.getByRole('button', { name: 'Close Mining' }));
+    fireEvent.click(screen.getByLabelText('Close Mining'));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Don’t save' }));
     expect(library.store.update).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole('combobox', { name: 'Open a closed script' }), {
@@ -282,7 +291,7 @@ describe('PyBotIDE library workspace', () => {
 
   it('with every tab closed the editor offers a new script from the default AutoPylot script', async () => {
     const { container } = await renderIde(libraryWith());
-    fireEvent.click(screen.getByRole('button', { name: 'Close Mining' }));
+    fireEvent.click(screen.getByLabelText('Close Mining'));
     expect(container.querySelector('.cm-content')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /New script from the default/ }));
     expect(container.querySelector('.cm-content')?.textContent).toContain('def main():');

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ScrollRegion } from '@/components/ui/ScrollRegion';
 import { PANE_HELP, type PaneId } from '../help/paneHelp';
 import type { IdeElement } from './element';
 import { PaneHelpButton } from './PaneHelpButton';
@@ -27,7 +28,7 @@ export function IdePane({ id, badge, actions, children }: IdePaneProps): IdeElem
           <PaneHelpButton paneId={id} />
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+      <ScrollRegion className="min-h-0 flex-1 overflow-auto">{children}</ScrollRegion>
     </section>
   );
 }

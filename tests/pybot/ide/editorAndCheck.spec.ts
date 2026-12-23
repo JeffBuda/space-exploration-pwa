@@ -96,7 +96,7 @@ test.describe('PyBotIDE editor, Check, indentation and Reference', () => {
     await page.goto('./');
     const initialUrl = page.url();
 
-    const refButton = page.getByRole('button', { name: 'Reference' });
+    const refButton = page.getByRole('button', { name: 'Reference', exact: true });
     await expect(refButton).toHaveAttribute('aria-pressed', 'false');
     await refButton.click();
     await expect(refButton).toHaveAttribute('aria-pressed', 'true');
