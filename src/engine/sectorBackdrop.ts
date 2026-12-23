@@ -78,7 +78,7 @@ const SPOKE_STEP = (Math.PI * 2) / BACKDROP_SPOKE_COUNT;
 export const BACKDROP_HALO_LY = 20 * UNIVERSE_LAYOUT.MAP_LY_PER_TRAVEL_LY;
 const HALO_AREA = Math.PI * BACKDROP_HALO_LY * BACKDROP_HALO_LY;
 /** Expected counts per halo-sized disc of area. */
-const SPECKS_PER_DISC = 60;
+const SPECKS_PER_DISC = 20;
 const WISPS_PER_DISC = 1.5;
 const GALAXIES_PER_DISC = 0.4;
 

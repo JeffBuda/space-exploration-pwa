@@ -18,10 +18,11 @@ describe('batchSpecks', () => {
     expect(batchSpecks([], identity)).toEqual([]);
   });
 
-  it('draws every speck as a zero-length move in its batch, at its projected position', () => {
+  it('draws every speck as a filled circle in its batch, at its projected position', () => {
     const batches = batchSpecks([speck({ x: 3, y: 4 }), speck({ x: 5, y: 6 })], identity);
     expect(batches).toHaveLength(1);
-    expect(batches[0].d).toBe('M3 4h0M5 6h0');
+    expect(batches[0].d.match(/M/g)).toHaveLength(2);
+    expect(batches[0].d.startsWith('M2.6 4a')).toBe(true);
   });
 
   it('splits specks by tint, size and brightness into separate paths', () => {
@@ -33,11 +34,11 @@ describe('batchSpecks', () => {
     expect(new Set(batches.map((b) => b.key)).size).toBe(4);
   });
 
-  it('keeps the stroke width of each size, so a round cap draws the speck at its size', () => {
+  it('gives each size its own radius', () => {
     const [small, large] = batchSpecks([speck(), speck({ radiusPx: 0.8 })], identity).sort(
-      (a, b) => a.strokeWidthPx - b.strokeWidthPx
+      (a, b) => a.radiusPx - b.radiusPx
     );
-    expect(small.strokeWidthPx).toBeLessThan(large.strokeWidthPx);
+    expect(small.radiusPx).toBeLessThan(large.radiusPx);
   });
 
   it('quantises brightness to a few fixed levels', () => {
