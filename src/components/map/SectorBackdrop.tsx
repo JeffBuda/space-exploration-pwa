@@ -14,8 +14,8 @@ const SKY_TINTS: Record<SkyTint, string> = {
   2: 'hsl(var(--star-warm))',
 };
 const SKY_TINT_KEYS: readonly SkyTint[] = [0, 1, 2];
-/** The haze is 10% of full grey over black: darker than any star, and it fades at its edge. */
-const HAZE_OPACITY = 0.1;
+/** The haze is 5% of full grey over black: darker than any star, and it fades at its edge. */
+const HAZE_OPACITY = 0.05;
 const HAZE_FILL = 'hsl(var(--muted-foreground))';
 const GRATICULE_STROKE = 'hsl(var(--primary))';
 const RING_LABEL_FONT_PX = 10;

@@ -123,7 +123,7 @@ function regionScenery(originalSeed: string, region: Region): Scenery {
   const clouds = Array.from({ length: countNear(rng, WISPS_PER_DISC * discs) }, () => ({
     ...regionPoint(rng, region),
     radiusLY: between(rng, BACKDROP_HALO_LY * 0.5, BACKDROP_HALO_LY * 0.9),
-    opacity: between(rng, 0.02, 0.05),
+    opacity: between(rng, 0.01, 0.025),
     tint: pickTint(rng),
   }));
   const specks = Array.from({ length: countNear(rng, SPECKS_PER_DISC * discs) }, () => ({
