@@ -11,6 +11,7 @@ export const STARTER_MINER_SOURCE = `# Auto-Miner & Port Seller (PlayKit / PyBot
 # Active minigames are resolved automatically by the host via the d100 roll.
 from pybot.v1 import (
     Element,
+    Verb,
     clear_route,
     dock,
     enter_market,
@@ -50,27 +51,27 @@ def main():
     held = ship.cargo_amount(symbol)
     if held >= target_units:
         if system.has_spaceport:
-            if ship.in_star_system_hub() and "dock" in legal:
+            if ship.in_star_system_hub() and Verb.DOCK in legal:
                 memory["_status"] = "Docking to sell " + symbol
                 memory["_holding"] = False
                 return dock()
-            if not market.open and "enter_market" in legal:
+            if not market.open and Verb.ENTER_MARKET in legal:
                 memory["_status"] = "Entering market to sell " + symbol
                 memory["_holding"] = False
                 return enter_market()
-            if market.open and "sell" in legal:
+            if market.open and Verb.SELL in legal:
                 memory["_status"] = "Selling " + str(held) + " " + symbol
                 memory["_holding"] = False
                 return sell(symbol, held)
-            if market.open and "leave_market" in legal:
+            if market.open and Verb.LEAVE_MARKET in legal:
                 return leave_market()
         port = nearest_port()
         if port is not None and port != ship.location:
             hop = safe_next_hop(port)
             if hop is not None:
-                if ship.has_route() and ship.route[0] != hop and "clear_route" in legal:
+                if ship.has_route() and ship.route[0] != hop and Verb.CLEAR_ROUTE in legal:
                     return clear_route()
-                if not ship.has_route() and "plot_route" in legal:
+                if not ship.has_route() and Verb.PLOT_ROUTE in legal:
                     memory["_status"] = "Routing to port " + port
                     memory["_holding"] = False
                     return plot_route(hop)
@@ -84,12 +85,12 @@ def main():
                     memory["_status"] = "Credits too low for transit"
                     memory["_control"] = "PAUSE"
                     return None
-                if "warp" in legal:
+                if Verb.WARP in legal:
                     memory["_status"] = "Warping to " + hop
                     memory["_holding"] = False
                     return warp()
 
-    if ship.in_spaceport_welcome() and "undock" in legal:
+    if ship.in_spaceport_welcome() and Verb.UNDOCK in legal:
         memory["_status"] = "Undocking to mine " + symbol
         memory["_holding"] = False
         return undock()
@@ -115,6 +116,7 @@ export const CONTRACT_TRADER_SOURCE = `# Contract Runner & Trader (PlayKit / PyB
 # Delivers active contracts, accepts safe affordable jobs, and sells cargo at spaceports.
 # Active minigames are resolved automatically by the host via the d100 roll.
 from pybot.v1 import (
+    Verb,
     accept_contract,
     clear_route,
     complete_contract,
@@ -154,9 +156,9 @@ def fly_safe(target_id, reserve):
         memory["_status"] = "No pirate-safe route to " + target_id
         memory["_control"] = "PAUSE"
         return None
-    if ship.has_route() and ship.route[0] != hop and "clear_route" in legal:
+    if ship.has_route() and ship.route[0] != hop and Verb.CLEAR_ROUTE in legal:
         return clear_route()
-    if not ship.has_route() and "plot_route" in legal:
+    if not ship.has_route() and Verb.PLOT_ROUTE in legal:
         memory["_status"] = "Plotting safe route to " + target_id
         memory["_holding"] = False
         return plot_route(hop)
@@ -170,7 +172,7 @@ def fly_safe(target_id, reserve):
         memory["_status"] = "Credits too low for transit expense"
         memory["_control"] = "PAUSE"
         return None
-    if "warp" in legal:
+    if Verb.WARP in legal:
         memory["_status"] = "Warping to " + hop
         memory["_holding"] = False
         return warp()
@@ -186,21 +188,21 @@ def main():
         memory["_holding"] = True
         return None
 
-    if len(contracts.deliverable) > 0 and "complete_contract" in legal:
+    if len(contracts.deliverable) > 0 and Verb.COMPLETE_CONTRACT in legal:
         cid = contracts.deliverable[0]
         memory["_status"] = "Completing contract " + cid
         memory["_holding"] = False
         return complete_contract(cid)
 
     if ship.in_market():
-        if ship.has_cargo() and "sell" in legal:
+        if ship.has_cargo() and Verb.SELL in legal:
             for quote in market.prices:
                 qty = ship.cargo_amount(quote.symbol)
                 if qty > 0:
                     memory["_status"] = "Selling " + str(qty) + " " + quote.symbol
                     memory["_holding"] = False
                     return sell(quote.symbol, qty)
-        if "leave_market" in legal:
+        if Verb.LEAVE_MARKET in legal:
             return leave_market()
         return None
 
@@ -212,28 +214,28 @@ def main():
                 if offer.bid > best_bid:
                     best_bid = offer.bid
                     best_offer = offer
-        if best_offer is not None and "accept_contract" in legal:
+        if best_offer is not None and Verb.ACCEPT_CONTRACT in legal:
             memory["_status"] = "Accepting contract to " + best_offer.to
             memory["_holding"] = False
             return accept_contract(best_offer.id)
         memory["checked_board_at"] = ship.location
-        if "leave_job_board" in legal:
+        if Verb.LEAVE_JOB_BOARD in legal:
             return leave_job_board()
         return None
 
     if len(contracts.active) > 0:
         goal = contracts.active[0].to
-        if goal == ship.location and ship.in_star_system_hub() and "dock" in legal:
+        if goal == ship.location and ship.in_star_system_hub() and Verb.DOCK in legal:
             return dock()
         if goal != ship.location:
             return fly_safe(goal, reserve)
 
     if system.has_spaceport:
-        if ship.in_star_system_hub() and "dock" in legal:
+        if ship.in_star_system_hub() and Verb.DOCK in legal:
             return dock()
-        if ship.has_cargo() and "enter_market" in legal:
+        if ship.has_cargo() and Verb.ENTER_MARKET in legal:
             return enter_market()
-        if memory.get("checked_board_at", "") != ship.location and "enter_job_board" in legal:
+        if memory.get("checked_board_at", "") != ship.location and Verb.ENTER_JOB_BOARD in legal:
             return enter_job_board()
 
     port = nearest_port()

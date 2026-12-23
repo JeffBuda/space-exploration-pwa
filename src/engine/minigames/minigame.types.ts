@@ -2,14 +2,16 @@
 
 /** Append-only: a saved run stores the value, so renaming or removing one needs a save migration. */
 // BEGIN GENERATED: MINIGAME_KINDS
-export type MinigameKind =
-  | 'CARGO_SNAG'
-  | 'CORE_IGNITION'
-  | 'MINING_PROBE_LANDER'
-  | 'ORBITAL_PLANET_SCANR'
-  | 'PASSWORD_HAXR'
-  | 'SIGNAL_JAMMER'
-  | 'SOLDIERING_CIRCUIT';
+export const MINIGAME_KINDS = [
+  'CARGO_SNAG',
+  'CORE_IGNITION',
+  'MINING_PROBE_LANDER',
+  'ORBITAL_PLANET_SCANR',
+  'PASSWORD_HAXR',
+  'SIGNAL_JAMMER',
+  'SOLDIERING_CIRCUIT',
+] as const;
+export type MinigameKind = (typeof MINIGAME_KINDS)[number];
 // END GENERATED: MINIGAME_KINDS
 
 /**

@@ -113,9 +113,9 @@ describe('rendering', () => {
     game('BETA_GAME', 'BETA_GAME_BINDING', 'betaUi', 'BETA_GAME_UI'),
   ];
 
-  it('renders the kind union one member per line', () => {
+  it('renders the kind list one member per line, and the union from it', () => {
     expect(renderKinds(games)).toBe(
-      "export type MinigameKind =\n  | 'ALPHA_GAME'\n  | 'BETA_GAME';"
+      "export const MINIGAME_KINDS = [\n  'ALPHA_GAME',\n  'BETA_GAME',\n] as const;\nexport type MinigameKind = (typeof MINIGAME_KINDS)[number];"
     );
   });
 
@@ -179,9 +179,9 @@ describe('a registry on disk', () => {
     expect(await registryProblems(root)).toHaveLength(3);
     expect(await writeRegistry(root)).toHaveLength(3);
     expect(await registryProblems(root)).toEqual([]);
-    expect(readFileSync(path.join(root, REGISTRY_FILES.kinds), 'utf8')).toContain(
-      "export type MinigameKind = 'BETA_GAME';"
-    );
+    const kinds = readFileSync(path.join(root, REGISTRY_FILES.kinds), 'utf8');
+    expect(kinds).toContain("'BETA_GAME'");
+    expect(kinds).toContain('export type MinigameKind = (typeof MINIGAME_KINDS)[number];');
     expect(readFileSync(path.join(root, REGISTRY_FILES.index), 'utf8')).toContain(
       "import { BETA_GAME_GOLDEN_HASH } from '@/minigames/beta-game/golden';"
     );

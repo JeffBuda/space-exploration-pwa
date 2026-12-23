@@ -5,6 +5,7 @@ import type {
   ProbeStatus,
   ProbeTierId,
 } from '@/engine/probe.types';
+import { MINIGAME_KINDS } from '@/engine/minigames/minigame.types';
 import type { ObservedBody } from '@/playkit/types';
 import { lookup } from '../../lib/records';
 import { verbNames } from '../verbs/table';
@@ -76,6 +77,11 @@ export const VERB_ENUM: Readonly<Record<string, string>> = Object.freeze(
   Object.fromEntries(verbNames().map((name) => [name.toUpperCase(), name] as const))
 );
 
+/** One member per minigame kind, read from the registry: a new game needs no edit here. */
+export const MINIGAME_KIND_ENUM: Readonly<Record<string, string>> = Object.freeze(
+  Object.fromEntries(MINIGAME_KINDS.map((kind) => [kind, kind] as const))
+);
+
 /** Which capability a script needs to import an enum: the members every script may read, or one script target only. */
 export type EnumTarget = 'ship' | 'probe' | 'shared';
 
@@ -92,6 +98,7 @@ const ENUM_DECLARATIONS: readonly EnumDeclaration[] = Object.freeze([
   { name: 'ProbeTier', members: PROBE_TIER_ENUM, target: 'shared' },
   { name: 'Direction', members: DIRECTION_ENUM, target: 'shared' },
   { name: 'BodyKind', members: BODY_KIND_ENUM, target: 'shared' },
+  { name: 'MinigameKind', members: MINIGAME_KIND_ENUM, target: 'shared' },
   { name: 'Verb', members: VERB_ENUM, target: 'ship' },
   { name: 'RetireReason', members: RETIRE_REASON_ENUM, target: 'ship' },
   { name: 'ProbeStatus', members: PROBE_STATUS_ENUM, target: 'probe' },

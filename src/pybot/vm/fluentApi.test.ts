@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from '@/engine/gameStateMachine';
+import { MINIGAME_KINDS } from '@/engine/minigames/minigame.types';
 import { gameMinigameRegistry, gameReducer } from '@/game/gameReducer';
 import { BLANK_CUSTOM_SCRIPT_SOURCE, RECON_PROBE_STARTER_SOURCE } from '@/lib/pybotPresets';
 import { checkPyBotScript, runPyBotTrial } from '@/lib/pybotRuntime';
@@ -246,6 +247,26 @@ describe('pybot.v1 enums cover the well-known strings of the API (Verb, Directio
       expect(enumMemberValue('pybot.v1.Verb', name.toUpperCase())).toBe(name);
     }
     expect(ENUM_MODULE_MEMBERS['pybot.v1.Verb']).toHaveLength(verbNames().length);
+  });
+
+  it('has one MinigameKind member for every registered minigame kind', () => {
+    for (const kind of MINIGAME_KINDS) {
+      expect(enumMemberValue('pybot.v1.MinigameKind', kind)).toBe(kind);
+    }
+    expect(ENUM_MODULE_MEMBERS['pybot.v1.MinigameKind']).toEqual([...MINIGAME_KINDS]);
+  });
+
+  it('reads a MinigameKind member as the kind string the game reports', () => {
+    const source = [
+      'from pybot.v1 import MinigameKind',
+      'def main():',
+      '    return MinigameKind.SIGNAL_JAMMER',
+    ].join('\n');
+    const report = runNotesScript(source);
+    expect(report.outcome.status).toBe('returned');
+    if (report.outcome.status === 'returned') {
+      expect(plain(report.outcome.value)).toBe('SIGNAL_JAMMER');
+    }
   });
 
   it('rejects a misspelt Verb or Direction member at Check time', () => {

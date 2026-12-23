@@ -350,3 +350,15 @@ class Verb(StrEnum):
     ASSIST = "assist"
     ACKNOWLEDGE_RESULT = "acknowledge_result"
     ACKNOWLEDGE_TOLL = "acknowledge_toll"
+
+
+class MinigameKind(StrEnum):
+    """Minigame kinds the active game reports (`minigame.active`), one member per registered game."""
+
+    CARGO_SNAG = "CARGO_SNAG"
+    CORE_IGNITION = "CORE_IGNITION"
+    MINING_PROBE_LANDER = "MINING_PROBE_LANDER"
+    ORBITAL_PLANET_SCANR = "ORBITAL_PLANET_SCANR"
+    PASSWORD_HAXR = "PASSWORD_HAXR"
+    SIGNAL_JAMMER = "SIGNAL_JAMMER"
+    SOLDIERING_CIRCUIT = "SOLDIERING_CIRCUIT"

@@ -14,6 +14,7 @@ export const AUTOBOT_SURVEY_CHARTER_SOURCE = `# AutoBot Survey Charter (PlayKit 
 from pybot.v1 import (
     Phase,
     Safety,
+    Verb,
     back_to_system,
     clear_route,
     close_discovery,
@@ -132,11 +133,11 @@ def sync_progress(charter, orders):
 
 
 def handle_interrupts(charter):
-    if codex.pending_discovery and "close_discovery" in legal:
+    if codex.pending_discovery and Verb.CLOSE_DISCOVERY in legal:
         return act_with(charter, "Closing discovery card", close_discovery())
-    if len(contracts.expired_notices) > 0 and "dismiss_notice" in legal:
+    if len(contracts.expired_notices) > 0 and Verb.DISMISS_NOTICE in legal:
         return act_with(charter, "Dismissing contract notice", dismiss_notice())
-    if probes.retired_notice is not None and "dismiss_notice" in legal:
+    if probes.retired_notice is not None and Verb.DISMISS_NOTICE in legal:
         return act_with(charter, "Dismissing probe notice", dismiss_notice())
     return None
 
@@ -209,10 +210,10 @@ def fly_toward(charter, orders, target_id):
     if hop is None:
         return pause_with(charter, "No pirate-safe route available to target")
     if ship.has_route() and ship.route[0] != hop:
-        if "clear_route" in legal:
+        if Verb.CLEAR_ROUTE in legal:
             return act_with(charter, "Clearing stale route", clear_route())
     if not ship.has_route():
-        if "plot_route" in legal:
+        if Verb.PLOT_ROUTE in legal:
             return act_with(charter, "Plotting safe hop to " + hop, plot_route(hop))
         return hold_with(charter, "Waiting to plot route")
     hop_energy = safe_energy_for(hop)
@@ -226,7 +227,7 @@ def fly_toward(charter, orders, target_id):
     fee = transit_expense(hop)
     if fee is not None and ship.credits - fee < 0:
         return pause_with(charter, "Credits too low for next transit expense")
-    if "warp" in legal:
+    if Verb.WARP in legal:
         return act_with(charter, "Warping safely to " + hop, warp())
     return hold_with(charter, "Holding before warp")
 
@@ -262,9 +263,9 @@ def main():
     if ship.is_orbiting():
         body = system.selected_body
         if body is not None and not body.scanned and want_bodies and body_matches(body, orders):
-            if "scan_body" in legal:
+            if Verb.SCAN_BODY in legal:
                 return act_with(charter, "Scanning " + body.name, scan_body(body.id))
-        if "back_to_system" in legal:
+        if Verb.BACK_TO_SYSTEM in legal:
             return act_with(charter, "Returning from orbit", back_to_system())
         return hold_with(charter, "Holding in orbit")
 
@@ -277,14 +278,14 @@ def main():
             reserve = orders["min_energy_reserve"]
             if ship.energy - SYSTEM_SCAN_COST < reserve or ship.energy < SYSTEM_SCAN_COST:
                 return hold_with(charter, "Holding for energy reserve before system scan")
-            if "scan_system" in legal:
+            if Verb.SCAN_SYSTEM in legal:
                 return act_with(charter, "Scanning system " + ship.location, scan_system())
         if want_bodies:
             body = next_unscanned_body(orders)
             if body is not None:
-                if ship.in_spaceport_welcome() and "undock" in legal:
+                if ship.in_spaceport_welcome() and Verb.UNDOCK in legal:
                     return act_with(charter, "Undocking to scan " + body.name, undock())
-                if "orbit" in legal:
+                if Verb.ORBIT in legal:
                     return act_with(charter, "Orbiting " + body.name, orbit(body.id))
         charter = mark_surveyed(charter)
 

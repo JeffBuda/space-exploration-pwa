@@ -7,6 +7,7 @@ export const FULL_CODEX_EXPLORER_SOURCE = `# Full Codex Explorer (PlayKit / PyBo
 # Active minigames are resolved automatically by the host via the d100 roll.
 from pybot.v1 import (
     Safety,
+    Verb,
     acknowledge_toll,
     back_to_system,
     buy,
@@ -66,9 +67,9 @@ def fly_safe(target_id, reserve):
     hop = safe_next_hop(target_id)
     if hop is None:
         return None
-    if ship.has_route() and ship.route[0] != hop and "clear_route" in legal:
+    if ship.has_route() and ship.route[0] != hop and Verb.CLEAR_ROUTE in legal:
         return clear_route()
-    if not ship.has_route() and "plot_route" in legal:
+    if not ship.has_route() and Verb.PLOT_ROUTE in legal:
         memory["_status"] = "Routing to " + target_id
         memory["_holding"] = False
         return plot_route(hop)
@@ -82,7 +83,7 @@ def fly_safe(target_id, reserve):
         memory["_status"] = "Credits too low for transit"
         memory["_control"] = "PAUSE"
         return None
-    if "warp" in legal:
+    if Verb.WARP in legal:
         memory["_status"] = "Warping to " + hop
         memory["_holding"] = False
         return warp()
@@ -94,13 +95,13 @@ def main():
     cash_reserve = get_setting("explorer", "cash_reserve", DEFAULT_CASH_RESERVE)
     cargo_target = get_setting("explorer", "cargo_target", DEFAULT_CARGO_TARGET)
 
-    if ship.in_pirate_loss() and "acknowledge_toll" in legal:
+    if ship.in_pirate_loss() and Verb.ACKNOWLEDGE_TOLL in legal:
         return acknowledge_toll()
-    if codex.pending_discovery and "close_discovery" in legal:
+    if codex.pending_discovery and Verb.CLOSE_DISCOVERY in legal:
         return close_discovery()
-    if len(contracts.expired_notices) > 0 and "dismiss_notice" in legal:
+    if len(contracts.expired_notices) > 0 and Verb.DISMISS_NOTICE in legal:
         return dismiss_notice()
-    if probes.retired_notice is not None and "dismiss_notice" in legal:
+    if probes.retired_notice is not None and Verb.DISMISS_NOTICE in legal:
         return dismiss_notice()
 
     if ship.in_transit():
@@ -109,13 +110,13 @@ def main():
         return None
 
     if ship.in_market():
-        if ship.has_cargo() and "sell" in legal:
+        if ship.has_cargo() and Verb.SELL in legal:
             for quote in market.prices:
                 qty = ship.cargo_amount(quote.symbol)
                 if qty > 0 and not has_mark("bought_here", quote.symbol):
                     memory["_status"] = "Selling " + str(qty) + " " + quote.symbol
                     return sell(quote.symbol, qty)
-        if "buy" in legal:
+        if Verb.BUY in legal:
             for quote in market.prices:
                 if quote.atomic_number not in codex.discovered_elements:
                     if quote.ask <= ship.credits - cash_reserve:
@@ -123,7 +124,7 @@ def main():
                         memory["_status"] = "Buying undiscovered " + quote.symbol
                         return buy(quote.symbol, 1)
         add_mark("visited_ports", ship.location)
-        if "leave_market" in legal:
+        if Verb.LEAVE_MARKET in legal:
             return leave_market()
         return None
 
@@ -131,29 +132,29 @@ def main():
         body = system.selected_body
         if body is not None and ship.cargo_used < cargo_target and len(body.minable) > 0:
             sym = body.minable[0]
-            if ship.mining_element != sym and "select_mining_element" in legal:
+            if ship.mining_element != sym and Verb.SELECT_MINING_ELEMENT in legal:
                 memory["_status"] = "Mining " + sym
                 return select_mining_element(sym)
             memory["_status"] = "Extracting " + sym
             memory["_holding"] = True
             return None
-        if "take_off" in legal:
+        if Verb.TAKE_OFF in legal:
             return take_off()
         return None
 
     if ship.is_orbiting():
         body = system.selected_body
         if body is None:
-            if "back_to_system" in legal:
+            if Verb.BACK_TO_SYSTEM in legal:
                 return back_to_system()
             return None
-        if not body.scanned and "scan_body" in legal:
+        if not body.scanned and Verb.SCAN_BODY in legal:
             memory["_status"] = "Scanning " + body.name
             return scan_body(body.id)
-        if body.safety == Safety.SAFE and ship.cargo_used < cargo_target and "land" in legal:
+        if body.safety == Safety.SAFE and ship.cargo_used < cargo_target and Verb.LAND in legal:
             memory["_status"] = "Landing on " + body.name
             return land()
-        if "back_to_system" in legal:
+        if Verb.BACK_TO_SYSTEM in legal:
             return back_to_system()
         return None
 
@@ -162,22 +163,22 @@ def main():
             memory["_status"] = "Charging solar energy before system scan"
             memory["_holding"] = True
             return None
-        if "scan_system" in legal:
+        if Verb.SCAN_SYSTEM in legal:
             memory["_status"] = "Scanning system " + ship.location
             return scan_system()
 
     if system.has_spaceport and (ship.has_cargo() or not has_mark("visited_ports", ship.location)):
-        if ship.in_star_system_hub() and "dock" in legal:
+        if ship.in_star_system_hub() and Verb.DOCK in legal:
             return dock()
-        if "enter_market" in legal:
+        if Verb.ENTER_MARKET in legal:
             memory["bought_here"] = ""
             return enter_market()
 
     for body in system.bodies:
         if not body.scanned:
-            if ship.in_spaceport_welcome() and "undock" in legal:
+            if ship.in_spaceport_welcome() and Verb.UNDOCK in legal:
                 return undock()
-            if "orbit" in legal:
+            if Verb.ORBIT in legal:
                 memory["_status"] = "Orbiting " + body.name
                 return orbit(body.id)
 

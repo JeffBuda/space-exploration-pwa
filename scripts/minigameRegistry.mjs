@@ -84,8 +84,13 @@ function requireGames(games) {
 }
 
 export function renderKinds(games) {
-  const members = requireGames(games).map((game) => `  | '${game.id}'`);
-  return ['export type MinigameKind =', ...members].join('\n') + ';';
+  const members = requireGames(games).map((game) => `  '${game.id}',`);
+  return [
+    'export const MINIGAME_KINDS = [',
+    ...members,
+    '] as const;',
+    'export type MinigameKind = (typeof MINIGAME_KINDS)[number];',
+  ].join('\n');
 }
 
 export function renderImports(games) {
