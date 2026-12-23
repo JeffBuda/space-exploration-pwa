@@ -11,9 +11,11 @@ import {
   type TrialOutcome,
 } from '../sim/session';
 import { stepSummary, trialSummary } from './runState';
+import type { IdeDialog } from './dialogTypes';
 import { entryOf, mapScript, withRecord, type LibraryScript } from './scriptEntries';
 import { askToClose, closeTab, saveScript, selectScript } from './tabState';
 
+export type { IdeDialog } from './dialogTypes';
 export { isDirty, type LibraryScript } from './scriptEntries';
 
 /** The most Log entries the IDE keeps; older ones fall off the front. */
@@ -21,12 +23,6 @@ export const MAX_GAME_LOG = 500;
 
 /** Where the test game came from: a fresh universe of a seed, or a copy of a real save. */
 export type SessionOrigin = 'seed' | 'save';
-
-export type IdeDialog =
-  | { readonly kind: 'rename'; readonly draft: string }
-  | { readonly kind: 'import'; readonly problem: string | null }
-  | { readonly kind: 'forkSave'; readonly problem: string | null }
-  | { readonly kind: 'closeTab'; readonly id: string };
 
 export interface IdeState {
   readonly scripts: readonly LibraryScript[];
