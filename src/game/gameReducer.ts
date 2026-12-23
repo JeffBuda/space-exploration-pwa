@@ -4,6 +4,8 @@
  */
 import { registryOf } from '@/engine/engineEnv';
 import { createGameReducer } from '@/engine/gameStateMachine';
+import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import { withStateTransitionLogging, type StateTransitionLogEntry } from '@/engine/stateLogger';
 import { MINIGAME_DEFS } from '@/minigames';
 
 export const gameMinigameRegistry = registryOf(MINIGAME_DEFS);
@@ -11,3 +13,29 @@ export const gameMinigameRegistry = registryOf(MINIGAME_DEFS);
 export const gameReducer = createGameReducer({
   minigames: gameMinigameRegistry,
 });
+
+export interface LoggedReduction {
+  readonly state: GameState;
+  /** The Log entry the action produced; null for steady-state ticks and anything the Log skips. */
+  readonly entry: StateTransitionLogEntry | null;
+}
+
+/**
+ * One reduction plus the Log entry it produces, for shells that keep their own log. `clock` stamps the
+ * entry, so a headless run can use simulated time and stay reproducible.
+ */
+export function reduceLogged(
+  state: GameState,
+  action: GameAction,
+  clock: () => number
+): LoggedReduction {
+  const entries: StateTransitionLogEntry[] = [];
+  const reduce = withStateTransitionLogging(gameReducer, {
+    clock,
+    onEntry: (entry) => {
+      entries.push(entry);
+    },
+  });
+  const next = reduce(state, action);
+  return { state: next, entry: entries[0] ?? null };
+}
