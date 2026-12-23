@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { computeTransitPose } from '@/engine/routeEngine';
 import { useStarMapViewport } from '@/hooks/useStarMapViewport';
@@ -55,6 +55,8 @@ export interface StarMapCanvasProps {
   sheetDocked?: boolean;
   /** Zoom and re-center float translucent over the map instead of a bar above it (read-only maps). */
   floatingControls?: boolean;
+  /** Shown in the toolbar beside the mode switch. */
+  toolbarInfo?: ReactNode;
 }
 
 function isAutoPylotFollowing(pybot: PyBotPillView | null): boolean {
@@ -174,6 +176,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         onZoom={zoomBy}
         onRecenter={recenterOnShip}
         onInspectSystem={() => focusSystem(currentLocationId)}
+        toolbarInfo={props.toolbarInfo}
       />
       <div
         ref={containerRef}

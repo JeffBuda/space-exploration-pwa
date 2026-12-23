@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { StarTravelScreen } from './StarTravelScreen';
+import { StarTravelScreen, TransitToolbarInfo } from './StarTravelScreen';
 
 const base = {
   toName: 'Kepler',
@@ -31,5 +31,14 @@ describe('StarTravelScreen', () => {
     expect(overlay.className).toContain('pointer-events-none');
     expect(overlay.className).toContain('absolute');
     expect(within(overlay).getByText('Arrives in 2:57')).toBeInTheDocument();
+  });
+
+  it('shows the same facts on one toolbar line for desktop', () => {
+    render(<TransitToolbarInfo {...base} />);
+    const info = screen.getByTestId('transit-info');
+    expect(within(info).getByText('Warp to Kepler')).toBeInTheDocument();
+    expect(within(info).getByText('Arrives in 2:57')).toBeInTheDocument();
+    expect(within(info).getByText('Around 7:42 PM')).toBeInTheDocument();
+    expect(within(info).getByText('5 EN')).toBeInTheDocument();
   });
 });

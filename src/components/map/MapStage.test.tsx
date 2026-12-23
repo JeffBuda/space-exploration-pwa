@@ -326,6 +326,23 @@ describe('MapStage with a dismissible sheet open', () => {
     expect(modeButton('Edit Route').closest(`.${CSS.escape(SHEET_GUTTER_CLASS)}`)).not.toBeNull();
   });
 
+  it('moves the transit countdown into the toolbar on desktop, off the map', () => {
+    stubDesktop(true);
+    renderStage({ canvasOverlay: <p>floating</p>, toolbarInfo: <p>inline</p> });
+    expect(screen.getByText('inline')).toBeInTheDocument();
+    expect(screen.queryByText('floating')).not.toBeInTheDocument();
+    expect(modeButton('Edit Route').closest('div.flex-wrap')).toContainElement(
+      screen.getByText('inline')
+    );
+  });
+
+  it('keeps the floating countdown on a phone', () => {
+    stubDesktop(false);
+    renderStage({ canvasOverlay: <p>floating</p>, toolbarInfo: <p>inline</p> });
+    expect(screen.getByText('floating')).toBeInTheDocument();
+    expect(screen.queryByText('inline')).not.toBeInTheDocument();
+  });
+
   it('stays inert on desktop while the sheet is locked', () => {
     stubDesktop(true);
     renderStage({ covered: true, locked: true });

@@ -18,6 +18,8 @@ export interface MapStageOptions {
   inspectsSystem?: boolean;
   /** Floats over the bottom of the map (the in-transit countdown). */
   canvasOverlay?: ReactNode;
+  /** Desktop stand-in for `canvasOverlay`, in the map toolbar beside the mode switch. */
+  toolbarInfo?: ReactNode;
   /** The sheet drawn over the map. */
   sheet?: ReactNode;
   /** Scan System is offered from the telemetry peek (not while underway). */
@@ -36,7 +38,8 @@ export function renderMapStage(
   edges: RouteEdge[],
   options: MapStageOptions = {}
 ): ReactNode {
-  const { locked, covered, inspectsSystem = false, canvasOverlay, sheet, canScan = true } = options;
+  const { locked, covered, inspectsSystem = false, canvasOverlay, toolbarInfo } = options;
+  const { sheet, canScan = true } = options;
   const data = buildMapStageData(state, nodes, edges, view.summary);
   return (
     <MapStage
@@ -50,6 +53,7 @@ export function renderMapStage(
       locked={locked}
       covered={covered}
       canvasOverlay={canvasOverlay}
+      toolbarInfo={toolbarInfo}
       onEditModeNodeTap={view.onEditModeNodeTap}
       onInspectCurrentSystem={inspectsSystem ? view.onInspectSystem : undefined}
       onInspectBody={inspectsSystem ? view.onInspectBody : undefined}

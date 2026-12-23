@@ -11,7 +11,11 @@ import {
   MissionBriefScreen,
   MissionBriefActionDock,
 } from '@/components/screens/MissionBriefScreen';
-import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
+import {
+  StarTravelScreen,
+  StarTravelActionDock,
+  TransitToolbarInfo,
+} from '@/components/screens/StarTravelScreen';
 import { EndGameActionDock } from '@/components/screens/EndGameScreen';
 import { Screen } from '@/components/layout/Screen';
 import { FullscreenStage } from '@/components/layout/FullscreenStage';
@@ -223,16 +227,16 @@ export function renderStarTravel(
     isCurrentSystemScanned: true,
     onScanSystem: noop,
   };
+  const transitInfo = {
+    toName,
+    energyCost: hop.energyCost,
+    arrivesIn: warp.arrivesIn,
+    arrivalClock: warp.arrivalClock,
+  };
   const stage = renderMapStage(state, shellView, mapNodes, mapEdges, {
     canScan: false,
-    canvasOverlay: (
-      <StarTravelScreen
-        toName={toName}
-        energyCost={hop.energyCost}
-        arrivesIn={warp.arrivesIn}
-        arrivalClock={warp.arrivalClock}
-      />
-    ),
+    canvasOverlay: <StarTravelScreen {...transitInfo} />,
+    toolbarInfo: <TransitToolbarInfo {...transitInfo} />,
   });
   return renderShell(
     state,

@@ -5,6 +5,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { FLOATING_SURFACE_CLASS } from '@/lib/floatingSurface';
 import type { PyBotPillControl, PyBotPillView } from '@/lib/pybotView';
 import type { MapInteractionMode } from '@/engine/mapTypes';
+import type { ReactNode } from 'react';
 import { PyBotStatusPill } from './PyBotStatusPill';
 import { MapModeSwitcher } from './MapModeSwitcher';
 import { RecenterButton } from './RecenterButton';
@@ -39,6 +40,8 @@ export interface MapControlsBarProps {
   onZoom: (factor: number) => void;
   onRecenter: () => void;
   onInspectSystem: () => void;
+  /** Shown right of the mode switch (the desktop in-transit countdown). */
+  toolbarInfo?: ReactNode;
 }
 
 /** One tap from any zoom to the ship's system at the deep tier, where its bodies and moons are tappable. */
@@ -67,6 +70,7 @@ export function MapControlsBar({
   onZoom,
   onRecenter,
   onInspectSystem,
+  toolbarInfo,
 }: MapControlsBarProps) {
   if (floating) {
     return (
@@ -90,6 +94,7 @@ export function MapControlsBar({
         {mode && onModeChange ? (
           <MapModeSwitcher mode={mode} onModeChange={onModeChange} locked={locked} />
         ) : null}
+        {toolbarInfo}
         <div className="ml-auto flex items-center gap-1.5">
           <ZoomControls scale={scale} onZoom={onZoom} />
           <InspectSystemButton floating={false} onClick={onInspectSystem} />

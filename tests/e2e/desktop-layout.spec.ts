@@ -244,7 +244,7 @@ test.describe('desktop deck rail and transit (1440x900)', () => {
     await expect(page.getByTestId('split-divider')).toHaveAttribute('aria-valuenow', '76');
   });
 
-  test('the transit screen is the live star map with the countdown floating over its bottom', async ({
+  test('the transit screen is the live star map with the countdown in its toolbar', async ({
     page,
   }) => {
     const transit = PHASE_SCENARIOS.find((s) => s.name === 'IN_TRANSIT');
@@ -257,8 +257,9 @@ test.describe('desktop deck rail and transit (1440x900)', () => {
     await expect(map.getByTestId('star-map-canvas')).toBeVisible();
     await expect(page.getByText(/Arrives in/)).toBeVisible();
     const countdown = await box(page.getByText(/Arrives in/));
-    expect(countdown.y).toBeGreaterThan(m.y + m.height / 2);
-    expect(countdown.y + countdown.height).toBeLessThanOrEqual(m.y + m.height);
+    const editRoute = await box(page.getByRole('button', { name: 'Edit Route' }));
+    expect(countdown.x).toBeGreaterThan(editRoute.x + editRoute.width);
+    expect(countdown.y).toBeLessThan(m.y + m.height / 4);
     await expect(page.getByTestId('screen-action-dock')).toBeVisible();
   });
 });

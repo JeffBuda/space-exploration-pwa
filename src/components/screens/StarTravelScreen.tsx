@@ -54,6 +54,33 @@ function TransitInfoPanel({ toName, energyCost, arrivesIn, arrivalClock }: StarT
   );
 }
 
+/**
+ * The same countdown as one line for the map toolbar, beside Edit Route / Inspect. Desktop shows
+ * this instead of the floating panel so the map keeps its full height.
+ */
+export function TransitToolbarInfo({
+  toName,
+  energyCost,
+  arrivesIn,
+  arrivalClock,
+}: StarTravelScreenProps) {
+  return (
+    <div
+      data-testid="transit-info"
+      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-body"
+    >
+      <span className="text-label tracking-wide text-muted-foreground uppercase">
+        Warp to {toName}
+      </span>
+      <span className="font-mono font-bold text-primary">Arrives in {arrivesIn}</span>
+      <span className="text-secondary-foreground">Around {arrivalClock}</span>
+      <StatusBadge tone="neutral" compact>
+        {energyCost} EN
+      </StatusBadge>
+    </div>
+  );
+}
+
 export interface StarTravelActionDockProps {
   /** Fired when the player taps Tap to go faster (time-skip) with the tap's combo tier. */
   onTimeSkip: (comboTier: number) => void;
