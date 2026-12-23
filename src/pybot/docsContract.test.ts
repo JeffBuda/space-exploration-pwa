@@ -98,10 +98,11 @@ describe('PyBot docs site configuration & IDE deep links', () => {
       expect(existsSync(join(DOCS_DIR, navPath))).toBe(true);
       const content = readDoc(navPath);
       const refs = [
-        ...content.replace(/\r\n/g, '\n').matchAll(/^:::\s+pybot\.([a-z_]+)\s*$/gm),
+        ...content.replace(/\r\n/g, '\n').matchAll(/^:::\s+pybot\.([a-z0-9_.]+)\s*$/gm),
       ].map((match) => match[1] ?? '');
       for (const mod of refs) {
-        expect(existsSync(join(STUBS_DIR, `${mod}.py`))).toBe(true);
+        const relPath = mod.split('.').join('/');
+        expect(existsSync(join(STUBS_DIR, `${relPath}.py`))).toBe(true);
       }
     }
   });
@@ -124,7 +125,6 @@ describe('PyBot docs example scripts pass live static Check with explicit import
     expect(outcome.ok ? [] : outcome.diagnostics).toEqual([]);
     expect(outcome.ok).toBe(true);
     expect(code).not.toContain('import *');
-    expect(code).not.toMatch(/\blambda\b/);
   });
 
   it('contains zero wildcard imports or lambda calls in pybot-stubs/pybot/', () => {

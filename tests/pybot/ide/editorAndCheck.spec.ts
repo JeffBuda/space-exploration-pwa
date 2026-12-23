@@ -39,11 +39,12 @@ test.describe('PyBotIDE editor, Check, indentation and Reference', () => {
     await expect(page.locator('.cm-lintRange')).toHaveCount(0);
   });
 
-  test('unsupported lambda construct shows message and link to the language ladder', async ({
+  test('unsupported f-string construct shows message and link to the language ladder', async ({
     page,
   }) => {
     await page.goto('./');
-    await replaceEditorText(page, 'def main():\n    f = lambda x: x\n    return None\n');
+    await expect(page.getByRole('banner').getByText('Check passes')).toBeVisible();
+    await replaceEditorText(page, 'def main():\n    msg = f"hello"\n    return None\n');
 
     const problems = page.getByRole('list', { name: 'Problems' });
     await expect(problems).toBeVisible();
@@ -61,6 +62,7 @@ test.describe('PyBotIDE editor, Check, indentation and Reference', () => {
     page,
   }) => {
     await page.goto('./');
+    await expect(page.getByRole('banner').getByText('Check passes')).toBeVisible();
     await replaceEditorText(page, '');
 
     const input = editor(page);

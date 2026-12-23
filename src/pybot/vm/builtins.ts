@@ -3,12 +3,13 @@ import type { Span } from '../ast/nodes';
 import { toAbs } from './numberBuiltins';
 import { toRange } from './rangeBuiltin';
 import { toSum } from './summing';
-import { toAll, toAny, toMax, toMin } from './reductions';
+import { toAll, toAny } from './reductions';
 import { toEnumerate, toReversed, toZip } from './iterators';
+import { toIsInstance } from './isinstance';
 import { MATH_FUNCTIONS } from './mathModule';
 import { errorAt } from './errors';
 import { toBool, toFloat, toInt, toRound, toStr, type Conversion } from './conversions';
-import { toDict, toLen, toList, toSorted, toTuple } from './collectionBuiltins';
+import { toDict, toLen, toList, toTuple } from './collectionBuiltins';
 import { fail, type Outcome } from './outcome';
 import type { Value } from './values';
 
@@ -38,8 +39,8 @@ const BUILTINS: Readonly<Record<string, Builtin>> = Object.freeze({
   bool: plain(toBool),
   round: plain(toRound),
   abs: plain(toAbs),
-  min: plain(toMin),
-  max: plain(toMax),
+  min: plain(notRun),
+  max: plain(notRun),
   sum: plain(toSum),
   any: plain(toAny),
   all: plain(toAll),
@@ -48,10 +49,11 @@ const BUILTINS: Readonly<Record<string, Builtin>> = Object.freeze({
   list: building(toList),
   tuple: building(toTuple),
   dict: building(toDict),
-  sorted: building(toSorted),
+  sorted: building(notRun),
   enumerate: building(toEnumerate),
   zip: building(toZip),
   reversed: building(toReversed),
+  isinstance: { run: toIsInstance, builds: false, readsItems: false },
   print: { run: notRun, builds: false, readsItems: true, prints: true },
 });
 

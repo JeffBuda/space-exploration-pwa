@@ -219,7 +219,7 @@ describe('probeHost strict fog-of-war non-leakage', () => {
 });
 
 describe('probeHost safety boundaries', () => {
-  it('rejects ship commands like warp() with CommandRejected and rolls back memory/rng', () => {
+  it('rejects ship commands like warp() at compile time and leaves memory/rng untouched', () => {
     const source = [
       'from pybot.commands import warp',
       'from pybot.memory import set',
@@ -233,7 +233,8 @@ describe('probeHost safety boundaries', () => {
     const res = runProbeScript(baseContext(), source, start);
     expect(res.ok).toBe(false);
     expect(res.command).toBeNull();
-    expect(res.fault?.kind).toBe('CommandRejected');
+    expect(res.fault?.kind).toBe('SyntaxError');
+    expect(res.fault?.message).toContain('Ship AutoPylot');
     expect(res.memory).toEqual(start.memory);
     expect(res.rng).toEqual(start.rng);
   });

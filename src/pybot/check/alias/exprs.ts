@@ -5,7 +5,31 @@ import { BINARY_SYMBOLS } from '../operators';
 import type { Placed } from './model';
 
 export function subexpressions(expression: Expression): readonly Expression[] {
-  return [expression, ...childrenOf(expression).filter(isExpression).flatMap(subexpressions)];
+  const extra = extraChildExpressions(expression);
+  return [
+    expression,
+    ...childrenOf(expression).filter(isExpression).flatMap(subexpressions),
+    ...extra.flatMap(subexpressions),
+  ];
+}
+
+function extraChildExpressions(expression: Expression): readonly Expression[] {
+  if (expression.kind === 'Call') {
+    return expression.keywords.map((kw) => kw.value);
+  }
+  if (expression.kind === 'Lambda') {
+    return expression.params.flatMap((param): readonly Expression[] =>
+      param.default === null ? [] : [param.default]
+    );
+  }
+  if (expression.kind === 'ListComp') {
+    return expression.generators.flatMap((clause): readonly Expression[] => [
+      clause.target,
+      clause.iter,
+      ...clause.ifs,
+    ]);
+  }
+  return [];
 }
 
 function simpleExpressions(statement: Statement): readonly Expression[] | undefined {

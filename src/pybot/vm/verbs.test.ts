@@ -109,10 +109,10 @@ describe("charter S3-2: a verb rejects bad arguments with CPython's fault text",
     );
   });
 
-  it('refuses a keyword argument, so a price cannot be named (Check refuses it too)', () => {
+  it('refuses a keyword argument, so a price cannot be named', () => {
     expect(faultOf(outcomeOf(inMain('return buy("Fe", 1, price=0)'), true))).toEqual({
-      kind: 'NotYetSupported',
-      message: 'PyBot does not run this kind of expression yet',
+      kind: 'TypeError',
+      message: 'buy() takes no keyword arguments',
       line: 3,
     });
   });

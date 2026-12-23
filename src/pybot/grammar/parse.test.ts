@@ -229,16 +229,13 @@ describe('statements', () => {
 
 describe('named nodes for parse-wide constructs (PB-042): every one parses, none is a syntax error', () => {
   it.each([
-    ['lambda', 'f = lambda x: x\n'],
     ['yield', 'def g():\n    yield 1\n'],
     ['await', 'x = await y\n'],
     ['walrus', '(x := 1)\n'],
-    ['comprehension', 'x = [a for a in b]\n'],
     ['comprehension', 'x = (a for a in b)\n'],
     ['comprehension', 'x = {a: b for a in c}\n'],
     ['set', 'x = {1, 2}\n'],
     ['slice', 'x[1:2]\n'],
-    ['keyword_argument', 'f(a=1)\n'],
     ['complex_number', 'x = 1j\n'],
     ['unicode_name_escape', 'x = "\\N{DASH}"\n'],
     ['class', 'class A:\n    pass\n'],

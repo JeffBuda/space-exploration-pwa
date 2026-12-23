@@ -85,6 +85,7 @@ export function encodeValue(value: Value): Encoded {
       };
     case 'view':
     case 'function':
+    case 'lambda':
     case 'builtin':
     case 'range':
     case 'iterator':

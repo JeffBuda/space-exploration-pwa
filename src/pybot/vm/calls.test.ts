@@ -25,11 +25,11 @@ describe('calling a def', () => {
     expect(runAccepted(source)).toEqual({ status: 'returned', value: NONE });
   });
 
-  it('raises TypeError with CPython text when the argument count is wrong', () => {
+  it('raises TypeError with CPython text when a required argument is missing', () => {
     const source = 'def add(a, b):\n    return a + b\n\ndef main():\n    return add(1)\n';
     expect(raisedBy(source)).toMatchObject({
       kind: 'TypeError',
-      message: 'add() takes 2 positional arguments but 1 was given',
+      message: "add() missing 1 required positional argument: 'b'",
     });
   });
 

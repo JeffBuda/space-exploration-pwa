@@ -223,8 +223,8 @@ YieldExpr
   / "yield" !IDCHAR _ value:ExpressionList? { return b.unsupported("yield", value === null ? [] : [value], span(location())); }
 
 Lambda
-  = "lambda" !IDCHAR _ ParamList? ":" _ body:Expression {
-      return b.unsupported("lambda", [body], span(location()));
+  = "lambda" !IDCHAR _ params:ParamList? ":" _ body:Expression {
+      return b.lambda(params ?? [], body, span(location()));
     }
 
 Ternary
@@ -345,8 +345,8 @@ ArgList
   = first:Arg rest:("," _ arg:Arg { return arg; })* ("," _)? { return [first, ...rest]; }
 
 Arg
-  = NAME _ "=" !"=" _ value:Expression {
-      return b.unsupported("keyword_argument", [value], span(location()));
+  = name:NAME _ "=" !"=" _ value:Expression {
+      return b.keywordArg(name, value, span(location()));
     }
   / Namedish
 
@@ -407,8 +407,8 @@ ParenAtom
 
 ListAtom
   = "[" _ "]" _ { return b.sequence("List", [], span(location())); }
-  / "[" _ head:Namedish _ clauses:CompClauses "]" _ {
-      return b.unsupported("comprehension", [head, ...clauses], span(location()));
+  / "[" _ head:Namedish _ clauses:ListCompClauses "]" _ {
+      return b.listComp(head, clauses, span(location()));
     }
   / "[" _ items:ItemList "]" _ { return b.sequence("List", items.items, span(location())); }
 
@@ -433,12 +433,19 @@ ItemList
       return { items: [first, ...rest], comma: rest.length > 0 || trailing !== null };
     }
 
-CompClauses
-  = clauses:CompClause+ { return clauses.flat(); }
+ListCompClauses
+  = ListCompClause+
 
-CompClause
-  = "for" !IDCHAR _ target:TargetList "in" !IDCHAR _ iter:OrTest { return [target, iter]; }
-  / "if" !IDCHAR _ test:OrTest { return [test]; }
+ListCompClause
+  = "for" !IDCHAR _ target:TargetList "in" !IDCHAR _ iter:OrTest ifs:CompIf* {
+      return { target, iter, ifs, span: span(location()) };
+    }
+
+CompIf
+  = "if" !IDCHAR _ test:OrTest { return test; }
+
+CompClauses
+  = clauses:ListCompClause+ { return clauses.flatMap((c) => [c.target, c.iter, ...c.ifs]); }
 
 Namedish
   = name:NAME _ ":=" _ value:Expression {

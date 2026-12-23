@@ -23,7 +23,6 @@ export type UnsupportedCode =
   | 'unsupported.ternary'
   | 'unsupported.nested_def'
   | 'unsupported.decorator'
-  | 'unsupported.default_argument'
   | 'unsupported.loop_else'
   | 'unsupported.operator'
   | 'unsupported.import_alias'
@@ -36,7 +35,8 @@ export type NameCode =
   | 'name.unavailable'
   | 'name.undefined'
   | 'name.helper_not_imported'
-  | 'parameter.duplicate';
+  | 'parameter.duplicate'
+  | 'parameter.default_order';
 
 /** Structure: the top level, main, imports, operators on None, builtin arity, dict keys and loop control. */
 export type StructureCode =
@@ -48,8 +48,11 @@ export type StructureCode =
   | 'import.module'
   | 'import.member'
   | 'import.not_top_level'
+  | 'import.wrong_target'
   | 'compare.is_not_none'
   | 'call.round_arity'
+  | 'call.duplicate_keyword'
+  | 'lambda.capture_reassigned'
   | 'dict.key_type'
   | 'control.break_outside_loop'
   | 'control.continue_outside_loop'

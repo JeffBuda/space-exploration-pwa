@@ -62,7 +62,7 @@ This page is generated directly from the TypeScript source of truth (`src/pybot/
 | `safe_route_seconds(system_id: str)` | `10`             |
 | `transit_expense(system_id: str)`    | `10`             |
 
-## Whitelisted Modules & Exported Members (10 `pybot.*` submodules + `math`, `random`)
+## Whitelisted Modules & Exported Members (11 `pybot.*` submodules + `math`, `random`)
 
 | Module            | Members                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -109,7 +109,7 @@ Compass bearings: `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`.
 
 `False`, `None`, `True`, `and`, `as`, `assert`, `async`, `await`, `break`, `class`, `continue`, `def`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`, `global`, `if`, `import`, `in`, `is`, `lambda`, `nonlocal`, `not`, `or`, `pass`, `raise`, `return`, `try`, `while`, `with`, `yield`
 
-## Builtins (21 Allowed / 15 Refused)
+## Builtins (22 Allowed / 14 Refused)
 
-- **Allowed:** `len`, `abs`, `min`, `max`, `sum`, `range`, `sorted`, `int`, `float`, `str`, `bool`, `round`, `list`, `dict`, `tuple`, `any`, `all`, `zip`, `reversed`, `enumerate`, `print`
-- **Refused by Check:** `isinstance`, `type`, `getattr`, `eval`, `exec`, `open`, `input`, `__import__`, `globals`, `locals`, `vars`, `dir`, `id`, `hash`, `compile`
+- **Allowed:** `len`, `abs`, `min`, `max`, `sum`, `range`, `sorted`, `int`, `float`, `str`, `bool`, `round`, `list`, `dict`, `tuple`, `any`, `all`, `zip`, `reversed`, `enumerate`, `isinstance`, `print`
+- **Refused by Check:** `type`, `getattr`, `eval`, `exec`, `open`, `input`, `__import__`, `globals`, `locals`, `vars`, `dir`, `id`, `hash`, `compile`

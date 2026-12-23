@@ -1,4 +1,5 @@
 import type { CallNode, Expression, Statement } from '../../ast/nodes';
+import { targetNames } from '../scope';
 import { calleeOf, type Callee } from './calls';
 import { chainOf } from './exprs';
 import type { DefScope, Kept } from './model';
@@ -138,6 +139,10 @@ function getterUse(receiver: Expression, call: CallNode, attr: string): readonly
     : [];
 }
 
+function callAllArgs(node: CallNode): readonly Expression[] {
+  return [...node.args, ...node.keywords.map((kw) => kw.value)];
+}
+
 function methodUses(
   node: CallNode,
   callee: MethodCallee,
@@ -147,16 +152,19 @@ function methodUses(
   const { receiver, attr } = callee;
   const receiverPosition = VIEW_METHODS.includes(attr) ? position : 'read';
   const getter = position === 'keep' ? getterUse(receiver, node, attr) : [];
+  const allArgs = callAllArgs(node);
   const argumentsPosition = READING_METHODS.includes(attr)
-    ? reads(node.args, scope)
-    : keeps(node.args, scope);
+    ? reads(allArgs, scope)
+    : keeps(allArgs, scope);
   return [...keptUses(receiver, receiverPosition, scope), ...getter, ...argumentsPosition];
 }
 
 function builtinUses(name: string, node: CallNode, scope: DefScope): readonly Kept[] {
+  const allArgs = callAllArgs(node);
   const returnsArgument =
-    (name === 'min' || name === 'max' || name === 'sum') && node.args.length >= 2;
-  return returnsArgument ? keeps(node.args, scope) : reads(node.args, scope);
+    ((name === 'min' || name === 'max' || name === 'sum') && node.args.length >= 2) ||
+    ((name === 'min' || name === 'max') && node.keywords.some((kw) => kw.arg === 'default'));
+  return returnsArgument ? keeps(allArgs, scope) : reads(allArgs, scope);
 }
 
 function callRule(
@@ -172,12 +180,42 @@ function callRule(
     return builtinUses(callee.name, node, scope);
   }
   if (callee.tag === 'module') {
-    return reads(node.args, scope);
+    return reads(callAllArgs(node), scope);
   }
   if (callee.tag === 'method') {
     return methodUses(node, callee, position, scope);
   }
-  return [...reads([node.func], scope), ...keeps(node.args, scope)];
+  return [...reads([node.func], scope), ...keeps(callAllArgs(node), scope)];
+}
+
+function lambdaRule(
+  node: Expression,
+  _position: Position,
+  scope: DefScope
+): readonly Kept[] | undefined {
+  if (node.kind !== 'Lambda') return undefined;
+  const params = new Set(node.params.map((param) => param.name));
+  const defaults = node.params.flatMap((p): readonly Expression[] =>
+    p.default ? [p.default] : []
+  );
+  return [
+    ...keeps(defaults, scope),
+    ...keeps([node.body], scope).filter((use) => !params.has(use.root)),
+  ];
+}
+
+function listCompRule(
+  node: Expression,
+  _position: Position,
+  scope: DefScope
+): readonly Kept[] | undefined {
+  if (node.kind !== 'ListComp') return undefined;
+  const bound = new Set(node.generators.flatMap((clause) => targetNames(clause.target)));
+  const clauseUses = node.generators.flatMap((clause): readonly Kept[] => [
+    ...reads([clause.iter], scope),
+    ...reads(clause.ifs, scope).filter((use) => !bound.has(use.root)),
+  ]);
+  return [...clauseUses, ...keeps([node.elt], scope).filter((use) => !bound.has(use.root))];
 }
 
 const KEPT_RULES: readonly KeptRule[] = Object.freeze<readonly KeptRule[]>([
@@ -188,6 +226,8 @@ const KEPT_RULES: readonly KeptRule[] = Object.freeze<readonly KeptRule[]>([
   containerRule,
   attributeRule,
   callRule,
+  lambdaRule,
+  listCompRule,
 ]);
 
 /**

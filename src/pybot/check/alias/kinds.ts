@@ -33,6 +33,7 @@ const NUMERIC_BUILTINS: readonly string[] = Object.freeze([
   'abs',
   'any',
   'all',
+  'isinstance',
 ]);
 const IMMUTABLE_BUILTINS: readonly string[] = Object.freeze(['tuple', 'print', 'range']);
 const NUMERIC_METHODS: readonly string[] = Object.freeze([
@@ -138,7 +139,7 @@ function nameKind(node: Expression, scope: DefScope): Kind | undefined {
 }
 
 function shapeKind(node: Expression): Kind | undefined {
-  if (node.kind === 'Tuple') {
+  if (node.kind === 'Tuple' || node.kind === 'Lambda') {
     return 'immutable';
   }
   const isMathConstant =

@@ -23,7 +23,8 @@ function containsCall(node: Expression, call: CallNode): boolean {
 
 /** A node whose operand holds the reference while a later operand makes the change. */
 function holdsAcross(parent: Expression, root: string, call: CallNode): boolean {
-  const operands = childrenOf(parent).filter(isExpression);
+  const kwValues = parent.kind === 'Call' ? parent.keywords.map((kw) => kw.value) : [];
+  const operands = [...childrenOf(parent).filter(isExpression), ...kwValues];
   return operands.some(
     (operand, index) =>
       holdsReference(operand, root) &&

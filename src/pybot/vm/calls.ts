@@ -1,34 +1,59 @@
-import type { FunctionDefNode, Span } from '../ast/nodes';
+import type { Span } from '../ast/nodes';
 import { isQueryName } from '../queries/spec';
 import { isVerbName } from '../verbs/table';
+import { bindArguments, type CallArgs } from './arguments';
 import { buildsCollection, callBuiltin, isPrintBuiltin, readsItems } from './builtins';
 import { printCall } from './console';
 import { errorAt, type PyError } from './errors';
+import { callFluentNotes, isFluentNotesFn } from './fluentNotes';
+import { callExtreme, callSorted } from './keyedOps';
 import { spend } from './meter';
 import { chargeWork, settle } from './natives';
 import { callQuery } from './queries';
 import { isRandomFunction } from './random/randomTable';
 import { callRandom } from './randomCalls';
-import { enterFunction } from './scope';
+import { enterFunction, enterLambda } from './scope';
 import { done, failure, pausedStep, type Step, type VmState } from './state';
-import { NONE, typeName, type FunctionValue, type Value } from './values';
+import { NONE, typeName, type FunctionValue, type LambdaValue, type Value } from './values';
 import { callVerb } from './verbs';
 import { callVirtualLib, isVirtualLibFn } from './virtualLibs';
 
-/** Calls a function value or a builtin with evaluated arguments; any other value is not callable. */
+/** Calls a function, lambda, or builtin with evaluated positional and keyword arguments. */
 export function callValue(
   state: VmState,
   callee: Value,
-  args: readonly Value[],
+  callArgs: CallArgs,
   span: Span
 ): Step<Value> {
   if (callee.type === 'function') {
-    return callFunction(state, callee, args, span);
+    return callFunction(state, callee, callArgs, span);
+  }
+  if (callee.type === 'lambda') {
+    return callLambda(state, callee, callArgs, span);
   }
   if (callee.type === 'builtin') {
-    return callNative(state, callee.name, args, span);
+    return callNative(state, callee.name, callArgs, span);
   }
   return failure(state, errorAt('TypeError', `'${typeName(callee)}' object is not callable`, span));
+}
+
+/** Builtins supporting keyword arguments (`sorted`, `min`, `max`). */
+function callKeyedBuiltin(
+  state: VmState,
+  name: string,
+  callArgs: CallArgs,
+  span: Span
+): Step<Value> | undefined {
+  if (name === 'sorted') {
+    return callSorted(state, callArgs, span, callValue);
+  }
+  if (name === 'min') {
+    return callExtreme(state, callArgs, { name: 'min', preferred: 'Lt', span, invoke: callValue });
+  }
+  if (name === 'max') {
+    return callExtreme(state, callArgs, { name: 'max', preferred: 'Gt', span, invoke: callValue });
+  }
+  return undefined;
 }
 
 /** The natives that are not ordinary builtins: virtual libs, player verbs, native queries, print and random. */
@@ -46,8 +71,21 @@ function callSpecialNative(
 }
 
 /** Calls a builtin and charges what it read and built. print writes to the console instead of returning a value. */
-function callNative(state: VmState, name: string, args: readonly Value[], span: Span): Step<Value> {
-  return callSpecialNative(state, name, args, span) ?? callPlainBuiltin(state, name, args, span);
+function callNative(state: VmState, name: string, callArgs: CallArgs, span: Span): Step<Value> {
+  if (isFluentNotesFn(name)) {
+    return callFluentNotes(state, name, callArgs, span);
+  }
+  const keyed = callKeyedBuiltin(state, name, callArgs, span);
+  if (keyed !== undefined) {
+    return keyed;
+  }
+  if (callArgs.keywords.size > 0) {
+    return failure(state, errorAt('TypeError', `${name}() takes no keyword arguments`, span));
+  }
+  return (
+    callSpecialNative(state, name, callArgs.positional, span) ??
+    callPlainBuiltin(state, name, callArgs.positional, span)
+  );
 }
 
 function callPlainBuiltin(
@@ -68,18 +106,22 @@ function callPlainBuiltin(
 }
 
 /**
- * Calls a def with positional arguments (LANGUAGE.md section 4). The body runs in a new frame; the caller gets its
+ * Calls a def with positional, keyword, and default arguments. The body runs in a new frame; the caller gets its
  * own frame back, with the instructions, allocations, telemetry, logs, debug events and console lines the body spent.
  */
 export function callFunction(
   state: VmState,
   fn: FunctionValue,
-  args: readonly Value[],
+  callArgs: CallArgs,
   span: Span
 ): Step<Value> {
-  const arity = checkArity(fn.definition, args.length, span);
-  if (arity !== undefined) {
-    return failure(state, arity);
+  const bound = bindArguments(
+    { name: fn.definition.name, params: fn.definition.params, defaults: fn.defaults },
+    callArgs,
+    span
+  );
+  if (!bound.ok) {
+    return failure(state, bound.error);
   }
   const caller = withCallSite(state, span);
   if (caller.frames.length + 1 > caller.limits.callDepth) {
@@ -89,7 +131,10 @@ export function callFunction(
   if (!charged.ok) {
     return charged;
   }
-  const flow = state.runBlock(enterFunction(charged.state, fn, args, span), fn.definition.body);
+  const flow = state.runBlock(
+    enterFunction(charged.state, fn, bound.value, span),
+    fn.definition.body
+  );
   if (flow.tag === 'paused') {
     return pausedStep(returnedFrom(caller, flow.state), flow.pause);
   }
@@ -98,6 +143,34 @@ export function callFunction(
   }
   const returned = returnedFrom(caller, flow.state);
   return done(returned, flow.tag === 'return' ? flow.value : NONE);
+}
+
+/** Calls a `lambda` value with positional, keyword, and default arguments. */
+function callLambda(state: VmState, fn: LambdaValue, callArgs: CallArgs, span: Span): Step<Value> {
+  const bound = bindArguments(
+    { name: '<lambda>', params: fn.node.params, defaults: fn.defaults },
+    callArgs,
+    span
+  );
+  if (!bound.ok) {
+    return failure(state, bound.error);
+  }
+  const caller = withCallSite(state, span);
+  if (caller.frames.length + 1 > caller.limits.callDepth) {
+    return failure(caller, errorAt('RecursionError', 'maximum recursion depth exceeded', span));
+  }
+  const charged = spend(caller, span);
+  if (!charged.ok) {
+    return charged;
+  }
+  const entered = enterLambda(charged.state, fn, bound.value);
+  const result = entered.evaluate(entered, fn.node.body);
+  if (!result.ok) {
+    return 'paused' in result
+      ? pausedStep(returnedFrom(caller, result.state), result.paused)
+      : failure(returnedFrom(caller, result.state), result.error);
+  }
+  return done(returnedFrom(caller, result.state), result.value);
 }
 
 /**
@@ -149,14 +222,4 @@ function returnedFrom(caller: VmState, callee: VmState): VmState {
     module: callee.module,
     importedState: callee.importedState,
   };
-}
-
-function checkArity(definition: FunctionDefNode, given: number, span: Span): PyError | undefined {
-  const expected = definition.params.length;
-  if (given === expected) {
-    return undefined;
-  }
-  const takes = `${expected} positional ${expected === 1 ? 'argument' : 'arguments'}`;
-  const were = `${given} ${given === 1 ? 'was' : 'were'} given`;
-  return errorAt('TypeError', `${definition.name}() takes ${takes} but ${were}`, span);
 }

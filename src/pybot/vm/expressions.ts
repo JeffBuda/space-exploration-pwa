@@ -10,6 +10,7 @@ import type {
 } from '../ast/nodes';
 import { errorAt, type PyError } from './errors';
 import { evalCall } from './callSites';
+import { evalLambda, evalListComp } from './comprehensions';
 import { evalAttribute, evalDict, evalSequence, evalSubscript } from './displays';
 import { settleSequence } from './natives';
 import { spend } from './meter';
@@ -30,10 +31,10 @@ import {
 
 /** Expressions that need no operator: literals, names, calls and the list and tuple displays. */
 type PrimaryNode = Extract<Expression, { readonly kind: 'Constant' | 'Name' | 'Call' }>;
-/** Expressions that build or read collections. */
+/** Expressions that build or read collections, lambdas, or comprehensions. */
 type DisplayNode = Extract<
   Expression,
-  { readonly kind: 'Tuple' | 'List' | 'Dict' | 'Subscript' | 'Attribute' }
+  { readonly kind: 'Tuple' | 'List' | 'Dict' | 'Subscript' | 'Attribute' | 'Lambda' | 'ListComp' }
 >;
 /** Expressions that combine operands. */
 type OperatorNode = Extract<
@@ -48,6 +49,8 @@ const DISPLAY_KINDS: readonly Expression['kind'][] = Object.freeze([
   'Dict',
   'Subscript',
   'Attribute',
+  'Lambda',
+  'ListComp',
 ]);
 const OPERATOR_KINDS: readonly Expression['kind'][] = Object.freeze([
   'BinOp',
@@ -109,6 +112,10 @@ function evalDisplay(state: VmState, node: DisplayNode): Step<Value> {
       return evalSubscript(state, node);
     case 'Attribute':
       return evalAttribute(state, node);
+    case 'Lambda':
+      return evalLambda(state, node);
+    case 'ListComp':
+      return evalListComp(state, node);
   }
 }
 

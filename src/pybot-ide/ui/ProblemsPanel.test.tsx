@@ -19,7 +19,7 @@ describe('ProblemsPanel', () => {
   });
 
   it('keeps the order Check reports, so the first row is the first problem in the script', () => {
-    const source = 'def main():\n    a = lambda: 1\n    b = lambda: 2\n';
+    const source = 'def main():\n    a = f"one"\n    b = f"two"\n';
     render(<ProblemsPanel problems={problemsOf(source)} />);
     const rows = within(screen.getByRole('list', { name: 'Problems' })).getAllByRole('listitem');
     const lines = rows.map((row) => Number(/Line (\d+)/.exec(row.textContent ?? '')?.[1]));
@@ -27,7 +27,7 @@ describe('ProblemsPanel', () => {
   });
 
   it('links unsupported diagnostics to the language ladder', () => {
-    render(<ProblemsPanel problems={problemsOf('def main():\n    a = lambda: 1\n')} />);
+    render(<ProblemsPanel problems={problemsOf('def main():\n    a = f"one"\n')} />);
     const link = screen.getByRole('link', { name: 'See the language ladder' });
     expect(link).toHaveAttribute(
       'href',

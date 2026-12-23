@@ -54,6 +54,9 @@ const OTHER_MESSAGES: Readonly<
     text: ({ subject }: Detail) => `The parameter ${subject} is used twice in this def.`,
     ladder: null,
   },
+  'parameter.default_order': fixed(
+    'Parameters with default values must come after parameters without defaults.'
+  ),
   'top_level.not_allowed': fixed(
     'Only import, from ... import, def and constant assignments are allowed at the top level. Move this line into a def, such as main().'
   ),
@@ -76,8 +79,22 @@ const OTHER_MESSAGES: Readonly<
     ladder: null,
   },
   'import.not_top_level': fixed('Import at the top of the script, not inside a def.'),
+  'import.wrong_target': {
+    text: ({ subject, extra }: Detail) =>
+      `${subject} is only available in ${extra} scripts, not in this script.`,
+    ladder: null,
+  },
   'compare.is_not_none': fixed('is and is not only work with None here, as in x is None.'),
   'call.round_arity': fixed('round takes exactly one argument in PyBot v1, as in round(x).'),
+  'call.duplicate_keyword': {
+    text: ({ subject }: Detail) => `The keyword argument ${subject} is passed twice in this call.`,
+    ladder: null,
+  },
+  'lambda.capture_reassigned': {
+    text: ({ subject }: Detail) =>
+      `The lambda captures ${subject}, which is reassigned or bound in a loop. Bind ${subject} once before the lambda.`,
+    ladder: 'L10',
+  },
   'dict.key_type': {
     text: ({ subject }: Detail) =>
       `Dictionary keys must be str or int in PyBot. This key is ${subject}.`,

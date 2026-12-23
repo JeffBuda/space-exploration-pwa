@@ -1,3 +1,23 @@
+import type {
+  BinaryOperator,
+  BoolOperator,
+  CompareOperator,
+  ExprContext,
+  Literal,
+  UnaryOperator,
+  UnsupportedConstruct,
+} from './operators';
+
+export type {
+  BinaryOperator,
+  BoolOperator,
+  CompareOperator,
+  ExprContext,
+  Literal,
+  UnaryOperator,
+  UnsupportedConstruct,
+} from './operators';
+
 /** Typed PyBot AST. Kinds and fields mirror CPython's `ast` module, so the golden in tests/pybot compares directly. */
 
 export interface Span {
@@ -6,66 +26,6 @@ export interface Span {
   readonly endLine: number;
   readonly endCol: number;
 }
-
-export type ExprContext = 'Load' | 'Store' | 'Del';
-
-export type BinaryOperator =
-  | 'Add'
-  | 'Sub'
-  | 'Mult'
-  | 'MatMult'
-  | 'Div'
-  | 'FloorDiv'
-  | 'Mod'
-  | 'Pow'
-  | 'LShift'
-  | 'RShift'
-  | 'BitOr'
-  | 'BitXor'
-  | 'BitAnd';
-
-export type UnaryOperator = 'Not' | 'Invert' | 'UAdd' | 'USub';
-export type BoolOperator = 'And' | 'Or';
-export type CompareOperator =
-  'Eq' | 'NotEq' | 'Lt' | 'LtE' | 'Gt' | 'GtE' | 'Is' | 'IsNot' | 'In' | 'NotIn';
-
-export type Literal =
-  | { readonly type: 'int'; readonly value: bigint }
-  | { readonly type: 'float'; readonly value: number }
-  | { readonly type: 'bool'; readonly value: boolean }
-  | { readonly type: 'str'; readonly value: string }
-  | { readonly type: 'None'; readonly value: null };
-
-/** A parse-wide construct the grammar recognises but the VM does not run (PB-042). Check names it. */
-export type UnsupportedConstruct =
-  | 'lambda'
-  | 'yield'
-  | 'await'
-  | 'walrus'
-  | 'comprehension'
-  | 'set'
-  | 'slice'
-  | 'keyword_argument'
-  | 'triple_quoted_string'
-  | 'f_string'
-  | 'bytes'
-  | 'raw_string'
-  | 'unicode_name_escape'
-  | 'hex_number'
-  | 'octal_number'
-  | 'binary_number'
-  | 'complex_number'
-  | 'class'
-  | 'try'
-  | 'with'
-  | 'async'
-  | 'global'
-  | 'nonlocal'
-  | 'del'
-  | 'assert'
-  | 'raise'
-  | 'semicolon'
-  | 'backslash_continuation';
 
 interface Located {
   readonly span: Span;
@@ -212,10 +172,36 @@ export interface IfExpNode extends Located {
   readonly orelse: Expression;
 }
 
+export interface KeywordNode extends Located {
+  readonly kind: 'keyword';
+  readonly arg: string;
+  readonly value: Expression;
+}
+
+export interface ComprehensionNode extends Located {
+  readonly kind: 'comprehension';
+  readonly target: Expression;
+  readonly iter: Expression;
+  readonly ifs: readonly Expression[];
+}
+
 export interface CallNode extends Located {
   readonly kind: 'Call';
   readonly func: Expression;
   readonly args: readonly Expression[];
+  readonly keywords: readonly KeywordNode[];
+}
+
+export interface LambdaNode extends Located {
+  readonly kind: 'Lambda';
+  readonly params: readonly ParamNode[];
+  readonly body: Expression;
+}
+
+export interface ListCompNode extends Located {
+  readonly kind: 'ListComp';
+  readonly elt: Expression;
+  readonly generators: readonly ComprehensionNode[];
 }
 
 export interface AttributeNode extends Located {
@@ -267,6 +253,8 @@ export type Expression =
   | BoolOpNode
   | CompareNode
   | IfExpNode
+  | LambdaNode
+  | ListCompNode
   | CallNode
   | AttributeNode
   | SubscriptNode
@@ -275,4 +263,5 @@ export type Expression =
   | UnsupportedNode
   | InvalidNode;
 
-export type PyNode = ModuleNode | Statement | Expression | AliasNode | ParamNode;
+export type PyNode =
+  ModuleNode | Statement | Expression | AliasNode | ParamNode | KeywordNode | ComprehensionNode;
