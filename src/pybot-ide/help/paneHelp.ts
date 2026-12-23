@@ -8,7 +8,7 @@ export interface PaneHelp {
   readonly why: string;
 }
 
-export const PANE_HELP: Readonly<Record<PaneId, PaneHelp>> = {
+export const PANE_HELP: Readonly<Record<PaneId, PaneHelp>> = Object.freeze({
   editor: {
     title: 'Script editor',
     what: 'Where you write the Python that flies your ship. Each open script is a tab above it. The text is checked as you type, and mistakes are underlined.',
@@ -57,4 +57,4 @@ export const PANE_HELP: Readonly<Record<PaneId, PaneHelp>> = {
     how: 'Search for a name, read what it does and what it needs, then write it into your script.',
     why: 'You do not have to leave the IDE to look up how something works.',
   },
-};
+});

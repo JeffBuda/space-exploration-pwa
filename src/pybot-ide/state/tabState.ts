@@ -1,11 +1,20 @@
-import type { IdeState } from './ideState';
-import { isDirty, mapScript, revertedEntry, savedEntry } from './scriptEntries';
+import type { IdeDialog } from './dialogTypes';
+import { isDirty, mapScript, revertedEntry, savedEntry, type LibraryScript } from './scriptEntries';
 
-export function saveScript(state: IdeState, id: string, source: string): IdeState {
+/** The part of the IDE state that tabs read and change. */
+export interface TabFields {
+  readonly scripts: readonly LibraryScript[];
+  readonly openIds: readonly string[];
+  readonly activeId: string;
+  readonly revision: number;
+  readonly dialog: IdeDialog | null;
+}
+
+export function saveScript<S extends TabFields>(state: S, id: string, source: string): S {
   return { ...state, scripts: mapScript(state.scripts, id, (e) => savedEntry(e, source)) };
 }
 
-export function selectScript(state: IdeState, id: string): IdeState {
+export function selectScript<S extends TabFields>(state: S, id: string): S {
   if (!state.scripts.some((entry) => entry.record.id === id)) return state;
   if (id === state.activeId && state.openIds.includes(id)) return state;
   return {
@@ -22,7 +31,7 @@ function neighbourOf(openIds: readonly string[], id: string): string {
   return (at > 0 ? openIds.at(at - 1) : openIds.at(at + 1)) ?? '';
 }
 
-export function closeTab(state: IdeState, id: string, discard: boolean): IdeState {
+export function closeTab<S extends TabFields>(state: S, id: string, discard: boolean): S {
   if (!state.openIds.includes(id)) return { ...state, dialog: null };
   const scripts = discard ? mapScript(state.scripts, id, revertedEntry) : state.scripts;
   const wasActive = id === state.activeId;
@@ -36,7 +45,7 @@ export function closeTab(state: IdeState, id: string, discard: boolean): IdeStat
   };
 }
 
-export function askToClose(state: IdeState, id: string): IdeState {
+export function askToClose<S extends TabFields>(state: S, id: string): S {
   const entry = state.scripts.find((candidate) => candidate.record.id === id);
   if (entry === undefined || !isDirty(entry)) return closeTab(state, id, false);
   return { ...state, dialog: { kind: 'closeTab', id } };

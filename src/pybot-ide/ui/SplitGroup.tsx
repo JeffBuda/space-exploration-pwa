@@ -23,15 +23,16 @@ const KEY_STEP = 0.02;
 const KEY_STEP_BIG = 0.1;
 const GRIPPER_PX = 8;
 
-const ARROWS: Readonly<Record<Direction, { readonly less: string; readonly more: string }>> = {
-  row: { less: 'ArrowLeft', more: 'ArrowRight' },
-  column: { less: 'ArrowUp', more: 'ArrowDown' },
-};
+function arrowKeys(direction: Direction): { readonly less: string; readonly more: string } {
+  return direction === 'row'
+    ? { less: 'ArrowLeft', more: 'ArrowRight' }
+    : { less: 'ArrowUp', more: 'ArrowDown' };
+}
 
-const GRIPPER_CLASS: Readonly<Record<Direction, string>> = {
-  row: 'h-auto w-2 cursor-col-resize self-stretch',
-  column: 'h-2 w-auto cursor-row-resize self-stretch lg:max-w-none',
-};
+const gripperClass = (direction: Direction): string =>
+  direction === 'row'
+    ? 'h-auto w-2 cursor-col-resize self-stretch'
+    : 'h-2 w-auto cursor-row-resize self-stretch lg:max-w-none';
 
 interface GripperProps {
   readonly direction: Direction;
@@ -50,8 +51,9 @@ function dragShare(event: PointerEvent<HTMLElement>, direction: Direction): numb
 
 function keyDelta(event: KeyboardEvent<HTMLElement>, direction: Direction): number {
   const step = event.shiftKey ? KEY_STEP_BIG : KEY_STEP;
-  if (event.key === ARROWS[direction].less) return -step;
-  return event.key === ARROWS[direction].more ? step : 0;
+  const keys = arrowKeys(direction);
+  if (event.key === keys.less) return -step;
+  return event.key === keys.more ? step : 0;
 }
 
 function Gripper({ direction, label, onMove, onReset }: GripperProps): IdeElement {
@@ -61,7 +63,7 @@ function Gripper({ direction, label, onMove, onReset }: GripperProps): IdeElemen
       size="sm"
       aria-label={label}
       title="Drag to resize, arrow keys to nudge, double-click to reset"
-      className={`min-h-0 min-w-0 shrink-0 touch-none rounded-none bg-border p-0 hover:bg-primary/60 focus-visible:bg-primary ${GRIPPER_CLASS[direction]}`}
+      className={`min-h-0 min-w-0 shrink-0 touch-none rounded-none bg-border p-0 hover:bg-primary/60 focus-visible:bg-primary ${gripperClass(direction)}`}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
       }}

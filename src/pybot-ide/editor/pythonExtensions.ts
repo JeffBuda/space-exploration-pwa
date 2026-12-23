@@ -63,16 +63,21 @@ function editorTheme(): Extension {
   );
 }
 
-const darkHighlight = HighlightStyle.define([
-  { tag: [tags.keyword, tags.controlKeyword, tags.operatorKeyword], color: '#c4a7ff' },
-  { tag: [tags.string, tags.special(tags.string)], color: '#a5e08f' },
-  { tag: [tags.number, tags.bool, tags.null], color: '#ffb86b' },
-  { tag: [tags.comment, tags.lineComment], color: '#7d8aa3', fontStyle: 'italic' },
-  { tag: [tags.function(tags.variableName), tags.definition(tags.variableName)], color: '#7ccbff' },
-  { tag: [tags.className, tags.typeName], color: '#ffd479' },
-  { tag: [tags.self, tags.propertyName], color: '#ff9fb0' },
-  { tag: tags.invalid, color: '#ff6b6b' },
-]);
+function darkHighlight(): HighlightStyle {
+  return HighlightStyle.define([
+    { tag: [tags.keyword, tags.controlKeyword, tags.operatorKeyword], color: '#c4a7ff' },
+    { tag: [tags.string, tags.special(tags.string)], color: '#a5e08f' },
+    { tag: [tags.number, tags.bool, tags.null], color: '#ffb86b' },
+    { tag: [tags.comment, tags.lineComment], color: '#7d8aa3', fontStyle: 'italic' },
+    {
+      tag: [tags.function(tags.variableName), tags.definition(tags.variableName)],
+      color: '#7ccbff',
+    },
+    { tag: [tags.className, tags.typeName], color: '#ffd479' },
+    { tag: [tags.self, tags.propertyName], color: '#ff9fb0' },
+    { tag: tags.invalid, color: '#ff6b6b' },
+  ]);
+}
 
 function pasteTabsAsSpaces(): Extension {
   return EditorView.domEventHandlers({
@@ -139,7 +144,7 @@ export function pythonIdeExtensions(
     pasteTabsAsSpaces(),
     python(),
     indentUnit.of(INDENT),
-    syntaxHighlighting(darkHighlight),
+    syntaxHighlighting(darkHighlight()),
     saveKeymap(options.onSave),
     indentKeymap(),
     keymap.of(defaultKeymap),
