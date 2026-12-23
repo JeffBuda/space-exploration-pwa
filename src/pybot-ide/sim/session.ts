@@ -22,7 +22,9 @@ import {
 import type { PyError } from '@/pybot/vm/errors';
 import type { Usage } from '@/pybot/vm/run';
 import type { Value } from '@/pybot/vm/values';
+import type { LogTransition } from '@/components/elements/logRows';
 import { MAX_LAST_COMMANDS } from './faultDump';
+import { reduceAllLogged, unlogged, type LoggedState } from './loggedReduce';
 import { observeIdeState } from './scriptView';
 
 export { buildFaultDump, MAX_DUMP_BYTES, type FaultDumpInput } from './faultDump';
@@ -55,6 +57,8 @@ export interface StepSessionResult {
   readonly lastCommands: readonly string[];
   readonly fault: PyBotFault | null;
   readonly diagnostics: readonly Diagnostic[];
+  /** Every Log entry this step caused in the engine, oldest first. */
+  readonly log: readonly LogTransition[];
 }
 
 export interface RunSummary {
@@ -111,25 +115,34 @@ export function runTrial(source: string, state: GameState, pybot: PyBotState): T
   };
 }
 
-function tickOnce(state: GameState): GameState {
+function tickOnce(start: LoggedState): LoggedState {
+  const { state } = start;
   const deltaMs = tickCadenceFor(state);
   const destId = state.activeHop?.toNodeId;
   const destPort =
     destId === undefined
       ? false
       : (new Map(Object.entries(state.universeNodes)).get(destId)?.hasSpaceport ?? false);
-  return gameReducer(state, {
-    type: 'TICK',
-    payload: { deltaMs, deltaSeconds: deltaMs / 1000, destinationHasSpaceport: destPort },
-  });
+  return reduceAllLogged(start, [
+    {
+      type: 'TICK',
+      payload: { deltaMs, deltaSeconds: deltaMs / 1000, destinationHasSpaceport: destPort },
+    },
+  ]);
+}
+
+interface SteppedRun {
+  readonly logged: LoggedState;
+  readonly result: StepResult;
 }
 
 function stepUntilRun(
-  state: GameState,
+  logged: LoggedState,
   pybot: PyBotState,
   deps: Parameters<typeof step<GameState>>[2],
   remaining: number
-): { readonly state: GameState; readonly result: StepResult } {
+): SteppedRun {
+  const { state } = logged;
   const result = step(state, pybot, deps);
   if (
     result.executed ||
@@ -137,9 +150,9 @@ function stepUntilRun(
     result.pybot.mode !== 'ACTIVE' ||
     state.gamePhase === 'END_GAME'
   ) {
-    return { state, result };
+    return { logged, result };
   }
-  return stepUntilRun(tickOnce(state), result.pybot, deps, remaining - 1);
+  return stepUntilRun(tickOnce(logged), result.pybot, deps, remaining - 1);
 }
 
 const statusOf = (result: StepResult): StepSessionResult['status'] => {
@@ -176,11 +189,12 @@ function checkErrorStep(
     lastCommands,
     fault: null,
     diagnostics,
+    log: [],
   };
 }
 
 function finishStep(
-  stepped: GameState,
+  stepped: LoggedState,
   result: StepResult,
   lastCommands: readonly string[]
 ): StepSessionResult {
@@ -189,9 +203,10 @@ function finishStep(
   const nextCommands = result.executed
     ? [...lastCommands, entry].slice(-MAX_LAST_COMMANDS)
     : lastCommands;
+  const applied = reduceAllLogged(stepped, result.actions);
   return {
     status: statusOf(result),
-    state: result.actions.reduce((acc, a) => gameReducer(acc, a), stepped),
+    state: applied.state,
     pybot: result.pybot,
     commandText,
     plannedActions: result.actions,
@@ -200,6 +215,7 @@ function finishStep(
     lastCommands: nextCommands,
     fault: result.pybot.fault,
     diagnostics: [],
+    log: applied.log,
   };
 }
 
@@ -213,19 +229,19 @@ export function stepSession(
   if (!checked.ok) return checkErrorStep(state, pybot, lastCommands, checked.diagnostics);
   const settled =
     state.minigames.pendingResult !== null
-      ? gameReducer(state, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' })
-      : state;
+      ? reduceAllLogged(unlogged(state), [{ type: 'MINIGAME_ACKNOWLEDGE_RESULT' }])
+      : unlogged(state);
   const deps = {
     reduce: (s: GameState, a: PlannedAction) => gameReducer(s, a),
     observe: observeIdeState,
     program: checked.program,
     callable: () => true,
   };
-  const { state: stepped, result } = stepUntilRun(
+  const { logged, result } = stepUntilRun(
     settled,
-    ensureActive(source, settled, pybot),
+    ensureActive(source, settled.state, pybot),
     deps,
     MAX_IDLE_TICKS
   );
-  return finishStep(stepped, result, lastCommands);
+  return finishStep(logged, result, lastCommands);
 }

@@ -173,7 +173,7 @@ export function ReferencePanel(): IdeElement {
   const idPrefix = useId();
   const panelId = `${idPrefix}-panel`;
   return (
-    <section className="flex flex-col gap-2 overflow-auto px-3 py-2 text-sm" aria-label="Reference">
+    <div className="flex flex-col gap-2 px-3 py-2 text-sm">
       <div role="tablist" aria-label="Reference sections" className="flex flex-wrap gap-1">
         {TABS.map((tab): IdeElement => (
           <ReferenceTabButton
@@ -194,6 +194,6 @@ export function ReferencePanel(): IdeElement {
       >
         {renderActiveTab(activeTab)}
       </div>
-    </section>
+    </div>
   );
 }

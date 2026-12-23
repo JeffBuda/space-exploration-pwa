@@ -11,40 +11,47 @@ PyBot IDE is deployed alongside the game at `/space-exploration-pwa/pybot-ide/` 
 
 ```text
 +----------------------------------------------------------------------------------+
-| PyBotIDE        [Script v] [New] [Rename] [Import] [Export]   Seed: [1234] [Go]  |
-|                                              [Fork save] [Whitespace] [Reference]|
-+--------------------------------+-------------------------------------------------+
-| CodeMirror 6 Editor            | State Viewer                                    |
-|  - Python syntax highlighting  |  - What the script sees (fog-safe Observation)  |
-|  - 4-space Tab / Shift-Tab     |  - Engine truth (full GameState, read-only)     |
-|  - Live Check squiggles        +-------------------------------------------------+
-|                                | [Check]  [Trial run]  [Step]  [Reset]           |
-+--------------------------------+-------------------------------------------------+
-| Problems (Check)               | Console & Counters       | Memory (JSON)        |
-+--------------------------------+--------------------------+----------------------+
+| PyBotIDE                                                          [Check passes] |
+| [Seed][New game][Load game save…][Reset game] (origin)  Whitespace Reference | …  |
++--------------------------------+--------------------+----------------------------+
+| [Script 1 x][Script 2 x][+]    | What the script    | Engine truth               |
+| Script editor [Save Check      | sees               |                            |
+|   Trial run Step] (?)          | (?)                | (?)                        |
++--------------------------------+--------------------+----------------------------+
+| Check (?) | Console (?)      | Memory (?)  | Game log (?)   [Reference (?)]      |
++-----------+------------------+-------------+-------------------------------------+
 ```
+
+The workbench fills the browser window and never scrolls as a page; each pane scrolls inside itself. It is built for a desktop browser, not a phone. Drag the bar between any two panes to resize them, use the arrow keys on a focused bar (Shift for bigger steps), or double-click a bar to put the panes back to their starting sizes. Every pane has a **?** button that explains what the pane is, how to use it, and why it helps.
 
 ### Editor & Script Library
 
-- **CodeMirror 6 Editor:** Python syntax highlighting, line numbers, bracket matching, 4-space `Tab` / `Shift-Tab` indentation, automatic conversion of pasted tabs to spaces, and a **Show whitespace** toggle.
-- **Live Static Check:** Runs `checkSource()` as you edit, displaying inline diagnostics and populating the **Problems** panel with exact `(line, col)` locations and links to [Language & Keywords](LANGUAGE.md) or the [language ladder](LANGUAGE.md#10-the-ladder-after-v1).
+- **Tabs:** Each open script is a tab with a close **×** (with the keyboard, press **Delete** on the tab). A dot on a tab means unsaved changes. Closing a tab with unsaved changes asks **Save**, **Don’t save** or **Cancel**. Closed scripts stay in the library and come back from the **Open script…** list; **+** starts a new script from the default AutoPylot script.
+- **Save:** Edits live in the open tab until you press **Save** or Ctrl/Cmd+S. Rename, Import and the library list save at once.
+- **CodeMirror 6 Editor:** Dark theme that follows the app's colors, Python syntax highlighting, line numbers, bracket matching, 4-space `Tab` / `Shift-Tab` indentation, automatic conversion of pasted tabs to spaces, and a **Whitespace** toggle.
+- **Live Static Check:** Runs `checkSource()` as you edit, displaying inline diagnostics and populating the **Check** pane with exact `(line, col)` locations and links to [Language & Keywords](LANGUAGE.md) or the [language ladder](LANGUAGE.md#10-the-ladder-after-v1).
 - **IndexedDB Script Library:** Named scripts persist across browser restarts in a dedicated `pybot-ide` IndexedDB database with `languageVersion` validation.
 - **Import & Export:** Download any script as a `.py` file with **Export**, or load `.py` files and pasted text with **Import**.
 
-### Simulator Controls & State Inspection
+### Test Game Controls & State Inspection
 
-| Control / Panel          | What It Does                                                                                                                                                                                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Seed & Apply**         | Generates a fresh deterministic universe from any seed string (default `"1234"`).                                                                                                                                                                                   |
-| **Fork save**            | Loads a read-only copy of an exported game save (or same-origin live save) into the simulator without touching your live save.                                                                                                                                      |
-| **Check**                | Runs static validation immediately and refreshes the Problems list.                                                                                                                                                                                                 |
-| **Trial run**            | Executes `main()` once against the current simulator state **without mutating the game**. Shows the returned command, planned engine action(s), projected `memory` preview, instruction usage, and console output.                                                  |
-| **Step**                 | Activates the script if needed, runs one real AutoPylot step, applies any planned engine action, and advances the simulation clock until the next state fingerprint change or 10-second heartbeat.                                                                  |
-| **Reset**                | Resets the simulator back to the current seed's initial state and clears transient run logs.                                                                                                                                                                        |
-| **State Viewer**         | Compares **What the script sees** (the exact fog-safe `Observation`, `legal`, and `memory`) side-by-side with **Engine truth** (full `GameState`, labelled as invisible to scripts).                                                                                |
-| **Console & Fault Dump** | Displays `print()` output, VM mode (`IDLE`, `ACTIVE`, `PAUSED`, `FAULT`, `ENDED`), run/command counters, recent commands, and a **Copy fault dump** button (JSON bundle up to `128 KB` containing source, call stack, memory, last `25` commands, seed, and phase). |
-| **Memory**               | Displays the persistent JSON `memory` dictionary, flagging when it is showing a non-committed **Trial preview**.                                                                                                                                                    |
-| **Reference**            | Toggleable in-IDE drawer listing every live ship command, native query + cost, helper function, host global, and enforced VM limit, with quick links back to `/pybot-docs/`.                                                                                        |
+The **test game** is a private copy of the game engine that your scripts run against. Nothing you do here touches your real game.
+
+| Control / Panel          | What It Does                                                                                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Seed & New game**      | Starts a fresh deterministic universe from any seed string (default `"1234"`).                                                                                                                                                                                |
+| **Load game save…**      | Copies a real saved game (an exported save file, pasted save JSON, or this browser's game save) into the test game, so you can try a script mid-playthrough. Your real save is never changed. A badge shows whether the test game is new or from a save.      |
+| **Reset game**           | Puts the test game back to where it started: the seed's new game, or the loaded save. Clears the Game log and run output.                                                                                                                                     |
+| **Save**                 | Writes the open script to the library (also Ctrl/Cmd+S).                                                                                                                                                                                                      |
+| **Check**                | Runs static validation immediately and refreshes the Check pane.                                                                                                                                                                                              |
+| **Trial run**            | Executes `main()` once against the current test game **without mutating it**. Shows the returned command, planned engine action(s), projected `memory` preview, instruction usage, and console output.                                                        |
+| **Step**                 | Activates the script if needed, runs one real AutoPylot step, applies any planned engine action, and advances the simulation clock until the next state fingerprint change or 10-second heartbeat.                                                            |
+| **What the script sees** | The exact fog-safe `Observation`, `legal`, and `memory` the script receives.                                                                                                                                                                                  |
+| **Engine truth**         | The full `GameState`, labelled as invisible to scripts.                                                                                                                                                                                                       |
+| **Console**              | Displays `print()` output, VM mode (`IDLE`, `ACTIVE`, `PAUSED`, `FAULT`, `ENDED`), run/command counters, recent commands, and a **Copy dump** button (JSON bundle up to `128 KB` containing source, call stack, memory, last `25` commands, seed, and phase). |
+| **Memory**               | Displays the persistent JSON `memory` dictionary, flagging when it is showing a non-committed **Trial preview**.                                                                                                                                              |
+| **Game log**             | The same Log as **Comms → Log** in the game (type filter, Copy), fed by every engine action the Steps cause, stamped in simulated time (`T+hh:mm:ss`). Keeps the newest 500 entries.                                                                          |
+| **Reference**            | Toggleable pane listing every live ship command, native query + cost, helper function, host global, and enforced VM limit, with quick links back to `/pybot-docs/`.                                                                                           |
 
 ## 2. Running Scripts In-Game (`Comms → PyBot`)
 
