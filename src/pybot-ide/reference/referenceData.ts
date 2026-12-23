@@ -1,6 +1,8 @@
+import { IS_LEGAL_ACTION } from '@/pybot/check/names';
 import { PYBOT_LIMITS } from '@/pybot/limits';
 import { findQuery, queryNames } from '@/pybot/queries/spec';
 import { DEFERRED_VERBS, VERB_SPECS } from '@/pybot/verbs/table';
+import { IS_LEGAL_ACTION_COST } from '@/pybot/vm/legalAction';
 
 export const DOCS_BASE_URL = '/space-exploration-pwa/pybot-docs/';
 export const LANGUAGE_DOCS_URL = '/space-exploration-pwa/pybot-docs/LANGUAGE/';
@@ -59,9 +61,16 @@ export const COMMAND_REFERENCE: readonly CommandReferenceEntry[] = Object.freeze
   })),
 ]);
 
-/** Native read-only queries derived directly from `QUERY_SPECS` so they cannot drift. */
-export const QUERY_REFERENCE: readonly QueryReferenceEntry[] = Object.freeze(
-  queryNames().map((name): QueryReferenceEntry => {
+const IS_LEGAL_ACTION_REFERENCE: QueryReferenceEntry = Object.freeze({
+  name: IS_LEGAL_ACTION,
+  signature: formatSignature(IS_LEGAL_ACTION, ['action']),
+  params: Object.freeze(['action']),
+  cost: IS_LEGAL_ACTION_COST,
+});
+
+/** Native read-only queries derived directly from `QUERY_SPECS` so they cannot drift, plus `is_legal_action`. */
+export const QUERY_REFERENCE: readonly QueryReferenceEntry[] = Object.freeze([
+  ...queryNames().map((name): QueryReferenceEntry => {
     const spec = findQuery(name);
     const params = spec?.params ?? [];
     return {
@@ -70,8 +79,9 @@ export const QUERY_REFERENCE: readonly QueryReferenceEntry[] = Object.freeze(
       params,
       cost: spec?.cost ?? 0,
     };
-  })
-);
+  }),
+  IS_LEGAL_ACTION_REFERENCE,
+]);
 
 /** Helper library functions imported explicitly from `pybot.v1`. */
 export const HELPER_REFERENCE: readonly HelperReferenceEntry[] = Object.freeze([

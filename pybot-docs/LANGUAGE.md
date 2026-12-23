@@ -8,7 +8,7 @@ Only `import`, `from ... import`, `def`, and top-level assignments are allowed a
 
 ```python
 import math
-from pybot.v1 import legal, ship, warp
+from pybot.v1 import Verb, legal, ship, warp
 
 WARP_RESERVE = 5
 
@@ -16,7 +16,7 @@ WARP_RESERVE = 5
 def main():
     if ship.energy < math.floor(WARP_RESERVE):
         return None
-    if "warp" in legal:
+    if Verb.WARP in legal:
         return warp()
     return None
 ```

@@ -8,11 +8,13 @@ import { checkPyBotScript, runPyBotTrial } from '@/lib/pybotRuntime';
 import { assertAccepted, assertOnlyDiagnostic } from '../../../tests/pybot/support/checkAssert';
 import { plain } from '../../../tests/pybot/support/plain';
 import { checkSource } from '../check/check';
+import { ENUM_MODULE_MEMBERS, enumMemberValue } from '../check/enums';
 import { FLUENT_MODULE_MEMBERS } from '../check/fluentNames';
 import { isRegistryCallable } from '../host/intents';
 import { runProbeScript, type ProbeHostContext } from '../host/probeHost';
 import { runAndPlan } from '../host/runAndPlan';
 import { DEFAULT_RECON_PROBE_SOURCE } from '../reference/defaultProbeScript';
+import { verbNames } from '../verbs/table';
 import {
   jsonToValue,
   knownMapOf,
@@ -214,6 +216,95 @@ describe('pybot.v1 string-valued enums (Element, Phase, Safety, ProbeTier)', () 
         'from pybot.v1 import Safety\ndef main():\n    x = Safety.MAYBE\n    return None\n'
       ).code
     ).toBe('import.member');
+  });
+});
+
+describe('pybot.v1 enums cover the well-known strings of the API (Verb, Direction, BodyKind, ...)', () => {
+  it('resolves each enum member to the engine string it names', () => {
+    const source = [
+      'from pybot.v1 import BodyKind, Direction, RetireReason, Verb',
+      'from pybot.v1.enums import ProbeStatus as S',
+      'def main():',
+      '    return [Verb.SCAN_SYSTEM, Verb.SKIP_TIME, Direction.NW, BodyKind.MOON, RetireReason.OUT_OF_RANGE, S.TRAVELING]',
+    ].join('\n');
+    const report = runNotesScript(source);
+    expect(report.outcome.status).toBe('returned');
+    if (report.outcome.status === 'returned') {
+      expect(plain(report.outcome.value)).toEqual([
+        'scan_system',
+        'skip_time',
+        'NW',
+        'moon',
+        'out_of_range',
+        'traveling',
+      ]);
+    }
+  });
+
+  it('has one Verb member for every player verb in the verb table', () => {
+    for (const name of verbNames()) {
+      expect(enumMemberValue('pybot.v1.Verb', name.toUpperCase())).toBe(name);
+    }
+    expect(ENUM_MODULE_MEMBERS['pybot.v1.Verb']).toHaveLength(verbNames().length);
+  });
+
+  it('rejects a misspelt Verb or Direction member at Check time', () => {
+    expect(
+      assertOnlyDiagnostic(
+        'from pybot.v1 import Verb\ndef main():\n    x = Verb.SCAN_SYSTM\n    return None\n'
+      ).code
+    ).toBe('import.member');
+    expect(
+      assertOnlyDiagnostic(
+        'from pybot.v1 import Direction\ndef main():\n    x = Direction.NORTH\n    return None\n'
+      ).code
+    ).toBe('import.member');
+  });
+
+  it('keeps ship-only enums out of probe scripts and probe-only enums out of ship scripts', () => {
+    const probeVerb = checkSource('from pybot.v1 import Verb\ndef main():\n    return None\n', {
+      target: 'probe',
+    });
+    expect(probeVerb.ok).toBe(false);
+    if (!probeVerb.ok) {
+      expect(probeVerb.diagnostics[0]?.code).toBe('import.wrong_target');
+    }
+
+    const shipProbeStatus = checkSource(
+      'from pybot.v1.enums import ProbeStatus\ndef main():\n    return None\n',
+      { target: 'ship' }
+    );
+    expect(shipProbeStatus.ok).toBe(false);
+    if (!shipProbeStatus.ok) {
+      expect(shipProbeStatus.diagnostics[0]?.code).toBe('import.wrong_target');
+    }
+
+    expect(
+      checkSource('from pybot.v1 import Direction, BodyKind\ndef main():\n    return None\n', {
+        target: 'probe',
+      }).ok
+    ).toBe(true);
+  });
+
+  it('reports is_legal_action as needing the game host when a run has none', () => {
+    const report = runNotesScript(
+      'from pybot.v1 import is_legal_action, warp\ndef main():\n    return is_legal_action(warp())\n'
+    );
+    expect(report.outcome.status).toBe('raised');
+    if (report.outcome.status === 'raised') {
+      expect(report.outcome.error.kind).toBe('NotYetSupported');
+    }
+  });
+
+  it('keeps is_legal_action a ship name: a probe script cannot import it', () => {
+    const outcome = checkSource(
+      'from pybot.v1 import is_legal_action\ndef main():\n    return None\n',
+      { target: 'probe' }
+    );
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) {
+      expect(outcome.diagnostics[0]?.code).toBe('import.wrong_target');
+    }
   });
 });
 

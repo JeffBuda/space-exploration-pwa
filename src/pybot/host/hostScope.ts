@@ -14,6 +14,7 @@ import {
 import { shipRecord } from './shipRecords';
 import { systemRecord } from './systemRecords';
 import { legalVerbNames } from './intents';
+import { planCommand, type PlanContext } from './planCommand';
 import { answerQuery, type QueryWorld } from '../queries/answers';
 import type { KnownMap } from '../queries/knownMap';
 
@@ -27,6 +28,9 @@ export interface HostInput {
   readonly runner: RunnerClock;
   readonly map: KnownMap;
 }
+
+/** The two rules planning needs from the composition root (PlanContext), beyond the observation the host reads. */
+export type PlanRules = Pick<PlanContext, 'changesGame' | 'callable'>;
 
 type Builder = (input: HostInput) => Value;
 
@@ -69,11 +73,19 @@ function queryWorldOf({ observation, map }: HostInput): QueryWorld {
   };
 }
 
-/** Everything a run is given by the host: its globals and its native queries (S3-3). */
-export function hostOf(input: HostInput): Host {
+/**
+ * Everything a run is given by the host: its globals and its native queries (S3-3). Given the planning rules, it also
+ * answers `is_legal_action` with the planner the runner uses on the returned command, so the answer matches the outcome.
+ */
+export function hostOf(input: HostInput, rules?: PlanRules): Host {
   const world = queryWorldOf(input);
   return {
     global: hostScope(input),
     query: (name, args) => answerQuery(world, name, args),
+    accepts:
+      rules === undefined
+        ? undefined
+        : (verb, args) =>
+            planCommand({ verb, args }, { ...rules, observation: input.observation }).ok,
   };
 }

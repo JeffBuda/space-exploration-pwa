@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from pybot.v1.enums import Direction, ProbeTier
+
 
 def accept_contract(id: str) -> Any:
     """Accept a contract listing from the spaceport job board.
@@ -37,7 +39,7 @@ def acknowledge_toll() -> Any:
     """Acknowledge a pirate ambush toll in `PIRATE_LOSS` and resume transit.
 
     Example:
-        if ship.phase == "PIRATE_LOSS":
+        if ship.phase == Phase.PIRATE_LOSS:
             return acknowledge_toll()
 
     Returns:
@@ -63,7 +65,7 @@ def back_to_system() -> Any:
     """Leave body orbit and return to the star system hub.
 
     Example:
-        if ship.phase == "ORBITING_BODY":
+        if ship.phase == Phase.ORBITING_BODY:
             return back_to_system()
 
     Returns:
@@ -88,17 +90,17 @@ def buy(symbol: str, qty: int) -> Any:
     ...
 
 
-def buy_probe(tier: str) -> Any:
+def buy_probe(tier: ProbeTier) -> Any:
     """Purchase an unmanned recon probe in the spaceport market.
 
     Args:
-        tier: Probe tier identifier (`"recon_mk1"`, `"recon_mk2"`, or `"recon_mk3"`).
+        tier: Probe tier (`ProbeTier.RECON_MK1`, `ProbeTier.RECON_MK2`, or `ProbeTier.RECON_MK3`).
 
     Example:
-        from pybot.v1 import buy_probe
+        from pybot.v1 import ProbeTier, buy_probe
 
         def main():
-            return buy_probe("recon_mk1")
+            return buy_probe(ProbeTier.RECON_MK1)
 
     Returns:
         A command value planned as `BUY_PROBE`.
@@ -166,7 +168,7 @@ def dismiss_notice() -> Any:
     """Dismiss an active expired-contract or retired-probe notice.
 
     Example:
-        if "dismiss_notice" in legal:
+        if Verb.DISMISS_NOTICE in legal:
             return dismiss_notice()
 
     Returns:
@@ -236,18 +238,18 @@ def land() -> Any:
     ...
 
 
-def launch_probe(tier: str, direction: str) -> Any:
+def launch_probe(tier: ProbeTier, direction: Direction) -> Any:
     """Launch an owned unmanned recon probe in a compass direction.
 
     Args:
-        tier: Probe tier identifier (`"recon_mk1"`, `"recon_mk2"`, or `"recon_mk3"`).
-        direction: Compass sector direction string.
+        tier: Probe tier (`ProbeTier.RECON_MK1`, `ProbeTier.RECON_MK2`, or `ProbeTier.RECON_MK3`).
+        direction: Compass heading (`Direction.N`, `Direction.NE`, ... `Direction.NW`).
 
     Example:
-        from pybot.v1 import launch_probe
+        from pybot.v1 import Direction, ProbeTier, launch_probe
 
         def main():
-            return launch_probe("recon_mk1", "N")
+            return launch_probe(ProbeTier.RECON_MK1, Direction.N)
 
     Returns:
         A command value planned as `LAUNCH_PROBE`.
@@ -467,7 +469,7 @@ def undock() -> Any:
     """Undock from the spaceport concourse back to the star system hub.
 
     Example:
-        if ship.phase == "SPACEPORT_WELCOME":
+        if ship.phase == Phase.SPACEPORT_WELCOME:
             return undock()
 
     Returns:
@@ -480,7 +482,7 @@ def warp() -> Any:
     """Engage warp along the first leg of the plotted active route.
 
     Example:
-        if "warp" in legal:
+        if Verb.WARP in legal:
             return warp()
 
     Returns:

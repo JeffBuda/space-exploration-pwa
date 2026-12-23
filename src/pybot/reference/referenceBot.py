@@ -3,6 +3,7 @@
 
 from pybot.v1 import (
     Safety,
+    Verb,
     acknowledge_toll,
     back_to_system,
     buy,
@@ -166,13 +167,13 @@ def want_cash():
 
 
 def handle_interrupts():
-    if ship.in_pirate_loss() and "acknowledge_toll" in legal:
+    if ship.in_pirate_loss() and Verb.ACKNOWLEDGE_TOLL in legal:
         return acknowledge_toll()
-    if codex.pending_discovery and "close_discovery" in legal:
+    if codex.pending_discovery and Verb.CLOSE_DISCOVERY in legal:
         return close_discovery()
-    if len(contracts.expired_notices) > 0 and "dismiss_notice" in legal:
+    if len(contracts.expired_notices) > 0 and Verb.DISMISS_NOTICE in legal:
         return dismiss_notice()
-    if probes.retired_notice is not None and "dismiss_notice" in legal:
+    if probes.retired_notice is not None and Verb.DISMISS_NOTICE in legal:
         return dismiss_notice()
     return None
 
@@ -180,7 +181,7 @@ def handle_interrupts():
 def handle_transit():
     if ship.hop is None:
         return None
-    if "skip_time" in legal:
+    if Verb.SKIP_TIME in legal:
         tier = best_skip_tier(ship.hop.remaining_seconds)
         return skip_time(tier)
     return None
@@ -202,14 +203,14 @@ def min_cash_rate():
 def handle_mining():
     body = system.selected_body
     if body is None:
-        if "take_off" in legal:
+        if Verb.TAKE_OFF in legal:
             return take_off()
         return None
     sym = first_undiscovered(body.minable)
     if sym is not None:
-        if ship.mining_element != sym and "select_mining_element" in legal:
+        if ship.mining_element != sym and Verb.SELECT_MINING_ELEMENT in legal:
             return select_mining_element(sym)
-        if "skip_time" in legal:
+        if Verb.SKIP_TIME in legal:
             return skip_time(20)
         return None
     rich = richest_symbol(body.minable)
@@ -217,12 +218,12 @@ def handle_mining():
         rate = element_rate(rich)
         record_rich_system(rate)
         if want_cash() and ship.cargo_used < MINING_CARGO_TARGET and rate >= min_cash_rate():
-            if ship.mining_element != rich and "select_mining_element" in legal:
+            if ship.mining_element != rich and Verb.SELECT_MINING_ELEMENT in legal:
                 return select_mining_element(rich)
-            if "skip_time" in legal:
+            if Verb.SKIP_TIME in legal:
                 return skip_time(20)
             return None
-    if "take_off" in legal:
+    if Verb.TAKE_OFF in legal:
         return take_off()
     return None
 
@@ -243,20 +244,20 @@ def body_worth_landing(body):
 def handle_orbit():
     body = system.selected_body
     if body is None:
-        if "back_to_system" in legal:
+        if Verb.BACK_TO_SYSTEM in legal:
             return back_to_system()
         return None
-    if not body.scanned and "scan_body" in legal:
+    if not body.scanned and Verb.SCAN_BODY in legal:
         return scan_body(body.id)
-    if body_worth_landing(body) and "land" in legal:
+    if body_worth_landing(body) and Verb.LAND in legal:
         return land()
-    if "back_to_system" in legal:
+    if Verb.BACK_TO_SYSTEM in legal:
         return back_to_system()
     return None
 
 
 def sell_held_cargo():
-    if "sell" not in legal or ship.cargo_used == 0:
+    if Verb.SELL not in legal or ship.cargo_used == 0:
         return None
     for price in market.prices:
         qty = ship.cargo.get(price.symbol, 0)
@@ -267,7 +268,7 @@ def sell_held_cargo():
 
 
 def buy_missing_elements():
-    if "buy" not in legal:
+    if Verb.BUY not in legal:
         return None
     reserve = CASH_RESERVE
     if len(codex.discovered_elements) >= 117:
@@ -310,7 +311,7 @@ def handle_market():
     memory["just_left_port"] = ship.location
     add_mark("visited_ports", ship.location)
     add_mark("done_systems", ship.location)
-    if "leave_market" in legal:
+    if Verb.LEAVE_MARKET in legal:
         return leave_market()
     return None
 
@@ -404,7 +405,7 @@ def navigate():
         memory["target"] = target
     hop = next_hop(target)
     if hop is None:
-        if "chart_edge" in legal:
+        if Verb.CHART_EDGE in legal:
             return chart_edge(target)
         memory["target"] = ""
         return None
@@ -419,7 +420,7 @@ def handle_spaceport():
         memory["last_loc"] = ship.location
         memory["just_left_port"] = ""
     if not system.scanned:
-        if "scan_system" in legal:
+        if Verb.SCAN_SYSTEM in legal:
             return scan_system()
         if ship.energy < 5:
             return None
@@ -429,7 +430,7 @@ def handle_spaceport():
         should_enter = True
     if is_pending_port(ship.location) and not just_left:
         should_enter = True
-    if should_enter and "enter_market" in legal:
+    if should_enter and Verb.ENTER_MARKET in legal:
         return enter_market()
     return navigate()
 
@@ -439,12 +440,12 @@ def handle_hub():
         memory["last_loc"] = ship.location
         memory["just_left_port"] = ""
     if not system.scanned:
-        if "scan_system" in legal:
+        if Verb.SCAN_SYSTEM in legal:
             return scan_system()
         if ship.energy < 5:
             return None
     body = pick_body_in_system()
-    if body is not None and "orbit" in legal:
+    if body is not None and Verb.ORBIT in legal:
         return orbit(body.id)
     add_mark("done_systems", ship.location)
     return navigate()

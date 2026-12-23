@@ -4,7 +4,7 @@ Generated directly from the typed Python stubs under `pybot-stubs/pybot/v1/`.
 
 ## String-Valued Enums (`pybot.v1.enums`)
 
-Import directly via `from pybot.v1 import Element, Phase, Safety, ProbeTier` (or `from pybot.v1.enums import ...`).
+Import directly via `from pybot.v1 import Element, Phase, Safety, ProbeTier, Direction, BodyKind, Verb, ...` (or `from pybot.v1.enums import ...`). Each member is a plain `str` at runtime, so an enum compares equal to the engine string it names.
 
 ::: pybot.v1.enums
 
