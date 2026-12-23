@@ -182,7 +182,7 @@ describe('PyBot docs cover 100% of live language, VM, PlayKit, and probe surface
     expect(vmDoc).toContain(DEFAULT_VM_LIMITS.instructions.toLocaleString('en-US'));
     expect(vmDoc).toContain(PROBE_VM_LIMITS.instructions.toLocaleString('en-US'));
     expect(ideDoc).toContain('Trial run');
-    expect(ideDoc).toContain('Fork save');
+    expect(ideDoc).toContain('Load game save');
     expect(ideDoc).toContain('What the script sees');
     expect(ideDoc).toContain('Engine truth');
   });
