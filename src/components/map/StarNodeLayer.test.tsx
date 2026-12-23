@@ -21,7 +21,8 @@ const star = (id: string, extra: Partial<StarNode> = {}): StarNode => ({
 
 function renderLayer(
   nodeTags?: Parameters<typeof StarNodeLayer>[0]['nodeTags'],
-  detail?: StarMapDetail
+  detail?: StarMapDetail,
+  focusNodeIds?: readonly string[]
 ) {
   return render(
     <svg>
@@ -40,6 +41,7 @@ function renderLayer(
         activeTransit={null}
         nodeTags={nodeTags}
         detail={detail}
+        focusNodeIds={focusNodeIds}
       />
     </svg>
   );
@@ -107,9 +109,59 @@ describe('StarNodeLayer scan detail', () => {
     expect(container).toBeTruthy();
   });
 
-  it('keeps the spaceport ring beside the frontier ring', () => {
+  it('keeps the spaceport diamond beside the frontier ring', () => {
     renderLayer();
     const dock = screen.getByRole('button', { name: /^DOCK/i });
-    expect(dock.querySelectorAll('circle[r="11"]')).toHaveLength(1);
+    expect(dock.querySelectorAll('[data-testid="spaceport-mark"]')).toHaveLength(1);
+  });
+});
+
+describe('StarNodeLayer spaceports and contract route', () => {
+  const marks = (name: string) =>
+    screen
+      .getByRole('button', { name: new RegExp(`^${name}`, 'i') })
+      .querySelectorAll('[data-testid="spaceport-mark"]').length;
+
+  it('draws the diamond on a port system only, even when a ★ tag replaces PORT', () => {
+    renderLayer({ dock: { text: '★ S', tone: 'codex' } });
+    expect(marks('DOCK')).toBe(1);
+    expect(marks('SOL')).toBe(0);
+    expect(marks('FAR')).toBe(0);
+    expect(screen.getByRole('button', { name: /^DOCK/i })).toHaveAttribute(
+      'data-spaceport',
+      'true'
+    );
+    expect(screen.getByRole('button', { name: /^SOL/i })).toHaveAttribute(
+      'data-spaceport',
+      'false'
+    );
+  });
+
+  it('rings every star on the picked route and gives its last star the destination ring', () => {
+    renderLayer(undefined, undefined, ['sol', 'dock', 'far']);
+    const ringsOf = (name: string, id: string) =>
+      screen
+        .getByRole('button', { name: new RegExp(`^${name}`, 'i') })
+        .querySelectorAll(`[data-testid="${id}"]`).length;
+    expect(ringsOf('SOL', 'focus-path-ring')).toBe(1);
+    expect(ringsOf('DOCK', 'focus-path-ring')).toBe(1);
+    expect(ringsOf('FAR', 'focus-destination-ring')).toBe(1);
+    expect(ringsOf('FAR', 'focus-path-ring')).toBe(0);
+  });
+
+  it('keeps the names of route stars readable at any zoom', () => {
+    renderLayer(undefined, undefined, ['sol', 'dock']);
+    const essential = (name: string) =>
+      screen
+        .getByRole('button', { name: new RegExp(`^${name}`, 'i') })
+        .querySelector('[data-node-label]')
+        ?.getAttribute('data-essential');
+    expect(essential('DOCK')).toBe('true');
+    expect(essential('FAR')).toBe('false');
+  });
+
+  it('draws no route rings when nothing is picked', () => {
+    renderLayer();
+    expect(document.querySelectorAll('[data-testid^="focus-"]')).toHaveLength(0);
   });
 });

@@ -231,12 +231,14 @@ describe.each([
     expect(gap()).toBeCloseTo(spacing, 3);
   });
 
-  it('pan stops PAN_PADDING_PX past the outermost star when zoomed in', () => {
+  it('pan is unbounded: the stars can be dragged far past the edge of the viewport', () => {
     goToZoom(3);
+    const solBefore = starX('SOL');
     fireEvent.pointerDown(viewportEl(), { pointerId: 1, clientX: 0, clientY: 100 });
     fireEvent.pointerMove(viewportEl(), { pointerId: 1, clientX: 9000, clientY: 100 });
+    fireEvent.pointerMove(viewportEl(), { pointerId: 1, clientX: 18000, clientY: 100 });
     fireEvent.pointerUp(viewportEl(), { pointerId: 1 });
-    expect(starX('SOL')).toBeCloseTo(GAME_CONSTANTS.PAN_PADDING_PX, 3);
+    expect(starX('SOL')).toBeCloseTo(solBefore + 18000, 3);
   });
 
   it('zoom controls disable at the zoom limits', () => {
@@ -253,8 +255,6 @@ describe.each([
     const zoomed = zoomNow();
     fireEvent.click(screen.getByRole('button', { name: /Re-center Ship/ }));
     expect(zoomNow()).toBeCloseTo(zoomed, 3);
-    // Sol is the outermost star, so the pan clamp can hold it short of dead centre.
-    const target = Math.min(viewport.width / 2, GAME_CONSTANTS.PAN_PADDING_PX);
-    expect(starX('SOL')).toBeCloseTo(target, 0);
+    expect(starX('SOL')).toBeCloseTo(viewport.width / 2, 0);
   });
 });

@@ -42,7 +42,7 @@ export interface MapStageProps extends MapStageCanvasProps {
   onRemoveStopAtIndex?: (legIndex: number) => void;
   /** Frontier action of the telemetry peek: scan the ship's own system. */
   nodePeek?: NodePeekActions;
-  /** A blocking sheet holds the ship: the map is inert and Edit Route is locked. */
+  /** A blocking sheet holds the ship: on a phone the map is inert; the route footer is always locked. */
   locked?: boolean;
   /** A dismissible sheet is open over the map. On phones it covers the map (inert); on desktop it docks at the right and the map stays live. */
   covered?: boolean;
@@ -103,14 +103,16 @@ function RouteFooter(props: RouteFooterProps) {
 }
 
 /**
- * How a sheet over the map treats it. A locked sheet always holds the map inert; a dismissible one
- * covers it on phones but docks at the right on desktop, where the map stays live beside it.
+ * How a sheet over the map treats it. On phones a sheet covers the map: a locked one holds it inert
+ * and a dismissible one hides it. On desktop every sheet docks at the right and the map stays fully
+ * live beside it, even while a loop such as mining holds the ship (the route footer stays locked).
  */
 function useSheetDock(locked: boolean, covered: boolean, toolbarInfo: ReactNode) {
   const desktop = useMediaQuery(DESKTOP_SHEET_QUERY);
   return {
     inlineInfo: desktop ? toolbarInfo : undefined,
-    mapInert: locked || (covered && !desktop),
+    mapInert: !desktop && (locked || covered),
+    modeLocked: locked && !desktop,
     sheetDocked: desktop && (locked || covered),
   };
 }
@@ -120,8 +122,8 @@ function useSheetDock(locked: boolean, covered: boolean, toolbarInfo: ReactNode)
  * system telemetry peek; every game phase renders its contextual sheet as `children` over it, so
  * the map (zoom, pan, mode) stays mounted underneath. Switching mode never touches the route, an
  * Inspect tap never reaches the route planner, and a tap on the ship's own system opens its orbit
- * sheet instead of editing the route. While a sheet covers the map, or a blocking one holds the
- * ship, the whole map is `inert`. The sheet layer covers the map region only: the route peek
+ * sheet instead of editing the route. On a phone, while a sheet covers the map or a blocking one
+ * holds the ship, the whole map is `inert`; on desktop it never is. The sheet layer covers the map region only: the route peek
  * under it stays visible and in reach, and a folded sheet's peek bar rests right above it.
  */
 export function MapStage(props: MapStageProps) {
@@ -131,7 +133,11 @@ export function MapStage(props: MapStageProps) {
   const [inspectedId, setInspectedId] = useState<string | null>(props.defaultInspectedId ?? null);
   const inspectedNode = inspectedId ? (props.nodes[inspectedId] ?? null) : null;
   const closePeek = useCallback(() => setInspectedId(null), []);
-  const { inlineInfo, mapInert, sheetDocked } = useSheetDock(locked, covered, props.toolbarInfo);
+  const { inlineInfo, mapInert, modeLocked, sheetDocked } = useSheetDock(
+    locked,
+    covered,
+    props.toolbarInfo
+  );
 
   const handleEditTap = useCallback(
     (nodeId: string) => {
@@ -174,10 +180,11 @@ export function MapStage(props: MapStageProps) {
               probeMarkers={props.probeMarkers}
               nodeTags={props.nodeTags}
               detail={props.detail}
+              focusPath={props.focusPath}
               pybot={props.pybot}
               onPyBotAction={props.onPyBotAction}
               mode={mode}
-              locked={locked}
+              locked={modeLocked}
               sheetDocked={sheetDocked}
               inspectedNodeId={inspectedId}
               toolbarInfo={inlineInfo}

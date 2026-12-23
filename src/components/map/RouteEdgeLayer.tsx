@@ -17,6 +17,8 @@ export interface RouteEdgeLayerProps {
   tier?: MapZoomTier;
   /** Lanes on the shortest path to an active contract's destination. */
   contractEdgeIds?: readonly string[];
+  /** Lanes of the contract route the player picked: bolder than any other lane. */
+  focusEdgeIds?: readonly string[];
   /** The ship's live position on a lane, or null when it is stationary. */
   activeTransit?: ActiveTransitVisual | null;
   /** Zoom-aware screen projection (defaults to the 1:1 identity inside each edge). */
@@ -55,6 +57,7 @@ export function RouteEdgeLayer({
   activeRoute,
   tier,
   contractEdgeIds = [],
+  focusEdgeIds = [],
   activeTransit = null,
   projection,
 }: RouteEdgeLayerProps) {
@@ -65,6 +68,7 @@ export function RouteEdgeLayer({
     <>
       {edges.map((edge) => {
         const hopNumber = hopByEdgeId.get(edge.id) ?? 0;
+        const isFocus = focusEdgeIds.includes(edge.id);
         return (
           <RouteEdgeView
             key={edge.id}
@@ -72,7 +76,8 @@ export function RouteEdgeLayer({
             nodes={nodes}
             isActive={hopNumber > 0}
             isPirated={piratedEdgeIds.includes(edge.id)}
-            isContract={contractEdgeIds.includes(edge.id)}
+            isContract={isFocus || contractEdgeIds.includes(edge.id)}
+            isFocus={isFocus}
             hopNumber={hopNumber}
             tier={tier}
             projection={projection}

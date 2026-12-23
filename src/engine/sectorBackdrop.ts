@@ -1,10 +1,11 @@
 /**
  * Distant-sky backdrop for the far Star Map, drawn over the revealed galaxy only. Every revealed
- * system and every charted lane between two revealed systems is a region: a disc of `haloLY` around
- * the system, or a capsule of that radius along the lane. Each region gets an even scatter of dim
- * specks and a few galaxies, plus soft wisps. Unknown space stays empty. Rings and spokes reach out
- * to the first ring that holds the farthest revealed point. Pure function of `originalSeed` and the
- * revealed galaxy, so the sky is fixed for the whole save. Coordinates are map light-years from Sol.
+ * system and every charted lane between two revealed systems is a region: a disc of
+ * `BACKDROP_HALO_LY` around the system, or a capsule of that radius along the lane. Each region
+ * gets an even scatter of dim specks and a few galaxies; the rest of the sky is plain black, and
+ * unknown space stays empty. Rings and spokes reach out to the first ring that holds the farthest
+ * revealed point. Pure function of `originalSeed` and the revealed galaxy, so the sky is fixed for
+ * the whole save. Coordinates are map light-years from Sol.
  */
 import { UNIVERSE_LAYOUT } from './constants';
 import { createScopedRng } from './codexNaming';
@@ -29,13 +30,6 @@ export interface BackdropLane {
   readonly to: BackdropPoint;
 }
 
-export interface BackdropCloud extends BackdropPoint {
-  /** Radius of the wisp in map LY, so it scales with the map's zoom. */
-  readonly radiusLY: number;
-  readonly opacity: number;
-  readonly tint: SkyTint;
-}
-
 export interface BackdropSpeck extends BackdropPoint {
   readonly radiusPx: number;
   readonly opacity: number;
@@ -52,13 +46,8 @@ export interface BackdropGalaxy extends BackdropPoint {
 }
 
 export interface SectorBackdrop {
-  readonly clouds: readonly BackdropCloud[];
   readonly specks: readonly BackdropSpeck[];
   readonly galaxies: readonly BackdropGalaxy[];
-  readonly anchors: readonly BackdropAnchor[];
-  readonly lanes: readonly BackdropLane[];
-  /** Radius of each halo around a system or along a lane, in map LY. */
-  readonly haloLY: number;
   /** Range rings around Sol, in map LY, out to the first one that holds the revealed galaxy. */
   readonly ringsLY: readonly number[];
   /** Radial compass lines, radians. */
@@ -79,7 +68,6 @@ export const BACKDROP_HALO_LY = 20 * UNIVERSE_LAYOUT.MAP_LY_PER_TRAVEL_LY;
 const HALO_AREA = Math.PI * BACKDROP_HALO_LY * BACKDROP_HALO_LY;
 /** Expected counts per halo-sized disc of area. */
 const SPECKS_PER_DISC = 20;
-const WISPS_PER_DISC = 1.5;
 const GALAXIES_PER_DISC = 0.4;
 
 const between = (rng: () => number, min: number, max: number): number => min + rng() * (max - min);
@@ -109,7 +97,6 @@ function regionPoint(rng: () => number, region: Region): BackdropPoint {
 }
 
 interface Scenery {
-  readonly clouds: readonly BackdropCloud[];
   readonly specks: readonly BackdropSpeck[];
   readonly galaxies: readonly BackdropGalaxy[];
 }
@@ -120,12 +107,6 @@ function regionScenery(originalSeed: string, region: Region): Scenery {
   const length = Math.hypot(region.to.x - region.from.x, region.to.y - region.from.y);
   const discs =
     (Math.PI * BACKDROP_HALO_LY * BACKDROP_HALO_LY + 2 * BACKDROP_HALO_LY * length) / HALO_AREA;
-  const clouds = Array.from({ length: countNear(rng, WISPS_PER_DISC * discs) }, () => ({
-    ...regionPoint(rng, region),
-    radiusLY: between(rng, BACKDROP_HALO_LY * 0.5, BACKDROP_HALO_LY * 0.9),
-    opacity: between(rng, 0.01, 0.025),
-    tint: pickTint(rng),
-  }));
   const specks = Array.from({ length: countNear(rng, SPECKS_PER_DISC * discs) }, () => ({
     ...regionPoint(rng, region),
     radiusPx: between(rng, 0.3, 0.9),
@@ -139,7 +120,7 @@ function regionScenery(originalSeed: string, region: Region): Scenery {
     angle: rng() * Math.PI,
     opacity: between(rng, 0.2, 0.5),
   }));
-  return { clouds, specks, galaxies };
+  return { specks, galaxies };
 }
 
 /** Ring spacing for a galaxy reaching `reachLY`: 5, 10, 20, 40 ... so each step reuses the last rings. */
@@ -168,12 +149,8 @@ export function buildSectorBackdrop(
   const rings = backdropRings(farthest);
   const spokeOffset = createScopedRng(`${originalSeed}::sky-spokes`)() * SPOKE_STEP;
   return {
-    clouds: scenery.flatMap((s) => s.clouds),
     specks: scenery.flatMap((s) => s.specks),
     galaxies: scenery.flatMap((s) => s.galaxies),
-    anchors,
-    lanes,
-    haloLY: BACKDROP_HALO_LY,
     ringsLY: rings,
     spokeAngles: Array.from(
       { length: BACKDROP_SPOKE_COUNT },

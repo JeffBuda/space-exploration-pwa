@@ -11,6 +11,7 @@ import {
   type ContractCardView,
   type ContractSortKey,
 } from '@/lib/contractSort';
+import type { ContractFocus } from '@/lib/contractFocus';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 import { ActiveContractsPanel } from './ActiveContractsPanel';
 import { ContractCard } from './ContractCard';
@@ -25,6 +26,8 @@ export interface SpaceportJobBoardScreenProps {
   nameOf: SystemNameResolver;
   onAccept: (listing: ContractListing) => void;
   onComplete: (contractId: string) => void;
+  /** Shows a contract's shortest route on the star map beside the board. */
+  focus?: ContractFocus;
   /** Sort/filter pill selected on first render (stories and tests land on a filtered board). */
   initialSort?: ContractSortKey;
 }
@@ -33,6 +36,7 @@ interface ListingsViewProps extends Pick<SpaceportJobBoardScreenProps, 'nameOf' 
   cards: readonly ContractCardView[];
   activeCount: number;
   onAccept: SpaceportJobBoardScreenProps['onAccept'];
+  focus?: ContractFocus;
   initialSort?: ContractSortKey;
 }
 
@@ -79,18 +83,24 @@ function ListingsView({ cards, activeCount, initialSort = 'cr_en', ...rest }: Li
 
 /** Job Board: the accepted-contract tray on top, then every offer as a decision card. */
 export function SpaceportJobBoardScreen(props: SpaceportJobBoardScreenProps) {
-  const { systemName, credits, cards, deliveries, nameOf, onAccept, onComplete, initialSort } =
-    props;
+  const { systemName, credits, cards, deliveries, nameOf, onAccept, onComplete } = props;
+  const { focus, initialSort } = props;
   return (
     <div className="flex flex-col gap-4 p-4 xl:gap-2.5 xl:p-3">
       <h2 className="text-lg font-bold xl:text-base">{systemName} Job Board</h2>
-      <ActiveContractsPanel items={deliveries} nameOf={nameOf} onComplete={onComplete} />
+      <ActiveContractsPanel
+        items={deliveries}
+        nameOf={nameOf}
+        onComplete={onComplete}
+        focus={focus}
+      />
       <ListingsView
         cards={cards}
         activeCount={deliveries.length}
         nameOf={nameOf}
         credits={credits}
         onAccept={onAccept}
+        focus={focus}
         initialSort={initialSort}
       />
     </div>

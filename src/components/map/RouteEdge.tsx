@@ -14,6 +14,8 @@ export interface RouteEdgeProps {
   isPirated?: boolean;
   /** On the shortest path to an active contract's destination. */
   isContract?: boolean;
+  /** On the route to the contract the player picked: drawn bolder than any other lane. */
+  isFocus?: boolean;
   hopNumber: number;
   /** Sets how the distance is written (whole LY far out, one decimal closer). */
   tier?: MapZoomTier;
@@ -28,6 +30,7 @@ interface EdgeLineProps {
   b: Point;
   isActive: boolean;
   isContract: boolean;
+  isFocus: boolean;
   isPirated: boolean;
   stroke: string;
   transit: ActiveTransitVisual | null;
@@ -59,12 +62,36 @@ function HazardRail({ a, b }: { a: Point; b: Point }) {
   );
 }
 
+/** The soft glow under a contract lane; the picked contract's route glows wider and brighter. */
+function ContractHalo({ a, b, isFocus }: { a: Point; b: Point; isFocus: boolean }) {
+  return (
+    <line
+      data-testid="lane-contract-halo"
+      x1={a.x}
+      y1={a.y}
+      x2={b.x}
+      y2={b.y}
+      stroke={CONTRACT_STROKE}
+      strokeWidth={isFocus ? 12 : 6}
+      strokeOpacity={isFocus ? 0.4 : 0.28}
+      strokeLinecap="round"
+    />
+  );
+}
+
+/** Screen-px width of a lane's main stroke. */
+function laneWidth(isFocus: boolean, strong: boolean): number {
+  if (isFocus) return 4;
+  return strong ? 2.5 : 1.5;
+}
+
 /** The lane itself: split at the ship while it flies this lane, otherwise one plain line. */
 function EdgeLine({
   a,
   b,
   isActive,
   isContract,
+  isFocus,
   isPirated,
   stroke,
   transit,
@@ -75,26 +102,14 @@ function EdgeLine({
   const strong = isActive || isContract || isPirated;
   return (
     <>
-      {isContract ? (
-        <line
-          data-testid="lane-contract-halo"
-          x1={a.x}
-          y1={a.y}
-          x2={b.x}
-          y2={b.y}
-          stroke={CONTRACT_STROKE}
-          strokeWidth={6}
-          strokeOpacity={0.28}
-          strokeLinecap="round"
-        />
-      ) : null}
+      {isContract ? <ContractHalo a={a} b={b} isFocus={isFocus} /> : null}
       <line
         x1={a.x}
         y1={a.y}
         x2={b.x}
         y2={b.y}
         stroke={stroke}
-        strokeWidth={strong ? 2.5 : 1.5}
+        strokeWidth={laneWidth(isFocus, strong)}
         strokeDasharray={isActive || isContract ? undefined : '3 3'}
       />
       {isPirated && stroke !== HAZARD_STROKE ? <HazardRail a={a} b={b} /> : null}
@@ -103,7 +118,7 @@ function EdgeLine({
 }
 
 interface EdgeBodyProps extends Required<
-  Pick<RouteEdgeProps, 'tier' | 'isPirated' | 'isContract'>
+  Pick<RouteEdgeProps, 'tier' | 'isPirated' | 'isContract' | 'isFocus'>
 > {
   edge: RouteEdge;
   p1: Point;
@@ -131,12 +146,14 @@ function EdgeBody({ edge, p1, p2, isActive, isPirated, isContract, tier, ...rest
       data-testid={`route-edge-${edge.sourceId}-${edge.targetId}`}
       data-pirated={isPirated || undefined}
       data-contract={isContract || undefined}
+      data-focus={rest.isFocus || undefined}
     >
       <EdgeLine
         a={p1}
         b={p2}
         isActive={isActive}
         isContract={isContract}
+        isFocus={rest.isFocus}
         isPirated={isPirated}
         stroke={look.stroke}
         transit={transit}
@@ -164,6 +181,7 @@ export function RouteEdge({
   nodes,
   isPirated = false,
   isContract = false,
+  isFocus = false,
   tier = 'nav',
   transit = null,
   projection = IDENTITY_PROJECTION,
@@ -184,6 +202,7 @@ export function RouteEdge({
       hopNumber={flags.hopNumber}
       isPirated={isPirated}
       isContract={isContract}
+      isFocus={isFocus}
       tier={tier}
       transit={transit}
       nodes={nodes}

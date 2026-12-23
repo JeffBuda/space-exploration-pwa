@@ -3,6 +3,8 @@ import type { ContractListing } from '@/engine/gameStateMachine.types';
 import { crPerEnergyLabel, plainTags } from '@/lib/contractDecision';
 import { formatCredits } from '@/lib/game';
 import { formatWholeNumber } from '@/lib/formatNumber';
+import type { ContractFocus } from '@/lib/contractFocus';
+import { cn } from '@/lib/utils';
 import type { ContractCardView } from '@/lib/contractSort';
 import {
   acceptBlockReason,
@@ -11,6 +13,7 @@ import {
   type SystemNameResolver,
 } from '@/lib/contractView';
 import { ContractStatusChip, ContractTags, FeasibilityText, OnTheWayBadge } from './ContractChips';
+import { ContractFocusToggle, FOCUSED_CARD_CLASS } from './ContractFocusToggle';
 
 export interface ContractCardProps {
   card: ContractCardView;
@@ -18,6 +21,8 @@ export interface ContractCardProps {
   credits: number;
   activeCount: number;
   onAccept: (listing: ContractListing) => void;
+  /** Lets the player show this offer's route on the map. */
+  focus?: ContractFocus;
 }
 
 function CardHeader({ card }: { card: ContractCardView }) {
@@ -32,13 +37,23 @@ function CardHeader({ card }: { card: ContractCardView }) {
   );
 }
 
-function CardRoute({ card, nameOf }: Pick<ContractCardProps, 'card' | 'nameOf'>) {
+function CardRoute({ card, nameOf, focus }: Pick<ContractCardProps, 'card' | 'nameOf' | 'focus'>) {
   const { listing, trip } = card;
   const path = trip?.path ?? [listing.originSystemId, listing.destinationSystemId];
+  const destinationId = listing.destinationSystemId;
   return (
-    <p data-testid={`contract-route-${listing.id}`} className="text-xs text-muted-foreground">
-      {formatHopPath(path, nameOf)}
-    </p>
+    <div className="flex items-center justify-between gap-2">
+      <p data-testid={`contract-route-${listing.id}`} className="text-xs text-muted-foreground">
+        {formatHopPath(path, nameOf)}
+      </p>
+      {focus ? (
+        <ContractFocusToggle
+          destinationName={nameOf(destinationId)}
+          focused={focus.destinationId === destinationId}
+          onToggle={() => focus.onToggle(destinationId)}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -58,7 +73,7 @@ function CardMetrics({ card }: { card: ContractCardView }) {
   );
 }
 
-function AcceptFooter(props: Omit<ContractCardProps, 'nameOf'>) {
+function AcceptFooter(props: Omit<ContractCardProps, 'nameOf' | 'focus'>) {
   const { card, credits, activeCount, onAccept } = props;
   const { listing } = card;
   const blockReason = acceptBlockReason(listing, credits, activeCount);
@@ -81,18 +96,22 @@ function AcceptFooter(props: Omit<ContractCardProps, 'nameOf'>) {
 
 /** One offered contract that answers "worth it? can I make it? can I afford it?" at a glance. */
 export function ContractCard(props: ContractCardProps) {
-  const { card, nameOf, ...rest } = props;
+  const { card, nameOf, focus, ...rest } = props;
+  const focused = focus?.destinationId === card.listing.destinationSystemId;
   return (
     <article
       data-testid={`contract-listing-${card.listing.id}`}
-      className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-3 xl:space-y-1 xl:p-2.5"
+      className={cn(
+        'space-y-1.5 rounded-lg border border-border bg-muted/30 p-3 xl:space-y-1 xl:p-2.5',
+        focused && FOCUSED_CARD_CLASS
+      )}
     >
       <CardHeader card={card} />
       <div className="flex flex-wrap items-center gap-1">
         <ContractTags tags={plainTags(card.listing, card.trip)} />
         {card.onTheWay ? <OnTheWayBadge /> : null}
       </div>
-      <CardRoute card={card} nameOf={nameOf} />
+      <CardRoute card={card} nameOf={nameOf} focus={focus} />
       <CardMetrics card={card} />
       <AcceptFooter card={card} {...rest} />
     </article>

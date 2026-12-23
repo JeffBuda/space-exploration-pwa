@@ -81,7 +81,7 @@ describe('PhaseSheet', () => {
     expect(onMinimizedChange).not.toHaveBeenCalled();
   });
 
-  it('hides the scrim on desktop for a dismissible sheet but keeps it for a locked one', () => {
+  it('hides the scrim on desktop for every sheet, locked or not, so the map beside it stays live', () => {
     const { unmount } = render(<PhaseSheet title="Orbit">body</PhaseSheet>);
     expect(screen.getByTestId('phase-sheet-scrim')).toHaveClass('xl:hidden');
     unmount();
@@ -90,7 +90,7 @@ describe('PhaseSheet', () => {
         body
       </PhaseSheet>
     );
-    expect(screen.getByTestId('phase-sheet-scrim')).not.toHaveClass('xl:hidden');
+    expect(screen.getByTestId('phase-sheet-scrim')).toHaveClass('xl:hidden');
   });
 
   it('labels a locked sheet “In progress” unless told otherwise', () => {

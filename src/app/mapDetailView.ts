@@ -6,7 +6,6 @@ import {
 import { findShortestPath, routeAnchorId } from '@/engine/routeEngine';
 import { getKnownUniverseSubgraph } from '@/engine/starMapDiscovery';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
-import type { RouteEdge } from '@/engine/mapTypes';
 import { ELEMENTS } from '@/lib/elements';
 import { marketAt } from '@/engine/portMarkets';
 import {
@@ -19,6 +18,7 @@ import {
   type StarMapDetail,
 } from '@/lib/mapDetail';
 import { lookup } from '@/lib/records';
+import { pathLaneIds } from './contractFocusView';
 
 type Knowledge = Pick<GameState, 'cargo' | 'discoveredElementIds'>;
 
@@ -82,12 +82,6 @@ function systemDetail(systemId: string, state: GameState): MapSystemDetail {
   };
 }
 
-function edgeBetween(edges: readonly RouteEdge[], a: string, b: string): RouteEdge | undefined {
-  return edges.find(
-    (e) => (e.sourceId === a && e.targetId === b) || (e.sourceId === b && e.targetId === a)
-  );
-}
-
 /** Lanes on the shortest known path from the course anchor to each active contract's destination. */
 export function contractEdgeIds(state: GameState): readonly string[] {
   const { knownEdges } = getKnownUniverseSubgraph(
@@ -101,10 +95,7 @@ export function contractEdgeIds(state: GameState): readonly string[] {
   const ids = new Set<string>();
   for (const contract of state.activeContracts) {
     const path = findShortestPath(knownEdges, anchor, contract.destinationSystemId) ?? [];
-    path.slice(0, -1).forEach((from, i) => {
-      const edge = edgeBetween(knownEdges, from, path[i + 1]);
-      if (edge) ids.add(edge.id);
-    });
+    pathLaneIds(knownEdges, path).forEach((id) => ids.add(id));
   }
   return [...ids];
 }

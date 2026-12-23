@@ -13,7 +13,8 @@ export interface PhaseSheetProps {
   caption?: string;
   /**
    * Active timers, minigames, mining and ambush loops: the sheet cannot be minimized and a tap
-   * on the scrim does nothing. The map under it is inert, so no gesture reaches it.
+   * on the scrim does nothing. On a phone the map under it is inert; on desktop there is no scrim
+   * and the map beside the docked sheet stays live.
    */
   locked?: boolean;
   /** The badge shown while locked (default "In progress"). */
@@ -90,7 +91,8 @@ function PeekBar({ title, onRestore }: { title: string; onRestore: () => void })
  * over the live Star Map: a bottom sheet on phones and a docked column on the desktop stage. The
  * map stays mounted beneath it. A dismissible sheet minimizes to a peek bar (the phase itself is
  * unchanged, so the player can plot a course and come back); a `locked` sheet has no way out
- * until the loop resolves, and its scrim swallows gestures so they never bleed into the map.
+ * until the loop resolves, and on a phone its scrim swallows gestures so they never bleed into
+ * the map.
  */
 export function PhaseSheet({
   title,
@@ -118,10 +120,7 @@ export function PhaseSheet({
         onClick={() => {
           if (!locked) setMinimized(true);
         }}
-        className={cn(
-          'pointer-events-auto absolute inset-0 touch-none bg-black/45',
-          !locked && 'xl:hidden'
-        )}
+        className="pointer-events-auto absolute inset-0 touch-none bg-black/45 xl:hidden"
       />
       <section
         data-testid="phase-sheet"

@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/elements/StatusBadge';
 import { cn } from '@/lib/utils';
 import type { AchievementsViewModel, AchievementViewItem } from '@/lib/achievements';
 import type { WhereNextView } from '@/lib/codexView';
+import type { ContractFocus } from '@/lib/contractFocus';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 
 function AchievementRow({
@@ -158,6 +159,7 @@ export interface NextSectionProps {
   /** Accepted contracts; omitted where the Next sub-tab has no contracts to show. */
   contracts?: readonly DeliveryItem[];
   nameOf?: SystemNameResolver;
+  focus?: ContractFocus;
   /** The advisor's picks; the card shows only when the shell can plot a route. */
   whereNext?: readonly WhereNextView[];
   onGoToDestination?: (nodeId: string) => void;
@@ -168,12 +170,15 @@ export function NextSection({
   viewModel,
   contracts,
   nameOf,
+  focus,
   whereNext,
   onGoToDestination,
 }: NextSectionProps) {
   return (
     <div className="space-y-3">
-      {contracts ? <ActiveContractsPanel items={contracts} nameOf={nameOf ?? SAME_NAME} /> : null}
+      {contracts ? (
+        <ActiveContractsPanel items={contracts} nameOf={nameOf ?? SAME_NAME} focus={focus} />
+      ) : null}
       <NextGoalCard nextGoal={viewModel.nextGoal} />
       {onGoToDestination ? (
         <WhereNextCard picks={whereNext ?? []} onGo={onGoToDestination} />

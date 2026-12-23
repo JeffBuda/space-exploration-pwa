@@ -1,8 +1,7 @@
-import { memo, useId } from 'react';
+import { memo } from 'react';
 import type { SkyTint, StarMapDetail } from '@/lib/mapDetail';
 import type { MapProjection } from '@/lib/mapProjection';
 import type { MapZoomTier } from '@/lib/mapZoomTier';
-import { SkyHaze } from './SkyHaze';
 import { batchSpecks, ringRadiusPx, screenPoint } from './skyPaths';
 
 type Backdrop = StarMapDetail['backdrop'];
@@ -93,27 +92,6 @@ function CompassWheel({ backdrop, projection }: LayerProps) {
   );
 }
 
-/** Faint nebula wisps inside the revealed halos. Drawn first, so the haze and stars sit over them. */
-function WispField({ backdrop, projection }: LayerProps) {
-  return (
-    <>
-      {backdrop.clouds.map((cloud, i) => {
-        const at = screenPoint(projection, cloud.x, cloud.y);
-        return (
-          <circle
-            key={`cloud-${i}`}
-            cx={at.x}
-            cy={at.y}
-            r={ringRadiusPx(cloud.radiusLY, projection)}
-            fill={SKY_TINTS[cloud.tint]}
-            fillOpacity={cloud.opacity}
-          />
-        );
-      })}
-    </>
-  );
-}
-
 /** Dim specks, batched into a few paths so the sky stays cheap to draw. */
 const SpeckField = memo(function SpeckField({ backdrop, projection }: LayerProps) {
   const batches = batchSpecks(backdrop.specks, (x, y) => screenPoint(projection, x, y));
@@ -156,17 +134,14 @@ function GalaxyField({ backdrop, projection }: LayerProps) {
 }
 
 /**
- * The revealed sky: wisps, then the black haze over the halos and lanes, then specks and galaxies
- * on top, with the sector rings. It fades out as the tiers zoom in.
+ * The revealed sky: dim specks and tiny galaxies over the plain black map, with the sector rings.
+ * It fades out as the tiers zoom in.
  */
 export function SectorBackdrop({ backdrop, projection, tier }: SectorBackdropProps) {
-  const idBase = `sky-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const opacity = TIER_OPACITY[tier];
   if (opacity === 0) return null;
   return (
     <g data-testid="sector-backdrop" opacity={opacity} pointerEvents="none">
-      <WispField backdrop={backdrop} projection={projection} />
-      <SkyHaze backdrop={backdrop} projection={projection} idBase={idBase} />
       <SpeckField backdrop={backdrop} projection={projection} />
       <GalaxyField backdrop={backdrop} projection={projection} />
       <CompassWheel backdrop={backdrop} projection={projection} />

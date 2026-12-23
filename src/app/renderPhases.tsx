@@ -147,7 +147,7 @@ export function renderSpaceportWelcomeDock(view: HubView) {
 }
 
 export function renderSpaceportJobBoard(state: GameState, view: HubView) {
-  const { cards, tray, nameOf, onAccept, onComplete } = view.contracts;
+  const { cards, tray, nameOf, onAccept, onComplete, focus } = view.contracts;
   return (
     <SpaceportJobBoardScreen
       systemName={view.node.name}
@@ -157,6 +157,7 @@ export function renderSpaceportJobBoard(state: GameState, view: HubView) {
       nameOf={nameOf}
       onAccept={onAccept}
       onComplete={onComplete}
+      focus={focus}
     />
   );
 }

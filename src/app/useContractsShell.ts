@@ -15,6 +15,7 @@ import {
   type SystemNameResolver,
 } from '@/lib/contractView';
 import { type ContractsView } from '@/app/shellTypes';
+import { useContractFocus } from '@/hooks/useContractFocus';
 
 /** Contract UI model: fog-filtered listings, delivery status, Log alerts and the help-slot warning. */
 export function useContractsShell(
@@ -134,8 +135,12 @@ export function useContractsShell(
       probeChartedEdgeIds,
     ]
   );
+  const focus = useContractFocus(
+    [...listings, ...activeContracts].map((contract) => contract.destinationSystemId)
+  );
   const contracts: ContractsView = {
     nameOf,
+    focus,
     cards: buildContractCards(state, listings, trips),
     tray: buildActiveTray(state, trips),
     deliveries: buildDeliveryItems(state),

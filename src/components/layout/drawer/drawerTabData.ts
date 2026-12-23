@@ -3,6 +3,7 @@ import type { AchievementsViewModel } from '@/lib/achievements';
 import type { CargoSlot } from '@/engine/mapTypes';
 import { type LogEntry as FormattedLogEntry, type RuntimeError } from '@/lib/logStorage';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
+import type { ContractFocus } from '@/lib/contractFocus';
 import { type ContractAlertEntry, type LogEntry } from './logFormat';
 import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
@@ -19,6 +20,8 @@ export interface BottomDrawerTabData {
   cargoHold?: CargoSlot[];
   /** Cargo tab: active contracts (passengers are never in `cargoHold`). */
   contracts?: readonly DeliveryItem[];
+  /** Cargo and Next tabs: shows a contract's shortest route on the star map. */
+  contractFocus?: ContractFocus;
   /** Resolves system ids to names for contract routes. */
   systemNameOf?: SystemNameResolver;
   /** Goals tab: atomic numbers discovered so far (live from gameReducer), for the Periodic Table grid. */

@@ -9,7 +9,7 @@ import type { ActiveTransitVisual, StarNode } from '@/engine/mapTypes';
 import { MapGlyph } from './MapGlyph';
 import { StarCoreCircle } from './StarCoreCircle';
 import { StarNodeLabel } from './StarNodeLabel';
-import { StarStatusRings } from './StarStatusRings';
+import { StarStatusRings, type FocusRole } from './StarStatusRings';
 
 export interface StarNodeLayerProps {
   nodes: readonly StarNode[];
@@ -28,6 +28,8 @@ export interface StarNodeLayerProps {
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
   /** Scanned systems and their bodies; without it every star reads from its own node flags. */
   detail?: StarMapDetail;
+  /** Stars on the picked contract's route, ship first and destination last. */
+  focusNodeIds?: readonly string[];
 }
 
 interface StarNodeMarkerProps {
@@ -37,6 +39,7 @@ interface StarNodeMarkerProps {
   isInspected: boolean;
   isDeparted: boolean;
   isDestination: boolean;
+  focus: FocusRole | null;
   showLabels: boolean;
   hitSlopSize: number;
   projection: MapProjection;
@@ -56,7 +59,8 @@ function ariaLabelFor(props: StarNodeMarkerProps): string {
 
 /** Barren systems fade back, but the ship, planned stops and the inspected star never do. */
 function markerClass(props: StarNodeMarkerProps): string {
-  const essential = props.isCurrent || props.isSelected || props.isInspected;
+  const essential =
+    props.isCurrent || props.isSelected || props.isInspected || props.focus !== null;
   return cn(
     'cursor-pointer touch-none transition-opacity',
     props.isDimmed && !essential && 'opacity-40',
@@ -88,6 +92,7 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
     <g
       transform={`translate(${at.x}, ${at.y})`}
       onClick={handleClick}
+      data-spaceport={node.hasSpaceport}
       className={markerClass(props)}
       role="button"
       aria-label={ariaLabelFor(props)}
@@ -107,14 +112,27 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
           isInspected={isInspected}
           isDeparted={isDeparted}
           isDestination={isDestination}
+          focus={props.focus}
         />
         <StarCoreCircle node={node} isCurrent={isCurrent} isSelected={isSelected} />
         {props.showLabels ? (
-          <StarNodeLabel node={node} isCurrent={isCurrent} isSelected={isSelected} tag={tag} />
+          <StarNodeLabel
+            node={node}
+            isCurrent={isCurrent}
+            isSelected={isSelected}
+            onFocusPath={props.focus !== null}
+            tag={tag}
+          />
         ) : null}
       </MapGlyph>
     </g>
   );
+}
+
+/** Where a star sits on the picked contract's route: on it, at its end, or off it. */
+function focusRoleOf(focusNodeIds: readonly string[], nodeId: string): FocusRole | null {
+  if (!focusNodeIds.includes(nodeId)) return null;
+  return focusNodeIds.at(-1) === nodeId ? 'destination' : 'path';
 }
 
 /** A scanned system with nothing to mine fades back so worthwhile systems stand out. */
@@ -140,6 +158,7 @@ export function StarNodeLayer({
   projection = IDENTITY_PROJECTION,
   nodeTags,
   detail,
+  focusNodeIds = [],
 }: StarNodeLayerProps) {
   return (
     <>
@@ -153,6 +172,7 @@ export function StarNodeLayer({
           isInspected={node.id === inspectedNodeId}
           isDeparted={activeTransit?.fromNodeId === node.id}
           isDestination={activeTransit?.toNodeId === node.id}
+          focus={focusRoleOf(focusNodeIds, node.id)}
           showLabels={showLabels}
           hitSlopSize={hitSlopSize}
           projection={projection}

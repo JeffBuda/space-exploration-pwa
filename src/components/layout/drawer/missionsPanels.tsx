@@ -29,6 +29,7 @@ export function renderMissionsPanel(panel: MissionsPanelId, data: BottomDrawerTa
           viewModel={achievementsOf(data)}
           contracts={data.contracts}
           nameOf={data.systemNameOf}
+          focus={data.contractFocus}
           whereNext={data.whereNext}
           onGoToDestination={data.onGoToDestination}
         />

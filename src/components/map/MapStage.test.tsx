@@ -343,10 +343,24 @@ describe('MapStage with a dismissible sheet open', () => {
     expect(screen.queryByText('inline')).not.toBeInTheDocument();
   });
 
-  it('stays inert on desktop while the sheet is locked', () => {
-    stubDesktop(true);
+  it('stays inert on a phone while the sheet is locked', () => {
+    stubDesktop(false);
     renderStage({ covered: true, locked: true });
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit Route' })).toBeDisabled();
+  });
+
+  it('stays live on desktop while the sheet is locked: zoom, Edit Route and Inspect work', async () => {
+    stubDesktop(true);
+    renderStage({ covered: true, locked: true });
+    expect(screen.getByTestId('star-map-canvas').closest('[inert]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit Route' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Inspect / Info' }));
+    expect(screen.getByRole('button', { name: 'Inspect / Info' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
   });
 });
 

@@ -1,3 +1,4 @@
+import type { ContractFocus } from '@/lib/contractFocus';
 import { formatSlotUsage, type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
 import { ActiveContractCard } from './ActiveContractCard';
 
@@ -5,10 +6,16 @@ export interface ActiveContractsPanelProps {
   items: readonly DeliveryItem[];
   nameOf: SystemNameResolver;
   onComplete?: (contractId: string) => void;
+  focus?: ContractFocus;
 }
 
 /** "Active Contracts (n / 4)" with one card per accepted contract; empty fits one row. */
-export function ActiveContractsPanel({ items, nameOf, onComplete }: ActiveContractsPanelProps) {
+export function ActiveContractsPanel({
+  items,
+  nameOf,
+  onComplete,
+  focus,
+}: ActiveContractsPanelProps) {
   return (
     <section aria-label="Active contracts" className="w-full space-y-2 xl:space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
@@ -23,6 +30,7 @@ export function ActiveContractsPanel({ items, nameOf, onComplete }: ActiveContra
           item={item}
           nameOf={nameOf}
           onComplete={onComplete}
+          focus={focus}
         />
       ))}
     </section>
