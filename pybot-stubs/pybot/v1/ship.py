@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pybot.v1.enums import Phase
+from pybot.v1.enums import Element, Phase
 
 
 @dataclass(frozen=True)
@@ -190,11 +190,11 @@ class Ship:
         """
         ...
 
-    def cargo_amount(self, symbol: str) -> int:
+    def cargo_amount(self, symbol: Element) -> int:
         """Read how many units of `symbol` are held in cargo.
 
         Args:
-            symbol: Element symbol string (e.g. `Element.Fe`).
+            symbol: Element symbol (e.g. `Element.Fe`).
 
         Returns:
             Whole unit count held in cargo (`0` when absent).

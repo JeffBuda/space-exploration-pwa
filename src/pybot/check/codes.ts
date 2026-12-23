@@ -61,6 +61,9 @@ export type StructureCode =
 /** An assignment target that is an attribute: game records are read-only, so no attribute can be assigned (API.md section 2). */
 export type AssignCode = 'assign.attribute';
 
+/** A parameter or `->` annotation that is not a type PyBot can name (LANGUAGE.md section 2). */
+export type AnnotationCode = 'annotation.not_type';
+
 /** A list or dict that Python would change in place while something else could still see it (PB-125, PB-126). */
 export type AliasCode =
   | 'alias.parameter'
@@ -78,4 +81,4 @@ export type AliasCode =
   | 'alias.memory_method';
 
 export type DiagnosticCode =
-  ParseCode | UnsupportedCode | NameCode | StructureCode | AssignCode | AliasCode;
+  ParseCode | UnsupportedCode | NameCode | StructureCode | AssignCode | AnnotationCode | AliasCode;

@@ -71,8 +71,19 @@ ForStmt
     }
 
 DefStmt
-  = _ "def" !IDCHAR _ name:Ident "(" _ params:ParamList? ")" _ body:Suite {
-      return b.functionDef(name, params ?? [], body, span(location()));
+  = _ "def" !IDCHAR _ name:Ident "(" _ params:DefParamList? ")" _ returns:ReturnAnnotation? body:Suite {
+      return b.functionDef(name, { params: params ?? [], returns: returns ?? null }, body, span(location()));
+    }
+
+ReturnAnnotation
+  = "->" _ annotation:Expression { return annotation; }
+
+DefParamList
+  = first:DefParam rest:("," _ param:DefParam { return param; })* ("," _)? { return [first, ...rest]; }
+
+DefParam
+  = name:Ident annotation:(":" _ type:Expression { return type; })? defaultValue:("=" _ value:Expression { return value; })? {
+      return b.param(name, annotation, defaultValue, span(location()));
     }
 
 ParamList
@@ -80,7 +91,7 @@ ParamList
 
 Param
   = name:Ident defaultValue:("=" _ value:Expression { return value; })? {
-      return b.param(name, defaultValue, span(location()));
+      return b.param(name, null, defaultValue, span(location()));
     }
 
 DecoratedDef

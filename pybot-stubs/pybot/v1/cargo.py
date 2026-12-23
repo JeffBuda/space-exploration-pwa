@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from pybot.v1.commands import Command
+from pybot.v1.enums import Element
 
 
-def amount(symbol: str) -> int:
+def amount(symbol: Element) -> int:
     """Return how many units of element `symbol` are currently held in ship cargo.
 
     Args:
-        symbol: Element symbol, such as `"Fe"`.
+        symbol: Element to count, such as `Element.Fe`.
 
     Returns:
         Units held, or `0` when the element is absent.
@@ -26,7 +27,7 @@ def free_space() -> int:
     ...
 
 
-def sell_all(symbol: str) -> Command | None:
+def sell_all(symbol: Element) -> Command | None:
     """Return `sell(symbol, held)` when inside a market holding `symbol`, else `None`.
 
     Args:
@@ -38,7 +39,7 @@ def sell_all(symbol: str) -> Command | None:
     ...
 
 
-def mine(symbol: str, units: int) -> Command | None:
+def mine(symbol: Element, units: int) -> Command | None:
     """Return the next command to land on a safe body and mine `symbol` until holding `units`.
 
     Args:

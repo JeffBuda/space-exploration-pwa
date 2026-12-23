@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 
 from pybot.v1.commands import Command
+from pybot.v1.enums import Element
 
 type Sortable = int | float | str | Sequence[Sortable]
 
@@ -90,7 +91,7 @@ def survey() -> Command | None:
     ...
 
 
-def mine(symbol: str, units: int) -> Command | None:
+def mine(symbol: Element, units: int) -> Command | None:
     """Return the next command to land on a safe body and mine until `units` of `symbol` are held.
 
     Args:
@@ -106,7 +107,7 @@ def mine(symbol: str, units: int) -> Command | None:
     ...
 
 
-def trade(symbol: str) -> Command | None:
+def trade(symbol: Element) -> Command | None:
     """Return the next command to enter the market, sell held `symbol`, or buy affordable units.
 
     Args:

@@ -12,6 +12,11 @@ const OTHER_MESSAGES: Readonly<
       `You cannot assign to .${subject}. Game records are read-only, so store the value in a name or in memory instead.`,
     ladder: null,
   },
+  'annotation.not_type': {
+    text: ({ subject }: Detail) =>
+      `${subject} is not a type PyBot can annotate with. Use int, float, str, bool, list, dict, tuple, None, a string enum such as Element, a union with |, or a subscript such as list[int].`,
+    ladder: null,
+  },
   too_large: fixed('This script is over 32 KB. Make it shorter.'),
   too_many_lines: fixed('This script is over 2,000 lines. Make it shorter.'),
   line_too_long: fixed('This line is over 200 characters. Break it into shorter lines.'),

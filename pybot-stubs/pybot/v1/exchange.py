@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pybot.v1.commands import Command
 from pybot.v1.market import Price
+from pybot.v1.enums import Element
 
 
 def is_open() -> bool:
@@ -24,7 +25,7 @@ def highest_bid() -> Price | None:
     ...
 
 
-def quote(symbol: str) -> Price | None:
+def quote(symbol: Element) -> Price | None:
     """Return the open market quote for `symbol`, or `None` when unavailable.
 
     Args:
@@ -36,7 +37,7 @@ def quote(symbol: str) -> Price | None:
     ...
 
 
-def trade(symbol: str) -> Command | None:
+def trade(symbol: Element) -> Command | None:
     """Return the next command to enter market, sell held `symbol` or buy what fits, then leave.
 
     Args:

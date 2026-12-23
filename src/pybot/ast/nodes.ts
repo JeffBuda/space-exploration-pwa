@@ -40,6 +40,8 @@ export interface AliasNode extends Located {
 export interface ParamNode extends Located {
   readonly kind: 'arg';
   readonly name: string;
+  /** The `: type` annotation of a `def` parameter; always null for a lambda parameter. */
+  readonly annotation: Expression | null;
   readonly default: Expression | null;
 }
 
@@ -92,6 +94,8 @@ export interface FunctionDefNode extends Located {
   readonly kind: 'FunctionDef';
   readonly name: string;
   readonly params: readonly ParamNode[];
+  /** The `-> type` annotation, or null when the def has none. */
+  readonly returns: Expression | null;
   readonly body: readonly Statement[];
   readonly decorators: readonly Expression[];
 }

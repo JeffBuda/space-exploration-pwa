@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pybot.v1.enums import Direction, ProbeTier
+from pybot.v1.enums import Direction, Element, ProbeTier
 
 
 class Command:
@@ -80,7 +80,7 @@ def back_to_system() -> Command:
     ...
 
 
-def buy(symbol: str, qty: int) -> Command:
+def buy(symbol: Element, qty: int) -> Command:
     """Buy whole units of an element at the current spaceport market.
 
     Args:
@@ -311,7 +311,7 @@ def load_route() -> Command:
     ...
 
 
-def select_mining_element(symbol: str) -> Command:
+def select_mining_element(symbol: Element) -> Command:
     """Select an element to extract while landed on a celestial body.
 
     Args:
@@ -413,7 +413,7 @@ def scan_system() -> Command:
     ...
 
 
-def sell(symbol: str, qty: int) -> Command:
+def sell(symbol: Element, qty: int) -> Command:
     """Sell whole units of an element from cargo at the current market.
 
     Args:

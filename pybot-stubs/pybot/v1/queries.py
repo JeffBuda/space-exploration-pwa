@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pybot.v1.enums import Element
+
 
 def route_cost(system_id: str) -> tuple[float, float] | None:
     """Compute energy and travel seconds for the cheapest known route to `system_id`.
@@ -61,7 +63,7 @@ def nearest_port() -> str | None:
     ...
 
 
-def best_sell(symbol: str) -> tuple[str, int] | None:
+def best_sell(symbol: Element) -> tuple[str, int] | None:
     """Find the best observed market quote for selling an element symbol.
 
     Args:

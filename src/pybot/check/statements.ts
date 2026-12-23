@@ -10,6 +10,7 @@ import { checkStore } from './resolve';
 import { checkTarget } from './targets';
 import { functionScope, localAssignmentMap } from './scope';
 import { unsupportedDiagnostic } from './unsupported';
+import { definitionAnnotationDiagnostics } from './annotations';
 
 type StatementRule = (statement: Statement, context: Context) => readonly Diagnostic[] | undefined;
 
@@ -155,6 +156,7 @@ function checkDefinition(definition: FunctionDefNode, context: Context): readonl
     ...decoratorDiagnostics(definition),
     ...checkStore(definition.name, definition.span),
     ...defParameterDiagnostics(definition, context, checkExpression),
+    ...definitionAnnotationDiagnostics(definition, context),
     ...checkStatements(definition.body, body),
   ];
 }

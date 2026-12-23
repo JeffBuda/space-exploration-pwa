@@ -92,17 +92,28 @@ export function forStatement(
     : { kind: 'For', target: stored, iter: header.iter, body, orelse, span };
 }
 
-export function param(name: string, defaultValue: Expression | null, span: Span): ParamNode {
-  return { kind: 'arg', name, default: defaultValue, span };
+export function param(
+  name: string,
+  annotation: Expression | null,
+  defaultValue: Expression | null,
+  span: Span
+): ParamNode {
+  return { kind: 'arg', name, annotation, default: defaultValue, span };
+}
+
+/** A def's parameters and `->` return annotation (null when it has none). */
+export interface Signature {
+  readonly params: readonly ParamNode[];
+  readonly returns: Expression | null;
 }
 
 export function functionDef(
   name: string,
-  params: readonly ParamNode[],
+  signature: Signature,
   body: readonly Statement[],
   span: Span
 ): Statement {
-  return { kind: 'FunctionDef', name, decorators: [], params, body, span };
+  return { kind: 'FunctionDef', name, decorators: [], ...signature, body, span };
 }
 
 /** Attaches decorators to a def; any other statement is returned unchanged. */
