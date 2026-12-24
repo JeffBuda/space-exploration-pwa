@@ -1,6 +1,4 @@
-import { useMemo } from 'react';
 import type { StarVisualSpec } from '@/engine/celestialAppearance';
-import { getOrbitStarfield } from '@/engine/systemOrbitVisuals';
 
 const STAR_RADIUS = 14;
 
@@ -33,38 +31,6 @@ export function StarCore({ spec, gradientId }: { spec: StarVisualSpec; gradientI
       />
       <circle r={r * 0.62} fill={spec.color} />
       <circle r={r * 0.3} fill="#ffffff" opacity={0.5} />
-    </g>
-  );
-}
-
-/** Static screen-space backdrop stars, seeded per system so reloads keep the same sky. */
-export function Starfield({
-  originalSeed,
-  systemId,
-  width,
-  height,
-}: {
-  originalSeed: string;
-  systemId: string;
-  width: number;
-  height: number;
-}) {
-  const points = useMemo(
-    () => getOrbitStarfield(originalSeed, systemId, width, height),
-    [originalSeed, systemId, width, height]
-  );
-  return (
-    <g data-testid="orbit-starfield" pointerEvents="none">
-      {points.map((p, i) => (
-        <circle
-          key={`star-${i}`}
-          cx={p.x}
-          cy={p.y}
-          r={p.radius}
-          fill="hsl(var(--foreground))"
-          opacity={p.opacity * 0.5}
-        />
-      ))}
     </g>
   );
 }

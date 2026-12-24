@@ -116,7 +116,11 @@ export const App = () => {
     [systemBodies, state.scannedBodyIds]
   );
   const screenBodies = useMemo(() => Object.values(bodyById), [bodyById]);
-  const [hubBodyId, setHubBodyId] = useState<string | null>(null);
+  const [hubPick, setHubPick] = useState<{ systemId: string; bodyId: string } | null>(null);
+  const hubBodyId = hubPick?.systemId === state.currentLocationId ? hubPick.bodyId : null;
+  const selectHubBody = (bodyId: string | null) =>
+    setHubPick(bodyId ? { systemId: state.currentLocationId, bodyId } : null);
+  const [dockElement, setDockElement] = useState<HTMLElement | null>(null);
   const { nodes: mapNodes, edges: mapEdges } = useKnownMapView(state);
   const [routeError, setRouteError] = useState<string | null>(null);
   const [drawerState, setDrawerState] = useState<DrawerState>('collapsed');
@@ -144,13 +148,8 @@ export const App = () => {
   const showMap = () => {
     setDrawerState('collapsed');
     sheets.onMinimizedChange(true);
-    sheets.onSystemOpenChange(false);
   };
-  const inspectBody = (bodyId: string) => {
-    setHubBodyId(bodyId);
-    sheets.onSystemOpenChange(true);
-  };
-  const stripHandlers = { dispatch, openPanel, showMap, selectHubBody: inspectBody };
+  const stripHandlers = { dispatch, openPanel, showMap, selectHubBody };
   const helpBar: HelpBarControl = {
     nextStrip: showHelpBar ? resolveNextStrip(state, stripHandlers) : undefined,
     visible: showHelpBar,
@@ -208,10 +207,9 @@ export const App = () => {
     node,
     bodies: screenBodies,
     hubBodyId,
-    onHubBodySelect: setHubBodyId,
+    onHubBodySelect: selectHubBody,
     sheets,
-    onInspectSystem: () => sheets.onSystemOpenChange(true),
-    onInspectBody: inspectBody,
+    dockSlot: { element: dockElement, attach: setDockElement },
     summary,
     onContinueRoute: requestEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,

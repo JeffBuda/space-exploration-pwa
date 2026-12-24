@@ -88,69 +88,6 @@ export function cycleDurationForRarity(rarity: ElementRarity): number {
   return CYCLE_DURATION_SECONDS_BY_RARITY[rarity];
 }
 
-// ── Sol celestial bodies (canonical starter system) ─────────────────────
-// Shared by the Star System Hub screen and the App shell wiring. Minable
-// elements are revealed post-scan; cycle durations follow §8 tier durations.
-function solMinable(...symbols: string[]): CelestialBody['minableElements'] {
-  return symbols.map((symbol) => {
-    const element = getElementBySymbol(symbol);
-    return {
-      symbol,
-      extractionDuration: element ? cycleDurationForRarity(element.rarity) : 30,
-    };
-  });
-}
-
-export const SOL_BODIES: CelestialBody[] = [
-  {
-    id: 'mercury',
-    name: 'Mercury',
-    type: 'planet',
-    safety: 'unsafe',
-    preScanHints: ['Fe', 'Si', 'Mg'],
-    scanned: false,
-    minableElements: solMinable('Fe', 'Si', 'Mg'),
-  },
-  {
-    id: 'venus',
-    name: 'Venus',
-    type: 'planet',
-    safety: 'unsafe',
-    preScanHints: ['C', 'S', 'Fe'],
-    scanned: false,
-    minableElements: solMinable('C', 'S', 'Fe'),
-  },
-  {
-    id: 'earth',
-    name: 'Earth',
-    type: 'planet',
-    safety: 'safe',
-    preScanHints: ['H', 'O', 'Fe', 'Si', 'Al'],
-    scanned: false,
-    minableElements: solMinable('H', 'O', 'Fe', 'Si', 'Al'),
-  },
-  {
-    id: 'moon',
-    name: 'Moon',
-    type: 'moon',
-    parentBodyId: 'earth',
-    safety: 'safe',
-    preScanHints: ['Si', 'Fe', 'Al', 'Ca', 'Ti'],
-    scanned: false,
-    minableElements: solMinable('Si', 'Fe', 'Al', 'Ca', 'Ti'),
-  },
-  {
-    id: 'mars',
-    name: 'Mars',
-    type: 'planet',
-    safety: 'safe',
-    preScanHints: ['Fe', 'Si', 'Mg', 'Al', 'Ca'],
-    scanned: false,
-    minableElements: solMinable('Fe', 'Si', 'Mg', 'Al', 'Ca'),
-  },
-];
-
-// ── Element helpers ──────────────────────────────────────────────────────
 export function getElementBySymbol(symbol: string): PeriodicElement | undefined {
   return ELEMENTS.find((e) => e.symbol === symbol);
 }

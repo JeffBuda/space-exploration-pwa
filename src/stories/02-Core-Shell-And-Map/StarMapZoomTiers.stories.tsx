@@ -143,7 +143,7 @@ const SECTOR =
 const NAV =
   'Route planning: system names, one-decimal lane distances, numbered hops along the plan and the contract lane highlighted.';
 const SYSTEM =
-  'Scanned systems open into their host star, planets and moons in the orbit view art. Unscanned systems stay single dots.';
+  'Scanned systems open into their host star, planets and moons in the orbit art. Unscanned systems stay single dots.';
 const DEEP =
   'Deep zoom: crisp text under each body with its Unsafe warning (scanned unsafe bodies only) and its elements marked held (●), discovered (✓) or unseen (?); a starport lists its stock with bids and an ellipsis for the rest.';
 const OVERLAP =

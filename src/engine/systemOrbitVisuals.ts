@@ -184,27 +184,3 @@ export function getOrbitBodyVisuals(
     markings: surface.markings,
   };
 }
-
-export interface OrbitStarfieldPoint {
-  readonly x: number;
-  readonly y: number;
-  readonly radius: number;
-  readonly opacity: number;
-}
-
-/** Static screen-space backdrop stars for a system, seeded so reloads keep the same sky. */
-export function getOrbitStarfield(
-  originalSeed: string,
-  systemId: string,
-  width: number,
-  height: number,
-  count = 72
-): readonly OrbitStarfieldPoint[] {
-  const rng = createScopedRng(`${originalSeed}::orbit-starfield::${systemId}`);
-  return Array.from({ length: count }, () => ({
-    x: rng() * width,
-    y: rng() * height,
-    radius: randRange(rng, 0.5, 1.4),
-    opacity: randRange(rng, 0.12, 0.65),
-  }));
-}

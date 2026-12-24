@@ -219,7 +219,6 @@ describe('Hub delivery', () => {
         activeContracts: [held()],
       },
     });
-    await userEvent.click(screen.getByRole('button', { name: /Inspect System/ }));
     await userEvent.click(screen.getByRole('button', { name: /Complete Delivery/ }));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'COMPLETE_CONTRACT',

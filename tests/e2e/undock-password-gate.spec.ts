@@ -99,7 +99,7 @@ test('a winning d100 assist completes the undock to the system hub', async ({ pa
   await page.getByRole('button', { name: /Undock to System Orbit/ }).click();
   await page.getByRole('button', { name: /Flip a Quark/ }).click();
   await acknowledgeHeldResult(page);
-  await expect(page.getByRole('button', { name: /Inspect System/ })).toBeVisible();
+  await expect(page.getByTestId('map-dock')).toBeVisible();
   await expect(page.getByRole('button', { name: /Undock to System Orbit/ })).toHaveCount(0);
 });
 
@@ -117,6 +117,6 @@ test('a losing d100 assist blocks the undock and puts the ship back in the space
 test('an ungated undock goes straight to the system hub, no briefing', async ({ page }) => {
   await seedDocked(page, dockedWithOutcome({ triggered: false }));
   await page.getByRole('button', { name: /Undock to System Orbit/ }).click();
-  await expect(page.getByRole('button', { name: /Inspect System/ })).toBeVisible();
+  await expect(page.getByTestId('map-dock')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start Breach', exact: true })).toHaveCount(0);
 });

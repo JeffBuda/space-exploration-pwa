@@ -179,19 +179,19 @@ describe('locked loop sheets (mining, ambush loss)', () => {
 });
 
 describe('the hub dock and the transit stage', () => {
-  it('the hub dock has one cyan CTA and the system sheet swaps it for its own', async () => {
-    renderPhase('STAR_SYSTEM_HUB');
-    expect(cyan(screen.getByTestId('screen-action-dock'))).toHaveLength(1);
-    await userEvent.click(screen.getByRole('button', { name: /Inspect System/ }));
+  it('the hub dock has one cyan CTA, also while a body is picked', async () => {
+    renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     expect(screen.getAllByTestId('screen-action-dock')).toHaveLength(1);
     expect(cyan(screen.getByTestId('screen-action-dock'))).toHaveLength(1);
-    expect(screen.queryByTestId('map-dock')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('phase-sheet')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: `Inspect ${BODY?.name}` }));
+    expect(cyan(screen.getByTestId('screen-action-dock'))).toEqual([`Scan ${BODY?.name}`]);
   });
 
   it('inspecting never changes the phase: no phase action is dispatched until a commit CTA', async () => {
-    renderPhase('STAR_SYSTEM_HUB');
-    await userEvent.click(screen.getByRole('button', { name: /Inspect System/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Minimize Sol System' }));
+    renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
+    await userEvent.click(screen.getByRole('button', { name: `Inspect ${BODY?.name}` }));
+    await userEvent.click(screen.getByRole('button', { name: `Deselect ${BODY?.name}` }));
     expect(dispatch.mock.calls.filter(([action]) => action.type !== 'TICK')).toEqual([]);
   });
 

@@ -9,7 +9,7 @@ export interface SystemInfoPeekCardProps {
   /** The ship's own system: it is never a frontier, whatever the node flag says. */
   isCurrent?: boolean;
   onClose: () => void;
-  /** The peek's actions (Scan System, Inspect system); at most one primary. */
+  /** The peek's actions (Scan System); at most one primary. */
   actions?: ReactNode;
 }
 

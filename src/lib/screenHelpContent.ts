@@ -68,7 +68,7 @@ const STAR_SYSTEM_HUB_HELP = screenHelpEntry(
   'Star System',
   "You're in a star system while solar arrays recharge Energy. Choose what to inspect or where to fly.",
   [
-    'Inspect First: Tap a planet, moon or the port on the map to read it. Nothing changes until you press Scan or Back to Spaceport.',
+    'Inspect First: Zoom in, then tap a planet or moon to read it. Nothing changes until you press Scan or Back to Spaceport.',
     'Plot a Course: In Edit Route, tap a star to add a hop. In Inspect, tap to read; your route stays put.',
     'Scan the System: Reveal the lanes out of here before you plot past it.',
     'Begin Transit: Launch when your Energy covers the first hop.',

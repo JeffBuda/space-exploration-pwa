@@ -18,6 +18,7 @@ export type MapStageCanvasProps = Omit<
   | 'onInfoModeNodeTap'
   | 'onBodyTap'
   | 'onPortTap'
+  | 'onBackgroundTap'
   | 'locked'
   | 'sheetDocked'
   | 'toolbarInfo'
@@ -26,12 +27,8 @@ export type MapStageCanvasProps = Omit<
 export interface MapStageProps extends MapStageCanvasProps {
   /** Edit Route mode: a tap on another system goes to the route planner. */
   onEditModeNodeTap: (nodeId: string) => void;
-  /** Inspect-first: the ship's own system (either mode) opens its orbit sheet. */
-  onInspectCurrentSystem?: () => void;
-  /** Inspect-first: a body of the ship's own system was tapped at deep zoom. */
-  onInspectBody?: (bodyId: string) => void;
-  /** Inspect-first: the ship's own Spaceport was tapped at deep zoom. */
-  onInspectPort?: () => void;
+  /** Inspect-first: a body of the ship's own system was picked (null clears the pick). */
+  onSelectBody?: (bodyId: string | null) => void;
   /** The planned route's peek and its stop list; null/omitted when nothing is planned. */
   routeSheet?: RouteSheetView | null;
   summary?: RouteSummary;
@@ -121,13 +118,13 @@ function useSheetDock(locked: boolean, covered: boolean, toolbarInfo: ReactNode)
  * MapStage — the Star Map as the main screen. It owns the Edit Route / Inspect mode and the
  * system telemetry peek; every game phase renders its contextual sheet as `children` over it, so
  * the map (zoom, pan, mode) stays mounted underneath. Switching mode never touches the route, an
- * Inspect tap never reaches the route planner, and a tap on the ship's own system opens its orbit
- * sheet instead of editing the route. On a phone, while a sheet covers the map or a blocking one
+ * Inspect tap never reaches the route planner, and a tap on the ship's own system zooms to its
+ * orbits instead of editing the route. On a phone, while a sheet covers the map or a blocking one
  * holds the ship, the whole map is `inert`; on desktop it never is. The sheet layer covers the map region only: the route peek
  * under it stays visible and in reach, and a folded sheet's peek bar rests right above it.
  */
 export function MapStage(props: MapStageProps) {
-  const { onEditModeNodeTap, onInspectCurrentSystem, onInspectBody, onInspectPort } = props;
+  const { onEditModeNodeTap, onSelectBody } = props;
   const { locked = false, covered = false, nodePeek, canvasOverlay, children } = props;
   const [mode, setMode] = useState<MapInteractionMode>(props.defaultMode ?? 'edit_route');
   const [inspectedId, setInspectedId] = useState<string | null>(props.defaultInspectedId ?? null);
@@ -139,30 +136,14 @@ export function MapStage(props: MapStageProps) {
     props.toolbarInfo
   );
 
-  const handleEditTap = useCallback(
-    (nodeId: string) => {
-      if (nodeId === props.currentLocationId && onInspectCurrentSystem) {
-        onInspectCurrentSystem();
-        return;
-      }
-      onEditModeNodeTap(nodeId);
-    },
-    [props.currentLocationId, onInspectCurrentSystem, onEditModeNodeTap]
-  );
   const handleBodyTap = useCallback(
     (systemId: string, bodyId: string) => {
-      if (systemId === props.currentLocationId && onInspectBody) onInspectBody(bodyId);
+      if (systemId === props.currentLocationId && onSelectBody) onSelectBody(bodyId);
       else setInspectedId(systemId);
     },
-    [props.currentLocationId, onInspectBody]
+    [props.currentLocationId, onSelectBody]
   );
-  const handlePortTap = useCallback(
-    (systemId: string) => {
-      if (systemId === props.currentLocationId && onInspectPort) onInspectPort();
-      else setInspectedId(systemId);
-    },
-    [props.currentLocationId, onInspectPort]
-  );
+  const handleBackgroundTap = useCallback(() => onSelectBody?.(null), [onSelectBody]);
 
   return (
     <div data-testid="map-stage" className="flex h-full min-h-0 flex-col">
@@ -189,10 +170,14 @@ export function MapStage(props: MapStageProps) {
               inspectedNodeId={inspectedId}
               toolbarInfo={inlineInfo}
               onModeChange={setMode}
-              onEditModeNodeTap={handleEditTap}
+              frameSystemId={props.frameSystemId}
+              selectedBodyId={props.selectedBodyId}
+              dock={props.dock}
+              onEditModeNodeTap={onEditModeNodeTap}
               onInfoModeNodeTap={setInspectedId}
               onBodyTap={handleBodyTap}
-              onPortTap={handlePortTap}
+              onPortTap={setInspectedId}
+              onBackgroundTap={handleBackgroundTap}
             />
             {inlineInfo ? null : canvasOverlay}
           </div>

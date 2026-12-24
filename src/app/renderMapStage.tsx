@@ -4,6 +4,8 @@ import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { canEngageWarp } from '@/engine/actionRules';
 import { MapStage } from '@/components/map/MapStage';
 import { MapDock } from '@/components/map/MapDock';
+import type { MapDockSlot } from '@/components/map/StarMapCanvas';
+import { buildHubDockActions } from '@/app/hubDock';
 import { isPyBotEnabled } from '@/lib/featureFlags';
 import { pybotPillView } from '@/lib/pybotView';
 import type { HubView } from '@/app/shellTypes';
@@ -16,8 +18,8 @@ export interface MapStageOptions {
   locked?: boolean;
   /** A dismissible sheet is open over the map: it is out of reach until the sheet folds away. */
   covered?: boolean;
-  /** At a hub the ship's own system, bodies and Spaceport open the inspect-first system sheet. */
-  inspectsSystem?: boolean;
+  /** At a hub the map frames the ship's own system, lets its bodies be picked and docks the hub's actions. */
+  hub?: boolean;
   /** Floats over the bottom of the map (the in-transit countdown). */
   canvasOverlay?: ReactNode;
   /** Desktop stand-in for `canvasOverlay`, in the map toolbar beside the mode switch. */
@@ -40,7 +42,7 @@ export function renderMapStage(
   edges: RouteEdge[],
   options: MapStageOptions = {}
 ): ReactNode {
-  const { locked, covered, inspectsSystem = false, canvasOverlay, toolbarInfo } = options;
+  const { locked, covered, hub = false, canvasOverlay, toolbarInfo } = options;
   const { sheet, canScan = true } = options;
   const data = buildMapStageData(state, nodes, edges, view.summary);
   const focusId = view.contracts.focus.destinationId;
@@ -60,9 +62,10 @@ export function renderMapStage(
       canvasOverlay={canvasOverlay}
       toolbarInfo={toolbarInfo}
       onEditModeNodeTap={view.onEditModeNodeTap}
-      onInspectCurrentSystem={inspectsSystem ? view.onInspectSystem : undefined}
-      onInspectBody={inspectsSystem ? view.onInspectBody : undefined}
-      onInspectPort={inspectsSystem ? view.onInspectSystem : undefined}
+      frameSystemId={hub ? state.currentLocationId : null}
+      selectedBodyId={hub ? view.hubBodyId : null}
+      onSelectBody={hub ? view.onHubBodySelect : undefined}
+      dock={hub ? hubDockSlot(state, view) : undefined}
       onEngageWarp={view.onContinueRoute}
       onClearRoute={view.onClearRoute}
       onRemoveStopAtIndex={view.onRemoveStopAtIndex}
@@ -70,7 +73,6 @@ export function renderMapStage(
         onScanSystem: canScan ? view.onScanSystem : undefined,
         isCurrentSystemScanned: view.isCurrentSystemScanned,
         currentEnergy: state.currentEnergy,
-        onInspectSystem: inspectsSystem ? view.onInspectSystem : undefined,
       }}
     >
       {sheet}
@@ -78,29 +80,28 @@ export function renderMapStage(
   );
 }
 
-/** The dock under the map at a star system hub: look, dock, probe and run the course. */
-export function renderMapDock(state: GameState, view: HubView): ReactNode {
-  const { node, dispatch } = view;
-  return (
-    <MapDock
-      route={{
-        summary: view.summary,
-        hasCourse: state.activeRoute.length > 0,
-        warpAvailable: canEngageWarp(state.gamePhase),
-        currentEnergy: state.currentEnergy,
-        maxEnergy: state.maxEnergy,
-        needsScan: !view.isCurrentSystemScanned,
-        onScanSystem: view.onScanSystem,
-        onSaveCourse: view.onSaveCourse,
-        onClearRoute: view.onClearRoute,
-        onEngageWarp: view.onContinueRoute,
-      }}
-      onInspectSystem={view.onInspectSystem}
-      onOpenSpaceport={
-        node.hasSpaceport
-          ? () => dispatch({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } })
-          : undefined
-      }
-    />
-  );
+/** The hub's dock: mounts in the shell's dock slot and reads the map's zoom tier to pick its actions. */
+function hubDockSlot(state: GameState, view: HubView): MapDockSlot {
+  const route = {
+    summary: view.summary,
+    hasCourse: state.activeRoute.length > 0,
+    warpAvailable: canEngageWarp(state.gamePhase),
+    currentEnergy: state.currentEnergy,
+    maxEnergy: state.maxEnergy,
+    needsScan: !view.isCurrentSystemScanned,
+    onScanSystem: view.onScanSystem,
+    onSaveCourse: view.onSaveCourse,
+    onClearRoute: view.onClearRoute,
+    onEngageWarp: view.onContinueRoute,
+  };
+  const hub = buildHubDockActions(state, view);
+  return {
+    target: view.dockSlot.element,
+    render: (tier) => <MapDock route={route} tier={tier} hub={hub} />,
+  };
+}
+
+/** The shell's dock for a hub: an empty mount that the map fills with its tier-aware actions. */
+export function renderMapDock(view: HubView): ReactNode {
+  return <div ref={view.dockSlot.attach} className="contents" data-testid="map-dock-slot" />;
 }
