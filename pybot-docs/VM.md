@@ -24,7 +24,7 @@ flowchart LR
 5. **PyBotVM Execution:** Evaluates top-level statements once and invokes `main()`. Every statement, expression, allocation, collection copy, and host query is metered against deterministic budgets.
 6. **Command Planning:** A returned command value is translated through the PlayKit intent ledger and shadow-reduced against the current `GameState`. Any illegal or no-op command raises `CommandRejected` at the command's call site.
 
-## 2. Execution Models: AutoPylot vs. Recon Probes
+## 2. Execution Models: AutoPylot, Recon Probes and Freighter Bots
 
 ### Ship AutoPylot Runner
 
@@ -51,9 +51,17 @@ Recon Probes run inside the deterministic turn-based NPC envelope (`src/engine/n
 - **Pre-Flight Hop Guard & Auto-Retirement:** Before departing on a hyperlane leg, the engine verifies remaining light-year range covers the full distance. If no affordable unvisited hop remains (`out_of_range` or `dead_end`), the probe is automatically retired, logged to **Comms → Log (Probe)**, and surfaced in `probes.retired_notice` while preserving all revealed systems, scanned bodies, and cataloged elements.
 - **Fault Isolation:** If a probe script faults, only that probe transitions to `faulted`, preserving its `memory` and last logs without affecting the ship or other probes.
 
+### Freighter Bots
+
+A Freighter Bot script runs through the same pure entry point as a probe script (`runEntityScript` in `src/pybot/host/entityRun.ts`), so a run follows the same steps: Check under the `freighter` target, run under the limits, then read the returned value.
+
+- **Own imports:** A freighter script imports `pybot.v1.freighter` (`route`, `trade`, `log`, `notes`). Check refuses every ship and probe module, the ship records and the ship verbs, so a freighter script cannot reach the player's credits.
+- **One command per run:** `main()` returns a `buy`, `sell` or `depart` command, or `None` to wait. A quantity that is not a positive whole number is `CommandRejected`.
+- **Fault Isolation:** If a freighter script faults, only that freighter stops. Its `memory` and random state roll back and its logs are kept.
+
 ## 3. Budgets and Limits
 
-All runtime and source caps come from `PYBOT_LIMITS`, `DEFAULT_VM_LIMITS`, and `PROBE_VM_LIMITS` in `src/pybot/limits.ts`:
+All runtime and source caps come from `PYBOT_LIMITS`, `DEFAULT_VM_LIMITS`, and `PROBE_VM_LIMITS` in `src/pybot/limits.ts`. Freighter Bots run under `FREIGHTER_VM_LIMITS`, which equals `PROBE_VM_LIMITS`:
 
 | Limit                             | Ship AutoPylot              | Recon Probe                 | Fault on Exceed                  |
 | --------------------------------- | --------------------------- | --------------------------- | -------------------------------- |
@@ -93,7 +101,7 @@ PyBotVM runs are **transactional**:
 | `memory` writes                                                                      | Yes            | Yes               | **Rolled back** to pre-run snapshot |
 | `random` MT19937 state                                                               | Yes            | Yes               | **Rolled back** to pre-run snapshot |
 | `print()` console lines                                                              | Yes            | Yes               | **Preserved** for debugging         |
-| `pybot.v1.probe.log` entries                                                         | Yes            | Yes               | **Preserved** for debugging         |
+| `pybot.v1.probe.log` / `pybot.v1.freighter.log` entries                              | Yes            | Yes               | **Preserved** for debugging         |
 | `pybot.v1.debug.*` trace events                                                      | Yes            | Yes               | **Preserved** for debugging         |
 | Usage counters (`instructions`, `allocations`, `copied`, `peakStack`, `memoryBytes`) | Yes            | Yes               | **Preserved** for telemetry         |
 
@@ -120,9 +128,9 @@ PyBotVM runs are **transactional**:
 | `SyntaxError`       | Python   | Invalid syntax or wildcard import (`import *`)                                                                      |
 | `ImportError`       | Python   | Disallowed module, relative import, or unknown member name                                                          |
 | `ReturnTypeError`   | PyBot    | `main()` returned something other than a command value or `None`                                                    |
-| `BudgetExceeded`    | PyBot    | Exceeded per-run instruction cap (`10,000` ship / `2,000` probe)                                                    |
+| `BudgetExceeded`    | PyBot    | Exceeded per-run instruction cap (`10,000` ship / `2,000` probe or freighter)                                       |
 | `AllocationLimit`   | PyBot    | Exceeded `10,000` collection allocations or `200,000` copied elements                                               |
 | `MemoryLimit`       | PyBot    | Serialised `memory` exceeded `64 KB`, string exceeded `64 KB`, or collection exceeded `10,000` items                |
 | `MemoryTypeError`   | PyBot    | Attempted to store a non-JSON value (tuple, record, command, function, `nan`, `inf`, or int-keyed dict) in `memory` |
 | `CommandRejected`   | PyBot    | Returned command is illegal in the current phase, failed validation, or would change nothing                        |
-| `NotYetSupported`   | PyBot    | Invoked a probe-only API without a probe host or an unimplemented host hook                                         |
+| `NotYetSupported`   | PyBot    | Invoked a probe or freighter API without its host, or an unimplemented host hook                                    |

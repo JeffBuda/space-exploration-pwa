@@ -35,14 +35,26 @@ export interface ProbeHostApi {
   readonly canAffordHop: (edgeId: string) => Value;
 }
 
+/** Fog-safe host bindings for Freighter Bot scripts (the internal `host.freighter` service). */
+export interface FreighterHostApi {
+  readonly here: () => Value;
+  readonly cargo: () => Value;
+  readonly lanes: () => Value;
+  readonly quote: (symbol: string) => Value;
+  readonly held: (symbol: string) => Value;
+  readonly freeSpace: () => Value;
+  readonly secondsTo: (nodeId: string) => Value;
+}
+
 /** Whether the host would accept a command value if the script returned it now (`is_legal_action`, API.md section 3). */
 export type CommandAcceptor = (verb: string, args: readonly CommandArg[]) => boolean;
 
-/** What the host gives one run: its globals, its native queries, and optional probe host bindings. */
+/** What the host gives one run: its globals, its native queries, and optional probe or freighter host bindings. */
 export interface Host {
   readonly global: HostScope;
   readonly query: QueryRunner;
   readonly probe?: ProbeHostApi;
+  readonly freighter?: FreighterHostApi;
   readonly accepts?: CommandAcceptor;
 }
 
@@ -52,6 +64,7 @@ export interface HostedGlobals {
   readonly built: ReadonlySet<string>;
   readonly query: QueryRunner;
   readonly probe?: ProbeHostApi;
+  readonly freighter?: FreighterHostApi;
   readonly accepts?: CommandAcceptor;
 }
 

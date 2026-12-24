@@ -23,13 +23,28 @@ export function callVerb(
   if (spec === undefined) {
     return failure(state, errorAt('NameError', `name '${name}' is not defined`, span));
   }
-  const arity = arityFault(name, spec.params.length, args.length, span);
+  return callCommand(state, { name, params: spec.params }, args, span);
+}
+
+/** A command value's name and the typed parameters it takes. */
+export interface CommandShape {
+  readonly name: string;
+  readonly params: readonly VerbParam[];
+}
+
+/** Checks the arguments of a call against `shape` and returns its command value; nothing runs. */
+export function callCommand(
+  state: VmState,
+  shape: CommandShape,
+  args: readonly Value[],
+  span: Span
+): Step<Value> {
+  const { name, params } = shape;
+  const arity = arityFault(name, params.length, args.length, span);
   if (arity !== undefined) {
     return failure(state, arity);
   }
-  const checked = collect(
-    spec.params.map((param, index) => checkArg(name, param, args[index], span))
-  );
+  const checked = collect(params.map((param, index) => checkArg(name, param, args[index], span)));
   return checked.ok
     ? done(state, commandValue(name, checked.value, span))
     : failure(state, checked.error);

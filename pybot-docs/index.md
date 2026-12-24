@@ -32,17 +32,17 @@ What happens when this script runs:
 4. During `Phase.MINIGAME`, the host skips invoking `main()` and automatically resolves the minigame using the seeded d100 roll.
 5. Otherwise `main()` prints a status line to the PyBot console and returns `None` (idle until the next state change or 10-second heartbeat).
 
-## AutoPylot vs. Recon Probes
+## AutoPylot vs. Recon Probes vs. Freighter Bots
 
-| Feature                    | Ship AutoPylot                                                            | Recon Probe                                                                      |
-| -------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Primary modules            | `pybot.v1` (`ship`, `cargo`, `exchange`, `flight`, `notes`, enums, verbs) | `pybot.v1.probe` (`recon`, `log`, `notes`) + `pybot.{telemetry,sensors,nav,log}` |
-| Debugging hooks            | `pybot.v1.debug` (`breakpoint`, `watch`, `dump_memory`)                   | `pybot.v1.debug` (`breakpoint`, `watch`, `dump_memory`)                          |
-| Standard modules           | `math`, `random`                                                          | `math`, `random`                                                                 |
-| Instruction budget per run | `10,000`                                                                  | `2,000`                                                                          |
-| Call depth / Allocations   | `64` frames / `10,000` allocations                                        | `64` frames / `10,000` allocations                                               |
-| Persistent JSON memory     | `64 KB` per run (`memory` dict or `notes`)                                | `64 KB` per probe (`notes` or `memory`)                                          |
-| Fog of war                 | Sees only revealed systems, scanned bodies, and open port screens         | Sees only its current system, visible edges, and scanned bodies                  |
+| Feature                    | Ship AutoPylot                                                            | Recon Probe                                                                      | Freighter Bot                                                           |
+| -------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Primary modules            | `pybot.v1` (`ship`, `cargo`, `exchange`, `flight`, `notes`, enums, verbs) | `pybot.v1.probe` (`recon`, `log`, `notes`) + `pybot.{telemetry,sensors,nav,log}` | `pybot.v1.freighter` (`route`, `trade`, `log`, `notes`)                 |
+| Debugging hooks            | `pybot.v1.debug` (`breakpoint`, `watch`, `dump_memory`)                   | `pybot.v1.debug` (`breakpoint`, `watch`, `dump_memory`)                          | `pybot.v1.debug` (`breakpoint`, `watch`, `dump_memory`)                 |
+| Standard modules           | `math`, `random`                                                          | `math`, `random`                                                                 | `math`, `random`                                                        |
+| Instruction budget per run | `10,000`                                                                  | `2,000`                                                                          | `2,000`                                                                 |
+| Call depth / Allocations   | `64` frames / `10,000` allocations                                        | `64` frames / `10,000` allocations                                               | `64` frames / `10,000` allocations                                      |
+| Persistent JSON memory     | `64 KB` per run (`memory` dict or `notes`)                                | `64 KB` per probe (`notes` or `memory`)                                          | `64 KB` per freighter (`notes` or `memory`)                             |
+| Fog of war                 | Sees only revealed systems, scanned bodies, and open port screens         | Sees only its current system, visible edges, and scanned bodies                  | Sees only its own port's quotes, the lanes out of it, and its own cargo |
 
 ## Where to Go Next
 
