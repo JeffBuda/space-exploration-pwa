@@ -1,0 +1,59 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { seededTestBot } from '@/test/hackBotFixtures';
+import type { HackBotRecord } from '@/engine/hackBot.types';
+import { HackBotEncounterBanner } from './HackBotEncounterBanner';
+import { expectNoNpcWord } from '@/test/noNpcCopy';
+
+function bot(overrides: Partial<HackBotRecord>): HackBotRecord {
+  return seededTestBot(overrides);
+}
+
+function renderBanner(bots: readonly HackBotRecord[], affordable = true) {
+  const onBreach = vi.fn();
+  const view = render(
+    <HackBotEncounterBanner
+      bots={bots}
+      breach={{ costCredits: 30, affordable }}
+      onBreach={onBreach}
+    />
+  );
+  return { onBreach, view };
+}
+
+describe('HackBotEncounterBanner', () => {
+  it('renders nothing when no freighter is docked here', () => {
+    const { view } = renderBanner([]);
+    expect(view.container).toBeEmptyDOMElement();
+  });
+
+  it('offers a breach with its credit cost to an unhacked freighter', async () => {
+    const { onBreach } = renderBanner([bot({ id: 'a', hijacked: false })]);
+    await userEvent.click(screen.getByRole('button', { name: 'Hack Bot (30 cr)' }));
+    expect(onBreach).toHaveBeenCalledWith('a');
+  });
+
+  it('disables the breach when the player cannot pay for it', () => {
+    renderBanner([bot({ id: 'a', hijacked: false })], false);
+    expect(screen.getByRole('button', { name: 'Hack Bot (30 cr)' })).toBeDisabled();
+  });
+
+  it('says so after a failed breach and still offers another', () => {
+    renderBanner([bot({ id: 'a', hijacked: false, breachAttempts: 1 })]);
+    expect(screen.getByText(/The breach failed/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hack Bot (30 cr)' })).toBeEnabled();
+  });
+
+  it('points a hacked freighter to Comms instead of breaching it again', () => {
+    renderBanner([bot({ id: 'a', hijacked: true, status: 'FAULT' })]);
+    expect(screen.getByText('FAULT')).toBeInTheDocument();
+    expect(screen.getByText(/Edit it in Comms/)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('renders no NPC wording in visible text', () => {
+    renderBanner([bot({ id: 'a', hijacked: false })]);
+    expectNoNpcWord(document.body.textContent);
+  });
+});

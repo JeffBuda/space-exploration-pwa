@@ -1,6 +1,6 @@
 import type { DrawerTabId } from '@/lib/featureFlags';
 import type { ShellTabId } from '@/lib/shellTabs';
-import { ShellSubTabBar } from './ShellSubTabBar';
+import { ShellSubTabBar, type ShellSubTabBarProps } from './ShellSubTabBar';
 
 export interface ShellPanelContext {
   /** Switches the sub-tab of the phone tab that is showing. */
@@ -17,11 +17,13 @@ export function ShellPanelFrame({
   tab,
   panel,
   ctx,
+  badges,
   children,
 }: {
   tab: ShellTabId;
   panel: DrawerTabId;
   ctx: ShellPanelContext;
+  badges?: ShellSubTabBarProps['badges'];
   children: React.ReactNode;
 }) {
   return (
@@ -31,6 +33,7 @@ export function ShellPanelFrame({
         panel={panel}
         showDeveloper={ctx.showDeveloper}
         keyboardOpen={ctx.keyboardOpen}
+        badges={badges}
         onPanelChange={ctx.onPanelChange}
       />
       <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>

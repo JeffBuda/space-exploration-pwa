@@ -3,6 +3,7 @@ import {
   Atom,
   Bug,
   Code2,
+  Bot,
   CreditCard,
   FileText,
   ListChecks,
@@ -11,6 +12,7 @@ import {
   Rocket,
   Save,
   Scale,
+  StickyNote,
   Trophy,
 } from 'lucide-react';
 import type { DrawerTabId } from '@/lib/featureFlags';
@@ -24,6 +26,8 @@ export const TAB_ICONS: Record<DrawerTabId, ElementType> = {
   log: FileText,
   financials: Scale,
   loans: CreditCard,
+  notes: StickyNote,
+  hackedBots: Bot,
   game: Save,
   achievements: Trophy,
   next: ListChecks,
@@ -38,6 +42,8 @@ export const TAB_LABELS: Record<DrawerTabId, string> = {
   log: 'Log',
   financials: 'Financials',
   loans: 'Loans',
+  notes: 'Notes',
+  hackedBots: 'Hacked Bots',
   game: 'Game',
   achievements: 'Goals',
   next: 'Next',

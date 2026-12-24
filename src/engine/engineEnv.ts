@@ -4,6 +4,7 @@
  */
 import { lookup } from '@/lib/records';
 import { createScopedRng, randomIntInclusive } from './codexNaming';
+import type { HackBotTurnEvaluator } from './hackBotTurn.types';
 import type { MinigameBinding } from './minigames/bind';
 import type { MinigameKind, MinigameTrigger } from './minigames/minigame.types';
 
@@ -21,6 +22,11 @@ export interface MinigameRegistry {
 
 export interface EngineEnv {
   readonly minigames: MinigameRegistry;
+  /**
+   * Runs one freighter script turn. Without it freighters stand still: the engine never learns which
+   * language the scripts are in, so the composition root hands in the runner.
+   */
+  readonly hackBotTurns?: HackBotTurnEvaluator;
 }
 
 /** `candidates` are in list order, so a key picks the same game in every run of one build. */

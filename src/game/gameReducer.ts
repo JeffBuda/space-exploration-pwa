@@ -6,12 +6,17 @@ import { registryOf } from '@/engine/engineEnv';
 import { createGameReducer } from '@/engine/gameStateMachine';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { withStateTransitionLogging, type StateTransitionLogEntry } from '@/engine/stateLogger';
+import { createPyBotFreighterTurnEvaluator } from '@/lib/pybotFreighterRunner';
 import { MINIGAME_DEFS } from '@/minigames';
 
 export const gameMinigameRegistry = registryOf(MINIGAME_DEFS);
 
+/** Runs freighter scripts on the real PyBot VM; the reducer and the offline path share it. */
+export const gameHackBotTurns = createPyBotFreighterTurnEvaluator();
+
 export const gameReducer = createGameReducer({
   minigames: gameMinigameRegistry,
+  hackBotTurns: gameHackBotTurns,
 });
 
 export interface LoggedReduction {

@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { createInitialGameState, type GameAction, type GameState } from './gameStateMachine';
-import { gameReducer } from '@/game/gameReducer';
+import { quickFleetReducer } from '@/test/quickFleetReducer';
 import { MAX_ACTIVE_CONTRACTS } from './constants';
 import { deepFreeze } from '@/test/deepFreeze';
 import { CONTRACT_CATALOG, PORT_MARKET } from '@/test/gameFixtures';
@@ -152,7 +152,7 @@ describe('global invariants', { timeout: fuzzTimeout(120_000) }, () => {
         (seed, actions) => {
           let prior = createInitialGameState(seed);
           for (const action of actions) {
-            const next = gameReducer(deepFreeze(prior), action);
+            const next = quickFleetReducer(deepFreeze(prior), action);
             assertGlobalInvariants(next);
             expect(
               isSubsetOf(prior.revealedNodeIds, next.revealedNodeIds),

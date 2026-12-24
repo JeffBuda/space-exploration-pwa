@@ -192,6 +192,24 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   PROBE_CLEAR_FAULT: { type: 'PROBE_CLEAR_FAULT', payload: { probeId: 'p1' } },
   DISMISS_PROBE_NOTICE: { type: 'DISMISS_PROBE_NOTICE' },
   ACK_DISCOVERY: { type: 'ACK_DISCOVERY' },
+  NOTE_CREATE: { type: 'NOTE_CREATE', payload: { title: 't', body: 'b' } },
+  NOTE_UPDATE: { type: 'NOTE_UPDATE', payload: { id: 'note-1', patch: { body: 'x' } } },
+  NOTE_DELETE: { type: 'NOTE_DELETE', payload: { id: 'note-1' } },
+  HACK_BOT_ARM: {
+    type: 'HACK_BOT_ARM',
+    payload: { botId: 'bot-1', source: '', isRestoredDefault: true },
+  },
+  HACK_BOT_COPY_TO_NOTE: {
+    type: 'HACK_BOT_COPY_TO_NOTE',
+    payload: { botId: 'bot-1', currentEditorSource: 'x' },
+  },
+  HACK_BOT_BREACH: { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } },
+  HACK_BOT_SET_SETTLEMENT: {
+    type: 'HACK_BOT_SET_SETTLEMENT',
+    payload: { botId: 'bot-1', settlement: 'skim' },
+  },
+  HACK_BOT_PAUSE: { type: 'HACK_BOT_PAUSE', payload: { botId: 'bot-1' } },
+  HACK_BOT_RESUME: { type: 'HACK_BOT_RESUME', payload: { botId: 'bot-1' } },
   DISMISS_FINANCIAL_ALERT: { type: 'DISMISS_FINANCIAL_ALERT' },
   DEBUG_SET_BANKRUPTCY_LIMIT: {
     type: 'DEBUG_SET_BANKRUPTCY_LIMIT',
@@ -289,9 +307,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (71 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(71);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(71);
+  it('the action table covers the whole GameAction union (80 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(80);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(80);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -853,11 +871,12 @@ describe('TICK', () => {
     ALL_PHASES.filter(
       (p) => !['IN_TRANSIT', 'ORBITING_BODY', 'MINIGAME', 'LANDED_MINING'].includes(p)
     )
-  )('in %s only regenerates energy (plus maintenance accrual)', (phase) => {
+  )('in %s only regenerates energy (plus maintenance accrual and the freighter fleet)', (phase) => {
     const state = { ...PHASE_STATES[phase], currentEnergy: 50 };
     const r = run(state, tick(30));
     expect({
       ...r,
+      hackBots: state.hackBots,
       currentEnergy: 50,
       elapsedSeconds: state.elapsedSeconds,
       totalElapsedSeconds: state.totalElapsedSeconds,
@@ -865,6 +884,7 @@ describe('TICK', () => {
       pendingMaintenanceCredits: state.pendingMaintenanceCredits,
     }).toEqual(state);
     expect(r.elapsedSeconds).toBe(30);
+    if (phase === 'END_GAME') expect(r.hackBots).toEqual(state.hackBots);
     // A finished run no longer accrues maintenance.
     expect(r.hourlyRemainderSeconds).toBe(
       phase === 'END_GAME' ? state.hourlyRemainderSeconds : state.hourlyRemainderSeconds + 30
@@ -1910,6 +1930,7 @@ describe('regression: TIME_SKIP_CLICK arrival parity with TICK', () => {
     const viaSkip = run(state, skipTo(true));
     expect(viaSkip.gamePhase).toBe('SPACEPORT_WELCOME');
     const ignoreRegenAndClock = {
+      hackBots: [],
       currentEnergy: 0,
       elapsedSeconds: 0,
       totalElapsedSeconds: 0,
@@ -2535,6 +2556,27 @@ describe('9b. PyBot lifecycle and atomic step actions', () => {
 
 // 10. Coverage ledger — runs last (vitest executes a file's tests in order)
 // ═════════════════════════════════════════════════════════════════════════════
+
+describe('Comms notes actions', () => {
+  it('exercises the notes and hacked-bot actions and keeps every invariant', () => {
+    const actions: readonly GameAction[] = [
+      { type: 'NOTE_CREATE', payload: { title: 'a', body: 'b' } },
+      { type: 'NOTE_UPDATE', payload: { id: 'note-1', patch: { body: 'x' } } },
+      { type: 'HACK_BOT_ARM', payload: { botId: 'bot-1', source: '', isRestoredDefault: true } },
+      {
+        type: 'HACK_BOT_COPY_TO_NOTE',
+        payload: { botId: 'bot-1', currentEditorSource: 'x' },
+      },
+      { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } },
+      { type: 'HACK_BOT_SET_SETTLEMENT', payload: { botId: 'bot-1', settlement: 'skim' } },
+      { type: 'HACK_BOT_PAUSE', payload: { botId: 'bot-1' } },
+      { type: 'HACK_BOT_RESUME', payload: { botId: 'bot-1' } },
+      { type: 'NOTE_DELETE', payload: { id: 'note-1' } },
+    ];
+    const state = runAll(createInitialGameState('notes-invariants'), actions);
+    expect(state.notesDocs).toEqual([]);
+  });
+});
 
 describe('coverage ledger', () => {
   const missing = (): ActionType[] => ALL_ACTION_TYPES.filter((t) => !exercised.has(t));

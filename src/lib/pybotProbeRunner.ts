@@ -7,6 +7,7 @@
  * catch-up can evaluate programmable probe Python scripts deterministically.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
+import { entityTurnRngScope } from '@/engine/npcEngine';
 import { nearestCompassDirection, nodeAt, PROBE_DIRECTIONS } from '@/engine/probeBearing';
 import type {
   ActiveProbe,
@@ -17,7 +18,8 @@ import type {
   ProbeTurnEvaluator,
 } from '@/engine/probe.types';
 import { ELEMENTS } from '@/lib/elements';
-import { formatDebugVmLogs, seedPyBotRng } from '@/lib/pybotRuntime';
+import { seedPyBotRng } from '@/lib/pybotRng';
+import { formatDebugVmLogs } from '@/lib/pybotRuntime';
 import { appendPyBotVmLog } from '@/lib/pybotVmLog';
 import { lookup } from '@/lib/records';
 import {
@@ -133,7 +135,7 @@ export function createPyBotProbeTurnEvaluator(
     const rng =
       probe.rng.words.length === 624
         ? probe.rng
-        : seedPyBotRng(`${state.originalSeed}:${probe.id}:turn:${probe.turnIndex}`);
+        : seedPyBotRng(entityTurnRngScope(state.originalSeed, probe.id, probe.turnIndex));
     const startedAt = nowMs();
     const result = runProbeScript(
       context,

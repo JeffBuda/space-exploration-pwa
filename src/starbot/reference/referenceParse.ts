@@ -44,6 +44,10 @@ const SCENARIOS: readonly ReferenceScenario[] = [
   'pybot_paused',
   'bank',
   'borrowed',
+  'hackBot',
+  'hackedBot',
+  'faultedBot',
+  'pausedBot',
 ];
 
 function oneOf<T extends string>(

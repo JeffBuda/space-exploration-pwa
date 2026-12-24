@@ -7,6 +7,7 @@ export const REFERENCE_GROUPS: readonly ReferenceGroup[] = [
   'Map and route',
   'Flight',
   'Surface and mining',
+  'Hacked bots',
   'Port and trading',
   'Probes',
   'AutoPylot',

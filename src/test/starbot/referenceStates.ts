@@ -1,11 +1,41 @@
 import { INITIAL_PYBOT_SLICE } from '@/engine/gameStateMachine.pybot';
+import type { HackBotRecord } from '@/engine/hackBot.types';
 import type { ActiveContract, GameState } from '@/engine/gameStateMachine.types';
 import { STARTER_SCRIPTS } from '@/lib/pybotLibrary';
 import { isUndockGateTriggered } from '@/engine/gameStateMachine.minigames';
 import { launchProbe } from '@/engine/probeEngine';
+import { createSeededHackBot } from '@/engine/hackBotTemplates';
 import { gameReducer } from '@/game/gameReducer';
 import { buildCopilotState } from '@/test/copilotFixture';
 import type { ReferenceScenario } from '@/starbot/reference/referenceTypes';
+
+/** A freighter drifting at the ship's node (`sol`), breached or not. */
+function freighterAtSol(hijacked: boolean, overrides: Partial<HackBotRecord> = {}): HackBotRecord {
+  return {
+    ...createSeededHackBot({
+      id: 'bot-freighter',
+      name: 'Freighter Bot',
+      archetype: 'arbitrage',
+      seqId: 1,
+      route: ['sol', 'alpha-ring-port'],
+      firstTurnAtSeconds: 0,
+      homePortId: 'sol',
+      awayPortId: 'alpha-ring-port',
+      symbol: 'ORE',
+      dummyAccountLabel: 'ACCT-ABC-904',
+      batchQty: 5,
+    }),
+    hijacked,
+    ...overrides,
+  };
+}
+
+const FAULT_DUMP = {
+  line: 7,
+  trace: 'NameError: name x is not defined',
+  memorySnapshot: {},
+  capturedAtMs: 0,
+};
 
 const SCANNED_EARTH = { selectedBodyId: 'sol-earth', scannedBodyIds: ['sol-earth'] } as const;
 
@@ -89,6 +119,13 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
         establishedAtElapsedSeconds: 0,
       },
     }),
+  hackBot: () => buildCopilotState({ hackBots: [freighterAtSol(false)] }),
+  hackedBot: () => buildCopilotState({ hackBots: [freighterAtSol(true)] }),
+  faultedBot: () =>
+    buildCopilotState({
+      hackBots: [freighterAtSol(true, { status: 'FAULT', lastFaultDump: FAULT_DUMP })],
+    }),
+  pausedBot: () => buildCopilotState({ hackBots: [freighterAtSol(true, { status: 'IDLE' })] }),
   market: () =>
     buildCopilotState({ gamePhase: 'SPACEPORT_MARKET', credits: 100_000, cargo: { Fe: 10 } }),
   bank: () => buildCopilotState({ gamePhase: 'SPACEPORT_BANK', credits: 100_000 }),

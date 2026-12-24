@@ -1,5 +1,6 @@
 import { AUTOPYLOT_ENTRIES } from './referenceAutopylot';
 import { FLIGHT_ENTRIES } from './referenceGame';
+import { HACK_ENTRIES } from './referenceHacks';
 import { INFO_ENTRIES } from './referenceInfo';
 import { SHIP_ENTRIES } from './referenceShip';
 import { SURFACE_ENTRIES } from './referenceSurface';
@@ -10,6 +11,7 @@ export const REFERENCE_ENTRIES: readonly ReferenceEntry[] = [
   ...SHIP_ENTRIES,
   ...FLIGHT_ENTRIES,
   ...SURFACE_ENTRIES,
+  ...HACK_ENTRIES,
   ...INFO_ENTRIES,
   ...AUTOPYLOT_ENTRIES,
   ...TALK_ENTRIES,

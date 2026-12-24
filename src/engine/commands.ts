@@ -43,6 +43,27 @@ export const COMMANDS = {
     args: ['destinationHasSpaceport'],
     pybot: 'acknowledge_toll',
   },
+  NOTE_CREATE: { callers: ['ui'], risk: 'internal', args: ['title', 'body'] },
+  NOTE_UPDATE: { callers: ['ui'], risk: 'internal', args: ['id', 'patch'] },
+  NOTE_DELETE: { callers: ['ui'], risk: 'internal', args: ['id'] },
+  HACK_BOT_ARM: {
+    callers: ['ui', 'starbot'],
+    risk: 'internal',
+    args: ['botId', 'source', 'isRestoredDefault'],
+  },
+  HACK_BOT_COPY_TO_NOTE: {
+    callers: ['ui', 'starbot'],
+    risk: 'internal',
+    args: ['botId', 'currentEditorSource'],
+  },
+  HACK_BOT_BREACH: { callers: ['ui', 'starbot'], risk: 'internal', args: ['botId'] },
+  HACK_BOT_SET_SETTLEMENT: {
+    callers: ['ui', 'starbot'],
+    risk: 'internal',
+    args: ['botId', 'settlement'],
+  },
+  HACK_BOT_PAUSE: { callers: ['ui', 'starbot'], risk: 'internal', args: ['botId'] },
+  HACK_BOT_RESUME: { callers: ['ui', 'starbot'], risk: 'internal', args: ['botId'] },
   ACK_DISCOVERY: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',

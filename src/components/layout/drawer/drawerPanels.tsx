@@ -8,6 +8,8 @@ import { LazyDebugTab, LazyGameTab } from './LazyGamePanels';
 import { LogTab } from './LogTab';
 import { FinancialsTab } from './FinancialsTab';
 import { LoansTab } from './LoansTab';
+import { NotesTab } from './NotesTab';
+import { HackedBotsPanel } from './HackedBotsPanel';
 import { renderAchievementsPanel, renderMissionsPanel } from './missionsPanels';
 import type { BottomDrawerTabData } from './drawerTabData';
 
@@ -83,6 +85,8 @@ const PANEL_RENDERERS: Readonly<Record<DrawerTabId, PanelRenderer>> = {
     data.loans ? (
       <LoansTab loans={data.loans.loans} onPayoffLoan={data.loans.onPayoffLoan} />
     ) : null,
+  notes: (data) => (data.notes ? <NotesTab {...data.notes} /> : null),
+  hackedBots: (data) => (data.hackedBots ? <HackedBotsPanel {...data.hackedBots} /> : null),
   game: (data) => renderGamePanel(data),
   achievements: (data) => renderAchievementsPanel(data),
   next: (data) => renderMissionsPanel('next', data),

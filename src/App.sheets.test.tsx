@@ -180,7 +180,10 @@ describe('locked loop sheets (mining, ambush loss)', () => {
 
 describe('the hub dock and the transit stage', () => {
   it('the hub dock has one cyan CTA, also while a body is picked', async () => {
-    renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
+    renderPhase('STAR_SYSTEM_HUB', {
+      scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
+      hackBots: [],
+    });
     expect(screen.getAllByTestId('screen-action-dock')).toHaveLength(1);
     expect(cyan(screen.getByTestId('screen-action-dock'))).toHaveLength(1);
     expect(screen.queryByTestId('phase-sheet')).not.toBeInTheDocument();

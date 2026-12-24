@@ -5,6 +5,8 @@
  * creating a circular dependency on the reducer module.
  */
 import type { RouteEdge, StarNode } from './mapTypes';
+import type { HackBotRecord, HackBotSettlement } from './hackBot.types';
+import type { NoteDoc, NoteDocPatch } from './notes.types';
 import type {
   ActiveProbe,
   ProbeDirection,
@@ -266,6 +268,12 @@ export interface GameState {
   /** Tutorial mode: whether help modals auto-open on screen load, and which screens the
    *  player has marked "I understand this screen" for so they stop appearing. */
   tutorial: TutorialState;
+
+  // ── Comms: hacked bots and notes ───────────────────────────────────────────
+  /** Hacked freighter bots the player controls; empty until a breach adds one. */
+  hackBots?: readonly HackBotRecord[];
+  /** Comms → Notes documents, saved with the run. */
+  notesDocs?: readonly NoteDoc[];
 }
 
 export type DiscoverySource = 'MINING' | 'MARKET';
@@ -420,7 +428,16 @@ export type GameAction =
   | { type: 'PYBOT_DEACTIVATE' }
   | { type: 'PYBOT_RESET_MEMORY' }
   | { type: 'PYBOT_PATCH_MEMORY'; payload: PyBotPatchMemoryPayload }
-  | { type: 'PYBOT_STEP'; payload: { commit: PyBotSlice; actions?: readonly GameAction[] } };
+  | { type: 'PYBOT_STEP'; payload: { commit: PyBotSlice; actions?: readonly GameAction[] } }
+  | { type: 'NOTE_CREATE'; payload?: { title?: string; body?: string } }
+  | { type: 'NOTE_UPDATE'; payload: { id: string; patch: NoteDocPatch } }
+  | { type: 'NOTE_DELETE'; payload: { id: string } }
+  | { type: 'HACK_BOT_ARM'; payload: { botId: string; source: string; isRestoredDefault: boolean } }
+  | { type: 'HACK_BOT_COPY_TO_NOTE'; payload: { botId: string; currentEditorSource: string } }
+  | { type: 'HACK_BOT_BREACH'; payload: { botId: string } }
+  | { type: 'HACK_BOT_SET_SETTLEMENT'; payload: { botId: string; settlement: HackBotSettlement } }
+  | { type: 'HACK_BOT_PAUSE'; payload: { botId: string } }
+  | { type: 'HACK_BOT_RESUME'; payload: { botId: string } };
 
 /** Dispatch signature shared by the hooks layer and screen components. */
 export type GameDispatch = (action: GameAction) => void;

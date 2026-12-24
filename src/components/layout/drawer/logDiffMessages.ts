@@ -2,6 +2,7 @@
 import { formatProbeDiscovery, formatProbeNotice } from '@/lib/probeView';
 import { isRecord } from '@/lib/records';
 import type { RetiredProbeNotice } from '@/engine/probe.types';
+import type { HackBotFaultSummary } from '@/engine/hackBot.types';
 import { traitsOfPhaseId } from '@/engine/phaseTraits';
 import {
   addedIds,
@@ -42,6 +43,31 @@ function describeLaneMarked(entry: RawLogEntry, names: LogNames): DescribedEntry
   const marked = stringList(diff?.next).find((id) => !before.includes(id));
   if (!marked) return null;
   return made('pirates', `Pirates marked on lane ${names.lane(marked)}`);
+}
+
+/** A hacked freighter newly stopped on a fault: one line naming the bot and why, with its script line when it has one. */
+function describeHackBotFault(entry: RawLogEntry): DescribedEntry | null {
+  const diff = entry.stateDiff?.hackBots;
+  const before = faultsOf(diff?.prev).map((fault) => fault.id);
+  const added = faultsOf(diff?.next).filter((fault) => !before.includes(fault.id));
+  if (added.length === 0) return null;
+  const lines = added.map(
+    (fault) =>
+      `${fault.name} stopped: ${fault.trace}${fault.line > 0 ? ` (line ${String(fault.line)})` : ''}`
+  );
+  return made('trade', lines.join(' | '));
+}
+
+function faultsOf(summary: unknown): readonly HackBotFaultSummary[] {
+  if (!isRecord(summary) || !Array.isArray(summary.faults)) return [];
+  return summary.faults.filter(
+    (fault): fault is HackBotFaultSummary =>
+      isRecord(fault) &&
+      typeof fault.id === 'string' &&
+      typeof fault.name === 'string' &&
+      typeof fault.line === 'number' &&
+      typeof fault.trace === 'string'
+  );
 }
 
 function describeContractExpiry(entry: RawLogEntry, names: LogNames): DescribedEntry | null {
@@ -112,6 +138,7 @@ export function describeFromDiff(entry: RawLogEntry, names: LogNames): Described
   return (
     describeLaneMarked(entry, names) ??
     describeProbeMilestone(entry) ??
+    describeHackBotFault(entry) ??
     describeContractExpiry(entry, names) ??
     describeArrival(entry, names) ??
     describePhaseMilestone(entry, names) ??

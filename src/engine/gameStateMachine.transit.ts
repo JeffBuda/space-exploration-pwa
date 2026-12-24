@@ -19,7 +19,7 @@ import { advanceProbesBySeconds } from './probeEngine';
 import { learnAmbush, learnHopCompleted } from './laneIntel';
 import { applyDockingFee, recordSystemVisit } from './financials';
 import { advanceColonyBuild } from './colony';
-import { advanceHourlyEconomy } from './hourlyEconomy';
+import { advanceFleetAndEconomy } from './fleetEconomy';
 
 // ── In transit ───────────────────────────────────────────────────────────────
 
@@ -103,7 +103,7 @@ export function handleTimeSkipClick(
 
   // Contracts, probes and the hourly economy only age when the skip actually moved a timer.
   if (next === state) return state;
-  const billed = advanceHourlyEconomy(advanceProbesBySeconds(next, skip), skip);
+  const billed = advanceFleetAndEconomy(advanceProbesBySeconds(next, skip), env.hackBotTurns, skip);
   return advanceContractsBySeconds(billed.state, skip);
 }
 

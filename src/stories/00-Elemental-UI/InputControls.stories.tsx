@@ -25,6 +25,7 @@ type Story = StoryObj<typeof InputControlsDemo>;
 function InputControlsDemo() {
   const [stepperValue, setStepperValue] = useState(10);
   const [switchOn, setSwitchOn] = useState(false);
+  const [draftNote, setDraftNote] = useState('Edit me: the text area takes onChange.');
   const [pillValue, setPillValue] = useState('option-a');
   const [searchValue, setSearchValue] = useState('');
 
@@ -73,6 +74,16 @@ function InputControlsDemo() {
           clearable
         />
         <p className="text-[10px] text-muted-foreground">Current: {searchValue || '(empty)'}</p>
+      </div>
+
+      <div className="space-y-4 border-t pt-4">
+        <h3 className="text-sm font-semibold text-foreground">Text Area (Editable)</h3>
+        <InputControls.TextArea
+          value={draftNote}
+          onChange={setDraftNote}
+          ariaLabel="Editable note body"
+          rows={4}
+        />
       </div>
 
       <div className="space-y-4 border-t pt-4">

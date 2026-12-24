@@ -66,6 +66,8 @@ const createMockState = (_overrides: Partial<GameState> = {}): GameState => ({
   miningProgressSeconds: 0,
   colonies: [],
   colonyEstablishment: null,
+  hackBots: [],
+  notesDocs: [],
   pybot: INITIAL_PYBOT_SLICE,
   tutorial: { enabled: true, dismissedScreenIds: [] },
   milestones: INITIAL_MILESTONE_COUNTERS,

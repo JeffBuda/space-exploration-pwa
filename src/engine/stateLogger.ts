@@ -11,6 +11,7 @@
  * Zero state mutation: copy-on-write only.
  */
 import type { GameAction, GameState, GamePhase } from './gameStateMachine.types';
+import type { HackBotFaultSummary, HackBotRecord } from './hackBot.types';
 import type { MinigameKind } from './minigames/minigame.types';
 import { normalizeLog } from './minigames/replay';
 
@@ -93,7 +94,31 @@ function isEqual(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/** The hacked freighters that are stopped on a fault, in fleet order. */
+function faultedHackBots(value: unknown): readonly HackBotFaultSummary[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((bot: Partial<HackBotRecord> | null) =>
+    bot?.hijacked === true && bot.status === 'FAULT' && bot.lastFaultDump !== undefined
+      ? [
+          {
+            id: bot.id ?? '',
+            name: bot.name ?? 'Freighter',
+            line: bot.lastFaultDump.line,
+            trace: bot.lastFaultDump.trace,
+          },
+        ]
+      : []
+  );
+}
+
+function hasNewHackBotFault(prev: GameState, next: GameState): boolean {
+  if (prev.hackBots === next.hackBots) return false;
+  const before = new Set(faultedHackBots(prev.hackBots).map((fault) => fault.id));
+  return faultedHackBots(next.hackBots).some((fault) => !before.has(fault.id));
+}
+
 function summarizeValue(key: string, value: unknown): unknown {
+  if (key === 'hackBots') return { faults: faultedHackBots(value) };
   if (key === 'cargo' || key === 'routeSlots') {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
     const record = value as Record<string, unknown>;
@@ -120,7 +145,8 @@ function computeStateDiff(
         const p = (prev as unknown as Record<string, unknown>)[key];
         const n = (next as unknown as Record<string, unknown>)[key];
         if (isEqual(p, n)) return null;
-        return [key, { prev: summarizeValue(key, p), next: summarizeValue(key, n) }];
+        const summary = { prev: summarizeValue(key, p), next: summarizeValue(key, n) };
+        return key === 'hackBots' && isEqual(summary.prev, summary.next) ? null : [key, summary];
       })
       .filter((entry): entry is [string, { prev: unknown; next: unknown }] => entry !== null)
   );
@@ -151,7 +177,7 @@ function hasMilestoneDiff(prev: GameState, next: GameState): boolean {
 
 function shouldLogTick(prev: GameState, next: GameState): boolean {
   if (prev.gamePhase !== next.gamePhase) return true;
-  return hasMilestoneDiff(prev, next);
+  return hasMilestoneDiff(prev, next) || hasNewHackBotFault(prev, next);
 }
 
 /**

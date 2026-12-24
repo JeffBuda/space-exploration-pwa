@@ -41,4 +41,13 @@ export const INTENT_LEDGER: Record<GameAction['type'], LedgerEntry> = {
   PYBOT_RESET_MEMORY: 'internal',
   PYBOT_PATCH_MEMORY: 'internal',
   PYBOT_STEP: 'internal',
+  NOTE_CREATE: 'internal',
+  NOTE_UPDATE: 'internal',
+  NOTE_DELETE: 'internal',
+  HACK_BOT_ARM: 'internal',
+  HACK_BOT_COPY_TO_NOTE: 'internal',
+  HACK_BOT_BREACH: 'internal',
+  HACK_BOT_SET_SETTLEMENT: 'internal',
+  HACK_BOT_PAUSE: 'internal',
+  HACK_BOT_RESUME: 'internal',
 };

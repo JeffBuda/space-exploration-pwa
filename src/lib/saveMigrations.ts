@@ -272,7 +272,7 @@ export function withDiscoveryDefaults(state: unknown): unknown {
   return { ...legacy, lastDiscovery: legacy.lastDiscovery ?? null };
 }
 
-function isStarNodeMap(value: unknown): value is Readonly<Record<string, StarNode>> {
+export function isStarNodeMap(value: unknown): value is Readonly<Record<string, StarNode>> {
   return (
     isRecord(value) &&
     Object.values(value).every(

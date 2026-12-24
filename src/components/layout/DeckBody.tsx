@@ -1,6 +1,8 @@
 import { type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
+import { faultedHackBotCount } from '@/lib/hackBotView';
 import { resolveTabs } from '@/lib/shellTabs';
+import type { BottomDrawerTabData } from './drawer/drawerTabData';
 import { type BottomDrawerTab, type DrawerPanelRenderer, type DrawerState } from './BottomDrawer';
 import { DesktopDeck } from './DesktopDeck';
 import { SidePane } from './SidePane';
@@ -14,6 +16,8 @@ export interface DeckBodyProps extends HelpSlotProps {
   children: React.ReactNode;
   actionDock?: React.ReactNode;
   renderPanel: DrawerPanelRenderer;
+  /** What the panels show; the rail reads the hacked bots from it to count their faults. */
+  drawerData?: BottomDrawerTabData;
   /** Panels the shell offers; the rail shows each one except the Log and StarBot. */
   tabs?: BottomDrawerTab[];
   activeTab: BottomDrawerTab;
@@ -49,6 +53,7 @@ export function DeckBody(props: DeckBodyProps) {
       rail={
         <StageRail
           tabs={railTabs}
+          botFaults={faultedHackBotCount(props.drawerData?.hackedBots?.bots ?? [])}
           activeTab={activeTab}
           open={open}
           onTabPress={handleTabPress}

@@ -31,6 +31,8 @@ export const SHELL_SUBTABS: Readonly<Record<ShellTabId, readonly ShellSubTab[]>>
     { panel: 'log', label: 'Log' },
     { panel: 'financials', label: 'Financials' },
     { panel: 'loans', label: 'Loans' },
+    { panel: 'notes', label: 'Notes' },
+    { panel: 'hackedBots', label: 'Hacked Bots' },
   ],
 };
 
@@ -42,6 +44,8 @@ const PANEL_TO_TAB: Readonly<Record<DrawerTabId, ShellTabId>> = {
   log: 'comms',
   financials: 'comms',
   loans: 'comms',
+  notes: 'comms',
+  hackedBots: 'comms',
   game: 'game',
   debug: 'game',
   achievements: 'missions',

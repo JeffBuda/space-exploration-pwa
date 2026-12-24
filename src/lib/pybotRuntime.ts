@@ -8,7 +8,6 @@ import type {
   GameAction,
   GameState,
   PyBotFaultSlice,
-  PyBotRngState,
   PyBotSlice,
 } from '@/engine/gameStateMachine.types';
 import { gameMinigameRegistry, gameReducer } from '@/game/gameReducer';
@@ -31,7 +30,7 @@ import {
 } from '@/pybot/runner';
 import type { DebugEvent } from '@/pybot/vm/debugTypes';
 import type { ErrorKind } from '@/pybot/vm/errors';
-import { seededRandom } from '@/pybot/vm/random/mersenne';
+import { seedPyBotRng } from '@/lib/pybotRng';
 
 export type PyBotStepReducer = (state: GameState, action: GameAction) => GameState;
 
@@ -84,20 +83,7 @@ export function checkPyBotScript(
   return outcome;
 }
 
-/** Deterministic 32-bit FNV-1a integer hash of a seed string for seeding MT19937. */
-function seedNumberFromString(seed: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash ^= seed.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-/** Build a deterministic MT19937 RNG state from a run seed string. */
-export function seedPyBotRng(seed: string): PyBotRngState {
-  return seededRandom(seedNumberFromString(seed));
-}
+export { seedPyBotRng };
 
 const ERROR_KINDS: readonly ErrorKind[] = [
   'SyntaxError',

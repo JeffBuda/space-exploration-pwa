@@ -41,6 +41,8 @@ import {
   handlePyBotResume,
   handlePyBotStep,
 } from './gameStateMachine.pybot';
+import { COMMS_HANDLERS } from './gameStateMachine.hackBots';
+import { seedHackBots } from './hackBotSeeding';
 import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { GAME_CONSTANTS } from './constants';
 import { generatePortMarkets } from './portMarkets';
@@ -210,6 +212,8 @@ export function createInitialGameState(seed: string): GameState {
     colonyEstablishment: null,
     pybot: INITIAL_PYBOT_SLICE,
     tutorial: INITIAL_TUTORIAL,
+    hackBots: seedHackBots(universe),
+    notesDocs: [],
   };
 }
 
@@ -243,6 +247,7 @@ function createHandlers(env: EngineEnv): HandlerTable {
 }
 
 const envFreeHandlers: HandlerTable = {
+  ...COMMS_HANDLERS,
   DEBUG_SET_CREDITS: (state, action) => handleDebugSetCredits(state, action),
   DEBUG_SET_ENERGY: (state, action) => handleDebugSetEnergy(state, action),
   DEBUG_SET_BANKRUPTCY_LIMIT: (state, action) => handleDebugSetBankruptcyLimit(state, action),

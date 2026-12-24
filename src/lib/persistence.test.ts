@@ -798,3 +798,51 @@ describe('loadSavedRun error boundary: never throws unhandled exception', () => 
     expect(loaded).toBeNull();
   });
 });
+
+describe('hacked bots and notes save defaults', () => {
+  const NOTE = {
+    id: 'note-1',
+    title: 'Scan',
+    body: 'sys-7',
+    createdAtMs: 100,
+    updatedAtMs: 100,
+  };
+
+  it('loads an older save without hacked bots with the freighters its seed generates, and no notes', () => {
+    const { hackBots: _bots, notesDocs: _notes, ...legacy } = baseState();
+    const payload = JSON.stringify({
+      schema: 'space_idle_save_v1',
+      state: legacy,
+      lastTimestampMs: SAVED_AT,
+    });
+    const restored = importSave(payload);
+    expect(restored?.state.hackBots?.length).toBeGreaterThan(0);
+    expect(restored?.state.hackBots).toEqual(baseState().hackBots);
+    expect(restored?.state.notesDocs).toEqual([]);
+  });
+
+  it('keeps a saved empty bot list empty instead of seeding it again', () => {
+    const payload = JSON.stringify({
+      schema: 'space_idle_save_v1',
+      state: { ...baseState(), hackBots: [] },
+      lastTimestampMs: SAVED_AT,
+    });
+    expect(importSave(payload)?.state.hackBots).toEqual([]);
+  });
+
+  it('keeps the well-formed notes of a damaged list', () => {
+    const damaged = { ...baseState(), notesDocs: [NOTE, 'junk', { id: 7 }] };
+    const restored = importSave(
+      JSON.stringify({ schema: 'space_idle_save_v1', state: damaged, lastTimestampMs: SAVED_AT })
+    );
+    expect(restored?.state.notesDocs).toEqual([NOTE]);
+  });
+
+  it('round-trips notes through a save unchanged', () => {
+    const withNote = { ...baseState(), notesDocs: [NOTE] };
+    const restored = importSave(
+      JSON.stringify({ schema: 'space_idle_save_v1', state: withNote, lastTimestampMs: SAVED_AT })
+    );
+    expect(restored?.state.notesDocs).toEqual([NOTE]);
+  });
+});

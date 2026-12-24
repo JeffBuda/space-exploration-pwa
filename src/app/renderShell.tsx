@@ -16,6 +16,9 @@ import { screenTutorial } from '@/app/tutorialView';
 import { resolveScreenHelp } from '@/lib/screenHelpContent';
 import { buildActiveLoanViews } from '@/app/bankView';
 import { buildFinancialsView } from '@/app/financialsView';
+import { checkFreighterScript } from '@/lib/pybotFreighterCheck';
+import { locateHackBots } from '@/engine/hackBotFleet';
+import { hackBotPlaceLabel } from '@/lib/hackBotView';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { buildPyBotTabProps } from './pybotTabProps';
 import { buildAutopylotHud } from './autopylotHud';
@@ -60,6 +63,8 @@ export function renderShell(
     'log',
     'financials',
     'loans',
+    'notes',
+    'hackedBots',
     'game',
     'achievements',
     'debug',
@@ -110,6 +115,31 @@ export function renderShell(
           loans: {
             loans: buildActiveLoanViews(state),
             onPayoffLoan: (loanId) => dispatch?.({ type: 'PAYOFF_LOAN', payload: { loanId } }),
+          },
+          // Comms ▸ Notes and Hacked Bots: saved notes, and the bots with their editor actions.
+          notes: {
+            notes: state.notesDocs ?? [],
+            onCreateNote: (title, body) =>
+              dispatch?.({ type: 'NOTE_CREATE', payload: { title, body } }),
+            onUpdateNote: (id, patch) =>
+              dispatch?.({ type: 'NOTE_UPDATE', payload: { id, patch } }),
+            onDeleteNote: (id) => dispatch?.({ type: 'NOTE_DELETE', payload: { id } }),
+          },
+          hackedBots: {
+            bots: locateHackBots(state),
+            placeLabel: (nodeId) => hackBotPlaceLabel(state, nodeId),
+            checkScript: checkFreighterScript,
+            onSetSettlement: (botId, settlement) =>
+              dispatch?.({ type: 'HACK_BOT_SET_SETTLEMENT', payload: { botId, settlement } }),
+            onPause: (botId) => dispatch?.({ type: 'HACK_BOT_PAUSE', payload: { botId } }),
+            onResume: (botId) => dispatch?.({ type: 'HACK_BOT_RESUME', payload: { botId } }),
+            onArmScript: (botId, source, isRestoredDefault) =>
+              dispatch?.({ type: 'HACK_BOT_ARM', payload: { botId, source, isRestoredDefault } }),
+            onCopyToNote: (botId, currentEditorSource) =>
+              dispatch?.({
+                type: 'HACK_BOT_COPY_TO_NOTE',
+                payload: { botId, currentEditorSource },
+              }),
           },
           financialLedger: state.financialLedger,
           financialAlerts: state.financialAlerts,

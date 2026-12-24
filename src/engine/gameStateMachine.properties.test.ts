@@ -32,7 +32,7 @@ import {
   type GameAction,
   type GameState,
 } from './gameStateMachine';
-import { gameReducer } from '@/game/gameReducer';
+import { quickFleetReducer } from '@/test/quickFleetReducer';
 import { computePirateToll } from './pirates';
 import { mineUnits } from '@/test/mineUnits';
 import {
@@ -63,7 +63,7 @@ const PORT_ID = 'sol';
 const base = createInitialGameState(SEED);
 
 function hub(): GameState {
-  return gameReducer(base, {
+  return quickFleetReducer(base, {
     type: 'COMPLETE_INSTALL',
     payload: { isStandalone: true, existingRun: false },
   });
@@ -74,7 +74,7 @@ function hub(): GameState {
  * Only then does the fog-of-war filter expose port contracts (a fresh game has none).
  */
 function knownUniverseJobBoard(): GameState {
-  const jobHub = gameReducer(hub(), { type: 'ENTER_JOB_BOARD' });
+  const jobHub = quickFleetReducer(hub(), { type: 'ENTER_JOB_BOARD' });
   const nodeIds = Object.keys(jobHub.universeNodes);
   return {
     ...jobHub,
@@ -220,7 +220,7 @@ const actionArb = fc.oneof(
 
 function reduceAll(seed: string, actions: readonly GameAction[]): GameState {
   return actions.reduce<GameState>(
-    (state, action) => gameReducer(state, action),
+    (state, action) => quickFleetReducer(state, action),
     createInitialGameState(seed)
   );
 }
@@ -248,7 +248,7 @@ describe('pirate toll exactness', { timeout: fuzzTimeout(120_000) }, () => {
       fc.property(cargoArb, fc.integer({ min: 0, max: 100 }), (cargo, energy) => {
         const pre = deepFreeze(pirateLossState({ cargo, currentEnergy: energy }));
         const toll = computePirateToll(pre.cargo);
-        const next = gameReducer(pre, {
+        const next = quickFleetReducer(pre, {
           type: 'ACKNOWLEDGE_PIRATE_LOSS',
           payload: {},
         });
@@ -284,7 +284,7 @@ describe('trade bookkeeping', { timeout: fuzzTimeout(120_000) }, () => {
         const price = quotePrice(trade);
         const total = Math.floor(price * quantity);
         const pre = deepFreeze(marketState({ credits, cargo: held > 0 ? { [symbol]: held } : {} }));
-        const next = gameReducer(pre, {
+        const next = quickFleetReducer(pre, {
           type: 'EXECUTE_TRADE',
           payload: { direction, symbol, quantity, price, atomicNumber },
         });
@@ -321,7 +321,7 @@ describe('trade bookkeeping', { timeout: fuzzTimeout(120_000) }, () => {
         const pre = deepFreeze(
           marketState({ credits, cargo: held > 0 ? { [entry.symbol]: held } : {} })
         );
-        const next = gameReducer(pre, {
+        const next = quickFleetReducer(pre, {
           type: 'EXECUTE_TRADE',
           payload: {
             direction,
@@ -353,7 +353,7 @@ describe('contract bookkeeping', { timeout: fuzzTimeout(120_000) }, () => {
         fc.integer({ min: 0, max: 100_000 }),
         (listing, credits) => {
           const pre = deepFreeze({ ...jobBoard, credits, activeContracts: [] });
-          const next = gameReducer(pre, {
+          const next = quickFleetReducer(pre, {
             type: 'ACCEPT_CONTRACT',
             payload: { contract: listing },
           });
@@ -384,7 +384,7 @@ describe('contract bookkeeping', { timeout: fuzzTimeout(120_000) }, () => {
             remainingSeconds: CONTRACT_CATALOG[0].timeLimitSeconds,
           }));
           const pre = deepFreeze({ ...jobBoard, credits, activeContracts: full });
-          const next = gameReducer(pre, {
+          const next = quickFleetReducer(pre, {
             type: 'ACCEPT_CONTRACT',
             payload: { contract: listing },
           });
@@ -420,7 +420,7 @@ describe('contract bookkeeping', { timeout: fuzzTimeout(120_000) }, () => {
               activeContracts: [contract],
             })
           );
-          const next = gameReducer(pre, {
+          const next = quickFleetReducer(pre, {
             type: 'COMPLETE_CONTRACT',
             payload: { contractId: contract.id },
           });

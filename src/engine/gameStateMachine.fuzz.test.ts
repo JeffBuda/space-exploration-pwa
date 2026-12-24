@@ -36,7 +36,7 @@ import { routeAnchorId } from './routeEngine';
 import { INITIAL_PYBOT_SLICE } from './gameStateMachine.pybot';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
-import { gameReducer } from '@/game/gameReducer';
+import { quickFleetReducer } from '@/test/quickFleetReducer';
 import { fuzzRuns, fuzzSeed, fuzzTimeout } from '@/test/fuzzBudget';
 
 // ── Tunables ─────────────────────────────────────────────────────────────────
@@ -116,7 +116,7 @@ const START_VARIANTS: readonly StartVariant[] = [
 ];
 
 function hubState(seed: string): GameState {
-  return gameReducer(baseState(seed), {
+  return quickFleetReducer(baseState(seed), {
     type: 'COMPLETE_INSTALL',
     payload: { isStandalone: true, existingRun: false },
   });
@@ -246,6 +246,15 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   UNDOCK_TO_ORBIT: bare('UNDOCK_TO_ORBIT'),
   LEAVE_MARKET: bare('LEAVE_MARKET'),
   ACK_DISCOVERY: bare('ACK_DISCOVERY'),
+  NOTE_CREATE: bare('NOTE_CREATE'),
+  NOTE_UPDATE: bare('NOTE_UPDATE'),
+  NOTE_DELETE: bare('NOTE_DELETE'),
+  HACK_BOT_ARM: bare('HACK_BOT_ARM'),
+  HACK_BOT_COPY_TO_NOTE: bare('HACK_BOT_COPY_TO_NOTE'),
+  HACK_BOT_BREACH: bare('HACK_BOT_BREACH'),
+  HACK_BOT_SET_SETTLEMENT: bare('HACK_BOT_SET_SETTLEMENT'),
+  HACK_BOT_PAUSE: bare('HACK_BOT_PAUSE'),
+  HACK_BOT_RESUME: bare('HACK_BOT_RESUME'),
   DISMISS_FINANCIAL_ALERT: bare('DISMISS_FINANCIAL_ALERT'),
   DEBUG_SET_BANKRUPTCY_LIMIT: ({ i }) => ({
     type: 'DEBUG_SET_BANKRUPTCY_LIMIT' as const,
@@ -531,7 +540,7 @@ function applyStep(state: GameState, step: Step): GameState {
     expect(Number.isFinite(resolved.elapsedSeconds), 'elapsedSeconds finite').toBe(true);
     return resolved.state;
   }
-  return gameReducer(frozen, deepFreeze(materialize(frozen, step)));
+  return quickFleetReducer(frozen, deepFreeze(materialize(frozen, step)));
 }
 
 function play(seed: string, variant: StartVariant, steps: readonly Step[]): void {

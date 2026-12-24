@@ -50,6 +50,8 @@ describe('shell tabs', () => {
       'Log',
       'Financials',
       'Loans',
+      'Notes',
+      'Hacked Bots',
     ]);
   });
 
