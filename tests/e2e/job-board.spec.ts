@@ -15,6 +15,7 @@ import {
   type GameState,
 } from '../../src/lib/universe';
 import { seedGameRun } from './helpers/seedIndexedDb';
+import { panIntoView } from './helpers/mapView';
 import { confirmTransit, minimizePhaseSheet, waitForDrawerSettled } from './helpers/drawer';
 
 const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
@@ -253,8 +254,10 @@ test.describe('Spaceport Job Board', () => {
     await expect(page.locator(MAP_SELECTOR)).toBeVisible();
     // Wait for the destination node itself (auto-fit lays the SVG out
     // asynchronously) instead of sleeping a fixed interval.
-    await expect(page.locator(`svg g[aria-label="${destination}"]`)).toBeVisible();
-    await tap(page, page.locator(`svg g[aria-label="${destination}"]`));
+    const destinationStar = page.locator(`svg g[aria-label="${destination}"]`);
+    await expect(destinationStar).toBeVisible();
+    await panIntoView(page, destinationStar);
+    await tap(page, destinationStar);
     await tap(page, page.getByRole('button', { name: /^Route to / }));
     await tap(
       page,

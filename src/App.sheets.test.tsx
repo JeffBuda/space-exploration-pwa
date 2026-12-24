@@ -141,10 +141,10 @@ describe('locked loop sheets (mining, ambush loss)', () => {
     expect(screen.queryByTestId('phase-sheet-peek')).not.toBeInTheDocument();
   });
 
-  it.each(LOCKED_PHASES)('%s locks Edit Route and leaves the map inert', (phase) => {
+  it.each(LOCKED_PHASES)('%s locks Edit and leaves the map inert', (phase) => {
     renderSheetPhase(phase);
-    expect(screen.getByRole('button', { name: 'Edit Route' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Inspect / Info' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'View' })).toBeDisabled();
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).not.toBeNull();
   });
 
@@ -174,7 +174,7 @@ describe('locked loop sheets (mining, ambush loss)', () => {
       },
     });
     expect(screen.getByTestId('phase-sheet')).toHaveAttribute('data-locked', 'true');
-    expect(screen.getByRole('button', { name: 'Edit Route' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled();
   });
 });
 

@@ -37,7 +37,10 @@ export function orbitUnitPx(zoom: number): number {
   return Math.max((zoom / MAP_ZOOM_TIER_START.deep) * DEEP_ORBIT_UNIT, 0.2);
 }
 
-/** Largest orbit-unit size at which a system's rings stay clear of its nearest neighbour. */
+/**
+ * Largest orbit-unit size at which a system's rings stay clear of its nearest neighbour. It uses the
+ * unspread scale on purpose: orbit art keeps its size, and the wider render spacing gives it the room.
+ */
 export function neighbourOrbitCap(nearestLY: number, zoom: number, extent: number): number {
   const nearestPx = nearestLY * GAME_CONSTANTS.PIXELS_PER_LY * zoom;
   return (NEIGHBOUR_CLEARANCE * nearestPx) / Math.max(extent, 1);

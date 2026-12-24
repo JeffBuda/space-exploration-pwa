@@ -39,7 +39,7 @@ export function SystemInfoPeekCard({
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="text-label font-bold tracking-wider text-[hsl(var(--color-warning))] uppercase">
-            System Telemetry {mode === 'info' ? '(Inspect — Route Locked)' : ''}
+            System Telemetry {mode === 'info' ? '(View — Route Locked)' : ''}
           </div>
           <div className="flex items-center gap-2 text-base font-bold text-foreground">
             {node.name}
