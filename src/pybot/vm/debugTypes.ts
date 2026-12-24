@@ -40,11 +40,15 @@ export interface DebugFrame {
 
 /** Snapshot returned when a run pauses at `breakpoint()` or a debugger step in `'ide'` mode. */
 export interface DebugPause {
-  readonly reason: 'breakpoint' | 'step';
+  readonly reason: 'breakpoint' | 'line' | 'step';
   readonly line: number;
   readonly col: number;
   readonly stepCount: number;
+  /** Breakpoint hits so far, this one included. Resuming with `skipBreakpoints` set to it passes this stop. */
+  readonly breakpointsHit: number;
   readonly frames: readonly DebugFrame[];
+  /** The script's module-level data names, sorted; defs, builtins and imported modules are left out. */
+  readonly globals: readonly DebugLocal[];
 }
 
 /** Normalised debugger stepping configuration carried inside VmState. */
@@ -53,6 +57,8 @@ export interface DebugConfig {
   readonly stopAfterSteps?: number;
   readonly stepOverDepth?: number;
   readonly skipBreakpoints: number;
+  /** 1-based source lines that pause the run in `'ide'` mode, inside def bodies only. */
+  readonly breakLines: readonly number[];
 }
 
 /** Optional runtime configuration passed to `runProgram` / `runWithConsole`. */
@@ -63,11 +69,13 @@ export interface VmOptions {
   readonly stopAfterSteps?: number;
   readonly stepOverDepth?: number;
   readonly skipBreakpoints?: number;
+  readonly breakLines?: readonly number[];
 }
 
 export const DEFAULT_DEBUG_CONFIG: DebugConfig = Object.freeze({
   stepMode: 'run',
   skipBreakpoints: 0,
+  breakLines: Object.freeze([]),
 });
 
 export function resolveLimits(override?: Partial<VmRunLimits>): VmRunLimits {
@@ -93,5 +101,6 @@ export function resolveDebugConfig(options?: VmOptions): DebugConfig {
     stopAfterSteps: options.stopAfterSteps,
     stepOverDepth: options.stepOverDepth,
     skipBreakpoints: options.skipBreakpoints ?? 0,
+    breakLines: options.breakLines ?? [],
   };
 }
