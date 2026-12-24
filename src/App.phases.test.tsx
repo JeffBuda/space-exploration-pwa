@@ -213,6 +213,7 @@ describe('STAR_SYSTEM_HUB', () => {
     renderPhase('STAR_SYSTEM_HUB', {
       scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
       activeRoute: [neighbor.id],
+      hackBots: [],
     });
     const primaries = within(dock())
       .getAllByRole('button')

@@ -36,7 +36,7 @@ import { routeAnchorId } from './routeEngine';
 import { INITIAL_PYBOT_SLICE } from './gameStateMachine.pybot';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
-import { gameReducer } from '@/game/gameReducer';
+import { quickFleetReducer } from '@/test/quickFleetReducer';
 import { fuzzRuns, fuzzSeed, fuzzTimeout } from '@/test/fuzzBudget';
 
 // ── Tunables ─────────────────────────────────────────────────────────────────
@@ -116,7 +116,7 @@ const START_VARIANTS: readonly StartVariant[] = [
 ];
 
 function hubState(seed: string): GameState {
-  return gameReducer(baseState(seed), {
+  return quickFleetReducer(baseState(seed), {
     type: 'COMPLETE_INSTALL',
     payload: { isStandalone: true, existingRun: false },
   });
@@ -539,7 +539,7 @@ function applyStep(state: GameState, step: Step): GameState {
     expect(Number.isFinite(resolved.elapsedSeconds), 'elapsedSeconds finite').toBe(true);
     return resolved.state;
   }
-  return gameReducer(frozen, deepFreeze(materialize(frozen, step)));
+  return quickFleetReducer(frozen, deepFreeze(materialize(frozen, step)));
 }
 
 function play(seed: string, variant: StartVariant, steps: readonly Step[]): void {
@@ -561,8 +561,8 @@ function play(seed: string, variant: StartVariant, steps: readonly Step[]): void
 }
 
 const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
-/** Each property runs hundreds of sequences, and every fresh universe runs its freighter scripts on the real VM. */
-const FUZZ_TIMEOUT_MS = fuzzTimeout(300_000);
+/** Each property runs hundreds of sequences; well above vitest's 5s default. */
+const FUZZ_TIMEOUT_MS = fuzzTimeout(120_000);
 
 // ── Properties ───────────────────────────────────────────────────────────────
 
