@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lyToCanvasPx } from '@/engine/constants';
 import {
   canvasPointOf,
   nearestNeighbourLY,
@@ -80,6 +81,6 @@ describe('nearestToCenter', () => {
 
 describe('canvasPointOf', () => {
   it('converts light-years to canvas px', () => {
-    expect(canvasPointOf({ x: 2, y: -1 })).toEqual({ x: 48, y: -24 });
+    expect(canvasPointOf({ x: 2, y: -1 })).toEqual({ x: lyToCanvasPx(2), y: lyToCanvasPx(-1) });
   });
 });

@@ -97,22 +97,22 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const modeButton = (name: 'Edit Route' | 'Inspect / Info') => screen.getByRole('button', { name });
+const modeButton = (name: 'Edit' | 'View') => screen.getByRole('button', { name });
 
 describe('MapStage mode toggle', () => {
-  it('starts in Edit Route and forwards a star tap to the route planner', async () => {
+  it('starts in Edit and forwards a star tap to the route planner', async () => {
     const props = renderStage({ activeRoute: [] });
-    expect(modeButton('Edit Route')).toHaveAttribute('aria-pressed', 'true');
+    expect(modeButton('Edit')).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByLabelText('AAA'));
     expect(props.onEditModeNodeTap).toHaveBeenCalledWith('aaa');
   });
 
   it('Inspect reads a star without touching the route', async () => {
     const props = renderStage({ onClearRoute: vi.fn() });
-    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(modeButton('View'));
     await userEvent.click(screen.getByLabelText('BBB'));
     const peek = screen.getByTestId('system-info-peek');
-    expect(peek).toHaveTextContent('System Telemetry (Inspect — Route Locked)');
+    expect(peek).toHaveTextContent('System Telemetry (View — Route Locked)');
     expect(peek).toHaveTextContent('BBB');
     expect(props.onEditModeNodeTap).not.toHaveBeenCalled();
     expect(props.onClearRoute).not.toHaveBeenCalled();
@@ -120,8 +120,8 @@ describe('MapStage mode toggle', () => {
 
   it('toggling the mode back and forth keeps the planned route on the map', async () => {
     const props = renderStage({ routeSheet: ROUTE_SHEET, summary: SUMMARY, onClearRoute: vi.fn() });
-    await userEvent.click(modeButton('Inspect / Info'));
-    await userEvent.click(modeButton('Edit Route'));
+    await userEvent.click(modeButton('View'));
+    await userEvent.click(modeButton('Edit'));
     expect(screen.getByRole('button', { name: /Route to AAA/ })).toBeInTheDocument();
     expect(props.onClearRoute).not.toHaveBeenCalled();
     expect(props.onEditModeNodeTap).not.toHaveBeenCalled();
@@ -129,7 +129,7 @@ describe('MapStage mode toggle', () => {
 
   it('closes the telemetry peek from its Close button', async () => {
     renderStage();
-    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(modeButton('View'));
     await userEvent.click(screen.getByLabelText('BBB'));
     await userEvent.click(screen.getByRole('button', { name: 'Close system telemetry' }));
     expect(screen.queryByTestId('system-info-peek')).not.toBeInTheDocument();
@@ -139,7 +139,7 @@ describe('MapStage mode toggle', () => {
 describe('MapStage frontier guard', () => {
   it('tags a far unscanned star as Frontier but never the ship’s own system', async () => {
     renderStage();
-    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(modeButton('View'));
     await userEvent.click(screen.getByLabelText('BBB'));
     expect(
       within(screen.getByTestId('system-info-peek')).getByText('Frontier')
@@ -175,7 +175,7 @@ describe('MapStage inspect-first taps on the ship’s own system', () => {
     renderStage({
       nodePeek: { onScanSystem, isCurrentSystemScanned: false, currentEnergy: 50 },
     });
-    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(modeButton('View'));
     await userEvent.click(screen.getByLabelText('SOL (Current Location)'));
     const peek = within(screen.getByTestId('system-info-peek'));
     const scan = peek.getByRole('button', { name: 'Scan System (5 EN)' });
@@ -188,7 +188,7 @@ describe('MapStage inspect-first taps on the ship’s own system', () => {
     renderStage({
       nodePeek: { onScanSystem: vi.fn(), isCurrentSystemScanned: true, currentEnergy: 50 },
     });
-    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(modeButton('View'));
     await userEvent.click(screen.getByLabelText('SOL (Current Location)'));
     expect(screen.queryByRole('button', { name: /Scan System/ })).not.toBeInTheDocument();
   });
@@ -197,7 +197,7 @@ describe('MapStage inspect-first taps on the ship’s own system', () => {
     renderStage({
       nodePeek: { onScanSystem: vi.fn(), isCurrentSystemScanned: false, currentEnergy: 4 },
     });
-    await userEvent.click(modeButton('Inspect / Info'));
+    await userEvent.click(modeButton('View'));
     await userEvent.click(screen.getByLabelText('SOL (Current Location)'));
     expect(screen.getByRole('button', { name: 'Scan System (5 EN)' })).toBeDisabled();
   });
@@ -288,15 +288,15 @@ describe('MapStage while a blocking sheet holds the ship', () => {
   it('makes the map inert and disables the mode toggle, leaving the sheet live', () => {
     renderStage({ locked: true, children: <ActionButton type="button">Take Off</ActionButton> });
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).not.toBeNull();
-    expect(modeButton('Edit Route')).toBeDisabled();
-    expect(modeButton('Inspect / Info')).toBeDisabled();
+    expect(modeButton('Edit')).toBeDisabled();
+    expect(modeButton('View')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Take Off' }).closest('[inert]')).toBeNull();
   });
 
   it('leaves the map live when not locked', () => {
     renderStage();
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).toBeNull();
-    expect(modeButton('Edit Route')).toBeEnabled();
+    expect(modeButton('Edit')).toBeEnabled();
   });
 });
 
@@ -318,8 +318,8 @@ describe('MapStage with a dismissible sheet open', () => {
     stubDesktop(true);
     renderStage({ covered: true });
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).toBeNull();
-    expect(modeButton('Edit Route')).toBeEnabled();
-    expect(modeButton('Edit Route').closest(`.${CSS.escape(SHEET_GUTTER_CLASS)}`)).not.toBeNull();
+    expect(modeButton('Edit')).toBeEnabled();
+    expect(modeButton('Edit').closest(`.${CSS.escape(SHEET_GUTTER_CLASS)}`)).not.toBeNull();
   });
 
   it('moves the transit countdown into the toolbar on desktop, off the map', () => {
@@ -327,7 +327,7 @@ describe('MapStage with a dismissible sheet open', () => {
     renderStage({ canvasOverlay: <p>floating</p>, toolbarInfo: <p>inline</p> });
     expect(screen.getByText('inline')).toBeInTheDocument();
     expect(screen.queryByText('floating')).not.toBeInTheDocument();
-    expect(modeButton('Edit Route').closest('div.flex-wrap')).toContainElement(
+    expect(modeButton('Edit').closest('div.justify-between')).toContainElement(
       screen.getByText('inline')
     );
   });
@@ -343,19 +343,16 @@ describe('MapStage with a dismissible sheet open', () => {
     stubDesktop(false);
     renderStage({ covered: true, locked: true });
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).not.toBeNull();
-    expect(screen.getByRole('button', { name: 'Edit Route' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled();
   });
 
-  it('stays live on desktop while the sheet is locked: zoom, Edit Route and Inspect work', async () => {
+  it('stays live on desktop while the sheet is locked: zoom, Edit and Inspect work', async () => {
     stubDesktop(true);
     renderStage({ covered: true, locked: true });
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Edit Route' })).toBeEnabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Inspect / Info' }));
-    expect(screen.getByRole('button', { name: 'Inspect / Info' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'View' }));
+    expect(screen.getByRole('button', { name: 'View' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
   });
 });

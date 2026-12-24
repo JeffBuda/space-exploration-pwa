@@ -10,7 +10,8 @@ export async function zoomOutToSector(page: Page): Promise<void> {
   throw new Error('the map never zoomed out to the sector tier');
 }
 
-const PAN_STEP_LIMIT = 12;
+/** Render spacing puts far systems dozens of screens away at the sector tier, so allow many drags. */
+const PAN_STEP_LIMIT = 80;
 
 /** Drag the map, as a player does, until `target` sits inside the visible map area. */
 export async function panIntoView(page: Page, target: Locator): Promise<void> {
