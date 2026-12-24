@@ -1,6 +1,8 @@
 import { cn } from '@/lib/utils';
 import { type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { HudStats } from '@/lib/hudStats';
+import type { AutoPylotHudModel } from '@/lib/autopylotHud';
+import { AutoPylotHudRow } from '@/components/game/AutoPylotHudRow';
 import { renderDrawerPanel } from './drawer/drawerPanels';
 import { resolveTabs } from '@/lib/shellTabs';
 import { renderShellPanel } from './drawer/shellPanels';
@@ -60,6 +62,8 @@ export interface ScreenProps extends HelpSlotProps {
   transitTargetName?: string;
   /** HUD counters: contracts, cargo variety, route leg, current body. */
   hudStats?: HudStats;
+  /** The AutoPylot HUD row; absent while no script is running (the row is not rendered). */
+  autopylot?: AutoPylotHudModel;
   /** Middle viewport content */
   children: React.ReactNode;
   /** Initial drawer state (default: collapsed) */
@@ -148,7 +152,8 @@ function densityAttr(isDeck: boolean, desktop: DesktopPrefsApi): string | undefi
 
 /**
  * Screen — the single composite layout shell used by every screen and story:
- * 1. Top HUD (TopHudBar) — screen title, location, credits, energy, regen
+ * 1. Top HUD (TopHudBar) — screen title, location, credits, energy, regen; then the AutoPylot row
+ *    while a run is active (on every chrome mode, minigame stages included)
  * 2. Dynamic middle viewport — screen-specific content (children)
  * 3. Help bar (optional) + action dock — read-only help text directly above the CTA
  *    button stack, which sits just above the collapsed tab bar
@@ -223,6 +228,8 @@ export function Screen(props: ScreenProps) {
         tutorial={props.tutorial}
         tabHelp={tabHelp}
       />
+      {/* The row stays on every chrome mode, so AutoPylot can be stopped from any screen. */}
+      <AutoPylotHudRow model={keyboardOpen ? undefined : props.autopylot} />
       <ScreenBody
         isDeck={deckShown}
         chromeless={chromeless}

@@ -15,7 +15,7 @@ The list lives in `DIRECT_CHANGE_KINDS` in `src/lib/copilotActionPolicy.ts`. Eve
 
 ## Still asks "Proceed?"
 
-`warp`, `abort`, `land`, `takeoff`, `back` (leave orbit), `leave`, `start`, `continue`, `buy`, `sell`, `buy probes`, `launch probe`, `play cargo snag`, `accept contract`, `clear route`, `save route`, `load route`, `new run`, and a compound line that holds one of these ("scan, then warp").
+`warp`, `abort`, `land`, `takeoff`, `back` (leave orbit), `leave`, `start`, `continue`, `buy`, `sell`, `buy probes`, `launch probe`, `play cargo snag`, `accept contract`, `clear route`, `save route`, `load route`, `new run`, `quit AutoPylot` (which asks even with confirmations switched off, like the HUD's OK / Cancel), and a compound line that holds one of these ("scan, then warp").
 
 ## The switch: "disable confirmation" / "enable confirmation"
 

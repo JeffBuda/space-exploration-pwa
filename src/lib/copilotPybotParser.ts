@@ -34,7 +34,7 @@ const MISSING_SCRIPT_REPLY =
   'Which AutoPylot script should I load? Try “autopylot script AutoBot Survey Charter” or “autopylot scripts”.';
 
 const GUIDANCE_REPLY =
-  "I didn't catch that AutoPylot command. Try “autopylot survey 3 systems”, “autopylot scan system”, “autopylot scan planets”, “autopylot route to <system> and scan”, “autopylot keep 25 energy”, “autopylot status”, “autopylot run”, “autopylot script <name>”, “autopylot pause”, “autopylot resume”, “autopylot abort”, “autopylot test”, or “autopylot scripts”.";
+  "I didn't catch that AutoPylot command. Try “autopylot survey 3 systems”, “autopylot scan system”, “autopylot scan planets”, “autopylot route to <system> and scan”, “autopylot keep 25 energy”, “autopylot status”, “autopylot run”, “autopylot script <name>”, “autopylot pause”, “autopylot resume”, “autopylot quit”, “autopylot help”, “autopylot edit”, “autopylot test”, or “autopylot scripts”.";
 
 const POLITE_LEADS: ReadonlySet<string> = new Set([
   'tell',
@@ -138,6 +138,8 @@ const RESUME_PHRASES: ReadonlySet<string> = new Set([
 ]);
 
 const DEACTIVATE_PHRASES: ReadonlySet<string> = new Set([
+  'autopylot quit',
+  'quit autopylot',
   'autopylot abort',
   'abort autopylot',
   'autopylot deactivate',
@@ -182,6 +184,23 @@ const LIST_SCRIPTS_PHRASES: ReadonlySet<string> = new Set([
   'list autopylot scripts',
   'show autopylot scripts',
   'show autopylot script list',
+]);
+
+const HELP_PHRASES: ReadonlySet<string> = new Set([
+  'autopylot help',
+  'help autopylot',
+  'autopylot guide',
+  'how do i use autopylot',
+  'how does autopylot work',
+]);
+
+const OPEN_PHRASES: ReadonlySet<string> = new Set([
+  'autopylot edit',
+  'edit autopylot',
+  'open autopylot',
+  'autopylot open',
+  'open autopylot tab',
+  'show autopylot tab',
 ]);
 
 const LOG_PHRASES: ReadonlySet<string> = new Set([
@@ -235,6 +254,8 @@ function resolveSimpleCommand(normalized: string): PybotCommand | null {
   if (RESET_MEMORY_PHRASES.has(normalized)) return { kind: 'pybot_reset_memory' };
   if (LIST_SCRIPTS_PHRASES.has(normalized)) return { kind: 'pybot_list_scripts' };
   if (LOG_PHRASES.has(normalized)) return { kind: 'pybot_log' };
+  if (HELP_PHRASES.has(normalized)) return { kind: 'pybot_help' };
+  if (OPEN_PHRASES.has(normalized)) return { kind: 'pybot_open' };
   return null;
 }
 

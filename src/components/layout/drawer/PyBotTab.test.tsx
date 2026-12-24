@@ -12,8 +12,6 @@ function makeProps(overrides: Partial<PyBotTabProps> = {}): PyBotTabProps {
     onActivate: vi.fn(),
     onPatchMemory: vi.fn(),
     onDeactivate: vi.fn(),
-    onPause: vi.fn(),
-    onResume: vi.fn(),
     onResetMemory: vi.fn(),
     ...overrides,
   };
@@ -107,10 +105,7 @@ describe('PyBotTab', () => {
     );
   });
 
-  it('shows Pause and Deactivate while ACTIVE, and Resume/fault banner while FAULT', () => {
-    const onPause = vi.fn();
-    const onDeactivate = vi.fn();
-    const onResume = vi.fn();
+  it('leaves Pause, Resume and Quit to the HUD row, while FAULT still shows its banner', () => {
     const activeState = buildCopilotState({
       pybot: {
         ...INITIAL_PYBOT_SLICE,
@@ -119,14 +114,10 @@ describe('PyBotTab', () => {
         scriptName: 'Starter Miner',
       },
     });
-    const { rerender } = render(
-      <PyBotTab {...makeProps({ state: activeState, onPause, onDeactivate, onResume })} />
-    );
+    const { rerender } = render(<PyBotTab {...makeProps({ state: activeState })} />);
     expect(screen.getByTestId('pybot-mode-badge')).toHaveTextContent('RUNNING');
-    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }));
-    expect(onPause).toHaveBeenCalledOnce();
-    expect(onDeactivate).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Deactivate' })).toBeNull();
 
     const faultState = buildCopilotState({
       pybot: {
@@ -144,13 +135,12 @@ describe('PyBotTab', () => {
         },
       },
     });
-    rerender(<PyBotTab {...makeProps({ state: faultState, onPause, onDeactivate, onResume })} />);
+    rerender(<PyBotTab {...makeProps({ state: faultState })} />);
     expect(screen.getByTestId('pybot-mode-badge')).toHaveTextContent('FAULT');
     expect(screen.getByTestId('pybot-fault-banner')).toHaveTextContent(
       'ValueError L4: bad argument'
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
-    expect(onResume).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull();
   });
 
   it('runs a read-only trial and renders its result', () => {

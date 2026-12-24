@@ -18,6 +18,7 @@ import { buildActiveLoanViews } from '@/app/bankView';
 import { buildFinancialsView } from '@/app/financialsView';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { buildPyBotTabProps } from './pybotTabProps';
+import { buildAutopylotHud } from './autopylotHud';
 
 export function renderShell(
   state: GameState,
@@ -64,11 +65,16 @@ export function renderShell(
     'debug',
   ];
   const pybotTabProps = buildPyBotTabProps(state, dispatch);
+  const openPyBotTab = () => {
+    view.drawer.onActiveTabChange('pybot');
+    view.drawer.onStateChange('fullscreen');
+  };
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Screen
         hideDrawer={state.gamePhase === 'END_GAME'}
+        autopylot={buildAutopylotHud(state, dispatch, openPyBotTab)}
         hudTitle={resolveShellHudTitle(state, view.node.name, mapNodes, selectedBodyName)}
         screenHelp={resolveScreenHelp({
           phase: state.gamePhase,

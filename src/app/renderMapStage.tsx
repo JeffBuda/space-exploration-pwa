@@ -4,7 +4,7 @@ import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { canEngageWarp } from '@/engine/actionRules';
 import { MapStage } from '@/components/map/MapStage';
 import { MapDock } from '@/components/map/MapDock';
-import { pybotPillView } from '@/lib/pybotView';
+import { autopylotFollowsShip, autopylotHudView } from '@/lib/autopylotHud';
 import type { HubView } from '@/app/shellTypes';
 import { buildMapStageData } from '@/app/mapStageView';
 import { buildFocusPath } from '@/app/contractFocusView';
@@ -49,10 +49,7 @@ export function renderMapStage(
       {...data}
       focusPath={focusPath}
       probeMarkers={view.probes.markers}
-      pybot={pybotPillView(state)}
-      onPyBotAction={(control) =>
-        view.dispatch(control === 'pause' ? { type: 'PYBOT_PAUSE' } : { type: 'PYBOT_RESUME' })
-      }
+      autopylotFollowing={autopylotFollowsShip(autopylotHudView(state.pybot))}
       routeError={view.routeError}
       locked={locked}
       covered={covered}

@@ -25,8 +25,6 @@ export function buildPyBotTabProps(
     onPatchMemory: (patch: PyBotJsonObject) =>
       dispatch?.({ type: 'PYBOT_PATCH_MEMORY', payload: { patch } }),
     onDeactivate: () => dispatch?.({ type: 'PYBOT_DEACTIVATE' }),
-    onPause: () => dispatch?.({ type: 'PYBOT_PAUSE' }),
-    onResume: () => dispatch?.({ type: 'PYBOT_RESUME' }),
     onResetMemory: () => dispatch?.({ type: 'PYBOT_RESET_MEMORY' }),
   };
 }
