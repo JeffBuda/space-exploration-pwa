@@ -29,7 +29,6 @@ export function AutoPylotHudControls({ model }: { readonly model: AutoPylotHudMo
         label="Quit"
         ariaLabel="Quit AutoPylot"
         variant="outline"
-        tone="danger"
         title={AUTOPYLOT_QUIT_CONFIRMATION.title}
         description={AUTOPYLOT_QUIT_CONFIRMATION.description}
         confirmLabel="OK"

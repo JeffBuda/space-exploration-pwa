@@ -51,6 +51,7 @@ describe('AutoPylot HUD row in the App shell', () => {
     renderRunningAutopylot();
     const row = screen.getByTestId('autopylot-hud-row');
     await userEvent.click(within(row).getByRole('button', { name: 'Quit AutoPylot' }));
+    expect(screen.queryByText('This cannot be undone.')).not.toBeInTheDocument();
     expect(dispatch).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'OK' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'PYBOT_DEACTIVATE' });
