@@ -1,9 +1,12 @@
 /**
- * Freighters seeded at universe creation. Every Spaceport gets two freighters. Each one picks an
- * away port by seed, plans the shortest lane route there and back, and buys the element with the
- * widest spread between the two ports' prices. A universe that seeds fewer than `MIN_FREIGHTERS` gets
- * extra freighters on the ports that do have a route. Routes, symbols and account labels all come
- * from `originalSeed`, so the same seed always seeds the same freighters.
+ * Freighters seeded at universe creation. Every Spaceport gets two freighters, up to `MAX_FREIGHTERS`
+ * in all: a bigger map fills the fleet from a seeded shuffle of its Spaceports, so the freighters
+ * spread over the map. Each one picks an away port by seed, plans the shortest lane route there and
+ * back, and buys the element with the widest spread between the two ports' prices. A universe that
+ * seeds fewer than `MIN_FREIGHTERS` gets extra freighters on the ports that do have a route. A trip is
+ * at most `MAX_ROUTE_HOPS` lanes, so a freighter stays near home on a big map. Routes,
+ * symbols and account labels all come from `originalSeed`, so the same seed always seeds the same
+ * freighters.
  */
 import { lookup } from '@/lib/records';
 import { createScopedRng, randomIntInclusive, type SeededRng } from './codexNaming';
@@ -13,7 +16,12 @@ import type { PortListings } from './portMarket.types';
 import { generatePortMarkets } from './portMarkets';
 import type { RouteEdge, StarNode } from './mapTypes';
 import { findShortestPath } from './routeEngine';
-import { HACK_BOT_FIRST_TURN_WINDOW_SECONDS, MIN_FREIGHTERS } from './hackBotConstants';
+import {
+  HACK_BOT_FIRST_TURN_WINDOW_SECONDS,
+  MAX_FREIGHTERS,
+  MAX_ROUTE_HOPS,
+  MIN_FREIGHTERS,
+} from './hackBotConstants';
 
 export const FREIGHTERS_PER_PORT = 2;
 
@@ -70,19 +78,52 @@ export function bestSpreadSymbol(
   return best !== null && best.profit > 0 ? best.symbol : null;
 }
 
+interface Reach {
+  readonly seen: ReadonlySet<string>;
+  readonly frontier: ReadonlySet<string>;
+}
+
+/** Every node within `maxHops` lanes of `fromId`, found one lane layer at a time. */
+function nodesWithin(
+  edges: readonly RouteEdge[],
+  fromId: string,
+  maxHops: number
+): ReadonlySet<string> {
+  const start: Reach = { seen: new Set([fromId]), frontier: new Set([fromId]) };
+  return Array.from({ length: maxHops }).reduce<Reach>(({ seen, frontier }) => {
+    const next = new Set(
+      edges
+        .flatMap((edge) => {
+          if (frontier.has(edge.sourceId)) return [edge.targetId];
+          return frontier.has(edge.targetId) ? [edge.sourceId] : [];
+        })
+        .filter((nodeId) => !seen.has(nodeId))
+    );
+    return { seen: new Set([...seen, ...next]), frontier: next };
+  }, start).seen;
+}
+
+/**
+ * The first candidate, in order, that a freighter can trade with: a profitable element, and a lane
+ * route of at most `MAX_ROUTE_HOPS`. The cheap tests run first, because a route search is costly on a big map.
+ */
 function planRoute(
   input: HackBotSeedInput,
   listings: PortListings,
   homePortId: string,
   candidates: readonly string[]
 ): PlannedRoute | null {
-  return candidates.reduce<PlannedRoute | null>((found, awayPortId) => {
-    if (found !== null) return found;
-    const path = findShortestPath(input.universeEdges, homePortId, awayPortId);
-    const symbol = bestSpreadSymbol(listings, homePortId, awayPortId);
-    if (path === null || symbol === null) return null;
-    return { awayPortId, loop: loopOfPath(path), symbol };
-  }, null);
+  const near = nodesWithin(input.universeEdges, homePortId, MAX_ROUTE_HOPS);
+  return candidates
+    .filter((awayPortId) => near.has(awayPortId))
+    .reduce<PlannedRoute | null>((found, awayPortId) => {
+      if (found !== null) return found;
+      const symbol = bestSpreadSymbol(listings, homePortId, awayPortId);
+      if (symbol === null) return null;
+      const path = findShortestPath(input.universeEdges, homePortId, awayPortId);
+      if (path === null || path.length - 1 > MAX_ROUTE_HOPS) return null;
+      return { awayPortId, loop: loopOfPath(path), symbol };
+    }, null);
 }
 
 /** The away ports in a seeded rotation, so every candidate is tried once before giving up. */
@@ -144,6 +185,65 @@ function seedSlots(
   });
 }
 
+interface RankedPort {
+  readonly portId: string;
+  readonly rank: number;
+}
+
+function drawsEarlier(other: RankedPort, own: RankedPort): boolean {
+  return other.rank < own.rank || (other.rank === own.rank && other.portId < own.portId);
+}
+
+/** The ports in a seeded shuffle, so a capped fleet is spread over the map instead of crowding its first nodes. */
+function shuffledPorts(originalSeed: string, ports: readonly string[]): readonly string[] {
+  const ranked = ports.map((portId): RankedPort => ({
+    portId,
+    rank: createScopedRng(`${originalSeed}::hack-bot-rank::${portId}`)(),
+  }));
+  const positions = ranked.map((own) => ({
+    portId: own.portId,
+    position: ranked.filter((other) => drawsEarlier(other, own)).length,
+  }));
+  return Array.from({ length: ports.length }, (_, position) => {
+    return positions.find((entry) => entry.position === position)?.portId ?? '';
+  }).filter((portId) => portId !== '');
+}
+
+function portSlots(portIndex: number, homePortId: string): readonly FreighterSlot[] {
+  return Array.from({ length: FREIGHTERS_PER_PORT }, (_, index) => ({
+    homePortId,
+    copy: index + 1,
+    ordinal: portIndex * FREIGHTERS_PER_PORT + index + 1,
+  }));
+}
+
+/**
+ * The base fleet: two freighters per Spaceport, taking ports in shuffled order until the fleet holds
+ * `MAX_FREIGHTERS`, then put back in node order. A map with room for everyone seeds every port.
+ */
+function seedBaseFleet(
+  input: HackBotSeedInput,
+  listings: PortListings,
+  ports: readonly string[]
+): readonly HackBotRecord[] {
+  const filled = shuffledPorts(input.originalSeed, ports).reduce<readonly HackBotRecord[]>(
+    (fleet, homePortId) => {
+      if (fleet.length >= MAX_FREIGHTERS) return fleet;
+      const seeded = seedSlots(
+        input,
+        listings,
+        ports,
+        portSlots(ports.indexOf(homePortId), homePortId)
+      );
+      return [...fleet, ...seeded.slice(0, MAX_FREIGHTERS - fleet.length)];
+    },
+    []
+  );
+  return ports
+    .flatMap((homePortId, portIndex) => portSlots(portIndex, homePortId))
+    .flatMap((slot) => filled.filter((bot) => bot.seqId === slot.ordinal));
+}
+
 /** Extra freighters, spread round-robin over the ports that already have a route, numbered after the base ones. */
 function extraSlots(
   routedPorts: readonly string[],
@@ -159,9 +259,9 @@ function extraSlots(
 }
 
 /**
- * Two freighters per Spaceport, in node order, topped up to `MIN_FREIGHTERS`. A port with no
- * reachable, profitable trade partner seeds none, and a universe with no profitable route seeds none
- * at all: with few Spaceports the ask-to-bid gap can swallow every price difference.
+ * Two freighters per Spaceport, topped up to `MIN_FREIGHTERS` and held to `MAX_FREIGHTERS`. A port
+ * with no reachable, profitable trade partner seeds none, and a universe with no profitable route
+ * seeds none at all: with few Spaceports the ask-to-bid gap can swallow every price difference.
  */
 export function seedHackBots(input: HackBotSeedInput): readonly HackBotRecord[] {
   const listings = generatePortMarkets({
@@ -171,16 +271,13 @@ export function seedHackBots(input: HackBotSeedInput): readonly HackBotRecord[] 
   const ports = Object.values(input.universeNodes)
     .filter((node) => node.hasSpaceport)
     .map((node) => node.id);
-  const baseSlots = ports.flatMap((homePortId, portIndex) =>
-    Array.from({ length: FREIGHTERS_PER_PORT }, (_, index) => ({
-      homePortId,
-      copy: index + 1,
-      ordinal: portIndex * FREIGHTERS_PER_PORT + index + 1,
-    }))
-  );
-  const base = seedSlots(input, listings, ports, baseSlots);
+  const base = seedBaseFleet(input, listings, ports);
   if (base.length >= MIN_FREIGHTERS) return base;
   const routedPorts = ports.filter((portId) => base.some((bot) => bot.homePortId === portId));
-  const extra = extraSlots(routedPorts, baseSlots.length + 1, MIN_FREIGHTERS - base.length);
+  const extra = extraSlots(
+    routedPorts,
+    ports.length * FREIGHTERS_PER_PORT + 1,
+    MIN_FREIGHTERS - base.length
+  );
   return [...base, ...seedSlots(input, listings, ports, extra)];
 }
