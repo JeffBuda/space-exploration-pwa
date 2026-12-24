@@ -16,13 +16,13 @@ export const COLONY_EXACT_COMMANDS: readonly {
     id: 'list_colonies',
     command: { kind: 'colonies' },
     readOnly: true,
-    inputs: ['colonies', 'list colonies', 'ls colonies'],
+    inputs: ['colonies', 'list colonies', 'ls colonies', 'colony list', 'colonies list'],
   },
   {
     id: 'colony_status',
     command: { kind: 'colony_status' },
     readOnly: true,
-    inputs: ['colony status', 'can i build a colony here?'],
+    inputs: ['colony status', 'colony', 'can i build a colony here?'],
   },
   {
     id: 'establish_colony',

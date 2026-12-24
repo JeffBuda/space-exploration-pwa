@@ -1,5 +1,5 @@
 import { lookup } from '@/lib/records';
-import { canEstablishColony } from '@/engine/colony';
+import { colonyCriteria, colonyDockAction, colonyStatusView } from '@/engine/colony';
 import { PhaseSheet } from '@/components/layout/PhaseSheet';
 import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import type { GameState } from '@/engine/gameStateMachine';
@@ -78,9 +78,13 @@ function orbitingBodyDock(env: ShellEnv): React.ReactNode {
     <OrbitingActionDock
       isScanned={state.scannedBodyIds.includes(bodyId)}
       bodyName={lookup(bodyById, bodyId)?.name ?? bodyId}
-      establishing={state.colonyEstablishment?.bodyId === bodyId}
-      canEstablishColony={canEstablishColony(state, bodyId)}
-      onEstablishColony={() => view.dispatch({ type: 'ESTABLISH_COLONY', payload: { bodyId } })}
+      colony={{
+        action: colonyDockAction(state, bodyId),
+        criteria: colonyCriteria(state, bodyId),
+        status: colonyStatusView(state, bodyId),
+        onEstablish: () => view.dispatch({ type: 'ESTABLISH_COLONY', payload: { bodyId } }),
+        onFinish: () => view.dispatch({ type: 'FINISH_COLONY', payload: { bodyId } }),
+      }}
       onScanBody={() => view.dispatch({ type: 'START_OR_ADVANCE_SCAN', payload: { bodyId } })}
       onApproachLanding={() => view.dispatch({ type: 'APPROACH_LANDING' })}
       onBackToSystem={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}

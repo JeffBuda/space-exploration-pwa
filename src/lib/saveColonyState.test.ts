@@ -30,13 +30,23 @@ describe('repairColonyFields', () => {
   it('drops a colony whose profit share is out of range and keeps a sound one', () => {
     const repaired = repairColonyFields({
       colonies: [
-        { bodyId: 'a', profitSharePct: 5, establishedAtElapsedSeconds: 10 },
-        { bodyId: 'b', profitSharePct: 99, establishedAtElapsedSeconds: 10 },
+        { bodyId: 'a', profitSharePct: 5, establishedAtElapsedSeconds: 10, totalProfitCr: 0 },
+        { bodyId: 'b', profitSharePct: 99, establishedAtElapsedSeconds: 10, totalProfitCr: 0 },
       ],
       colonyEstablishment: null,
     });
     expect(repaired.colonies).toEqual([
-      { bodyId: 'a', profitSharePct: 5, establishedAtElapsedSeconds: 10 },
+      { bodyId: 'a', profitSharePct: 5, establishedAtElapsedSeconds: 10, totalProfitCr: 0 },
+    ]);
+  });
+
+  it('backfills a zero profit total on colonies saved before totals were tracked', () => {
+    const repaired = repairColonyFields({
+      colonies: [{ bodyId: 'a', profitSharePct: 5, establishedAtElapsedSeconds: 10 }],
+      colonyEstablishment: null,
+    });
+    expect(repaired.colonies).toEqual([
+      { bodyId: 'a', profitSharePct: 5, establishedAtElapsedSeconds: 10, totalProfitCr: 0 },
     ]);
   });
 
@@ -55,7 +65,9 @@ describe('isValidColonyState', () => {
     expect(isValidColonyState(fresh)).toBe(true);
     const bad = {
       ...fresh,
-      colonies: [{ bodyId: 'a', profitSharePct: 0, establishedAtElapsedSeconds: 0 }],
+      colonies: [
+        { bodyId: 'a', profitSharePct: 0, establishedAtElapsedSeconds: 0, totalProfitCr: 0 },
+      ],
     };
     expect(isValidColonyState(bad)).toBe(false);
   });
