@@ -42,29 +42,27 @@ export interface PyBotPillView {
   readonly action: PyBotPillAction | null;
 }
 
+/** The counts of a charter's progress, e.g. "1/3 sys · 1/10 hops", without the objective name. */
+export function charterCountsLabel(charter: AutoPylotCharterState, maxHops: number): string {
+  if (charter.objective === 'SURVEY_SYSTEMS') {
+    return `${charter.systemsSurveyed}/${charter.targetSystemCount} sys · ${charter.hopsTaken}/${maxHops} hops`;
+  }
+  if (charter.objective === 'SCAN_LOCAL_BODIES') return `${charter.bodiesScanned} scanned`;
+  return `${charter.hopsTaken}/${maxHops} hops`;
+}
+
 function charterProgressLabel(
   charter: AutoPylotCharterState | null,
   maxHops: number
 ): string | null {
   if (charter === null) return null;
-  const label = AUTOPYLOT_OBJECTIVE_LABELS[charter.objective];
-  if (charter.objective === 'SURVEY_SYSTEMS') {
-    return `${label} · ${charter.systemsSurveyed}/${charter.targetSystemCount} sys · ${charter.hopsTaken}/${maxHops} hops`;
-  }
-  if (charter.objective === 'SCAN_LOCAL_BODIES') {
-    return `${label} · ${charter.bodiesScanned} scanned`;
-  }
-  return `${label} · ${charter.hopsTaken}/${maxHops} hops`;
+  return `${AUTOPYLOT_OBJECTIVE_LABELS[charter.objective]} · ${charterCountsLabel(charter, maxHops)}`;
 }
 
 /**
- * View for the Star Map PyBot status pill, or null when no PyBot script has been
- * activated in this run (or the run has ended).
+ * The status view of AutoPylot (the drawer's status panel and the HUD row's source), or null
+ * when no script has been activated in this run (or the run has ended).
  */
-export function pybotPillView(state: Readonly<GameState>): PyBotPillView | null {
-  return pybotPillViewFromSlice(state.pybot);
-}
-
 export function pybotPillViewFromSlice(pybot: PyBotSlice): PyBotPillView | null {
   if (pybot.mode === 'ENDED') return null;
   if (pybot.mode === 'IDLE' && pybot.scriptId === '') return null;

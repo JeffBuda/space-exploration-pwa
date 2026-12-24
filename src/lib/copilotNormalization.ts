@@ -155,8 +155,8 @@ const CESSATION_LEAD_INS: ReadonlySet<string> = new Set([
   'skip',
 ]);
 
-/** "stop autopylot" / "stop autobot" / "stop pybot" is an order to AutoPylot, not a refusal of an action. */
-const STOPS_AUTOPYLOT = /^(?:stop|halt) (?:auto[\s-]?pylot|auto[\s-]?bot|py[\s-]?bot)\b/;
+/** "stop autopylot" / "quit autobot" / "halt pybot" is an order to AutoPylot, not a refusal of an action. */
+const STOPS_AUTOPYLOT = /^(?:stop|halt|quit) (?:auto[\s-]?pylot|auto[\s-]?bot|py[\s-]?bot)\b/;
 
 /** Phrases anywhere in the line that refuse the action ("don't bother mining"). */
 const AVOIDANCE_PHRASES: readonly string[] = ['do not bother', 'never mind', 'nevermind'];

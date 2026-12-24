@@ -21,7 +21,6 @@ import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '
 import { withUnlockedAchievements } from '@/lib/achievements';
 import { createSaveScheduler, type SaveScheduler } from '@/lib/saveScheduler';
 import { gameReducer } from '@/game/gameReducer';
-import { isPyBotEnabled } from '@/lib/featureFlags';
 import { hydratePyBotConsole } from '@/lib/pybotConsole';
 import { hydratePyBotLibrary } from '@/lib/pybotLibrary';
 import {
@@ -222,7 +221,7 @@ export function usePersistentGame(): UsePersistentGameReturn {
     stateRef.current = state;
     const waiting = isPyBotWaiting(state, welcomeBack !== null);
     // Effect-free AutoPylot driver runs on the shared tick/wake path (zero new hooks or effects).
-    drivePyBot(state, dispatch, waiting, isPyBotEnabled(false));
+    drivePyBot(state, dispatch, waiting);
   }, [state, welcomeBack, dispatch]);
 
   const saveNow = useCallback((): void => {
@@ -258,7 +257,7 @@ export function usePersistentGame(): UsePersistentGameReturn {
         saved.lastTimestampMs,
         false,
         createPyBotProbeTurnEvaluator(hydratedState, () => Date.now()),
-        isPyBotEnabled(false) ? createPyBotOfflineAdvancer() : undefined
+        createPyBotOfflineAdvancer()
       );
       const finalState = withUnlockedAchievements(resolution.state);
       setState(finalState);
@@ -288,7 +287,7 @@ export function usePersistentGame(): UsePersistentGameReturn {
           saved.lastTimestampMs,
           false,
           createPyBotProbeTurnEvaluator(hydratedState, () => Date.now()),
-          isPyBotEnabled(false) ? createPyBotOfflineAdvancer() : undefined
+          createPyBotOfflineAdvancer()
         );
         setState(withUnlockedAchievements(resolution.state));
         logOfflineContractExpiries(resolution, stateRef.current);

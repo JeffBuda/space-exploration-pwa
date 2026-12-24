@@ -1,4 +1,4 @@
-import { isPyBotEnabled, type DrawerTabId } from '@/lib/featureFlags';
+import type { DrawerTabId } from '@/lib/featureFlags';
 
 /** The four tabs on the phone's tab bar, in display order. The Star Map is the screen itself, not a tab. */
 export type ShellTabId = 'game' | 'missions' | 'hold' | 'comms';
@@ -11,8 +11,6 @@ export interface ShellSubTab {
   readonly label: string;
   /** Offered only by a build that shows the Developer panel. */
   readonly developerOnly?: boolean;
-  /** Offered only when the PyBot feature flag is enabled. */
-  readonly pybotOnly?: boolean;
 }
 
 /** The sub-tabs of every phone tab, in pill order; the first is the tab's default panel. */
@@ -29,7 +27,7 @@ export const SHELL_SUBTABS: Readonly<Record<ShellTabId, readonly ShellSubTab[]>>
   hold: [{ panel: 'cargo', label: 'Hold' }],
   comms: [
     { panel: 'chat', label: 'StarBot' },
-    { panel: 'pybot', label: 'PyBot', pybotOnly: true },
+    { panel: 'pybot', label: 'PyBot' },
     { panel: 'log', label: 'Log' },
     { panel: 'financials', label: 'Financials' },
     { panel: 'loans', label: 'Loans' },
@@ -56,15 +54,9 @@ export function shellTabFor(panel: DrawerTabId): ShellTabId {
   return PANEL_TO_TAB[panel];
 }
 
-/** The sub-tabs a phone tab shows; Developer and PyBot appear only when enabled. */
-export function subTabsFor(
-  tab: ShellTabId,
-  showDeveloper: boolean,
-  showPyBot: boolean = isPyBotEnabled(false)
-): readonly ShellSubTab[] {
-  return SHELL_SUBTABS[tab].filter(
-    (sub) => (showDeveloper || sub.developerOnly !== true) && (showPyBot || sub.pybotOnly !== true)
-  );
+/** The sub-tabs a phone tab shows; Developer appears only when enabled. */
+export function subTabsFor(tab: ShellTabId, showDeveloper: boolean): readonly ShellSubTab[] {
+  return SHELL_SUBTABS[tab].filter((sub) => showDeveloper || sub.developerOnly !== true);
 }
 
 /** The panel a shell tab opens: the current one when it already belongs to the tab. */

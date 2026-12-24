@@ -162,8 +162,7 @@ export function MapStage(props: MapStageProps) {
               nodeTags={props.nodeTags}
               detail={props.detail}
               focusPath={props.focusPath}
-              pybot={props.pybot}
-              onPyBotAction={props.onPyBotAction}
+              autopylotFollowing={props.autopylotFollowing}
               mode={mode}
               locked={modeLocked}
               sheetDocked={sheetDocked}

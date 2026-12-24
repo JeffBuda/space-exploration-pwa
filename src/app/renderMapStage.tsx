@@ -6,8 +6,7 @@ import { MapStage } from '@/components/map/MapStage';
 import { MapDock } from '@/components/map/MapDock';
 import type { MapDockSlot } from '@/components/map/StarMapCanvas';
 import { buildHubDockActions } from '@/app/hubDock';
-import { isPyBotEnabled } from '@/lib/featureFlags';
-import { pybotPillView } from '@/lib/pybotView';
+import { autopylotFollowsShip, autopylotHudView } from '@/lib/autopylotHud';
 import type { HubView } from '@/app/shellTypes';
 import { buildMapStageData } from '@/app/mapStageView';
 import { buildFocusPath } from '@/app/contractFocusView';
@@ -52,10 +51,7 @@ export function renderMapStage(
       {...data}
       focusPath={focusPath}
       probeMarkers={view.probes.markers}
-      pybot={isPyBotEnabled(false) ? pybotPillView(state) : null}
-      onPyBotAction={(control) =>
-        view.dispatch(control === 'pause' ? { type: 'PYBOT_PAUSE' } : { type: 'PYBOT_RESUME' })
-      }
+      autopylotFollowing={autopylotFollowsShip(autopylotHudView(state.pybot))}
       routeError={view.routeError}
       locked={locked}
       covered={covered}

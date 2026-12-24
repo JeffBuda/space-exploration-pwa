@@ -12,9 +12,8 @@ import type {
 } from '@/engine/mapTypes';
 import type { ProbeMarkerView } from '@/lib/probeView';
 import { StarMapScene } from './StarMapScene';
-import { MapControlsBar, PyBotOverlay } from './MapControlsBar';
+import { MapControlsBar } from './MapControlsBar';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
-import type { PyBotPillControl, PyBotPillView } from '@/lib/pybotView';
 import type { StarMapDetail } from '@/lib/mapDetail';
 import type { MapFocusPath } from '@/lib/contractFocus';
 import { mapZoomTier, type MapZoomTier } from '@/lib/mapZoomTier';
@@ -45,9 +44,8 @@ export interface StarMapCanvasProps {
   detail?: StarMapDetail;
   /** Lanes and stars of the contract route the player picked; drawn bold in the contract colour. */
   focusPath?: MapFocusPath | null;
-  /** AutoPylot status pill overlay, shown while a script is active, paused, faulted, or loaded. */
-  pybot?: PyBotPillView | null;
-  onPyBotAction?: (control: PyBotPillControl) => void;
+  /** AutoPylot is flying or holding: the camera follows the ship. */
+  autopylotFollowing?: boolean;
   onModeChange: (mode: MapInteractionMode) => void;
   onEditModeNodeTap: (nodeId: string) => void;
   onInfoModeNodeTap: (nodeId: string) => void;
@@ -82,10 +80,6 @@ function DockPortal({ dock, tier }: { dock?: MapDockSlot; tier: MapZoomTier }) {
   return dock?.target ? createPortal(dock.render(tier), dock.target) : null;
 }
 
-function isAutoPylotFollowing(pybot: PyBotPillView | null): boolean {
-  return pybot?.badge === 'RUNNING' || pybot?.badge === 'HOLDING';
-}
-
 /** Interactive Star Map: pan/pinch, wheel-zoom, auto-center, mode switcher, re-center button. */
 export function StarMapCanvas(props: StarMapCanvasProps) {
   const {
@@ -101,8 +95,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     piratedEdgeIds = [],
     nodeTags,
     detail,
-    pybot = null,
-    onPyBotAction,
+    autopylotFollowing = false,
     onModeChange,
     onEditModeNodeTap,
     onInfoModeNodeTap,
@@ -123,7 +116,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     () => (activeTransit ? (computeTransitPose(nodes, activeTransit)?.position ?? null) : null),
     [activeTransit, nodes]
   );
-  const followShip = isAutoPylotFollowing(pybot);
   const {
     containerRef,
     handlePointerDown,
@@ -144,7 +136,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     currentLocationId,
     insetBottomPx,
     shipFocus,
-    followShip,
+    followShip: autopylotFollowing,
     sheetDocked,
     frameSystemId,
   });
@@ -205,7 +197,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         onPointerCancel={handlePointerUp}
         onWheel={onWheel}
       >
-        <PyBotOverlay pybot={pybot} onPyBotAction={onPyBotAction} />
         <svg className="h-full w-full">
           {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}
           <StarMapScene

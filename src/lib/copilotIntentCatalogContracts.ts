@@ -106,6 +106,8 @@ export type SemanticIntentId =
   | 'pybot_reset_memory'
   | 'pybot_list_scripts'
   | 'pybot_log'
+  | 'pybot_help'
+  | 'pybot_open'
   | 'list_loans'
   | 'list_colonies'
   | 'open_bank'
