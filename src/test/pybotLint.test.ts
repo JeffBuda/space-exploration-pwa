@@ -35,7 +35,7 @@ const config: Linter.Config[] = [
 ];
 
 /** Type-aware linting builds a TypeScript program on first use, which can pass the 30 s default on a loaded machine. */
-const LINT_SUITE = { timeout: 120_000 };
+const LINT_SUITE = { timeout: 300_000 };
 
 const CORE = 'src/pybot/probe.ts';
 const IDE = 'src/pybot-ide/Probe.tsx';

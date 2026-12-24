@@ -12,7 +12,7 @@ import { evalDefaults } from './arguments';
 import { errorAt, type PyError } from './errors';
 import { evalExpr } from './expressions';
 import { execAugAssign } from './augment';
-import { capturePause, shouldPauseBeforeStep } from './debugOps';
+import { gateStatement } from './debugOps';
 import { execImport, execImportFrom } from './imports';
 import { execFor, execWhile } from './loops';
 import { spend } from './meter';
@@ -69,10 +69,13 @@ function isUserFrame(state: VmState): boolean {
 }
 
 function execStatement(state: VmState, statement: Statement): Flow {
-  if (shouldPauseBeforeStep(state)) {
-    return { tag: 'paused', pause: capturePause(state, 'step', statement.span), state };
+  const gate = gateStatement(state, statement.span);
+  if (gate.pause !== undefined) {
+    return { tag: 'paused', pause: gate.pause, state: gate.state };
   }
-  const stepped = isUserFrame(state) ? { ...state, stepsExecuted: state.stepsExecuted + 1 } : state;
+  const stepped = isUserFrame(gate.state)
+    ? { ...gate.state, stepsExecuted: gate.state.stepsExecuted + 1 }
+    : gate.state;
   const charged = spend(stepped, statement.span);
   return charged.ok ? execCharged(charged.state, statement) : stepToFlow(charged);
 }
