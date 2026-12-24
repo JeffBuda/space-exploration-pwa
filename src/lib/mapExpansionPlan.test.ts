@@ -66,14 +66,23 @@ describe('planExpansions', () => {
     expect(low.isFocus).toBe(false);
   });
 
-  it('exempts the system nearest the centre from the neighbour cap at the deep tier', () => {
+  it('keeps the focus system under its neighbour cap at the deep tier', () => {
     const deep = planExpansions(
       input(5, { projection: createProjection({ x: 195, y: 422, scale: 5 }) })
     );
     const sol = deep.find((p) => p.node.id === 'sol');
     expect(sol?.isFocus).toBe(true);
-    expect(sol?.unitPx).toBeGreaterThan(neighbourOrbitCap(2.2, 5, sol?.layout.extent ?? 1));
+    expect(sol?.unitPx).toBeCloseTo(neighbourOrbitCap(2.2, 3.5, sol?.layout.extent ?? 1));
     expect(deep.filter((p) => p.isFocus)).toHaveLength(1);
+  });
+
+  it('keeps a neighbour-capped system the same size as it crosses into the deep tier', () => {
+    const unitAt = (zoom: number) =>
+      planExpansions(
+        input(zoom, { projection: createProjection({ x: 195, y: 422, scale: zoom }) })
+      ).find((p) => p.node.id === 'sol')?.unitPx ?? NaN;
+    expect(unitAt(3.5)).toBeLessThanOrEqual(unitAt(3.3) * 1.1);
+    expect(unitAt(3.5)).toBeGreaterThan(0);
   });
 
   it('holds the orbit art at its deep-tier size as zoom grows past the deep breakpoint', () => {

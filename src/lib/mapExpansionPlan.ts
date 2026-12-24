@@ -73,10 +73,9 @@ function isNearScreen(center: MapPoint, reachPx: number, viewport: Viewport): bo
 
 /**
  * The scanned, on-screen systems to draw expanded. Each gets an orbit unit that grows with zoom
- * up to the deep tier but stays clear of its nearest neighbour; at the deep tier the system nearest
- * the viewport centre is exempt from that cap so its bodies and labels get room. Past the deep
- * breakpoint the orbit art stops scaling, so zooming in only spreads systems apart and a body
- * already on screen stays on screen.
+ * up to the deep tier and stays clear of its nearest neighbour. Past the deep breakpoint the
+ * orbit art stops scaling, so zooming in only spreads systems apart: a body that is on screen at
+ * the breakpoint stays on screen as the player zooms in.
  */
 export function planExpansions(input: ExpansionInput): readonly PlannedSystem[] {
   const { projection, zoom, viewport } = input;
@@ -99,9 +98,13 @@ export function planExpansions(input: ExpansionInput): readonly PlannedSystem[] 
       : null;
   return candidates.map(({ node, center, layout }) => {
     const cap = neighbourOrbitCap(input.nearestLY[node.id] ?? Infinity, sizeZoom, layout.extent);
-    const isFocus = node.id === focusId;
-    const unitPx = isFocus ? baseUnit : Math.min(baseUnit, cap);
-    return { node, center, layout, isFocus, unitPx };
+    return {
+      node,
+      center,
+      layout,
+      isFocus: node.id === focusId,
+      unitPx: Math.min(baseUnit, cap),
+    };
   });
 }
 
