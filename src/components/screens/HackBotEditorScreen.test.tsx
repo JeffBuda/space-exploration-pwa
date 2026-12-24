@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createSeededHackBot } from '@/engine/hackBotTemplates';
 import type { HackBotRecord } from '@/engine/hackBotTypes';
+import { HACK_BOT_PRESETS } from '@/lib/hackBotPresets';
 import { HackBotEditorScreen } from './HackBotEditorScreen';
 
 const BOT: HackBotRecord = {
@@ -89,6 +90,43 @@ describe('HackBotEditorScreen', () => {
 
   it('renders no NPC wording in visible text', () => {
     renderEditor();
+    expect(document.body.textContent).not.toMatch(/\bnpc\b/i);
+  });
+});
+
+describe('HackBotEditorScreen guide and snippets', () => {
+  const PRESET = HACK_BOT_PRESETS[0];
+
+  it('keeps the guide closed until it is opened', async () => {
+    renderEditor();
+    expect(screen.queryByRole('button', { name: `Inject ${PRESET.label}` })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show Hack Guide' }));
+    expect(screen.getByRole('button', { name: `Inject ${PRESET.label}` })).toBeInTheDocument();
+  });
+
+  it('injects a snippet at the caret and keeps the surrounding code', async () => {
+    const { onArmScript } = renderEditor();
+    await userEvent.click(screen.getByRole('button', { name: 'Show Hack Guide' }));
+    const before = script().value;
+    script().setSelectionRange(5, 5);
+    fireEvent.select(script());
+    await userEvent.click(screen.getByRole('button', { name: `Inject ${PRESET.label}` }));
+
+    expect(script().value).toBe(`${before.slice(0, 5)}${PRESET.code}${before.slice(5)}`);
+    expect(onArmScript).not.toHaveBeenCalled();
+  });
+
+  it('appends a snippet when the caret was never placed', async () => {
+    renderEditor();
+    await userEvent.click(screen.getByRole('button', { name: 'Show Hack Guide' }));
+    const before = script().value;
+    await userEvent.click(screen.getByRole('button', { name: `Inject ${PRESET.label}` }));
+    expect(script().value).toBe(`${before}${PRESET.code}`);
+  });
+
+  it('renders no NPC wording in the guide either', async () => {
+    renderEditor();
+    await userEvent.click(screen.getByRole('button', { name: 'Show Hack Guide' }));
     expect(document.body.textContent).not.toMatch(/\bnpc\b/i);
   });
 });

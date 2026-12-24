@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { HackBotStatusBadge } from '@/components/layout/drawer/HackedBotsTab';
 import { validateHackBotScript } from '@/engine/hackBotExecutor';
 import type { HackBotRecord } from '@/engine/hackBotTypes';
+import type { HackBotPreset } from '@/lib/hackBotPresets';
+import { HackBotGuidePanel } from './HackBotGuidePanel';
+
+interface CaretRange {
+  readonly start: number;
+  readonly end: number;
+}
 
 export interface HackBotEditorScreenProps {
   bot: HackBotRecord;
@@ -25,11 +32,27 @@ export function HackBotEditorScreen({
   const [buffer, setBuffer] = useState(bot.armedScriptSource);
   const [isRestoredDefault, setIsRestoredDefault] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const caret = useRef<CaretRange>({
+    start: bot.armedScriptSource.length,
+    end: bot.armedScriptSource.length,
+  });
 
   const edit = (source: string) => {
     setBuffer(source);
     setIsRestoredDefault(false);
     setError(null);
+  };
+
+  const rememberCaret = (event: SyntheticEvent<HTMLTextAreaElement>) => {
+    const { selectionStart, selectionEnd } = event.currentTarget;
+    caret.current = { start: selectionStart, end: selectionEnd };
+  };
+
+  /** Inserts after the caret or selection, deleting nothing, then moves the caret past the snippet. */
+  const injectPreset = (preset: HackBotPreset) => {
+    const at = Math.min(caret.current.end, buffer.length);
+    caret.current = { start: at + preset.code.length, end: at + preset.code.length };
+    edit(buffer.slice(0, at) + preset.code + buffer.slice(at));
   };
 
   const restoreDefault = () => {
@@ -62,10 +85,16 @@ export function HackBotEditorScreen({
         ariaLabel="Bot script"
         textareaClassName="font-mono text-xs"
         rows={16}
-        textareaProps={{ spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' }}
+        textareaProps={{
+          spellCheck: false,
+          autoCapitalize: 'none',
+          autoCorrect: 'off',
+          onSelect: rememberCaret,
+        }}
         value={buffer}
         onChange={edit}
       />
+      <HackBotGuidePanel onInject={injectPreset} />
       <div className="flex flex-wrap gap-2">
         <ActionButton onClick={arm}>Arm / Commit</ActionButton>
         <ActionButton variant="outline" onClick={() => onCopySourceToNote(bot.id, buffer)}>
