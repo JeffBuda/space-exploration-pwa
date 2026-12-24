@@ -39,7 +39,7 @@ export function ColonyCriteriaModal({
       onOpenChange={onOpenChange}
       variant="adaptive"
       title="Mining colony"
-      description={`A mining colony pays a profit share of the elements mined on a body, every hour. It costs ${COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR} CR upfront, then the share counts up from 0% — finish at ${COLONY_CONSTANTS.MIN_SHARE_PCT}% or more. Before you can build one on ${bodyName}:`}
+      description={`A mining colony pays a profit share of the elements mined on a body, every hour. It costs ${COLONY_CONSTANTS.ESTABLISH_COST_CR} CR upfront, then the share counts up from 0% — finish at ${COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT}% or more. Before you can build one on ${bodyName}:`}
       primaryActionLabel="Got it"
       onPrimaryAction={() => onOpenChange(false)}
     >

@@ -77,6 +77,7 @@ function orbitingBodyDock(env: ShellEnv): React.ReactNode {
         status: colonyStatusView(state, bodyId),
         onEstablish: () => view.dispatch({ type: 'ESTABLISH_COLONY', payload: { bodyId } }),
         onFinish: () => view.dispatch({ type: 'FINISH_COLONY', payload: { bodyId } }),
+        onRemove: () => view.dispatch({ type: 'REMOVE_COLONY', payload: { bodyId } }),
       }}
       onScanBody={() => view.dispatch({ type: 'START_OR_ADVANCE_SCAN', payload: { bodyId } })}
       onApproachLanding={() => view.dispatch({ type: 'APPROACH_LANDING' })}
@@ -131,12 +132,9 @@ export function bankSheet({ state, view }: ShellEnv): SheetSpec {
 
 export function orbitSheet(env: ShellEnv): SheetSpec {
   const { state, view, bodyById } = env;
-  const building = state.colonyEstablishment?.bodyId === state.selectedBodyId;
   return {
     title: `Orbiting ${bodyNameOf(env)}`,
     caption: view.node.name,
-    locked: building,
-    lockLabel: 'Building colony',
     body: renderOrbitingBody(state, view.dispatch, bodyById, view.node.name),
     dock: orbitingBodyDock(env),
   };

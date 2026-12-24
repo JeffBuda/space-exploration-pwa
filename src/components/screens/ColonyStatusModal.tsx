@@ -1,3 +1,4 @@
+import { ActionButton } from '@/components/elements/ActionButton';
 import { FactList } from '@/components/elements/FactList';
 import { ModalSheet } from '@/components/elements/ModalSheet';
 import type { ColonyStatusView } from '@/engine/colony.types';
@@ -9,6 +10,8 @@ export interface ColonyStatusModalProps {
   bodyName: string;
   status: ColonyStatusView;
   onFinish: () => void;
+  /** Opens the confirmation to remove the colony or cancel its build. */
+  onRemove: () => void;
 }
 
 /** The Colony Status sheet: a build's progress with Finish, or an active colony's profit. */
@@ -18,6 +21,7 @@ export function ColonyStatusModal({
   bodyName,
   status,
   onFinish,
+  onRemove,
 }: ColonyStatusModalProps) {
   const close = () => onOpenChange(false);
   const building = status.kind === 'establishing';
@@ -39,6 +43,9 @@ export function ColonyStatusModal({
       onSecondaryAction={close}
     >
       <FactList facts={colonyStatusFacts(status)} ariaLabel="Colony status" className="w-full" />
+      <ActionButton variant="destructive" className="min-h-[44px] w-full" onClick={onRemove}>
+        {building ? 'Cancel build' : 'Remove colony'}
+      </ActionButton>
     </ModalSheet>
   );
 }

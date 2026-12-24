@@ -303,6 +303,7 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
     },
   }),
   FINISH_COLONY: (c) => ({ type: 'FINISH_COLONY', payload: { bodyId: bodyIdOf(c) } }),
+  REMOVE_COLONY: (c) => ({ type: 'REMOVE_COLONY', payload: { bodyId: bodyIdOf(c) } }),
   TICK: ({ i }) => ({
     type: 'TICK',
     payload: {

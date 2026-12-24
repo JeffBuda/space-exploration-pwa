@@ -6,16 +6,16 @@
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { isFiniteNumber, isRecord, type UnknownRecord } from './saveGuards';
 
-const MIN_SHARE_PCT = 1;
-const MAX_SHARE_PCT = 25;
+const MIN_PROFIT_SHARE_PCT = 1;
+const MAX_PROFIT_SHARE_PCT = 25;
 
 function isSavedColony(value: unknown): boolean {
   return (
     isRecord(value) &&
     typeof value.bodyId === 'string' &&
     isFiniteNumber(value.profitSharePct) &&
-    value.profitSharePct >= MIN_SHARE_PCT &&
-    value.profitSharePct <= MAX_SHARE_PCT &&
+    value.profitSharePct >= MIN_PROFIT_SHARE_PCT &&
+    value.profitSharePct <= MAX_PROFIT_SHARE_PCT &&
     isFiniteNumber(value.establishedAtElapsedSeconds) &&
     isFiniteNumber(value.totalProfitCr) &&
     value.totalProfitCr >= 0

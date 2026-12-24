@@ -130,6 +130,7 @@ const KIND_CATEGORY: Readonly<Partial<Record<CopilotCommand['kind'], HelpCategor
   colony_status: 'scan-mine',
   colony_establish: 'scan-mine',
   colony_finish: 'scan-mine',
+  colony_remove: 'scan-mine',
   port: 'market',
   market: 'market',
   buy: 'market',

@@ -128,6 +128,27 @@ describe('Tier 3 system: SystemOrbits', () => {
       </svg>
     );
 
+  it('rings a body that holds a colony and pennants it; a building one is dashed', () => {
+    const system = richSystem('sol');
+    const bodies = system.bodies.map((body) => {
+      if (body.id === 'sol-a') return { ...body, colony: { state: 'active', pct: 4 } as const };
+      if (body.id === 'sol-a1') return { ...body, colony: { state: 'building', pct: 1 } as const };
+      return body;
+    });
+    render(
+      <svg>
+        <SystemOrbits planned={planned(0.8)} originalSeed="parts-seed" bodies={bodies} detailed />
+      </svg>
+    );
+    const active = screen.getByTestId('map-colony-sol-a');
+    const building = screen.getByTestId('map-colony-sol-a1');
+    expect(active).toHaveAttribute('data-colony', 'active');
+    expect(building).toHaveAttribute('data-colony', 'building');
+    expect(active.querySelector('circle')).not.toHaveAttribute('stroke-dasharray');
+    expect(building.querySelector('circle')).toHaveAttribute('stroke-dasharray');
+    expect(screen.queryByTestId('map-colony-sol-b')).not.toBeInTheDocument();
+  });
+
   it('draws a ring per body, the host star and every body once', () => {
     renderOrbits(0.8);
     const root = screen.getByTestId('system-expansion-sol');

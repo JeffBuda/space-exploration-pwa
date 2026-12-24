@@ -5,6 +5,7 @@ import { StarCore } from '@/components/screens/OrbitViewBackdrop';
 import type { MapBodyDetail } from '@/lib/mapDetail';
 import { bodyRadiusPx, bodyScaleFor, type PlannedSystem } from '@/lib/mapExpansionPlan';
 import { MapBodySphere } from './MapBodySphere';
+import { MapColonyMarker } from './MapColonyMarker';
 
 const RING_STROKE = 'hsl(var(--border))';
 
@@ -120,7 +121,10 @@ export function SystemOrbits({
               rim={body.unsafe ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
               detailed={detailed}
             />
-            {selected ? <SelectionHalo radiusPx={radiusPx} /> : null}
+            {body.colony ? (
+              <MapColonyMarker bodyId={body.id} colony={body.colony} radiusPx={radiusPx} />
+            ) : null}
+            {selected ? <SelectionHalo radiusPx={radiusPx + 7} /> : null}
           </g>
         );
       })}

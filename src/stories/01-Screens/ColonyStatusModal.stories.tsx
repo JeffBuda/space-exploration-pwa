@@ -10,7 +10,7 @@ const meta: Meta<typeof ColonyStatusModal> = {
     docs: {
       description: {
         component:
-          'Colony Status for an orbited body: a build shows its tier, progress and Finish Colony (enabled at 1%); an active colony shows its profit share, total profit to date, hourly payout and age.',
+          'Colony Status for an orbited body: a build shows its tier, progress and Finish Colony (enabled at 1%); an active colony shows its profit share, total profit to date, hourly payout and age. Either can be removed (a build cancelled) from here.',
       },
     },
   },
@@ -19,6 +19,7 @@ const meta: Meta<typeof ColonyStatusModal> = {
     onOpenChange: () => {},
     bodyName: 'Drake e',
     onFinish: () => {},
+    onRemove: () => {},
   },
 };
 

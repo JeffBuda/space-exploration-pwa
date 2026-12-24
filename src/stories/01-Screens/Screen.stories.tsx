@@ -541,6 +541,7 @@ export const OrbitingBodyAndScanning: Story = {
             status: { kind: 'none' },
             onEstablish: () => {},
             onFinish: () => {},
+            onRemove: () => {},
           }}
           onScanBody={() => {}}
           onApproachLanding={() => {}}
