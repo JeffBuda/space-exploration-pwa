@@ -1,5 +1,5 @@
-import { ActionButton, type ActionButtonProps } from './ActionButton';
-import { Textarea } from '@/components/ui/textarea';
+import type { InputHTMLAttributes } from 'react';
+import { ActionButton } from './ActionButton';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
 
 export { SelectField, type SelectFieldProps } from './SelectField';
-import { useRef, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+export { TextArea, type TextAreaProps } from './TextArea';
+export { FileInput, type FileInputProps } from './FileInput';
 
 export interface ToggleSwitchProps {
   checked: boolean;
@@ -153,121 +154,6 @@ export function SearchField({
           <X className="h-4 w-4" />
         </ActionButton>
       ) : null}
-    </div>
-  );
-}
-
-export interface TextAreaProps {
-  value: string;
-  /** Makes the text editable; called with the new text on every edit. Omit for a read-only readout. */
-  onChange?: (value: string) => void;
-  /** Accessible name when there is no visible label. */
-  ariaLabel?: string;
-  /** Overrides the default: an editable area (one with `onChange`) is read-only only when this is true. */
-  readOnly?: boolean;
-  rows?: number;
-  className?: string;
-  /** Extra classes merged onto the `<textarea>` itself. */
-  textareaClassName?: string;
-  /** Extra native-textarea attributes (e.g. `spellCheck`, `autoCapitalize` for code). */
-  textareaProps?: Omit<
-    TextareaHTMLAttributes<HTMLTextAreaElement>,
-    'value' | 'onChange' | 'readOnly' | 'rows' | 'aria-label' | 'className'
-  >;
-}
-
-/** Multi-line text: editable with `onChange`, otherwise a selectable read-only readout. */
-export function TextArea({
-  value,
-  onChange,
-  ariaLabel,
-  readOnly = onChange === undefined,
-  rows = 6,
-  className,
-  textareaClassName,
-  textareaProps,
-}: TextAreaProps) {
-  return (
-    <Textarea
-      {...textareaProps}
-      value={value}
-      onChange={onChange === undefined ? undefined : (event) => onChange(event.target.value)}
-      readOnly={readOnly}
-      rows={rows}
-      aria-label={ariaLabel}
-      className={cn('text-base xl:text-sm', className, textareaClassName)}
-    />
-  );
-}
-
-export interface FileInputProps {
-  /** Called with the selected File when the user picks one. */
-  onChange: (file: File) => void;
-  /** Accept attribute for the file input (e.g. '.json', 'application/json'). */
-  accept?: string;
-  /** Disable the trigger button and file selection. */
-  disabled?: boolean;
-  /** Label for the trigger ActionButton. */
-  triggerLabel?: string;
-  /** Variant for the trigger ActionButton. */
-  triggerVariant?: ActionButtonProps['variant'];
-  /** Fired when the trigger button is clicked (before file dialog opens). */
-  onTriggerClick?: () => void;
-  /** Extra classes for the trigger ActionButton. */
-  triggerClassName?: string;
-}
-
-/**
- * FileInput — elemental file picker that composes an ActionButton trigger
- * with a hidden native file input. Clicking the button opens the file dialog;
- * on selection, onChange receives the File and the input value is reset so
- * re-selecting the same file again fires onChange.
- */
-export function FileInput({
-  onChange,
-  accept,
-  disabled = false,
-  triggerLabel = 'Choose File',
-  triggerVariant = 'outline',
-  onTriggerClick,
-  triggerClassName,
-}: FileInputProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const handleTriggerClick = (): void => {
-    onTriggerClick?.();
-    if (!disabled) {
-      inputRef.current?.click();
-    }
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
-    const file = e.target.files?.[0];
-    if (file) {
-      onChange(file);
-      // Reset so selecting the same file again fires onChange
-      e.currentTarget.value = '';
-    }
-  };
-
-  return (
-    <div className="flex items-center gap-2">
-      <ActionButton
-        variant={triggerVariant}
-        onClick={handleTriggerClick}
-        disabled={disabled}
-        className={cn('min-h-[44px]', triggerClassName)}
-      >
-        {triggerLabel}
-      </ActionButton>
-      <input
-        ref={inputRef}
-        type="file"
-        accept={accept}
-        hidden
-        onChange={handleFileChange}
-        disabled={disabled}
-      />
     </div>
   );
 }

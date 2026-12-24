@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createSeededHackBot } from '@/engine/hackBotTemplates';
-import type { HackBotRecord } from '@/engine/hackBotTypes';
+import type { HackBotRecord } from '@/engine/hackBot.types';
+import { checkHackBotScript } from '@/lib/hackBotScriptCheck';
 import { HackedBotsPanel } from './HackedBotsPanel';
 
 const BOT: HackBotRecord = {
@@ -22,7 +23,14 @@ const BOT: HackBotRecord = {
 
 function renderPanel() {
   const handlers = { onArmScript: vi.fn(), onCopyToNote: vi.fn() };
-  render(<HackedBotsPanel bots={[BOT]} playerNodeId="sol-earth-port" {...handlers} />);
+  render(
+    <HackedBotsPanel
+      bots={[BOT]}
+      playerNodeId="sol-earth-port"
+      checkScript={checkHackBotScript}
+      {...handlers}
+    />
+  );
   return handlers;
 }
 

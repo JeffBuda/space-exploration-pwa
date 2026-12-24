@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createSeededHackBot } from '@/engine/hackBotTemplates';
-import type { HackBotRecord } from '@/engine/hackBotTypes';
+import type { HackBotRecord } from '@/engine/hackBot.types';
 import { HackedBotsTab } from './HackedBotsTab';
 
 function bot(overrides: Partial<HackBotRecord>): HackBotRecord {

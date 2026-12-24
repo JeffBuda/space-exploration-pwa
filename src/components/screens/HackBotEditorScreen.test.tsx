@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createSeededHackBot } from '@/engine/hackBotTemplates';
-import type { HackBotRecord } from '@/engine/hackBotTypes';
+import type { HackBotRecord } from '@/engine/hackBot.types';
 import { HACK_BOT_PRESETS } from '@/lib/hackBotPresets';
+import { checkHackBotScript } from '@/lib/hackBotScriptCheck';
 import { HackBotEditorScreen } from './HackBotEditorScreen';
 
 const BOT: HackBotRecord = {
@@ -23,7 +24,7 @@ const BOT: HackBotRecord = {
 
 function renderEditor(bot: HackBotRecord = BOT) {
   const handlers = { onArmScript: vi.fn(), onCopySourceToNote: vi.fn(), onClose: vi.fn() };
-  render(<HackBotEditorScreen bot={bot} {...handlers} />);
+  render(<HackBotEditorScreen bot={bot} checkScript={checkHackBotScript} {...handlers} />);
   return handlers;
 }
 
@@ -51,7 +52,7 @@ describe('HackBotEditorScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Arm / Commit' }));
 
     expect(onArmScript).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('empty');
+    expect(screen.getByText('The script is empty.')).toBeInTheDocument();
   });
 
   it('Restore Default fills only the buffer and does not arm', async () => {
@@ -99,7 +100,9 @@ describe('HackBotEditorScreen guide and snippets', () => {
 
   it('keeps the guide closed until it is opened', async () => {
     renderEditor();
-    expect(screen.queryByRole('button', { name: `Inject ${PRESET.label}` })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: `Inject ${PRESET.label}` })
+    ).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Show Hack Guide' }));
     expect(screen.getByRole('button', { name: `Inject ${PRESET.label}` })).toBeInTheDocument();
   });

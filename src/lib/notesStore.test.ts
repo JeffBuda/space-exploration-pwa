@@ -139,7 +139,12 @@ describe('formatFaultDump', () => {
   it('names a memory snapshot that cannot be serialized instead of throwing', () => {
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
-    const out = formatFaultDump('s', { line: 1, trace: 't', memorySnapshot: cyclic, capturedAtMs: 1 });
+    const out = formatFaultDump('s', {
+      line: 1,
+      trace: 't',
+      memorySnapshot: cyclic,
+      capturedAtMs: 1,
+    });
 
     expect(out).toContain('[memory snapshot could not be serialized]');
     expect(out).toContain('t');
@@ -176,7 +181,13 @@ describe('serializeNotesDocs / hydrateNotesDocs', () => {
   });
 
   it('drops malformed entries but keeps the valid ones', () => {
-    const raw = JSON.stringify([FIRST, null, { id: 1 }, 'junk', { ...SECOND, createdAtMs: 'soon' }]);
+    const raw = JSON.stringify([
+      FIRST,
+      null,
+      { id: 1 },
+      'junk',
+      { ...SECOND, createdAtMs: 'soon' },
+    ]);
     expect(hydrateNotesDocs(raw)).toEqual([FIRST]);
   });
 });

@@ -6,9 +6,9 @@
 
 ## Model & Cost Strategy (Haiku vs. Sonnet)
 
-* **Default:** Run **9–10 stories on Haiku 5.5 (medium)** in separate fresh sessions. Each story has a disjoint file list and a machine oracle (`tsc --noEmit`, Vitest, or Playwright).
-* **Escalation rule:** If any Haiku story stays red at the same gate after **2 fix attempts**, switch just *that one* story to **Sonnet 5.5** instead of looping.
-* **Optional 1-Sonnet spend:** If you want extra confidence on the engine settlement & fog-of-war guardrails, run **HB-03** on Sonnet 5.5.
+- **Default:** Run **9–10 stories on Haiku 5.5 (medium)** in separate fresh sessions. Each story has a disjoint file list and a machine oracle (`tsc --noEmit`, Vitest, or Playwright).
+- **Escalation rule:** If any Haiku story stays red at the same gate after **2 fix attempts**, switch just _that one_ story to **Sonnet 5.5** instead of looping.
+- **Optional 1-Sonnet spend:** If you want extra confidence on the engine settlement & fog-of-war guardrails, run **HB-03** on Sonnet 5.5.
 
 ---
 
@@ -39,6 +39,7 @@ Wave 5 (Verification & Wiring):
 ---
 
 ## Prompt HB-01 — `Comms → Notes` Data Model & Persistence
+
 **Model:** Haiku 5.5, medium | **Depends on:** None | **Wave:** 1
 
 ```markdown
@@ -47,12 +48,14 @@ Wave 5 (Verification & Wiring):
 Repository: JeffBuda/space-exploration-pwa
 
 ## Scope (May Change ONLY These Files)
+
 - `src/lib/notesStore.ts`
 - `src/lib/notesStore.test.ts`
 
 Do NOT modify `src/engine/`, `src/components/`, or any other files.
 
 ## Requirements
+
 1. Export TypeScript types:
    - `NoteDoc`:
      - `id: string`
@@ -76,6 +79,7 @@ Do NOT modify `src/engine/`, `src/components/`, or any other files.
 3. Include clean serialization/deserialization helpers (`serializeNotesDocs`, `hydrateNotesDocs`) that safely default malformed/missing inputs to `[]`.
 
 ## Verification
+
 - Write Vitest tests in `src/lib/notesStore.test.ts` covering:
   - Creating multiple notes never overwrites existing docs.
   - Updating and deleting notes preserve immutability.
@@ -90,6 +94,7 @@ Do NOT modify `src/engine/`, `src/components/`, or any other files.
 ---
 
 ## Prompt HB-02 — Hack Bot Types & Procedural Arbitrage Script Generator
+
 **Model:** Haiku 5.5, medium | **Depends on:** None | **Wave:** 1
 
 ```markdown
@@ -98,6 +103,7 @@ Do NOT modify `src/engine/`, `src/components/`, or any other files.
 Repository: JeffBuda/space-exploration-pwa
 
 ## Scope (May Change ONLY These Files)
+
 - `src/engine/hackBotTypes.ts`
 - `src/engine/hackBotTemplates.ts`
 - `src/engine/hackBotTemplates.test.ts`
@@ -105,10 +111,12 @@ Repository: JeffBuda/space-exploration-pwa
 Do NOT touch `src/components/`, `src/lib/`, or existing `src/engine/` files.
 
 ## Pure Engine Rules
+
 - Zero imports from `react`, `react-dom`, `vaul`, `lucide-react`, `window`, `document`, `Date.now()`, `Math.random()`, or `localStorage`.
 - Copy-on-write immutability only.
 
 ## Requirements
+
 1. In `src/engine/hackBotTypes.ts`, export:
    - `HackBotStatus = 'ACTIVE' | 'IDLE' | 'FAULT'`
    - `HackBotArchetype = 'arbitrage' | 'courier' | 'hauler'`
@@ -135,6 +143,7 @@ Do NOT touch `src/components/`, `src/lib/`, or existing `src/engine/` files.
    - `createSeededHackBot(params: ...): HackBotRecord` that sets `armedScriptSource === defaultScriptSource`, `hijacked: false`, `status: 'ACTIVE'`, `memory: {}`.
 
 ## Verification
+
 - Write Vitest tests in `src/engine/hackBotTemplates.test.ts` verifying:
   - Determinism (identical inputs produce byte-identical script strings).
   - Generated script includes `HOME_PORT`, `AWAY_PORT`, `SYMBOL`, `SETTLEMENT_ACCT`, `buy(`, `sell(`, `warp_toward(`.
@@ -148,7 +157,8 @@ Do NOT touch `src/components/`, `src/lib/`, or existing `src/engine/` files.
 ---
 
 ## Prompt HB-03 — Engine Settlement & Fog Guardrails
-**Model:** Haiku 5.5, medium *(optional Sonnet 5.5 upgrade)* | **Depends on:** HB-02 | **Wave:** 2
+
+**Model:** Haiku 5.5, medium _(optional Sonnet 5.5 upgrade)_ | **Depends on:** HB-02 | **Wave:** 2
 
 ```markdown
 # TASK: HB-03 — Implement Hack Bot Settlement, Arm Validation & Fog Guardrails
@@ -156,16 +166,19 @@ Do NOT touch `src/components/`, `src/lib/`, or existing `src/engine/` files.
 Repository: JeffBuda/space-exploration-pwa
 
 ## Scope (May Change ONLY These Files)
+
 - `src/engine/hackBotExecutor.ts`
 - `src/engine/hackBotExecutor.test.ts`
 
 Do NOT modify `src/components/`, `src/lib/`, or existing `src/engine/` files.
 
 ## Pure Engine Rules
+
 - Zero imports from `react`, `react-dom`, `vaul`, `lucide-react`, `window`, `document`, `Date.now()`, `Math.random()`, or `localStorage`.
 - Copy-on-write immutability only. Whole-integer Credits only.
 
 ## Requirements
+
 1. **Closed Account Validation:**
    - `resolveSettlementAccount(account: string): 'NPC_DUMMY' | 'PLAYER_PRIMARY' | null`
    - Only recognize `NPC_DUMMY` (or the bot's own `dummyAccountLabel`) and `PLAYER_PRIMARY` (or `'PLAYER_ACCT'`). Return `null` for any other string so arbitrary strings can never mint Credits.
@@ -182,6 +195,7 @@ Do NOT modify `src/components/`, `src/lib/`, or existing `src/engine/` files.
    - Exporting/inspecting a bot's source text returns raw Python API system IDs (diegetic intel allowed), while never mutating any map-visibility state (`revealedNodeIds`, `scannedSystemIds`, `universeEdges`).
 
 ## Verification
+
 - Write Vitest tests in `src/engine/hackBotExecutor.test.ts` using `Object.freeze` (deep-frozen inputs) verifying:
   - Unknown account strings are rejected cleanly.
   - Full redirection and net-proceeds skim resolve correctly.
@@ -197,6 +211,7 @@ Do NOT modify `src/components/`, `src/lib/`, or existing `src/engine/` files.
 ---
 
 ## Prompt HB-04 — One-Click Hack Preset Catalog & On-Theme Copy
+
 **Model:** Haiku 5.5, low | **Depends on:** None | **Wave:** 1
 
 ```markdown
@@ -205,12 +220,14 @@ Do NOT modify `src/components/`, `src/lib/`, or existing `src/engine/` files.
 Repository: JeffBuda/space-exploration-pwa
 
 ## Scope (May Change ONLY These Files)
+
 - `src/lib/hackBotPresets.ts`
 - `src/lib/hackBotPresets.test.ts`
 
 Do NOT modify any other files.
 
 ## Requirements
+
 1. Export `HackBotPreset`:
    - `id: string`
    - `label: string`
@@ -229,6 +246,7 @@ Do NOT modify any other files.
    - NEVER use the word `"NPC"` anywhere in `label`, `summary`, or `HACK_GUIDE_TIPS`. Use **Hacked Bots**, **Hacked Drones**, **Captured Hulls**, or **Freighter Bots**.
 
 ## Verification
+
 - Write Vitest tests in `src/lib/hackBotPresets.test.ts` asserting:
   - Exactly 6 presets exist with unique `id`s and non-empty `code`.
   - Zero occurrences of `/\bnpc\b/i` in any user-facing `label`, `summary`, or `HACK_GUIDE_TIPS` string.
@@ -241,6 +259,7 @@ Do NOT modify any other files.
 ---
 
 ## Prompt HB-05 — `Comms → Notes` Sub-Tab UI
+
 **Model:** Haiku 5.5, medium | **Depends on:** HB-01 | **Wave:** 2
 
 ```markdown
@@ -249,17 +268,20 @@ Do NOT modify any other files.
 Repository: JeffBuda/space-exploration-pwa
 
 ## Scope (May Change ONLY These Files)
+
 - `src/components/layout/drawer/NotesTab.tsx`
 - `src/components/layout/drawer/NotesTab.test.tsx`
 
 Do NOT modify `src/engine/`, `CommsTab.tsx`, or persistence files.
 
 ## UI & Viewport Rules
+
 - Reuse existing Tailwind/semantic tokens from `src/index.css`; zero inline `<style>` tags; zero native `alert()`, `confirm()`, or `prompt()`.
 - All buttons/interactive targets must be `>= 44×44px` (`min-h-[44px] min-w-[44px]`) for `390×844` iOS portrait.
 - Never use `"NPC"` in UI text.
 
 ## Requirements
+
 1. Props:
    - `notes: readonly NoteDoc[]`
    - `onCreateNote: (title?: string, body?: string) => void`
@@ -274,6 +296,7 @@ Do NOT modify `src/engine/`, `CommsTab.tsx`, or persistence files.
    - Use `isLargeNoteBody(selectedNote.body)` from `src/lib/notesStore.ts` to show a non-blocking warning banner when a raw fault dump is very large. NEVER truncate the displayed or edited text.
 
 ## Verification
+
 - Write React Testing Library tests in `src/components/layout/drawer/NotesTab.test.tsx` verifying:
   - Empty state renders cleanly.
   - Clicking New Note invokes `onCreateNote`.
@@ -289,6 +312,7 @@ Do NOT modify `src/engine/`, `CommsTab.tsx`, or persistence files.
 ---
 
 ## Prompt HB-06 — `Comms → Hacked Bots` Sub-Tab UI
+
 **Model:** Haiku 5.5, medium | **Depends on:** HB-02, HB-03 | **Wave:** 3
 
 ```markdown
@@ -297,17 +321,20 @@ Do NOT modify `src/engine/`, `CommsTab.tsx`, or persistence files.
 Repository: JeffBuda/space-exploration-pwa
 
 ## Scope (May Change ONLY These Files)
+
 - `src/components/layout/drawer/HackedBotsTab.tsx`
 - `src/components/layout/drawer/HackedBotsTab.test.tsx`
 
 Do NOT modify `src/engine/`, `CommsTab.tsx`, or other components.
 
 ## UI & Viewport Rules
+
 - Reuse existing Tailwind/semantic tokens; zero inline `<style>` tags.
 - All buttons `>= 44×44px`.
 - **Zero `"NPC"` vocabulary** anywhere in rendered UI text (use **Hacked Bots**, **Hacked Drones**, **Captured Hulls**).
 
 ## Requirements
+
 1. Props:
    - `bots: readonly HackBotRecord[]`
    - `playerNodeId: string`
@@ -325,6 +352,7 @@ Do NOT modify `src/engine/`, `CommsTab.tsx`, or other components.
 4. Friendly empty state when zero hijacked bots exist.
 
 ## Verification
+
 - Write RTL tests in `src/components/layout/drawer/HackedBotsTab.test.tsx` covering:
   - Empty state when no bots have `hijacked: true`.
   - Non-hijacked bots are excluded.
@@ -340,6 +368,7 @@ Do NOT modify `src/engine/`, `CommsTab.tsx`, or other components.
 ---
 
 ## Prompt HB-07 — Node-Only Encounters & Password Haxr Entry Banner
+
 **Model:** Haiku 5.5, medium | **Depends on:** HB-02, HB-03 | **Wave:** 3
 
 ```markdown
@@ -348,12 +377,14 @@ Do NOT modify `src/engine/`, `CommsTab.tsx`, or other components.
 Repository: JeffBuda/space-exploration-pwa
 
 ## Scope (May Change ONLY These Files)
+
 - `src/components/screens/HackBotEncounterBanner.tsx`
 - `src/components/screens/HackBotEncounterBanner.test.tsx`
 
 Do NOT modify any other files.
 
 ## Requirements
+
 1. Props:
    - `bots: readonly HackBotRecord[]`
    - `currentNodeId: string`
@@ -367,6 +398,7 @@ Do NOT modify any other files.
 4. **Zero `"NPC"` vocabulary** in rendered UI copy.
 
 ## Verification
+
 - Write RTL tests in `src/components/screens/HackBotEncounterBanner.test.tsx` verifying:
   - Returns empty DOM when `inTransit` is true.
   - Shows **Breach Transponder** for unhacked co-located bot.
@@ -381,6 +413,7 @@ Do NOT modify any other files.
 ---
 
 ## Prompt HB-08 — Hack Bot Editor Screen, Cursor Injection & Toolbar
+
 **Model:** Haiku 5.5, medium | **Depends on:** HB-03, HB-04, HB-05 | **Wave:** 4
 
 ```markdown
@@ -389,12 +422,14 @@ Do NOT modify any other files.
 Repository: JeffBuda/space-exploration-pwa
 
 ## Scope (May Change ONLY These Files)
+
 - `src/components/screens/HackBotEditorScreen.tsx`
 - `src/components/screens/HackBotEditorScreen.test.tsx`
 
 Do NOT modify any other files.
 
 ## Requirements
+
 1. Props:
    - `bot: HackBotRecord`
    - `onArmScript: (botId: string, source: string, isRestoredDefault: boolean) => void`
@@ -415,6 +450,7 @@ Do NOT modify any other files.
 5. **Zero `"NPC"` vocabulary** in rendered UI copy.
 
 ## Verification
+
 - Write RTL tests in `src/components/screens/HackBotEditorScreen.test.tsx` verifying:
   - One-click preset injects at cursor position.
   - **Restore Default Script** resets editor buffer only and does NOT call `onArmScript` until **Arm / Commit** is clicked (passing `isRestoredDefault = true`).
@@ -430,6 +466,7 @@ Do NOT modify any other files.
 ---
 
 ## Prompt HB-09 — `Comms` Tab Wiring & Save Migration
+
 **Model:** Haiku 5.5, medium | **Depends on:** HB-05, HB-06, HB-07, HB-08 | **Wave:** 5
 
 ```markdown
@@ -438,11 +475,13 @@ Do NOT modify any other files.
 Repository: JeffBuda/space-exploration-pwa
 
 ## Scope (May Change ONLY These Files)
+
 - `src/components/layout/drawer/CommsTab.tsx` (or the repo's exact Comms drawer file)
 - `src/lib/persistence.ts` (or the repo's exact save/hydration module)
 - `src/lib/persistence.test.ts`
 
 ## Requirements
+
 1. Register two new sub-tabs in the existing `Comms` top segmented switcher (do NOT add a second bottom tab bar):
    - **Notes** → renders `NotesTab`
    - **Hacked Bots** → renders `HackedBotsTab`
@@ -451,6 +490,7 @@ Repository: JeffBuda/space-exploration-pwa
 4. Wire **Arm / Commit** after **Restore Default Script** to call `commitRestoredDefault(...)` so `memory` resets and `FAULT` clears.
 
 ## Verification
+
 - Add migration round-trip test in `src/lib/persistence.test.ts`.
 - Run:
   - `npx tsc --noEmit`
@@ -462,6 +502,7 @@ Repository: JeffBuda/space-exploration-pwa
 ---
 
 ## Prompt HB-10 — End-to-End Smoke & Regression Pass
+
 **Model:** Haiku 5.5, low | **Depends on:** HB-09 | **Wave:** 5
 
 ```markdown
@@ -470,16 +511,20 @@ Repository: JeffBuda/space-exploration-pwa
 Repository: JeffBuda/space-exploration-pwa
 
 ## Scope (May Change ONLY These Files)
+
 - `tests/e2e/hack-bots.spec.ts`
 
 ## Requirements
+
 Write a Playwright test targeting `390×844` iOS portrait that verifies:
+
 1. Zero `console.error` and zero `pageerror`.
 2. Opening `Comms` shows **Notes** and **Hacked Bots** sub-tabs with `>= 44×44px` hitboxes and no second bottom tab bar.
 3. Creating/editing a note in `Comms → Notes` persists across tab switches.
 4. `Comms → Hacked Bots` renders cleanly (empty state or active rows) with zero occurrences of `"NPC"` in visible text.
 
 ## Verification
+
 - Run:
   - `npx playwright test tests/e2e/hack-bots.spec.ts`
 - Stop and report if blocked after 2 attempts.

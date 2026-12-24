@@ -122,6 +122,16 @@ same thing; the first is the canonical form.
 | **leave**<br>`leave` | Steps one level back: take off when landed, back to the system hub from orbit, undock at a spaceport. With nowhere to step back to, it says so and offers what fits here. | `TAKE_OFF` | Yes. Asks "Proceed?". | `leave` · `leave here` |
 | **mine an element**<br>`mine` | Starts mining it at once. With no element, StarBot asks which one. | `SELECT_MINING_ELEMENT` | No. Runs at once. | `mine iron` · `mine Fe` · `mining iron` · `start mining iron` · `extract iron` |
 
+## Hacked bots
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **hack bot**<br>`hack_breach` | Rolls d100 to breach the freighter drifting at your node. A miss leaves it as it was. | `HACK_BOT_BREACH` | Yes. Asks "Proceed?". | `hack bot` · `hack npc` · `breach transponder` |
+| **show bot script**<br>`hack_script` | Shows the script of the hacked freighter at your node. | — | No. Answers at once. | `show bot script` · `list bot script` · `read bot script` |
+| **save bot script to note**<br>`hack_copy_script` | Saves the hacked freighter's script to a new note. | `HACK_BOT_COPY_TO_NOTE` | Yes. Asks "Proceed?". | `save bot script to note` · `copy bot script to note` |
+| **clear bot script**<br>`hack_disable` | Replaces the script with one that does nothing on each tick, and saves it. | `HACK_BOT_ARM` | Yes. Asks "Proceed?". | `clear bot script` · `disable bot` |
+| **replace settlement account**<br>`hack_swap_account` | Replaces the NPC settlement account in the script with yours. | `HACK_BOT_ARM` | Yes. Asks "Proceed?". | `replace settlement account` · `use my account for settlement` |
+
 ## Port and trading
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |

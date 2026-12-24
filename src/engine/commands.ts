@@ -46,8 +46,17 @@ export const COMMANDS = {
   NOTE_CREATE: { callers: ['ui'], risk: 'internal', args: ['title', 'body'] },
   NOTE_UPDATE: { callers: ['ui'], risk: 'internal', args: ['id', 'patch'] },
   NOTE_DELETE: { callers: ['ui'], risk: 'internal', args: ['id'] },
-  HACK_BOT_ARM: { callers: ['ui'], risk: 'internal', args: ['botId', 'source', 'isRestoredDefault'] },
-  HACK_BOT_COPY_TO_NOTE: { callers: ['ui'], risk: 'internal', args: ['botId', 'currentEditorSource'] },
+  HACK_BOT_ARM: {
+    callers: ['ui', 'starbot'],
+    risk: 'internal',
+    args: ['botId', 'source', 'isRestoredDefault'],
+  },
+  HACK_BOT_COPY_TO_NOTE: {
+    callers: ['ui', 'starbot'],
+    risk: 'internal',
+    args: ['botId', 'currentEditorSource'],
+  },
+  HACK_BOT_BREACH: { callers: ['ui', 'starbot'], risk: 'internal', args: ['botId'] },
   ACK_DISCOVERY: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',

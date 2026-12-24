@@ -14,6 +14,7 @@
 import type { IntentDefinition, SemanticIntentId } from './copilotIntentCatalogContracts';
 import type { CopilotCommand } from './copilotTypes';
 import { COLONY_EXACT_COMMANDS } from './copilotColonyExactCommands';
+import { HACK_EXACT_COMMANDS } from './copilotHackExactCommands';
 
 /** Words that never change which command a whole line names. */
 const DROPPED_WORDS: ReadonlySet<string> = new Set([
@@ -305,6 +306,7 @@ const CORE_EXACT_COMMANDS: readonly ExactCommand[] = [
 export const EXACT_COMMANDS: readonly ExactCommand[] = [
   ...CORE_EXACT_COMMANDS,
   ...COLONY_EXACT_COMMANDS,
+  ...HACK_EXACT_COMMANDS,
 ];
 
 export const EXACT_REWRITES: readonly ExactRewrite[] = [

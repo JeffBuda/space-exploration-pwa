@@ -95,7 +95,7 @@ describe('NotesTab detail', () => {
     const big = 'z'.repeat(16_001);
     renderTab([{ ...NOTE, body: big }]);
     await userEvent.click(screen.getByRole('button', { name: /Route scan/ }));
-    expect(screen.getByRole('status')).toHaveTextContent('This note is very large');
+    expect(screen.getByText(/This note is very large/)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Note body' })).toHaveValue(big);
   });
 

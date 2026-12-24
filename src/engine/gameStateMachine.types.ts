@@ -5,8 +5,8 @@
  * creating a circular dependency on the reducer module.
  */
 import type { RouteEdge, StarNode } from './mapTypes';
-import type { HackBotRecord } from './hackBotTypes';
-import type { NoteDoc, NoteDocPatch } from './notesDocs';
+import type { HackBotRecord } from './hackBot.types';
+import type { NoteDoc, NoteDocPatch } from './notes.types';
 import type {
   ActiveProbe,
   ProbeDirection,
@@ -271,9 +271,9 @@ export interface GameState {
 
   // ── Comms: hacked bots and notes ───────────────────────────────────────────
   /** Hacked freighter bots the player controls; empty until a breach adds one. */
-  hackBots: readonly HackBotRecord[];
+  hackBots?: readonly HackBotRecord[];
   /** Comms → Notes documents, saved with the run. */
-  notesDocs: readonly NoteDoc[];
+  notesDocs?: readonly NoteDoc[];
 }
 
 export type DiscoverySource = 'MINING' | 'MARKET';
@@ -432,7 +432,8 @@ export type GameAction =
   | { type: 'NOTE_UPDATE'; payload: { id: string; patch: NoteDocPatch } }
   | { type: 'NOTE_DELETE'; payload: { id: string } }
   | { type: 'HACK_BOT_ARM'; payload: { botId: string; source: string; isRestoredDefault: boolean } }
-  | { type: 'HACK_BOT_COPY_TO_NOTE'; payload: { botId: string; currentEditorSource: string } };
+  | { type: 'HACK_BOT_COPY_TO_NOTE'; payload: { botId: string; currentEditorSource: string } }
+  | { type: 'HACK_BOT_BREACH'; payload: { botId: string } };
 
 /** Dispatch signature shared by the hooks layer and screen components. */
 export type GameDispatch = (action: GameAction) => void;

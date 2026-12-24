@@ -68,6 +68,7 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
 ]);
 
 const READ_ONLY_IDS = [
+  'read_bot_script',
   'check_status',
   'check_location',
   'check_cargo',
@@ -142,6 +143,10 @@ const MUTATING_IDS = [
   'enter_spaceport',
   'enter_market',
   'finish_colony',
+  'breach_freighter',
+  'save_bot_script_note',
+  'disable_bot_script',
+  'swap_bot_settlement',
   'buy_resource',
   'sell_resource',
   'buy_probes',

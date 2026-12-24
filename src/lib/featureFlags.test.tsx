@@ -271,6 +271,7 @@ describe('BottomDrawer tabs', () => {
                     bots: [],
                     playerNodeId: 'sol',
                     onArmScript: () => undefined,
+                    checkScript: () => null,
                     onCopyToNote: () => undefined,
                   },
                 }

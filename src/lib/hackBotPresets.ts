@@ -25,10 +25,7 @@ const PLACEHOLDER_CODE = [
   '',
 ].join('\n');
 
-function placeholderPreset(
-  index: number,
-  accountMode: HackBotPresetAccountMode
-): HackBotPreset {
+function placeholderPreset(index: number, accountMode: HackBotPresetAccountMode): HackBotPreset {
   return {
     id: `placeholder-${accountMode}`,
     label: `Placeholder preset ${index}`,

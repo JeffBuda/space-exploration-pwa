@@ -4,28 +4,9 @@
  * is deterministic and no input array or object is ever mutated.
  */
 import { isPlainRecord } from './plainRecord';
+import type { FaultDumpPayload, NoteDoc, NoteDocPatch } from './notes.types';
 
-export interface NoteDoc {
-  readonly id: string;
-  readonly title: string;
-  readonly body: string;
-  readonly createdAtMs: number;
-  readonly updatedAtMs: number;
-  readonly sourceBotId?: string;
-  readonly hasFaultDump?: boolean;
-}
-
-export interface FaultDumpPayload {
-  readonly line: number;
-  readonly trace: string;
-  readonly memorySnapshot: unknown;
-  readonly capturedAtMs: number;
-}
-
-export interface NoteDocPatch {
-  readonly title?: string;
-  readonly body?: string;
-}
+export type { FaultDumpPayload, NoteDoc, NoteDocPatch } from './notes.types';
 
 /** Bodies above this size get a non-blocking warning; the text itself is never truncated. */
 export const LARGE_NOTE_BODY_CHARS = 16_000;
@@ -61,7 +42,12 @@ export function updateNoteDoc(
 ): NoteDoc[] {
   return notes.map((note) =>
     note.id === id
-      ? { ...note, title: patch.title ?? note.title, body: patch.body ?? note.body, updatedAtMs: nowMs }
+      ? {
+          ...note,
+          title: patch.title ?? note.title,
+          body: patch.body ?? note.body,
+          updatedAtMs: nowMs,
+        }
       : note
   );
 }
@@ -91,11 +77,16 @@ export function formatFaultDump(source: string, fault?: FaultDumpPayload): strin
 /** Cyclic or BigInt snapshots cannot be JSON-encoded; they are named rather than dropped silently. */
 function stringifyMemory(snapshot: unknown): string {
   try {
-    const json: string | undefined = JSON.stringify(snapshot, null, 2);
+    const json = jsonOf(snapshot);
     return json ?? String(snapshot);
   } catch {
     return '[memory snapshot could not be serialized]';
   }
+}
+
+/** `JSON.stringify` yields `undefined` for values JSON cannot represent, such as functions. */
+function jsonOf(value: unknown): string | undefined {
+  return JSON.stringify(value, null, 2);
 }
 
 export function isLargeNoteBody(body: string, thresholdChars = LARGE_NOTE_BODY_CHARS): boolean {
@@ -112,13 +103,16 @@ export function serializeNotesDocs(notes: readonly NoteDoc[]): string {
  */
 export function hydrateNotesDocs(raw: string | null | undefined): NoteDoc[] {
   if (raw === null || raw === undefined) return [];
-  let parsed: unknown;
+  return parseNoteDocs(parseJsonOrUndefined(raw));
+}
+
+/** `JSON.parse` for a save string; text that is not JSON yields `undefined`, which reads as `[]`. */
+function parseJsonOrUndefined(raw: string): unknown {
   try {
-    parsed = JSON.parse(raw);
+    return JSON.parse(raw);
   } catch {
-    return [];
+    return undefined;
   }
-  return parseNoteDocs(parsed);
 }
 
 /** Keeps the well-formed entries of an already-parsed save value; anything else yields `[]`. */

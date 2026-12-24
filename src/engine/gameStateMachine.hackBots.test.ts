@@ -1,14 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { gameReducer } from '@/game/gameReducer';
 import { createInitialGameState, type GameState } from './gameStateMachine';
-import type { HackBotRecord } from './hackBotTypes';
+import type { HackBotRecord } from './hackBot.types';
+import type { NoteDoc } from './notes.types';
 import { createSeededHackBot } from './hackBotTemplates';
+import { handleHackBotBreach } from './gameStateMachine.hackBots';
+import { rollHackBreach } from './hackBreach';
 
 const LABEL = 'ACCT-ABC-904';
 const VALID_SCRIPT = 'def on_tick(ctx, mem):\n    pass';
 
 function seedState(): GameState {
   return { ...createInitialGameState('hack-bots-seed'), elapsedSeconds: 12 };
+}
+
+function notesOf(state: GameState): readonly NoteDoc[] {
+  return state.notesDocs ?? [];
+}
+
+function botsOf(state: GameState): readonly HackBotRecord[] {
+  return state.hackBots ?? [];
 }
 
 function bot(overrides: Partial<HackBotRecord> = {}): HackBotRecord {
@@ -31,35 +42,38 @@ function bot(overrides: Partial<HackBotRecord> = {}): HackBotRecord {
 
 describe('Comms → Notes reducer actions', () => {
   it('creates notes stamped with the run clock and never overwrites one', () => {
-    let state = gameReducer(seedState(), { type: 'NOTE_CREATE', payload: { title: 'a', body: 'x' } });
+    let state = gameReducer(seedState(), {
+      type: 'NOTE_CREATE',
+      payload: { title: 'a', body: 'x' },
+    });
     state = gameReducer(state, { type: 'NOTE_CREATE', payload: { title: 'b', body: 'y' } });
 
-    expect(state.notesDocs.map((note) => note.title)).toEqual(['a', 'b']);
-    expect(state.notesDocs[0]?.createdAtMs).toBe(12_000);
+    expect(notesOf(state).map((note) => note.title)).toEqual(['a', 'b']);
+    expect(notesOf(state)[0]?.createdAtMs).toBe(12_000);
   });
 
   it('keeps note ids unique after a delete and a later create', () => {
     let state = gameReducer(seedState(), { type: 'NOTE_CREATE', payload: { title: 'a' } });
     state = gameReducer(state, { type: 'NOTE_CREATE', payload: { title: 'b' } });
-    const [first] = state.notesDocs;
+    const [first] = notesOf(state);
     state = gameReducer(state, { type: 'NOTE_DELETE', payload: { id: first?.id ?? '' } });
     state = gameReducer(state, { type: 'NOTE_CREATE', payload: { title: 'c' } });
 
-    const ids = state.notesDocs.map((note) => note.id);
+    const ids = notesOf(state).map((note) => note.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('updates only the targeted note', () => {
     let state = gameReducer(seedState(), { type: 'NOTE_CREATE', payload: { title: 'a' } });
     state = gameReducer(state, { type: 'NOTE_CREATE', payload: { title: 'b' } });
-    const [, second] = state.notesDocs;
+    const [, second] = notesOf(state);
     state = gameReducer(state, {
       type: 'NOTE_UPDATE',
-      payload: { id: state.notesDocs[0]?.id ?? '', patch: { body: 'edited' } },
+      payload: { id: notesOf(state)[0]?.id ?? '', patch: { body: 'edited' } },
     });
 
-    expect(state.notesDocs[0]?.body).toBe('edited');
-    expect(state.notesDocs[1]).toEqual(second);
+    expect(notesOf(state)[0]?.body).toBe('edited');
+    expect(notesOf(state)[1]).toEqual(second);
   });
 });
 
@@ -70,7 +84,7 @@ describe('hacked bot reducer actions', () => {
       type: 'HACK_BOT_ARM',
       payload: { botId: 'bot-1', source: VALID_SCRIPT, isRestoredDefault: false },
     });
-    expect(next.hackBots[0]?.armedScriptSource).toBe(VALID_SCRIPT);
+    expect(botsOf(next)[0]?.armedScriptSource).toBe(VALID_SCRIPT);
   });
 
   it('leaves the bot unchanged when the script does not validate', () => {
@@ -80,7 +94,7 @@ describe('hacked bot reducer actions', () => {
       type: 'HACK_BOT_ARM',
       payload: { botId: 'bot-1', source: '', isRestoredDefault: false },
     });
-    expect(next.hackBots[0]).toEqual(start);
+    expect(botsOf(next)[0]).toEqual(start);
   });
 
   it('a restored default re-arms the default, clears memory and fault, and keeps the hijack', () => {
@@ -90,11 +104,14 @@ describe('hacked bot reducer actions', () => {
       status: 'FAULT',
       lastFaultDump: { line: 2, trace: 't', memorySnapshot: {}, capturedAtMs: 1 },
     });
-    const next = gameReducer({ ...seedState(), hackBots: [faulted] }, {
-      type: 'HACK_BOT_ARM',
-      payload: { botId: 'bot-1', source: faulted.defaultScriptSource, isRestoredDefault: true },
-    });
-    const restored = next.hackBots[0];
+    const next = gameReducer(
+      { ...seedState(), hackBots: [faulted] },
+      {
+        type: 'HACK_BOT_ARM',
+        payload: { botId: 'bot-1', source: faulted.defaultScriptSource, isRestoredDefault: true },
+      }
+    );
+    const restored = botsOf(next)[0];
 
     expect(restored?.armedScriptSource).toBe(faulted.defaultScriptSource);
     expect(restored?.memory).toEqual({});
@@ -105,13 +122,21 @@ describe('hacked bot reducer actions', () => {
   it('copies the live editor buffer to a new note with the fault dump when faulted', () => {
     const faulted = bot({
       status: 'FAULT',
-      lastFaultDump: { line: 3, trace: 'Traceback line 3', memorySnapshot: { held: 2 }, capturedAtMs: 1 },
+      lastFaultDump: {
+        line: 3,
+        trace: 'Traceback line 3',
+        memorySnapshot: { held: 2 },
+        capturedAtMs: 1,
+      },
     });
-    const next = gameReducer({ ...seedState(), hackBots: [faulted] }, {
-      type: 'HACK_BOT_COPY_TO_NOTE',
-      payload: { botId: 'bot-1', currentEditorSource: 'unsaved edit' },
-    });
-    const note = next.notesDocs[0];
+    const next = gameReducer(
+      { ...seedState(), hackBots: [faulted] },
+      {
+        type: 'HACK_BOT_COPY_TO_NOTE',
+        payload: { botId: 'bot-1', currentEditorSource: 'unsaved edit' },
+      }
+    );
+    const note = notesOf(next)[0];
 
     expect(note?.sourceBotId).toBe('bot-1');
     expect(note?.hasFaultDump).toBe(true);
@@ -121,12 +146,15 @@ describe('hacked bot reducer actions', () => {
   });
 
   it('copies an active bot without a fault dump', () => {
-    const next = gameReducer({ ...seedState(), hackBots: [bot()] }, {
-      type: 'HACK_BOT_COPY_TO_NOTE',
-      payload: { botId: 'bot-1', currentEditorSource: 'print' },
-    });
-    expect(next.notesDocs[0]?.hasFaultDump).toBe(false);
-    expect(next.notesDocs[0]?.body).toBe('print');
+    const next = gameReducer(
+      { ...seedState(), hackBots: [bot()] },
+      {
+        type: 'HACK_BOT_COPY_TO_NOTE',
+        payload: { botId: 'bot-1', currentEditorSource: 'print' },
+      }
+    );
+    expect(notesOf(next)[0]?.hasFaultDump).toBe(false);
+    expect(notesOf(next)[0]?.body).toBe('print');
   });
 
   it('ignores a copy for a bot that does not exist', () => {
@@ -135,6 +163,45 @@ describe('hacked bot reducer actions', () => {
       type: 'HACK_BOT_COPY_TO_NOTE',
       payload: { botId: 'nobody', currentEditorSource: 'x' },
     });
-    expect(next.notesDocs).toEqual([]);
+    expect(notesOf(next)).toEqual([]);
+  });
+});
+
+describe('HACK_BOT_BREACH', () => {
+  const HERE = 'sol-earth-port';
+  const freighter = (overrides: Partial<HackBotRecord> = {}): HackBotRecord =>
+    bot({ hijacked: false, currentNodeId: HERE, ...overrides });
+
+  it('rolls the breach of the freighter here and counts the attempt', () => {
+    const target = freighter();
+    const state: GameState = { ...seedState(), currentLocationId: HERE, hackBots: [target] };
+    const next = gameReducer(state, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } });
+    const [after] = botsOf(next);
+    expect(after?.hijacked).toBe(rollHackBreach(state, target).succeeded);
+    expect(after?.breachAttempts).toBe(1);
+  });
+
+  it('leaves a freighter elsewhere, or one already hacked, untouched', () => {
+    const elsewhere: GameState = {
+      ...seedState(),
+      currentLocationId: 'tesla',
+      hackBots: [freighter()],
+    };
+    expect(gameReducer(elsewhere, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } })).toBe(
+      elsewhere
+    );
+    const hacked: GameState = {
+      ...seedState(),
+      currentLocationId: HERE,
+      hackBots: [freighter({ hijacked: true })],
+    };
+    expect(gameReducer(hacked, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } })).toBe(
+      hacked
+    );
+  });
+
+  it('treats a malformed payload as a no-op', () => {
+    const state: GameState = { ...seedState(), currentLocationId: HERE, hackBots: [freighter()] };
+    expect(handleHackBotBreach(state, null)).toBe(state);
   });
 });

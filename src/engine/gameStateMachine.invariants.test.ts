@@ -194,11 +194,15 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   NOTE_CREATE: { type: 'NOTE_CREATE', payload: { title: 't', body: 'b' } },
   NOTE_UPDATE: { type: 'NOTE_UPDATE', payload: { id: 'note-1', patch: { body: 'x' } } },
   NOTE_DELETE: { type: 'NOTE_DELETE', payload: { id: 'note-1' } },
-  HACK_BOT_ARM: { type: 'HACK_BOT_ARM', payload: { botId: 'bot-1', source: '', isRestoredDefault: true } },
+  HACK_BOT_ARM: {
+    type: 'HACK_BOT_ARM',
+    payload: { botId: 'bot-1', source: '', isRestoredDefault: true },
+  },
   HACK_BOT_COPY_TO_NOTE: {
     type: 'HACK_BOT_COPY_TO_NOTE',
     payload: { botId: 'bot-1', currentEditorSource: 'x' },
   },
+  HACK_BOT_BREACH: { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } },
   DISMISS_FINANCIAL_ALERT: { type: 'DISMISS_FINANCIAL_ALERT' },
   DEBUG_SET_BANKRUPTCY_LIMIT: {
     type: 'DEBUG_SET_BANKRUPTCY_LIMIT',
@@ -296,9 +300,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (75 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(75);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(75);
+  it('the action table covers the whole GameAction union (76 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(76);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(76);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2541,6 +2545,7 @@ describe('Comms notes actions', () => {
         type: 'HACK_BOT_COPY_TO_NOTE',
         payload: { botId: 'bot-1', currentEditorSource: 'x' },
       },
+      { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } },
       { type: 'NOTE_DELETE', payload: { id: 'note-1' } },
     ];
     const state = runAll(createInitialGameState('notes-invariants'), actions);

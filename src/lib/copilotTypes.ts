@@ -8,6 +8,7 @@ import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import type { LoanCommand } from './copilotLoanTypes';
 import type { RouteCommand } from './copilotRouteTypes';
+import type { HackCommand } from './copilotHackTypes';
 
 export type { LoanCommand, RouteCommand };
 
@@ -250,7 +251,8 @@ export type CopilotCommand =
   | PybotCommand
   | LoanCommand
   | { readonly kind: 'colony_establish'; readonly bodyId?: string }
-  | { readonly kind: 'colony_finish'; readonly bodyId?: string };
+  | { readonly kind: 'colony_finish'; readonly bodyId?: string }
+  | HackCommand;
 
 /** A labelled row of a telemetry card. */
 export interface CopilotCardRow {

@@ -21,13 +21,7 @@ export function NotesTab({ notes, onCreateNote, onUpdateNote, onDeleteNote }: No
   const selected = notes.find((note) => note.id === selectedId);
 
   if (selected === undefined) {
-    return (
-      <NotesList
-        notes={notes}
-        onCreate={() => onCreateNote()}
-        onSelect={setSelectedId}
-      />
-    );
+    return <NotesList notes={notes} onCreate={() => onCreateNote()} onSelect={setSelectedId} />;
   }
   return (
     <NoteDetail
@@ -78,7 +72,11 @@ function NoteRow({ note, onSelect }: { note: NoteDoc; onSelect: (id: string) => 
     >
       <span className="truncate">{note.title || 'Untitled note'}</span>
       <span className="flex shrink-0 gap-1">
-        {note.hasFaultDump ? <StatusBadge tone="danger" compact>FAULT DUMP</StatusBadge> : null}
+        {note.hasFaultDump ? (
+          <StatusBadge tone="danger" compact>
+            FAULT DUMP
+          </StatusBadge>
+        ) : null}
         {note.updatedAtMs > note.createdAtMs ? (
           <StatusBadge tone="neutral" compact>
             Updated
@@ -131,7 +129,7 @@ function NoteDetail({ note, onBack, onUpdate, onDelete }: NoteDetailProps) {
 function LargeBodyWarning({ body }: { body: string }) {
   if (!isLargeNoteBody(body)) return null;
   return (
-    <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex items-center gap-2 text-xs text-muted-foreground">
       <StatusBadge tone="caution" compact>
         Large note
       </StatusBadge>

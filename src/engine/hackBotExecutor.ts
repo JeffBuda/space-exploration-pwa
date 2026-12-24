@@ -1,6 +1,7 @@
-import type { HackBotAccountId, HackBotFaultDump, HackBotRecord } from './hackBotTypes';
+import type { HackBotAccountId, HackBotFaultDump, HackBotRecord } from './hackBot.types';
 
-export type HackBotScriptCheck = { readonly ok: true } | { readonly ok: false; readonly reason: string };
+export type HackBotScriptCheck =
+  { readonly ok: true } | { readonly ok: false; readonly reason: string };
 
 export type HackBotArmResult =
   | { readonly ok: true; readonly bot: HackBotRecord }
@@ -31,24 +32,43 @@ export function resolveSettlementAccount(
   return null;
 }
 
+/** The settlement token a retargeted script pays to: the player's own account. */
+export const PLAYER_SETTLEMENT_TOKEN = 'PLAYER_ACCT';
+
+/**
+ * Replaces every mention of the NPC's account (its dummy label or `NPC_DUMMY`) with the player's
+ * account token. The result is still checked by `validateHackBotScript` before it can arm.
+ */
+export function retargetSettlementAccount(source: string, dummyAccountLabel: string): string {
+  return ['NPC_DUMMY', dummyAccountLabel]
+    .filter((npcAccount) => npcAccount !== '')
+    .reduce((text, npcAccount) => text.split(npcAccount).join(PLAYER_SETTLEMENT_TOKEN), source);
+}
+
 /**
  * Checks a script before it may arm: it must be non-empty, define `on_tick`, call only allowed
  * commands, define no other function, and settle every buy and sell to a known account.
  */
-export function validateHackBotScript(source: string, dummyAccountLabel?: string): HackBotScriptCheck {
+export function validateHackBotScript(
+  source: string,
+  dummyAccountLabel?: string
+): HackBotScriptCheck {
   if (source.trim() === '') return rejected('The script is empty.');
-  if (!ON_TICK_DEF.test(source)) return rejected('The script needs a `def on_tick(ctx, mem):` function.');
+  if (!ON_TICK_DEF.test(source))
+    return rejected('The script needs a `def on_tick(ctx, mem):` function.');
 
   const code = stripComments(source);
-  const otherDef = [...code.matchAll(ANY_DEF_NAME)].map((match) => match[1]).find((name) => name !== 'on_tick');
+  const otherDef = [...code.matchAll(ANY_DEF_NAME)]
+    .map((match) => match[1])
+    .find((name) => name !== 'on_tick');
   if (otherDef !== undefined) return rejected(`Only on_tick may be defined, not ${otherDef}.`);
 
   const body = code.replace(DEF_HEADER, '');
   for (const match of body.matchAll(CALL)) {
-    const verb = match[1] ?? '';
+    const verb = match[1];
     if (!ALLOWED_CALLS.has(verb)) return rejected(`Unknown command: ${verb}().`);
     if (SETTLEMENT_CALLS.has(verb)) {
-      const openParen = (match.index ?? 0) + match[0].length - 1;
+      const openParen = match.index + match[0].length - 1;
       const problem = settlementProblem(body, openParen, verb, dummyAccountLabel);
       if (problem !== null) return rejected(problem);
     }
@@ -121,32 +141,37 @@ function settlementAccountToken(code: string, token: string): string | null {
   if (literal !== null) return literal;
   if (!/^[A-Za-z_]\w*$/.test(token)) return null;
   const assignments = [...code.matchAll(new RegExp(`^\\s*${token}\\s*=\\s*(["'])(.*)\\1`, 'gm'))];
-  const last = assignments[assignments.length - 1];
-  return last === undefined ? null : (last[2] ?? null);
+  const last = assignments.at(-1);
+  return last === undefined ? null : last[2];
 }
 
 function quotedValue(token: string): string | null {
   const match = /^(["'])(.*)\1$/.exec(token);
-  return match === null ? null : (match[2] ?? null);
+  return match === null ? null : match[2];
+}
+
+interface ArgumentScan {
+  readonly depth: number;
+  readonly closed: boolean;
+  readonly args: readonly string[];
+  readonly current: string;
+}
+
+const EMPTY_ARGUMENT_SCAN: ArgumentScan = { depth: 0, closed: false, args: [], current: '' };
+
+function scanArgumentChar(scan: ArgumentScan, ch: string): ArgumentScan {
+  if (scan.closed) return scan;
+  if (ch === ')' && scan.depth === 0) return { ...scan, closed: true };
+  if (ch === ',' && scan.depth === 0) {
+    return { ...scan, args: [...scan.args, scan.current.trim()], current: '' };
+  }
+  const opened = '([{'.includes(ch) ? 1 : 0;
+  const closed = ')]}'.includes(ch) ? 1 : 0;
+  return { ...scan, depth: scan.depth + opened - closed, current: scan.current + ch };
 }
 
 /** Splits a call's arguments at its top-level commas, so nested calls stay in one argument. */
 function topLevelArguments(code: string, openParen: number): string[] {
-  const args: string[] = [];
-  let depth = 0;
-  let current = '';
-  for (let i = openParen + 1; i < code.length; i++) {
-    const ch = code.charAt(i);
-    if (ch === ')' && depth === 0) break;
-    if (ch === ',' && depth === 0) {
-      args.push(current.trim());
-      current = '';
-      continue;
-    }
-    if ('([{'.includes(ch)) depth++;
-    if (')]}'.includes(ch)) depth--;
-    current += ch;
-  }
-  args.push(current.trim());
-  return args;
+  const scan = Array.from(code.slice(openParen + 1)).reduce(scanArgumentChar, EMPTY_ARGUMENT_SCAN);
+  return [...scan.args, scan.current.trim()];
 }

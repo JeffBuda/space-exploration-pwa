@@ -9,7 +9,7 @@ import {
   validateHackBotScript,
 } from './hackBotExecutor';
 import { createSeededHackBot } from './hackBotTemplates';
-import type { HackBotRecord } from './hackBotTypes';
+import type { HackBotRecord } from './hackBot.types';
 
 const LABEL = 'ACCT-ABC-904';
 
@@ -72,11 +72,15 @@ describe('resolveSettlementAccount', () => {
 
 describe('validateHackBotScript', () => {
   it('accepts full redirection, with the player on both buy and sell', () => {
-    expect(validateHackBotScript(scriptWith('PLAYER_PRIMARY', 'PLAYER_PRIMARY'), LABEL)).toEqual({ ok: true });
+    expect(validateHackBotScript(scriptWith('PLAYER_PRIMARY', 'PLAYER_PRIMARY'), LABEL)).toEqual({
+      ok: true,
+    });
   });
 
   it('accepts net-proceeds skim, with the dummy on buy and the player on sell', () => {
-    expect(validateHackBotScript(scriptWith('NPC_DUMMY', 'PLAYER_PRIMARY'), LABEL)).toEqual({ ok: true });
+    expect(validateHackBotScript(scriptWith('NPC_DUMMY', 'PLAYER_PRIMARY'), LABEL)).toEqual({
+      ok: true,
+    });
   });
 
   it('accepts the generated default script for its own dummy label', () => {
@@ -102,7 +106,10 @@ describe('validateHackBotScript', () => {
   });
 
   it('rejects a second function definition', () => {
-    const result = validateHackBotScript('def on_tick(ctx, mem):\n    pass\ndef helper():\n    pass', LABEL);
+    const result = validateHackBotScript(
+      'def on_tick(ctx, mem):\n    pass\ndef helper():\n    pass',
+      LABEL
+    );
     expect(result).toMatchObject({ ok: false });
   });
 
@@ -175,7 +182,12 @@ describe('commitRestoredDefault', () => {
 describe('applyHackBotFault', () => {
   it('marks only this bot FAULT, keeps its node and attaches the raw dump', () => {
     const bot = seededBot();
-    const dump = { line: 5, trace: 'Traceback…\nline 5', memorySnapshot: { held: 2 }, capturedAtMs: 42 };
+    const dump = {
+      line: 5,
+      trace: 'Traceback…\nline 5',
+      memorySnapshot: { held: 2 },
+      capturedAtMs: 42,
+    };
     const faulted = applyHackBotFault(bot, dump);
 
     expect(faulted.status).toBe('FAULT');

@@ -810,7 +810,11 @@ describe('hacked bots and notes save defaults', () => {
 
   it('loads an older save without hacked bots or notes as empty lists', () => {
     const { hackBots: _bots, notesDocs: _notes, ...legacy } = baseState();
-    const payload = JSON.stringify({ schema: 'space_idle_save_v1', state: legacy, lastTimestampMs: SAVED_AT });
+    const payload = JSON.stringify({
+      schema: 'space_idle_save_v1',
+      state: legacy,
+      lastTimestampMs: SAVED_AT,
+    });
     const restored = importSave(payload);
     expect(restored?.state.hackBots).toEqual([]);
     expect(restored?.state.notesDocs).toEqual([]);

@@ -1,6 +1,6 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import { HackBotStatusBadge } from '@/components/layout/drawer/HackedBotsTab';
-import type { HackBotRecord } from '@/engine/hackBotTypes';
+import type { HackBotRecord } from '@/engine/hackBot.types';
 
 export interface HackBotEncounterBannerProps {
   bots: readonly HackBotRecord[];
@@ -47,7 +47,7 @@ interface EncounterRowProps {
 function EncounterRow({ bot, onStartBreach, onOpenEditor }: EncounterRowProps) {
   if (bot.hijacked) {
     return (
-      <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-border p-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-border p-3">
         <span className="font-medium">{bot.name}</span>
         <HackBotStatusBadge status={bot.status} />
         <ActionButton onClick={() => onOpenEditor(bot.id)}>Open Hack Bot</ActionButton>
@@ -55,7 +55,7 @@ function EncounterRow({ bot, onStartBreach, onOpenEditor }: EncounterRowProps) {
     );
   }
   return (
-    <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-border p-3">
+    <div className="flex flex-wrap items-center gap-2 rounded-md border border-border p-3">
       <span className="text-sm text-muted-foreground">A freighter is drifting here.</span>
       <ActionButton onClick={() => onStartBreach(bot.id)}>Breach Transponder</ActionButton>
     </div>

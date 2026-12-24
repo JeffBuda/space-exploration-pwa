@@ -251,6 +251,7 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   NOTE_DELETE: bare('NOTE_DELETE'),
   HACK_BOT_ARM: bare('HACK_BOT_ARM'),
   HACK_BOT_COPY_TO_NOTE: bare('HACK_BOT_COPY_TO_NOTE'),
+  HACK_BOT_BREACH: bare('HACK_BOT_BREACH'),
   DISMISS_FINANCIAL_ALERT: bare('DISMISS_FINANCIAL_ALERT'),
   DEBUG_SET_BANKRUPTCY_LIMIT: ({ i }) => ({
     type: 'DEBUG_SET_BANKRUPTCY_LIMIT' as const,

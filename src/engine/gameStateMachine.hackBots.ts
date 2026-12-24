@@ -4,9 +4,11 @@
  * but are untrusted: a missing or mistyped field makes the action a no-op, never an exception.
  */
 import { armHackBotScript, commitRestoredDefault } from './hackBotExecutor';
-import type { GameState } from './gameStateMachine.types';
-import type { HackBotRecord } from './hackBotTypes';
+import type { GameAction, GameState } from './gameStateMachine.types';
+import type { HackBotRecord } from './hackBot.types';
 import { isPlainRecord } from './plainRecord';
+import type { NoteDoc } from './notes.types';
+import { botsHere, rollHackBreach } from './hackBreach';
 import {
   createNoteDoc,
   deleteNoteDoc,
@@ -32,10 +34,20 @@ function noteClock(state: GameState): number {
   return Math.round(state.elapsedSeconds * 1000);
 }
 
+/** Saves that predate Comms have no `notesDocs` or `hackBots` field; both read as empty. */
+function notesOf(state: GameState): readonly NoteDoc[] {
+  return state.notesDocs ?? [];
+}
+
+function botsOf(state: GameState): readonly HackBotRecord[] {
+  return state.hackBots ?? [];
+}
+
 function appendNote(state: GameState, fields: NewNoteFields): GameState {
-  const notes = createNoteDoc(state.notesDocs, {
+  const existing = notesOf(state);
+  const notes = createNoteDoc(existing, {
     ...fields,
-    id: nextNoteDocId(state.notesDocs),
+    id: nextNoteDocId(existing),
     nowMs: noteClock(state),
   });
   return { ...state, notesDocs: notes };
@@ -53,13 +65,13 @@ export function handleNoteUpdate(state: GameState, payload: unknown): GameState 
   if (id === undefined) return state;
   const patch = isPlainRecord(payload) ? payload.patch : undefined;
   const fields = { title: textOf(patch, 'title'), body: textOf(patch, 'body') };
-  return { ...state, notesDocs: updateNoteDoc(state.notesDocs, id, fields, noteClock(state)) };
+  return { ...state, notesDocs: updateNoteDoc(notesOf(state), id, fields, noteClock(state)) };
 }
 
 export function handleNoteDelete(state: GameState, payload: unknown): GameState {
   const id = textOf(payload, 'id');
   if (id === undefined) return state;
-  return { ...state, notesDocs: deleteNoteDoc(state.notesDocs, id) };
+  return { ...state, notesDocs: deleteNoteDoc(notesOf(state), id) };
 }
 
 /** Arm / Commit: a restored default re-arms and resets run state; any other script arms only if it validates. */
@@ -80,7 +92,7 @@ export function handleHackBotCopyToNote(state: GameState, payload: unknown): Gam
   const botId = textOf(payload, 'botId');
   const source = textOf(payload, 'currentEditorSource');
   if (botId === undefined || source === undefined) return state;
-  const bot = state.hackBots.find((candidate) => candidate.id === botId);
+  const bot = botsOf(state).find((candidate) => candidate.id === botId);
   if (bot === undefined) return state;
   const faulted = bot.status === 'FAULT' && bot.lastFaultDump !== undefined;
   return appendNote(state, {
@@ -91,14 +103,49 @@ export function handleHackBotCopyToNote(state: GameState, payload: unknown): Gam
   });
 }
 
+/** Breach: a freighter here is hacked when its d100 roll reaches the threshold. Every roll counts; a miss leaves the bot as it was. */
+export function handleHackBotBreach(state: GameState, payload: unknown): GameState {
+  const botId = textOf(payload, 'botId');
+  if (botId === undefined) return state;
+  const target = botsHere(state).find((bot) => bot.id === botId);
+  if (target === undefined || target.hijacked) return state;
+  const { succeeded } = rollHackBreach(state, target);
+  return replaceHackBot(state, botId, (bot) => ({
+    ...bot,
+    hijacked: bot.hijacked || succeeded,
+    breachAttempts: (bot.breachAttempts ?? 0) + 1,
+  }));
+}
+
 function replaceHackBot(
   state: GameState,
   botId: string,
   update: (bot: HackBotRecord) => HackBotRecord
 ): GameState {
-  if (!state.hackBots.some((bot) => bot.id === botId)) return state;
+  const bots = botsOf(state);
+  if (!bots.some((bot) => bot.id === botId)) return state;
   return {
     ...state,
-    hackBots: state.hackBots.map((bot) => (bot.id === botId ? update(bot) : bot)),
+    hackBots: bots.map((bot) => (bot.id === botId ? update(bot) : bot)),
   };
 }
+
+type ActionHandler = (state: GameState, action: GameAction) => GameState;
+
+/** The Comms reducer entries: each handler runs only for its own action and reads the payload it names. */
+export const COMMS_HANDLERS: Readonly<Record<string, ActionHandler>> = {
+  NOTE_CREATE: (state, action) =>
+    action.type === 'NOTE_CREATE' ? handleNoteCreate(state, action.payload) : state,
+  NOTE_UPDATE: (state, action) =>
+    action.type === 'NOTE_UPDATE' ? handleNoteUpdate(state, action.payload) : state,
+  NOTE_DELETE: (state, action) =>
+    action.type === 'NOTE_DELETE' ? handleNoteDelete(state, action.payload) : state,
+  HACK_BOT_ARM: (state, action) =>
+    action.type === 'HACK_BOT_ARM' ? handleHackBotArm(state, action.payload) : state,
+  HACK_BOT_COPY_TO_NOTE: (state, action) =>
+    action.type === 'HACK_BOT_COPY_TO_NOTE'
+      ? handleHackBotCopyToNote(state, action.payload)
+      : state,
+  HACK_BOT_BREACH: (state, action) =>
+    action.type === 'HACK_BOT_BREACH' ? handleHackBotBreach(state, action.payload) : state,
+};

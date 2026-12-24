@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createSeededHackBot, generateArbitrageBotScript, type SeedHackBotParams } from './hackBotTemplates';
+import {
+  createSeededHackBot,
+  generateArbitrageBotScript,
+  type SeedHackBotParams,
+} from './hackBotTemplates';
 
 const PARAMS = {
   homePortId: 'sol-earth-port',

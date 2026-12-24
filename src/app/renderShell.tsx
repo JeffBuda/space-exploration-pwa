@@ -16,6 +16,7 @@ import { screenTutorial } from '@/app/tutorialView';
 import { resolveScreenHelp } from '@/lib/screenHelpContent';
 import { buildActiveLoanViews } from '@/app/bankView';
 import { buildFinancialsView } from '@/app/financialsView';
+import { checkHackBotScript } from '@/lib/hackBotScriptCheck';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { buildPyBotTabProps } from './pybotTabProps';
 import { buildAutopylotHud } from './autopylotHud';
@@ -115,7 +116,7 @@ export function renderShell(
           },
           // Comms ▸ Notes and Hacked Bots: saved notes, and the bots with their editor actions.
           notes: {
-            notes: state.notesDocs,
+            notes: state.notesDocs ?? [],
             onCreateNote: (title, body) =>
               dispatch?.({ type: 'NOTE_CREATE', payload: { title, body } }),
             onUpdateNote: (id, patch) =>
@@ -123,8 +124,9 @@ export function renderShell(
             onDeleteNote: (id) => dispatch?.({ type: 'NOTE_DELETE', payload: { id } }),
           },
           hackedBots: {
-            bots: state.hackBots,
+            bots: state.hackBots ?? [],
             playerNodeId: state.currentLocationId,
+            checkScript: checkHackBotScript,
             onArmScript: (botId, source, isRestoredDefault) =>
               dispatch?.({ type: 'HACK_BOT_ARM', payload: { botId, source, isRestoredDefault } }),
             onCopyToNote: (botId, currentEditorSource) =>

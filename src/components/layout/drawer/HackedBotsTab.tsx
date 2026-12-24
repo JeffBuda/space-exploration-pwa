@@ -1,6 +1,6 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge, type StatusTone } from '@/components/elements/StatusBadge';
-import type { HackBotRecord, HackBotStatus } from '@/engine/hackBotTypes';
+import type { HackBotRecord, HackBotStatus } from '@/engine/hackBot.types';
 
 export interface HackedBotsTabProps {
   bots: readonly HackBotRecord[];

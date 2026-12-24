@@ -1,4 +1,4 @@
-import { parseHackBots } from '@/engine/hackBotTypes';
+import { parseHackBots } from '@/engine/hackBotSave';
 import { parseNoteDocs } from '@/engine/notesDocs';
 import { isRecord } from '@/lib/records';
 

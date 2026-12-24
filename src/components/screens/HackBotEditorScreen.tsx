@@ -2,9 +2,9 @@ import { useRef, useState, type SyntheticEvent } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { HackBotStatusBadge } from '@/components/layout/drawer/HackedBotsTab';
-import { validateHackBotScript } from '@/engine/hackBotExecutor';
-import type { HackBotRecord } from '@/engine/hackBotTypes';
+import type { HackBotRecord } from '@/engine/hackBot.types';
 import type { HackBotPreset } from '@/lib/hackBotPresets';
+import type { HackBotScriptChecker } from '@/lib/hackBotScriptCheck';
 import { HackBotGuidePanel } from './HackBotGuidePanel';
 
 interface CaretRange {
@@ -14,6 +14,7 @@ interface CaretRange {
 
 export interface HackBotEditorScreenProps {
   bot: HackBotRecord;
+  checkScript: HackBotScriptChecker;
   onArmScript: (botId: string, source: string, isRestoredDefault: boolean) => void;
   onCopySourceToNote: (botId: string, currentEditorSource: string) => void;
   onClose: () => void;
@@ -25,6 +26,7 @@ export interface HackBotEditorScreenProps {
  */
 export function HackBotEditorScreen({
   bot,
+  checkScript,
   onArmScript,
   onCopySourceToNote,
   onClose,
@@ -62,16 +64,20 @@ export function HackBotEditorScreen({
   };
 
   const arm = () => {
-    const check = validateHackBotScript(buffer, bot.dummyAccountLabel);
-    if (!check.ok) {
-      setError(check.reason);
+    const problem = checkScript(buffer, bot.dummyAccountLabel);
+    if (problem !== null) {
+      setError(problem);
       return;
     }
     onArmScript(bot.id, buffer, isRestoredDefault);
   };
 
   return (
-    <section className="space-y-3 p-2" aria-label={`Editor for ${bot.name}`} data-testid="hack-bot-editor">
+    <section
+      className="space-y-3 p-2"
+      aria-label={`Editor for ${bot.name}`}
+      data-testid="hack-bot-editor"
+    >
       <header className="flex items-center justify-between gap-2">
         <span className="truncate font-medium">{bot.name}</span>
         <div className="flex items-center gap-2">
@@ -104,11 +110,7 @@ export function HackBotEditorScreen({
           Restore Default Script
         </ActionButton>
       </div>
-      {error === null ? null : (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error === null ? null : <p className="text-sm text-destructive">{error}</p>}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import type { HackBotArchetype, HackBotRecord } from './hackBotTypes';
+import type { HackBotArchetype, HackBotRecord } from './hackBot.types';
 
 export interface ArbitrageScriptParams {
   readonly homePortId: string;
@@ -13,6 +13,11 @@ export interface SeedHackBotParams extends ArbitrageScriptParams {
   readonly name: string;
   readonly archetype: HackBotArchetype;
   readonly currentNodeId: string;
+}
+
+/** The script a disabled bot runs: it does nothing on each tick, and it passes `validateHackBotScript`. */
+export function disabledHackBotScript(): string {
+  return 'def on_tick(ctx, mem):\n    pass\n';
 }
 
 /**

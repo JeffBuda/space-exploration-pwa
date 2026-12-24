@@ -164,6 +164,7 @@ const PAYLOAD_ARBS: Readonly<Record<ActionType, fc.Arbitrary<unknown>>> = {
   NOTE_DELETE: hostileAny,
   HACK_BOT_ARM: hostileAny,
   HACK_BOT_COPY_TO_NOTE: hostileAny,
+  HACK_BOT_BREACH: hostileAny,
 };
 
 const ACTION_TYPES = Object.keys(PAYLOAD_ARBS) as ActionType[];

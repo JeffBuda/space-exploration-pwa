@@ -25,7 +25,9 @@ export type ReferenceScenario =
   | 'pybot_active'
   | 'pybot_paused'
   | 'bank'
-  | 'borrowed';
+  | 'borrowed'
+  | 'hackBot'
+  | 'hackedBot';
 
 export type ReferenceGroup =
   | 'Ship and chat'
@@ -33,6 +35,7 @@ export type ReferenceGroup =
   | 'Map and route'
   | 'Flight'
   | 'Surface and mining'
+  | 'Hacked bots'
   | 'Port and trading'
   | 'Probes'
   | 'AutoPylot'
