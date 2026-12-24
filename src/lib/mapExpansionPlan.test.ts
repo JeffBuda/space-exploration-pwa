@@ -76,19 +76,21 @@ describe('planExpansions', () => {
     expect(deep.filter((p) => p.isFocus)).toHaveLength(1);
   });
 
-  it('keeps every planet and moon of the focus system on screen however far the zoom grows', () => {
-    for (const zoom of [3.5, 6, 10]) {
+  it('holds the orbit art at its deep-tier size as zoom grows past the deep breakpoint', () => {
+    const at = (zoom: number) => {
       const projection = createProjection({
         x: VIEWPORT.width / 2,
         y: VIEWPORT.height / 2,
         scale: zoom,
       });
-      const sol = planExpansions(input(zoom, { projection })).find((p) => p.node.id === 'sol');
+      return planExpansions(input(zoom, { projection })).find((p) => p.node.id === 'sol');
+    };
+    const atBreakpoint = at(3.5);
+    for (const zoom of [4.1, 6, 10]) {
+      const sol = at(zoom);
       expect(sol?.isFocus).toBe(true);
-      for (const placement of sol?.layout.placements ?? []) {
-        expect(Math.abs(placement.x * (sol?.unitPx ?? 0))).toBeLessThanOrEqual(VIEWPORT.width / 2);
-        expect(Math.abs(placement.y * (sol?.unitPx ?? 0))).toBeLessThanOrEqual(VIEWPORT.height / 2);
-      }
+      expect(sol?.unitPx).toBeCloseTo(atBreakpoint?.unitPx ?? NaN);
+      expect(sol?.center.x).toBeCloseTo(VIEWPORT.width / 2);
     }
   });
 
