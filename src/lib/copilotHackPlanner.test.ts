@@ -3,7 +3,11 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import type { HackBotRecord } from '@/engine/hackBot.types';
 import { armedScriptOf, validateHackBotScript } from '@/engine/hackBotExecutor';
 import { disabledHackBotScript, createSeededHackBot } from '@/engine/hackBotTemplates';
-import { rollHackBreach } from '@/engine/hackBreach';
+import {
+  HACK_BREACH_CHANCE_PERCENT,
+  HACK_BREACH_COST_CREDITS,
+  rollHackBreach,
+} from '@/engine/hackBreach';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { planCopilotCommand } from './copilotPlanner';
 
@@ -38,12 +42,14 @@ describe('hack breach command', () => {
     expect(plan.actions).toEqual([]);
   });
 
-  it('refuses a breach the player cannot pay the 1000-credit cost for', () => {
+  it('refuses a breach the player cannot pay for', () => {
     const plan = planCopilotCommand(
       { kind: 'hack_breach' },
-      buildCopilotState({ hackBots: [freighter()], credits: 999 })
+      buildCopilotState({ hackBots: [freighter()], credits: HACK_BREACH_COST_CREDITS - 1 })
     );
-    expect(plan.blocked).toBe('A breach costs 1000 credits. You have 999.');
+    expect(plan.blocked).toBe(
+      `A breach costs ${HACK_BREACH_COST_CREDITS} credits. You have ${HACK_BREACH_COST_CREDITS - 1}.`
+    );
     expect(plan.actions).toEqual([]);
   });
 
@@ -58,7 +64,9 @@ describe('hack breach command', () => {
     expect(plan.blocked).toBeNull();
     expect(plan.actions).toEqual([{ type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } }]);
     const { roll } = rollHackBreach(state, freighter());
-    expect(plan.reply.text).toContain(`Rolled d100: ${roll} (needed 15 or less).`);
+    expect(plan.reply.text).toContain(
+      `Rolled d100: ${roll} (needed ${HACK_BREACH_CHANCE_PERCENT} or less).`
+    );
   });
 
   it('refuses to breach a freighter that is already hacked', () => {

@@ -10,10 +10,10 @@ import type { HackBotRecord, LocatedHackBot } from './hackBot.types';
 import { locateHackBots } from './hackBotRoute';
 
 /** A breach succeeds when the d100 roll is at or below this value (1..100). */
-export const HACK_BREACH_CHANCE_PERCENT = 15;
+export const HACK_BREACH_CHANCE_PERCENT = 50;
 
 /** Credits charged for every breach attempt, whether it succeeds or not. */
-export const HACK_BREACH_COST_CREDITS = 1000;
+export const HACK_BREACH_COST_CREDITS = 30;
 
 export interface BreachRoll {
   readonly roll: number;

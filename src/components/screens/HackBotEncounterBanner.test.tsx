@@ -29,7 +29,7 @@ function renderBanner(bots: readonly HackBotRecord[], affordable = true) {
   const view = render(
     <HackBotEncounterBanner
       bots={bots}
-      breach={{ costCredits: 1000, affordable }}
+      breach={{ costCredits: 30, affordable }}
       onBreach={onBreach}
     />
   );
@@ -44,19 +44,19 @@ describe('HackBotEncounterBanner', () => {
 
   it('offers a breach with its credit cost to an unhacked freighter', async () => {
     const { onBreach } = renderBanner([bot({ id: 'a', hijacked: false })]);
-    await userEvent.click(screen.getByRole('button', { name: 'Hack Bot (1000 cr)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hack Bot (30 cr)' }));
     expect(onBreach).toHaveBeenCalledWith('a');
   });
 
   it('disables the breach when the player cannot pay for it', () => {
     renderBanner([bot({ id: 'a', hijacked: false })], false);
-    expect(screen.getByRole('button', { name: 'Hack Bot (1000 cr)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Hack Bot (30 cr)' })).toBeDisabled();
   });
 
   it('says so after a failed breach and still offers another', () => {
     renderBanner([bot({ id: 'a', hijacked: false, breachAttempts: 1 })]);
     expect(screen.getByText(/The breach failed/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hack Bot (1000 cr)' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Hack Bot (30 cr)' })).toBeEnabled();
   });
 
   it('points a hacked freighter to Comms instead of breaching it again', () => {

@@ -5,7 +5,7 @@ import type { HackBotRecord } from './hackBot.types';
 import type { NoteDoc } from './notes.types';
 import { createSeededHackBot, defaultScriptOf } from './hackBotTemplates';
 import { handleHackBotBreach } from './gameStateMachine.hackBots';
-import { rollHackBreach } from './hackBreach';
+import { HACK_BREACH_COST_CREDITS, rollHackBreach } from './hackBreach';
 
 const LABEL = 'ACCT-ABC-904';
 const VALID_SCRIPT = 'def on_tick(ctx, mem):\n    pass';
@@ -173,7 +173,7 @@ describe('HACK_BOT_BREACH', () => {
   const freighter = (overrides: Partial<HackBotRecord> = {}): HackBotRecord =>
     bot({ hijacked: false, route: [HERE, 'alpha-ring-port'], phaseSeconds: 0, ...overrides });
 
-  it('rolls the breach of the freighter here, counts the attempt and charges 1000 credits', () => {
+  it('rolls the breach of the freighter here, counts the attempt and charges the breach cost', () => {
     const target = freighter();
     const state: GameState = {
       ...seedState(),
@@ -185,7 +185,7 @@ describe('HACK_BOT_BREACH', () => {
     const [after] = botsOf(next);
     expect(after?.hijacked).toBe(rollHackBreach(state, target).succeeded);
     expect(after?.breachAttempts).toBe(1);
-    expect(next.credits).toBe(4000);
+    expect(next.credits).toBe(5000 - HACK_BREACH_COST_CREDITS);
   });
 
   it('records every attempt in the financial ledger with the bot named', () => {
@@ -200,8 +200,8 @@ describe('HACK_BOT_BREACH', () => {
     expect(next.financialLedger).toHaveLength(state.financialLedger.length + 1);
     expect(entry).toMatchObject({
       kind: 'HACK_BREACH',
-      deltaCredits: -1000,
-      balanceAfter: 4000,
+      deltaCredits: -HACK_BREACH_COST_CREDITS,
+      balanceAfter: 5000 - HACK_BREACH_COST_CREDITS,
       systemId: HERE,
     });
     expect(entry?.description).toContain('Freighter Bot');
@@ -239,7 +239,7 @@ describe('HACK_BOT_BREACH', () => {
     expect(missed).toBeDefined();
     const state: GameState = {
       ...seedState(),
-      credits: 1000,
+      credits: HACK_BREACH_COST_CREDITS,
       currentLocationId: HERE,
       hackBots: missed ? [missed] : [],
     };
@@ -249,10 +249,10 @@ describe('HACK_BOT_BREACH', () => {
     expect(next.financialLedger.at(-1)?.description).toContain('missed');
   });
 
-  it('does nothing when the player cannot pay the 1000-credit cost', () => {
+  it('does nothing when the player cannot pay the breach cost', () => {
     const state: GameState = {
       ...seedState(),
-      credits: 999,
+      credits: HACK_BREACH_COST_CREDITS - 1,
       currentLocationId: HERE,
       hackBots: [freighter()],
     };

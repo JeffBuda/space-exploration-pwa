@@ -3,6 +3,7 @@ import { createInitialGameState } from './gameStateMachine';
 import { createSeededHackBot } from './hackBotTemplates';
 import {
   HACK_BREACH_CHANCE_PERCENT,
+  HACK_BREACH_COST_CREDITS,
   canAffordBreach,
   freightersHere,
   rollHackBreach,
@@ -27,7 +28,7 @@ describe('rollHackBreach', () => {
     expect(rollHackBreach(state, bot)).toEqual(rollHackBreach(state, bot));
   });
 
-  it('rolls a d100 and succeeds at or below the 15% chance', () => {
+  it('rolls a d100 and succeeds at or below the breach chance', () => {
     const state = createInitialGameState('breach-seed');
     for (let attempts = 0; attempts < 200; attempts++) {
       const result = rollHackBreach(state, { ...bot, breachAttempts: attempts });
@@ -83,9 +84,9 @@ describe('freightersHere', () => {
 });
 
 describe('canAffordBreach', () => {
-  it('requires the 1000-credit attempt cost in hand', () => {
+  it('requires the attempt cost in hand', () => {
     const state = createInitialGameState('breach-seed');
-    expect(canAffordBreach({ ...state, credits: 1000 })).toBe(true);
-    expect(canAffordBreach({ ...state, credits: 999 })).toBe(false);
+    expect(canAffordBreach({ ...state, credits: HACK_BREACH_COST_CREDITS })).toBe(true);
+    expect(canAffordBreach({ ...state, credits: HACK_BREACH_COST_CREDITS - 1 })).toBe(false);
   });
 });

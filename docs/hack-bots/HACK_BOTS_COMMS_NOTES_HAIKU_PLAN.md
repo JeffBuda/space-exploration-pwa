@@ -1,6 +1,6 @@
 # Hack Bots — Automation Plan (remaining work)
 
-> **Scope of this file.** Only work that is **not yet built**. Comms ▸ Notes, Comms ▸ Hacked Bots, the script editor, the seeded freighters with their route clock, the 1000-credit / 15% breach, the hub encounter banner, the StarBot breach and script commands, and the save fields all shipped in PR #433. Read that PR for what exists; this plan covers what makes a hacked freighter **earn**.
+> **Scope of this file.** Only work that is **not yet built**. Comms ▸ Notes, Comms ▸ Hacked Bots, the script editor, the seeded freighters with their route clock, the 30-credit / 50% breach, the hub encounter banner, the StarBot breach and script commands, and the save fields all shipped in PR #433. Read that PR for what exists; this plan covers what makes a hacked freighter **earn**.
 
 ## Rules (stated once)
 
@@ -25,7 +25,7 @@
 | Banner          | Hub only.                                                                                                                         |
 | StarBot         | Read-only status, list, fault and earnings; plus pause and resume.                                                                |
 | VM limits       | Same as probes: 2,000 instructions, 64 frames, 10,000 allocations, 64 KB memory.                                                  |
-| Breach balance  | 15% and 1000 credits stay, in `src/engine/hackBreach.ts`. See the numbers below before tuning.                                    |
+| Breach balance  | 30 credits and 50% odds, in `src/engine/hackBreach.ts` (changed from 1000 and 15% by the owner). Tests read the constants.        |
 
 ## Balance numbers to tune against
 
@@ -37,7 +37,7 @@ Measured over eight seeded universes, with the current seeding (positive spread 
 | Loop length (game seconds) | 1,800 | 18,360 | 56,280 |
 | Credits per game hour      | 2     | 32     | 277    |
 
-Expected breach cost is 1000 / 0.15 ≈ **6,667 credits**. At the median bot that is about **208 game hours** to pay back; at the best bots about 24. Seeded universes held between **2 and 20 freighters**, so a seed can offer very few. Treat both as the first things to tune once bots really trade (HB-20).
+Expected breach cost is 30 / 0.5 = **60 credits**. At the median bot that is about **2 game hours** to pay back; at the best bots about 13 minutes. Seeded universes held between **2 and 20 freighters**, so a seed can offer very few. Treat both as the first things to tune once bots really trade (HB-20).
 
 ## Order of work
 
