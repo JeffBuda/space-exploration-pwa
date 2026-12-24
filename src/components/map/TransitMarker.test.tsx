@@ -33,18 +33,20 @@ const transit = (progressRatio: number, from = 'sol', to = 'aaa'): ActiveTransit
 });
 
 const inSvg = (ui: React.ReactNode) => render(<svg>{ui}</svg>);
+/** Canvas length of the 10 LY lane between sol and aaa, render spacing included. */
+const LANE_PX = lyToCanvasPx(10);
 
 describe('TransitMarker', () => {
   it.each([
-    [0, 0, '0%'],
-    [0.5, 120, '50%'],
-    [0.8, 192, '80%'],
-    [1, 240, '100%'],
-  ])('sits %s of the way along the lane with a %s readout', (ratio, x, readout) => {
+    [0, '0%'],
+    [0.5, '50%'],
+    [0.8, '80%'],
+    [1, '100%'],
+  ])('sits %s of the way along the lane with a %s readout', (ratio, readout) => {
     inSvg(<TransitMarker transit={transit(ratio)} nodes={NODES} />);
     expect(screen.getByTestId('transit-ship-marker')).toHaveAttribute(
       'transform',
-      `translate(${x}, 0)`
+      `translate(${ratio * LANE_PX}, 0)`
     );
     expect(screen.getByTestId('transit-progress-readout')).toHaveTextContent(readout);
   });
@@ -88,8 +90,8 @@ describe('RouteEdgeLayer split progress edge', () => {
     renderLayer(transit(0.5));
     const done = screen.getByTestId('transit-edge-completed');
     const left = screen.getByTestId('transit-edge-remaining');
-    expect(done).toHaveAttribute('x2', '120');
-    expect(left).toHaveAttribute('x1', '120');
+    expect(done).toHaveAttribute('x2', String(0.5 * LANE_PX));
+    expect(left).toHaveAttribute('x1', String(0.5 * LANE_PX));
     expect(left).toHaveAttribute('stroke-dasharray');
     expect(left).toHaveClass('animate-hyperlane-flow');
     expect(done).not.toHaveAttribute('stroke-dasharray');
@@ -98,8 +100,11 @@ describe('RouteEdgeLayer split progress edge', () => {
 
   it('splits a lane stored in the opposite direction relative to the ship heading', () => {
     renderLayer(transit(0.25, 'aaa', 'sol'));
-    expect(screen.getByTestId('transit-edge-completed')).toHaveAttribute('x1', '240');
-    expect(screen.getByTestId('transit-edge-completed')).toHaveAttribute('x2', '180');
+    expect(screen.getByTestId('transit-edge-completed')).toHaveAttribute('x1', String(LANE_PX));
+    expect(screen.getByTestId('transit-edge-completed')).toHaveAttribute(
+      'x2',
+      String(0.75 * LANE_PX)
+    );
   });
 
   it('hides the flown lane distance label so it cannot collide with the % readout', () => {
@@ -170,9 +175,9 @@ describe('TransitMarker projection', () => {
   it('follows the zoom-projected lane position with a clamped glyph scale', () => {
     const projection = createProjection({ x: 100, y: 50, scale: 3 });
     inSvg(<TransitMarker transit={transit(0.5)} nodes={NODES} projection={projection} />);
-    // 0.5 along a 240px canvas lane = 120 canvas px -> 100 + 120 * 3.
+    // 0.5 along the lane = half its canvas length -> 100 + half * 3.
     const marker = screen.getByTestId('transit-ship-marker');
-    expect(translateOf(marker)).toEqual({ x: 460, y: 50 });
+    expect(translateOf(marker)).toEqual({ x: 100 + 0.5 * LANE_PX * 3, y: 50 });
     expect(scaleOf(marker.querySelector('.map-glyph') as Element)).toBe(
       GAME_CONSTANTS.MAP_GLYPH_MAX_SCALE
     );
@@ -193,7 +198,7 @@ describe('TransitMarker projection', () => {
       </svg>
     );
     const done = screen.getByTestId('transit-edge-completed');
-    expect(done).toHaveAttribute('x2', '30');
+    expect(done).toHaveAttribute('x2', String(0.5 * LANE_PX * 0.25));
     expect(done).toHaveAttribute('stroke-width', '3');
   });
 });

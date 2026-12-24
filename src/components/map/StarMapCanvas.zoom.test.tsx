@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { GAME_CONSTANTS } from '@/engine/constants';
+import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { scaleOf, stubPointerEvents, translateOf } from '@/test/mapDom';
 import { StarMapCanvas } from './StarMapCanvas';
@@ -20,16 +20,21 @@ const node = (id: string, x: number, extra: Partial<StarNode> = {}): StarNode =>
   ...extra,
 });
 
-const { PIXELS_PER_LY, FIT_VIEWPORT_PADDING_PX } = GAME_CONSTANTS;
+const { FIT_VIEWPORT_PADDING_PX } = GAME_CONSTANTS;
+/** Canvas px per map light-year, render spacing included. */
+const PX_PER_LY = lyToCanvasPx(1);
 /** Mirrors the hook's auto-fit label allowance (px) around the cluster. */
 const FIT_LABEL_ALLOWANCE_X = 64;
 
+/** The near star's distance from Sol, in map LY; the far star must sit beyond it on both phone and desktop. */
+const NEAR_LY = 1;
+
 /** A cluster whose width exactly fills the auto-fit area, so the map opens at 1.0x. */
 function clusterFor(width: number) {
-  const spanLY = (width - (FIT_VIEWPORT_PADDING_PX + FIT_LABEL_ALLOWANCE_X) * 2) / PIXELS_PER_LY;
+  const spanLY = (width - (FIT_VIEWPORT_PADDING_PX + FIT_LABEL_ALLOWANCE_X) * 2) / PX_PER_LY;
   const nodes = {
     sol: node('sol', 0),
-    near: node('near', 3),
+    near: node('near', NEAR_LY),
     far: node('far', spanLY, { hasSpaceport: true }),
   };
   const edges: RouteEdge[] = [
@@ -85,8 +90,8 @@ const viewportEl = () => screen.getByTestId('star-map-viewport');
 const star = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
 const starX = (name: string) => translateOf(star(name)).x;
 const gap = () => starX('NEAR') - starX('SOL');
-/** Exact zoom, derived from the projected spacing of two stars 3 LY apart. */
-const zoomNow = () => gap() / (3 * PIXELS_PER_LY);
+/** Exact zoom, derived from the projected spacing of Sol and the near star. */
+const zoomNow = () => gap() / (NEAR_LY * PX_PER_LY);
 
 const ZOOM_STEP = GAME_CONSTANTS.MAP_ZOOM_STEP;
 
@@ -131,7 +136,7 @@ describe.each([
   });
 
   it('keeps label font sizes fixed and the glyph scale inside the clamped band', () => {
-    expect(scaleOf(screen.getByText('NEAR').closest('.map-glyph') as Element)).toBe(1);
+    expect(scaleOf(screen.getByText('NEAR').closest('.map-glyph') as Element)).toBeCloseTo(1, 6);
     for (const zoom of [0.25, 1, 3]) {
       goToZoom(zoom);
       const name = screen.getByText('NEAR');

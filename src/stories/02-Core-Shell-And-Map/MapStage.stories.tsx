@@ -54,7 +54,7 @@ export const _01_LiveMap: Story = {
     docs: {
       description: {
         story:
-          'The Star Map is the screen. Edit Route and Inspect are an explicit toggle; the route peek under the map keeps the planned course whichever mode is on.',
+          'The Star Map is the screen. Edit and Inspect are an explicit toggle; the route peek under the map keeps the planned course whichever mode is on.',
       },
     },
   },
@@ -111,7 +111,7 @@ export const _04_MiningLocked: Story = {
     docs: {
       description: {
         story:
-          'A locked loop sheet: no minimize and no backdrop dismissal. On a phone the map beneath is inert with Edit Route disabled; on the desktop deck it stays live beside the sheet (see Desktop Map Interactivity).',
+          'A locked loop sheet: no minimize and no backdrop dismissal. On a phone the map beneath is inert with Edit disabled; on the desktop deck it stays live beside the sheet (see Desktop Map Interactivity).',
       },
     },
   },
