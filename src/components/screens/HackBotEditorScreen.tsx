@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { HackBotStatusBadge } from '@/components/layout/drawer/HackedBotsTab';
-import { Textarea } from '@/components/ui/textarea';
 import { validateHackBotScript } from '@/engine/hackBotExecutor';
 import type { HackBotRecord } from '@/engine/hackBotTypes';
 
@@ -58,15 +58,13 @@ export function HackBotEditorScreen({
           </ActionButton>
         </div>
       </header>
-      <Textarea
-        aria-label="Bot script"
-        className="font-mono text-xs"
+      <InputControls.TextArea
+        ariaLabel="Bot script"
+        textareaClassName="font-mono text-xs"
         rows={16}
-        spellCheck={false}
-        autoCapitalize="none"
-        autoCorrect="off"
+        textareaProps={{ spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' }}
         value={buffer}
-        onChange={(event) => edit(event.target.value)}
+        onChange={edit}
       />
       <div className="flex flex-wrap gap-2">
         <ActionButton onClick={arm}>Arm / Commit</ActionButton>

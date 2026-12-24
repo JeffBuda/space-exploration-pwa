@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { isLargeNoteBody, type NoteDoc } from '@/lib/notesStore';
 
 export interface NotesTabProps {
@@ -105,19 +104,21 @@ function NoteDetail({ note, onBack, onUpdate, onDelete }: NoteDetailProps) {
       </ActionButton>
       <div className="space-y-1">
         <Label htmlFor="note-title">Title</Label>
-        <Input
-          id="note-title"
-          aria-label="Note title"
+        <InputControls.SearchField
+          type="text"
+          clearable={false}
+          ariaLabel="Note title"
+          inputProps={{ id: 'note-title' }}
           value={note.title}
-          onChange={(event) => onUpdate(note.id, { title: event.target.value })}
+          onChange={(title) => onUpdate(note.id, { title })}
         />
       </div>
       <LargeBodyWarning body={note.body} />
-      <Textarea
-        aria-label="Note body"
+      <InputControls.TextArea
+        ariaLabel="Note body"
         rows={12}
         value={note.body}
-        onChange={(event) => onUpdate(note.id, { body: event.target.value })}
+        onChange={(body) => onUpdate(note.id, { body })}
       />
       <ActionButton variant="destructive" onClick={() => onDelete(note.id)}>
         Delete
