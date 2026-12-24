@@ -143,30 +143,46 @@ Probes read and write the same bounded `64 KB` JSON `memory` record as ship scri
 
 When a requested compass bearing has no unvisited outgoing hyperlane, the engine resolves the closest available bearing deterministically by angular delta with lexicographic tie-breaking (`status.resolved_direction`).
 
+### Freighter Bot Libraries (`pybot.v1.freighter`)
+
+A Freighter Bot is an automated trade ship. Its script runs each time the freighter is idle at a port, and it imports its own modules instead of ship globals. It sees only its own port: the commodities the port quotes, the lanes out of it and its own cargo. It never sees the player's credits, other ports or the ship records. See [Typed API Reference — PlayKit v1 API & Enums](reference/fluent-v1.md) for complete signatures.
+
+| Module                     | Functions                                                                                                               | Behaviour                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `pybot.v1.freighter.route` | `here()`, `lanes()`, `seconds_to(node_id)`, `depart(node_id)`, `first_action(steps)`                                    | Reads the current port and its lanes; `depart(node_id)` flies one lane to the next port |
+| `pybot.v1.freighter.trade` | `cargo()`, `quote(symbol)`, `held(symbol)`, `free_space()`, `buy(symbol, qty)`, `sell(symbol, qty)`, `sell_all(symbol)` | Reads the port's prices and the hold; `buy` and `sell` trade at the port's quote        |
+| `pybot.v1.freighter.log`   | `info(message)`, `warn(message)`, `error(message)`                                                                      | Writes structured logs to **Comms → Log**                                               |
+
+One run returns one command (`buy`, `sell` or `depart`) or `None` to wait. The freighter may run again at the same port right after a trade, so a script decides from the port and the cargo it sees now. A freighter runs under the same budgets as a Recon Probe and shares the `64 KB` JSON `memory` record (`from pybot.v1.freighter import notes`).
+
 ## 6. Unified PlayKit v1 API & Enums (`pybot.v1`)
 
 `pybot.v1` unifies ship state, verbs, queries, helpers, string-valued enums, and natural-language domain namespaces under one versioned root, with target-aware static **Check**:
 
 - **Ship AutoPylot (direct or domain):** `from pybot.v1 import Element, Phase, Safety, ship, survey, mine, trade, travel, cargo, exchange, flight, notes`
 - **Recon Probe:** `from pybot.v1.probe import log, notes, recon`
+- **Freighter Bot:** `from pybot.v1.freighter import log, notes, route, trade`
 - **String-valued enums:** `from pybot.v1 import Element, Phase, Safety, ProbeTier, Direction, BodyKind, Verb, ...` (also under `pybot.v1.enums`). Every member resolves to a plain `str` at runtime, so `Verb.SCAN_SYSTEM == "scan_system"`, and **Check** rejects a misspelt member statically. Where the API names one of these values, write the enum member: the stubs type those parameters and fields with the enum.
 
-| Namespace      | Members                                                                                                                                                                                           | Target                    |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `Element`      | All 118 Periodic Table elements by symbol (`Element.Fe == "Fe"`) and uppercase name (`Element.IRON == "Fe"`)                                                                                      | Shared (`ship` & `probe`) |
-| `Phase`        | All 12 `GamePhase` names (`Phase.STAR_SYSTEM_HUB`, `Phase.SPACEPORT_WELCOME`, `Phase.IN_TRANSIT`, …)                                                                                              | Shared (`ship` & `probe`) |
-| `Safety`       | `Safety.SAFE` (`"Safe"`), `Safety.UNSAFE` (`"Unsafe"`)                                                                                                                                            | Shared (`ship` & `probe`) |
-| `ProbeTier`    | `ProbeTier.RECON_MK1` (`"recon_mk1"`), `ProbeTier.RECON_MK2` (`"recon_mk2"`), `ProbeTier.RECON_MK3` (`"recon_mk3"`)                                                                               | Shared (`ship` & `probe`) |
-| `BodyKind`     | `BodyKind.PLANET` (`"planet"`), `BodyKind.MOON` (`"moon"`)                                                                                                                                        | Shared (`ship` & `probe`) |
-| `Direction`    | `Direction.N`, `Direction.NE`, `Direction.E`, `Direction.SE`, `Direction.S`, `Direction.SW`, `Direction.W`, `Direction.NW` (the engine's compass strings)                                         | Shared (`ship` & `probe`) |
-| `Verb`         | One member per player verb (`Verb.SCAN_SYSTEM == "scan_system"`, `Verb.SKIP_TIME == "skip_time"`, …); the names `legal` lists                                                                     | Ship AutoPylot            |
-| `RetireReason` | `RetireReason.OUT_OF_RANGE` (`"out_of_range"`), `RetireReason.DEAD_END` (`"dead_end"`)                                                                                                            | Ship AutoPylot            |
-| `ProbeStatus`  | `ProbeStatus.ACTIVE` (`"active"`), `ProbeStatus.TRAVELING` (`"traveling"`), `ProbeStatus.FAULTED` (`"faulted"`)                                                                                   | Recon Probe               |
-| `notes`        | `read(key, default=None)`, `write(key, value)`, `delete(key)`, `write_if_max(key, candidate)`, `increment(key, amount=1)`                                                                         | Shared (`ship` & `probe`) |
-| `cargo`        | `amount(symbol)`, `free_space()`, `sell_all(symbol)`, `mine(symbol, units)`                                                                                                                       | Ship AutoPylot            |
-| `exchange`     | `is_open()`, `highest_bid()`, `quote(symbol)`, `trade(symbol)`                                                                                                                                    | Ship AutoPylot            |
-| `flight`       | `handle_interrupts()`, `first_action(steps)`, `dock_if_possible()`, `undock_if_docked()`, `survey()`, `travel(system_id)`, `nearest_port()`, `can_afford_trip(system_id)`, `fast_forward(tier=5)` | Ship AutoPylot            |
-| `probe.log`    | `info(message)`, `warn(message)`, `error(message)`                                                                                                                                                | Recon Probe               |
-| `probe.recon`  | `status()`, `current_system()`, `remaining_range()`, `scan_system_and_bodies()`, `advance(preferred_bearing=None)`, `first_action(steps)`                                                         | Recon Probe               |
+| Namespace         | Members                                                                                                                                                                                           | Target               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `Element`         | All 118 Periodic Table elements by symbol (`Element.Fe == "Fe"`) and uppercase name (`Element.IRON == "Fe"`)                                                                                      | Shared (all targets) |
+| `Phase`           | All 12 `GamePhase` names (`Phase.STAR_SYSTEM_HUB`, `Phase.SPACEPORT_WELCOME`, `Phase.IN_TRANSIT`, …)                                                                                              | Shared (all targets) |
+| `Safety`          | `Safety.SAFE` (`"Safe"`), `Safety.UNSAFE` (`"Unsafe"`)                                                                                                                                            | Shared (all targets) |
+| `ProbeTier`       | `ProbeTier.RECON_MK1` (`"recon_mk1"`), `ProbeTier.RECON_MK2` (`"recon_mk2"`), `ProbeTier.RECON_MK3` (`"recon_mk3"`)                                                                               | Shared (all targets) |
+| `BodyKind`        | `BodyKind.PLANET` (`"planet"`), `BodyKind.MOON` (`"moon"`)                                                                                                                                        | Shared (all targets) |
+| `Direction`       | `Direction.N`, `Direction.NE`, `Direction.E`, `Direction.SE`, `Direction.S`, `Direction.SW`, `Direction.W`, `Direction.NW` (the engine's compass strings)                                         | Shared (all targets) |
+| `Verb`            | One member per player verb (`Verb.SCAN_SYSTEM == "scan_system"`, `Verb.SKIP_TIME == "skip_time"`, …); the names `legal` lists                                                                     | Ship AutoPylot       |
+| `RetireReason`    | `RetireReason.OUT_OF_RANGE` (`"out_of_range"`), `RetireReason.DEAD_END` (`"dead_end"`)                                                                                                            | Ship AutoPylot       |
+| `ProbeStatus`     | `ProbeStatus.ACTIVE` (`"active"`), `ProbeStatus.TRAVELING` (`"traveling"`), `ProbeStatus.FAULTED` (`"faulted"`)                                                                                   | Recon Probe          |
+| `notes`           | `read(key, default=None)`, `write(key, value)`, `delete(key)`, `write_if_max(key, candidate)`, `increment(key, amount=1)`                                                                         | Shared (all targets) |
+| `cargo`           | `amount(symbol)`, `free_space()`, `sell_all(symbol)`, `mine(symbol, units)`                                                                                                                       | Ship AutoPylot       |
+| `exchange`        | `is_open()`, `highest_bid()`, `quote(symbol)`, `trade(symbol)`                                                                                                                                    | Ship AutoPylot       |
+| `flight`          | `handle_interrupts()`, `first_action(steps)`, `dock_if_possible()`, `undock_if_docked()`, `survey()`, `travel(system_id)`, `nearest_port()`, `can_afford_trip(system_id)`, `fast_forward(tier=5)` | Ship AutoPylot       |
+| `probe.log`       | `info(message)`, `warn(message)`, `error(message)`                                                                                                                                                | Recon Probe          |
+| `probe.recon`     | `status()`, `current_system()`, `remaining_range()`, `scan_system_and_bodies()`, `advance(preferred_bearing=None)`, `first_action(steps)`                                                         | Recon Probe          |
+| `freighter.log`   | `info(message)`, `warn(message)`, `error(message)`                                                                                                                                                | Freighter Bot        |
+| `freighter.route` | `here()`, `lanes()`, `seconds_to(node_id)`, `depart(node_id)`, `first_action(steps)`                                                                                                              | Freighter Bot        |
+| `freighter.trade` | `cargo()`, `quote(symbol)`, `held(symbol)`, `free_space()`, `buy(symbol, qty)`, `sell(symbol, qty)`, `sell_all(symbol)`                                                                           | Freighter Bot        |
 
 See [Typed API Reference — PlayKit v1](reference/fluent-v1.md) for full docstrings.

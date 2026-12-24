@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { lyToCanvasPx } from '@/engine/constants';
 import { buildSectorBackdrop } from '@/engine/sectorBackdrop';
 import { layoutSystemOrbits } from '@/engine/systemOrbitLayout';
 import type { StarNode } from '@/engine/mapTypes';
@@ -54,7 +55,7 @@ describe('Tier 1 sector: SectorBackdrop', () => {
     const ring = screen.getByTestId('compass-wheel').querySelector('circle');
     expect(Number(ring?.getAttribute('cx'))).toBeCloseTo(195);
     expect(Number(ring?.getAttribute('cy'))).toBeCloseTo(300);
-    expect(Number(ring?.getAttribute('r'))).toBeCloseTo(10 * 24 * 0.5);
+    expect(Number(ring?.getAttribute('r'))).toBeCloseTo(lyToCanvasPx(10) * 0.5);
   });
 
   it('draws only the rings, specks and galaxies over the black map: no haze or wisps', () => {

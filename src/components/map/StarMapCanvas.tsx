@@ -61,7 +61,7 @@ export interface StarMapCanvasProps {
   onBodyTap?: (systemId: string, bodyId: string) => void;
   /** Deep zoom: a Spaceport was tapped (inspect-first). */
   onPortTap?: (systemId: string) => void;
-  /** A blocking sheet holds the ship: the Edit Route / Inspect switch is disabled. */
+  /** A blocking sheet holds the ship: the Edit / View switch is disabled. */
   locked?: boolean;
   /** Bottom region (CSS px) occluded by an overlay such as a bottom drawer.
    *  Auto-fit centers content in the visible area above the inset. Default 0. */

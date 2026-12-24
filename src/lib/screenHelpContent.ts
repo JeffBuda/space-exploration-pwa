@@ -67,13 +67,14 @@ const SPACEPORT_WELCOME_HELP = screenHelpEntry(
 
 const STAR_SYSTEM_HUB_HELP = screenHelpEntry(
   'star-system-hub',
-  'Star System',
-  "You're in a star system while solar arrays recharge Energy. Choose what to inspect or where to fly.",
+  'Star Map',
+  'Plot routes and read the galaxy.',
   [
-    'Inspect First: Zoom in, then tap a planet or moon to read it. Nothing changes until you press Scan or Back to Spaceport.',
-    'Plot a Course: In Edit Route, tap a star to add a hop. In Inspect, tap to read; your route stays put.',
-    'Scan the System: Reveal the lanes out of here before you plot past it.',
-    'Begin Transit: Launch when your Energy covers the first hop.',
+    'Edit or View: In Edit, tap a star to add a hop. In View, tap to read; your route stays put.',
+    'Center and Orbit: Re-center on your ship, or frame your system.',
+    'Zoom: Below 0.75x names and lane lengths fade. Scanned systems open into orbits at 1.5x; moons and spaceport stock show at 3.5x.',
+    'Select a Body: In your own system, tap a planet, or a moon at 3.5x, then Scan or Go to it.',
+    'Elsewhere: Tap a body to read its telemetry.',
   ]
 );
 

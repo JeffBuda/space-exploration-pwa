@@ -4,47 +4,41 @@ import { PYBOT_LIMITS } from '../limits';
 import { callDebugFn } from './debugOps';
 import type { ProbeLogLevel } from './debugTypes';
 import { errorAt } from './errors';
+import { callFreighterLib, FREIGHTER_PREFIX } from './freighterLibs';
+import { readOneStr, readZeroArg, requireHost } from './hostService';
 import { done, failure, type ProbeHostApi, type Step, type VmState } from './state';
-import { commandValue, NONE, typeName, type Value } from './values';
-import { arityFault } from './verbs';
+import { requireStrArg, type StrArgSpec } from './strArg';
+import { NONE, type Value } from './values';
+import { callCommand } from './verbs';
 
 const VIRTUAL_PREFIXES: readonly string[] = Object.freeze([
   'host.telemetry.',
   'host.sensors.',
   'host.nav.',
   'host.log.',
+  FREIGHTER_PREFIX,
   'pybot.v1.debug.',
 ]);
 
 const LOG_LEVELS: readonly ProbeLogLevel[] = Object.freeze(['info', 'warn', 'error', 'debug']);
 
-interface StrArgSpec {
-  readonly fnName: string;
-  readonly param: string;
-}
-
 export function isVirtualLibFn(name: string): boolean {
   return VIRTUAL_PREFIXES.some((prefix) => name.startsWith(prefix));
 }
 
-function requireStrArg(state: VmState, spec: StrArgSpec, value: Value, span: Span): Step<string> {
-  return value.type === 'str'
-    ? done(state, value.value)
-    : failure(
-        state,
-        errorAt(
-          'TypeError',
-          `${spec.fnName}() argument '${spec.param}' must be str, not ${typeName(value)}`,
-          span
-        )
-      );
+function probeHostFor(state: VmState, fnName: string, span: Span): Step<ProbeHostApi> {
+  return requireHost(state, state.hosted?.probe, { label: 'probe', fnName }, span);
 }
 
-function requireProbeHost(state: VmState, fnName: string, span: Span): Step<ProbeHostApi> {
-  const probe = state.hosted?.probe;
-  return probe === undefined
-    ? failure(state, errorAt('NotYetSupported', `${fnName}() needs a probe host`, span))
-    : done(state, probe);
+function probeReaders(host: ProbeHostApi): Readonly<Record<string, () => Value>> {
+  return {
+    ping_status: host.pingStatus,
+    remaining_range: host.remainingRange,
+    visited_systems: host.visitedSystems,
+    current_node: host.currentNode,
+    known_bodies: host.knownBodies,
+    available_bearings: host.availableBearings,
+  };
 }
 
 function callZeroArgProbe(
@@ -53,26 +47,14 @@ function callZeroArgProbe(
   args: readonly Value[],
   span: Span
 ): Step<Value> {
-  const arity = arityFault(fnName, 0, args.length, span);
-  if (arity !== undefined) {
-    return failure(state, arity);
-  }
-  const host = requireProbeHost(state, fnName, span);
+  const host = probeHostFor(state, fnName, span);
   if (!host.ok) {
     return host;
   }
-  const readers: Readonly<Record<string, () => Value>> = {
-    ping_status: host.value.pingStatus,
-    remaining_range: host.value.remainingRange,
-    visited_systems: host.value.visitedSystems,
-    current_node: host.value.currentNode,
-    known_bodies: host.value.knownBodies,
-    available_bearings: host.value.availableBearings,
-  };
-  const read = lookup(readers, fnName);
+  const read = lookup(probeReaders(host.value), fnName);
   return read === undefined
     ? failure(state, errorAt('NameError', `name '${fnName}' is not defined`, span))
-    : done(state, read());
+    : readZeroArg(state, { fnName, args, span }, read);
 }
 
 function callOneStrCommand(
@@ -81,12 +63,12 @@ function callOneStrCommand(
   args: readonly Value[],
   span: Span
 ): Step<Value> {
-  const arity = arityFault(spec.fnName, 1, args.length, span);
-  if (arity !== undefined) {
-    return failure(state, arity);
-  }
-  const checked = requireStrArg(state, spec, args[0], span);
-  return checked.ok ? done(state, commandValue(spec.fnName, [checked.value], span)) : checked;
+  return callCommand(
+    state,
+    { name: spec.fnName, params: [{ name: spec.param, kind: 'str' }] },
+    args,
+    span
+  );
 }
 
 function callZeroArgCommand(
@@ -95,21 +77,20 @@ function callZeroArgCommand(
   args: readonly Value[],
   span: Span
 ): Step<Value> {
-  const arity = arityFault(verb, 0, args.length, span);
-  return arity === undefined ? done(state, commandValue(verb, [], span)) : failure(state, arity);
+  return callCommand(state, { name: verb, params: [] }, args, span);
 }
 
 function callCanAffordHop(state: VmState, args: readonly Value[], span: Span): Step<Value> {
-  const arity = arityFault('can_afford_hop', 1, args.length, span);
-  if (arity !== undefined) {
-    return failure(state, arity);
+  const host = probeHostFor(state, 'can_afford_hop', span);
+  if (!host.ok) {
+    return host;
   }
-  const edge = requireStrArg(state, { fnName: 'can_afford_hop', param: 'edge_id' }, args[0], span);
-  if (!edge.ok) {
-    return edge;
-  }
-  const host = requireProbeHost(state, 'can_afford_hop', span);
-  return host.ok ? done(state, host.value.canAffordHop(edge.value)) : host;
+  return readOneStr(
+    state,
+    { fnName: 'can_afford_hop', args, span },
+    'edge_id',
+    host.value.canAffordHop
+  );
 }
 
 function parseLogLevel(raw: string): ProbeLogLevel | undefined {
@@ -186,7 +167,7 @@ function callSensorOrNav(
   return name === 'host.nav.can_afford_hop' ? callCanAffordHop(state, args, span) : undefined;
 }
 
-/** Dispatches a probe host service (`host.{telemetry,sensors,nav,log}`) or a `pybot.v1.debug` function. */
+/** Dispatches a host service (`host.{telemetry,sensors,nav,log,freighter}`) or a `pybot.v1.debug` function. */
 export function callVirtualLib(
   state: VmState,
   name: string,
@@ -195,6 +176,9 @@ export function callVirtualLib(
 ): Step<Value> {
   if (name.startsWith('pybot.v1.debug.')) {
     return callDebugFn(state, name, args, span);
+  }
+  if (name.startsWith(FREIGHTER_PREFIX)) {
+    return callFreighterLib(state, name, args, span);
   }
   if (name.startsWith('host.telemetry.')) {
     return callZeroArgProbe(state, name.slice('host.telemetry.'.length), args, span);

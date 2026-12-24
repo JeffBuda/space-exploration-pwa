@@ -261,7 +261,7 @@ describe('STAR_SYSTEM_HUB', () => {
     for (const symbol of safeBody.minableElements) expect(card).toHaveTextContent(symbol);
   });
 
-  it('tapping the ship’s own system in Edit Route zooms to its orbits and plots nothing', async () => {
+  it('tapping the ship’s own system in Edit zooms to its orbits and plots nothing', async () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     for (let i = 0; i < 60; i++) {
       if (screen.getByTestId('star-map-canvas').dataset.zoomTier === 'nav') break;

@@ -63,8 +63,14 @@ function makeGraph(): { nodes: Record<string, StarNode>; edges: RouteEdge[] } {
 // ── Constants ─────────────────────────────────────────────────────────────
 
 describe('constants', () => {
-  it('converts light-years to canvas pixels', () => {
-    expect(lyToCanvasPx(5)).toBe(5 * GAME_CONSTANTS.PIXELS_PER_LY);
+  it('converts light-years to canvas pixels, spread by the render-only spacing', () => {
+    expect(lyToCanvasPx(5)).toBe(
+      5 * GAME_CONSTANTS.PIXELS_PER_LY * GAME_CONSTANTS.MAP_RENDER_SPACING_SCALE
+    );
+  });
+
+  it('keeps trip distance on the unspread map coordinates', () => {
+    expect(computeDistanceLY(makeNode('A', 0, 0), makeNode('B', 30, 40))).toBe(10);
   });
 
   it('declares a positive energy and time rate per LY', () => {

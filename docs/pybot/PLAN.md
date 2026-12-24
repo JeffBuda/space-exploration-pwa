@@ -41,6 +41,16 @@ Pure TypeScript, zero DOM/clock/`Math.random()`, copy-on-write immutable:
 - **Strict Fog Projection:** Per-entity visibility mask; never leaks unrevealed systems, unscanned body safety, or hidden elements.
 - **Unlimited Active Fleet:** No hard concurrent-probe cap in Phase 1 (pricing controls pacing).
 
+### 3.4 Freighter Bots (`pybot.v1.freighter`)
+
+A freighter is an automated trade ship whose script drives its trading and its route. It is the third script target after the ship (`ship`) and the Recon Probe (`probe`), and it shares their layers instead of copying them.
+
+- **Own import:** `from pybot.v1.freighter import log, notes, route, trade`. `route` is `here`, `lanes`, `seconds_to`, `depart` and `first_action`; `trade` is `cargo`, `quote`, `held`, `free_space`, `buy`, `sell` and `sell_all`. Check refuses every ship and probe module, the ship records and the ship verbs in a freighter script, and refuses `pybot.v1.freighter` in a ship or probe script.
+- **Fog:** the script sees only its own port's quotes, the lanes out of it and its own cargo. It never sees the player's credits, so settlement is the engine's job.
+- **One command per run:** `buy`, `sell` or `depart`, or `None` to wait. The game may run the script again at the same port after a trade.
+- **Shared with probes:** one pure turn runner (`src/pybot/host/entityRun.ts`), one set of prelude functions for `log` and `first_action`, one set of host-service helpers (`src/pybot/vm/hostService.ts`), one command argument checker, the `notes` module, and the same VM limits.
+- **Engine side:** a freighter is one more `kind` of the turn-based envelope in 3.1, so it gets the canonical turn order, its own RNG, fault isolation and online/offline parity from the same stepper as probes.
+
 ### 3.3 Replacing AutoBot with `AutoPylot`
 
 - Retire `AutoBot` charters/standing orders (`START_AUTOBOT_CHARTER`, `UPDATE_AUTOBOT_ORDERS`, `SET_AUTOBOT_MODE`) in favor of `AutoPylot`—a player-editable Python script bound to the player's ship using the exact same VM, `memory` dict, and `COMMANDS` allowlist.
@@ -112,6 +122,7 @@ Pure TypeScript, zero DOM/clock/`Math.random()`, copy-on-write immutable:
 | **P1-E** | `Comms → Drones` UI, `Comms → Log` filters, in-game Full-Screen toggle | `src/components/layout/drawer/{DronesTab,LogTab,PyBotTab}.tsx`                   | `390×844` layout, `>= 44×44px` hitboxes, full-screen toggle leaves `GameState` unchanged                                                    |
 | **P1-F** | Out-of-game `PyBotIDE` Visual Studio–style debugger                    | `src/pybot-ide/`                                                                 | Seed input, `GameEngine`, ChatBot, `Locals`, `Call Stack`, `Step`/`Next Step`, `breakpoint()` pause                                         |
 | **P1-G** | `PyBotIDE` breakpoints and stepping (plan only; five PRs)              | `docs/pybot/BREAKPOINTS.md`, `docs/pybot/breakpoints/`                           | Line breakpoints, Step Into/Over/Out/Back, Debugger pane, frozen engine panes; each PR gated by its runbook                                 |
+| **P2-A** | Freighter Bot script target (`pybot.v1.freighter`)                     | `src/pybot/{check,vm,host,prelude}/`, `pybot-stubs/pybot/v1/freighter/`          | Check refuses cross-target imports; fog-safe host; same limits as probes; several freighters complete routes for several trips              |
 
 ## 8. Verification Pyramid
 

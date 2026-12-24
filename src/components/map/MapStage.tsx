@@ -25,7 +25,7 @@ export type MapStageCanvasProps = Omit<
 >;
 
 export interface MapStageProps extends MapStageCanvasProps {
-  /** Edit Route mode: a tap on another system goes to the route planner. */
+  /** Edit mode: a tap on another system goes to the route planner. */
   onEditModeNodeTap: (nodeId: string) => void;
   /** Inspect-first: a body of the ship's own system was picked (null clears the pick). */
   onSelectBody?: (bodyId: string | null) => void;
@@ -45,9 +45,9 @@ export interface MapStageProps extends MapStageCanvasProps {
   covered?: boolean;
   /** Floats over the bottom of the map itself, above the route peek (the in-transit countdown). */
   canvasOverlay?: ReactNode;
-  /** Replaces `canvasOverlay` on desktop: shown in the toolbar beside Edit Route / Inspect. */
+  /** Replaces `canvasOverlay` on desktop: shown in the toolbar beside Edit / View. */
   toolbarInfo?: ReactNode;
-  /** The mode the stage opens in (default Edit Route). */
+  /** The mode the stage opens in (default Edit). */
   defaultMode?: MapInteractionMode;
   /** A star whose telemetry peek is already open. */
   defaultInspectedId?: string | null;
@@ -115,7 +115,7 @@ function useSheetDock(locked: boolean, covered: boolean, toolbarInfo: ReactNode)
 }
 
 /**
- * MapStage — the Star Map as the main screen. It owns the Edit Route / Inspect mode and the
+ * MapStage — the Star Map as the main screen. It owns the Edit / View mode and the
  * system telemetry peek; every game phase renders its contextual sheet as `children` over it, so
  * the map (zoom, pan, mode) stays mounted underneath. Switching mode never touches the route, an
  * Inspect tap never reaches the route planner, and a tap on the ship's own system zooms to its

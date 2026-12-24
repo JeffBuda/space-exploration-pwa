@@ -106,6 +106,7 @@ function initialState(config: RunConfig, random: RandomState, memory: Value): Vm
             built: new Set<string>(),
             query: host.query,
             probe: host.probe,
+            freighter: host.freighter,
             accepts: host.accepts,
           },
     instructions: 0,

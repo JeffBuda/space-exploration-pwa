@@ -7,9 +7,38 @@ const MODULE_PREFIXES: readonly (readonly [string, string])[] = Object.freeze([
   ['pybot.v1.cargo', '__ship_cargo_'],
   ['pybot.v1.exchange', '__ship_exchange_'],
   ['pybot.v1.flight', '__ship_flight_'],
-  ['pybot.v1.probe.log', '__probe_log_'],
   ['pybot.v1.probe.recon', '__probe_recon_'],
+  ['pybot.v1.freighter.route', '__freighter_route_'],
+  ['pybot.v1.freighter.trade', '__freighter_trade_'],
 ]);
+
+/** A prelude function written once that several modules publish under one public name. */
+interface SharedFunction {
+  readonly fn: string;
+  readonly publicName: string;
+  readonly modules: readonly string[];
+}
+
+const LOG_MODULES: readonly string[] = Object.freeze([
+  'pybot.v1.probe.log',
+  'pybot.v1.freighter.log',
+]);
+
+const SHARED_FUNCTIONS: readonly SharedFunction[] = Object.freeze([
+  {
+    fn: '__entity_first_action',
+    publicName: 'first_action',
+    modules: ['pybot.v1.flight', 'pybot.v1.probe.recon', 'pybot.v1.freighter.route'],
+  },
+  { fn: '__entity_log_info', publicName: 'info', modules: LOG_MODULES },
+  { fn: '__entity_log_warn', publicName: 'warn', modules: LOG_MODULES },
+  { fn: '__entity_log_error', publicName: 'error', modules: LOG_MODULES },
+]);
+
+interface Placement {
+  readonly module: string;
+  readonly publicName: string;
+}
 
 function constantDefault(literal: Literal): Value {
   switch (literal.type) {
@@ -45,32 +74,45 @@ function functionValueOf(definition: FunctionDefNode, publicName: string): Value
   };
 }
 
-function matchPrefix(fnName: string): readonly [string, string] | undefined {
+function placementsOf(fnName: string): readonly Placement[] {
+  const shared = SHARED_FUNCTIONS.find((entry) => entry.fn === fnName);
+  if (shared !== undefined) {
+    return shared.modules.map((module): Placement => ({ module, publicName: shared.publicName }));
+  }
   const matched = MODULE_PREFIXES.find(([, prefix]) => fnName.startsWith(prefix));
-  return matched === undefined ? undefined : [matched[0], fnName.slice(matched[1].length)];
+  return matched === undefined
+    ? []
+    : [{ module: matched[0], publicName: fnName.slice(matched[1].length) }];
 }
 
-function buildFluentModules(): ReadonlyMap<string, ReadonlyMap<string, Value>> {
+type FluentModules = ReadonlyMap<string, ReadonlyMap<string, Value>>;
+
+function withPlacement(
+  modules: FluentModules,
+  stmt: FunctionDefNode,
+  placed: Placement
+): FluentModules {
+  const existing = modules.get(placed.module) ?? new Map<string, Value>();
+  const nextMod = new Map([
+    ...existing,
+    [placed.publicName, functionValueOf(stmt, placed.publicName)],
+  ]);
+  return new Map([...modules, [placed.module, nextMod]]);
+}
+
+function buildFluentModules(): FluentModules {
   const outcome = parseSource(FLUENT_SOURCE);
   const body: readonly Statement[] = outcome.ok ? outcome.module.body : [];
-  return body.reduce<ReadonlyMap<string, ReadonlyMap<string, Value>>>((modules, stmt) => {
-    if (stmt.kind !== 'FunctionDef') {
-      return modules;
-    }
-    const matched = matchPrefix(stmt.name);
-    if (matched === undefined) {
-      return modules;
-    }
-    const [moduleName, publicName] = matched;
-    const existing = modules.get(moduleName) ?? new Map<string, Value>();
-    const nextMod = new Map([...existing, [publicName, functionValueOf(stmt, publicName)]]);
-    return new Map([...modules, [moduleName, nextMod]]);
-  }, new Map());
+  return body.reduce<FluentModules>(
+    (modules, stmt) =>
+      stmt.kind === 'FunctionDef'
+        ? placementsOf(stmt.name).reduce((acc, placed) => withPlacement(acc, stmt, placed), modules)
+        : modules,
+    new Map()
+  );
 }
 
-const FLUENT_MODULES: ReadonlyMap<string, ReadonlyMap<string, Value>> = Object.freeze(
-  buildFluentModules()
-);
+const FLUENT_MODULES: FluentModules = Object.freeze(buildFluentModules());
 
 /** Returns a function value from a pure-Python `pybot.fluent.v1.*` submodule, or undefined if missing. */
 export function fluentMember(moduleName: string, attr: string): Value | undefined {

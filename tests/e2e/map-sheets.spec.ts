@@ -1,6 +1,6 @@
 /**
  * The Star Map is the main screen and every secondary loop is a sheet over it: inspecting never
- * changes the game phase, the Edit Route / Inspect toggle never touches the planned course, a
+ * changes the game phase, the Edit / View toggle never touches the planned course, a
  * dismissible sheet folds to a peek bar, a blocking sheet cannot be dismissed, and aborting the
  * transit confirmation keeps the course. Geometry and ARIA only, no pixel snapshots.
  */
@@ -61,21 +61,21 @@ test.describe('Inspect-first selection at a star system hub', () => {
   });
 });
 
-test.describe('Edit Route / Inspect toggle', () => {
+test.describe('Edit / View toggle', () => {
   test('switching modes in either direction keeps the planned course', async ({ page }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
     const canvas = page.getByTestId('star-map-canvas');
     await expect(routePeek(page)).toBeVisible();
 
-    await canvas.getByRole('button', { name: 'Inspect / Info' }).click();
-    await expect(canvas.getByRole('button', { name: 'Inspect / Info' })).toHaveAttribute(
+    await canvas.getByRole('button', { name: 'View', exact: true }).click();
+    await expect(canvas.getByRole('button', { name: 'View', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true'
     );
     await expect(routePeek(page)).toBeVisible();
 
-    await canvas.getByRole('button', { name: 'Edit Route' }).click();
-    await expect(canvas.getByRole('button', { name: 'Edit Route' })).toHaveAttribute(
+    await canvas.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(canvas.getByRole('button', { name: 'Edit', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true'
     );

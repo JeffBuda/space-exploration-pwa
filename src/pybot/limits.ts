@@ -63,3 +63,6 @@ export const PROBE_VM_LIMITS: VmRunLimits = Object.freeze({
   memoryBytes: 64 * 1024,
   logLines: 50,
 });
+
+/** Freighter Bot scripts run under the same caps as Recon Probes: one small turn each time the freighter is idle. */
+export const FREIGHTER_VM_LIMITS: VmRunLimits = Object.freeze({ ...PROBE_VM_LIMITS });

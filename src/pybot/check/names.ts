@@ -152,18 +152,32 @@ export const PYBOT_NAV_MEMBERS: readonly string[] = Object.freeze([
 
 export const PYBOT_LOG_MEMBERS: readonly string[] = Object.freeze(['emit']);
 
+export const PYBOT_FREIGHTER_MEMBERS: readonly string[] = Object.freeze([
+  'here',
+  'cargo',
+  'lanes',
+  'quote',
+  'held',
+  'free_space',
+  'seconds_to',
+  'buy',
+  'sell',
+  'depart',
+]);
+
 export const PYBOT_DEBUG_MEMBERS: readonly string[] = Object.freeze([
   'breakpoint',
   'watch',
   'dump_memory',
 ]);
 
-/** Probe services the prelude calls through its internal `host` root. No script can import them. */
+/** Probe and freighter services the prelude calls through its internal `host` root. No script can import them. */
 export const HOST_SERVICE_MEMBERS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'host.telemetry': PYBOT_TELEMETRY_MEMBERS,
   'host.sensors': PYBOT_SENSORS_MEMBERS,
   'host.nav': PYBOT_NAV_MEMBERS,
   'host.log': PYBOT_LOG_MEMBERS,
+  'host.freighter': PYBOT_FREIGHTER_MEMBERS,
 });
 
 export const PYBOT_V1_MEMBERS: readonly string[] = Object.freeze([

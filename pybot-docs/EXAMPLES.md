@@ -1,6 +1,6 @@
 # Example Scripts & Recipes
 
-Every script on this page uses **explicit imports** from **`pybot.v1`** (or **`pybot.v1.probe`** for Recon Probes), obeys PyBot language and aliasing rules, and is **automatically verified** against the real PyBot static checker (`checkSource`) in the test suite. You can paste any of them directly into **[PyBot IDE](/space-exploration-pwa/pybot-ide/)** or **Comms → PyBot**.
+Every script on this page uses **explicit imports** from **`pybot.v1`** (or **`pybot.v1.probe`** for Recon Probes and **`pybot.v1.freighter`** for Freighter Bots), obeys PyBot language and aliasing rules, and is **automatically verified** against the real PyBot static checker (`checkSource`) in the test suite. You can paste any of them directly into **[PyBot IDE](/space-exploration-pwa/pybot-ide/)** or **Comms → PyBot**.
 
 Active minigames are resolved automatically by the host via the seeded d100 roll while AutoPylot is active, so scripts never need minigame boilerplate.
 
@@ -138,6 +138,42 @@ def advance_and_count():
 def main():
     # Finish surveying this system completely before hopping to the next one.
     return recon.first_action([survey_here, advance_and_count])
+```
+
+## 5b. Freighter Bot Trade Loop (`pybot.v1.freighter`)
+
+A freighter documents its whole route in the script that drives it: one comment line for each hop, and a `STOPS` list that the script follows. It buys a batch at one port, sells it at another, and otherwise flies to the next stop. `main()` returns one command per run, and the game runs it again at the same port after each trade.
+
+```python
+# Freighter loop route: 3 hops, 5h 10m of flight per lap.
+#
+#   hop 1: Sol -> Alpha Centauri       4.3 ly   2h 10m
+#   hop 2: Alpha Centauri -> Barnard   2.1 ly   1h 05m
+#   hop 3: Barnard -> Sol              5.9 ly   1h 55m
+#
+# Trade: buys 12 IRON at Sol and sells all of it at Barnard.
+from pybot.v1.freighter import log, route, trade
+
+STOPS = ["sol", "alpha-centauri", "barnard"]
+BUY_AT = "sol"
+SELL_AT = "barnard"
+GOOD = "IRON"
+BATCH = 12
+
+
+def next_stop(here):
+    return STOPS[(STOPS.index(here) + 1) % len(STOPS)]
+
+
+def main():
+    here = route.here()
+    if here == SELL_AT and trade.held(GOOD) > 0:
+        return trade.sell_all(GOOD)
+    if here == BUY_AT and trade.held(GOOD) == 0:
+        return trade.buy(GOOD, BATCH)
+    target = next_stop(here)
+    log.info("leaving " + here + " for " + target)
+    return route.depart(target)
 ```
 
 ## 6. Dropping Down to Direct State, Commands & Debugging (`pybot.v1`)

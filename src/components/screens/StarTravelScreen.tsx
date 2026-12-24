@@ -55,7 +55,7 @@ function TransitInfoPanel({ toName, energyCost, arrivesIn, arrivalClock }: StarT
 }
 
 /**
- * The same countdown as one line for the map toolbar, beside Edit Route / Inspect. Desktop shows
+ * The same countdown as one line for the map toolbar, beside Edit / View. Desktop shows
  * this instead of the floating panel so the map keeps its full height.
  */
 export function TransitToolbarInfo({

@@ -690,6 +690,9 @@ describe('pybot-stubs/pybot/v1 mirrors every live v1 export', () => {
     ['pybot.v1.flight', 'pybot-stubs/pybot/v1/flight.py'],
     ['pybot.v1.probe.log', 'pybot-stubs/pybot/v1/probe/log.py'],
     ['pybot.v1.probe.recon', 'pybot-stubs/pybot/v1/probe/recon.py'],
+    ['pybot.v1.freighter.log', 'pybot-stubs/pybot/v1/freighter/log.py'],
+    ['pybot.v1.freighter.route', 'pybot-stubs/pybot/v1/freighter/route.py'],
+    ['pybot.v1.freighter.trade', 'pybot-stubs/pybot/v1/freighter/trade.py'],
   ];
 
   it.each(leafModules)('%s stub declares every exported member in %s', (modName, relPath) => {

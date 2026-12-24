@@ -22,7 +22,7 @@ export function ZoomControls({ scale, onZoom, floating = false }: ZoomControlsPr
   return (
     <div
       className={cn(
-        'flex items-center gap-1 rounded-xl border border-border p-1 font-mono text-label text-muted-foreground tabular-nums',
+        'flex items-center gap-0.5 rounded-xl border border-border p-0.5 font-mono text-label text-muted-foreground tabular-nums sm:gap-1 sm:p-1',
         surface
       )}
     >
@@ -36,7 +36,7 @@ export function ZoomControls({ scale, onZoom, floating = false }: ZoomControlsPr
       >
         <span>−</span>
       </ActionButton>
-      <span className="min-w-9 text-center text-foreground">{formatZoom(scale)}x</span>
+      <span className="min-w-8 text-center text-foreground sm:min-w-9">{formatZoom(scale)}x</span>
       <ActionButton
         variant="outline"
         size="icon"

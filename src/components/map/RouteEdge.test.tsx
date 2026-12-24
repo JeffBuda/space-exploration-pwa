@@ -4,6 +4,10 @@ import { RouteEdge } from './RouteEdge';
 import { RouteEdgeLayer } from './RouteEdgeLayer';
 import type { RouteEdge as Edge, StarNode } from '@/engine/mapTypes';
 import { translateOf } from '@/test/mapDom';
+import { lyToCanvasPx } from '@/engine/constants';
+
+/** A lane this many canvas px long cannot hold its distance pill. */
+const SHORT_LANE_PX = 96;
 
 const star = (id: string, x: number): StarNode => ({
   id,
@@ -65,10 +69,11 @@ describe('RouteEdge distance label', () => {
   });
 
   it('drops the pill of a plain lane too short to hold it, but keeps a pirated one', () => {
-    const { unmount } = renderEdge();
+    const shortNodes = { a: star('a', 0), b: star('b', SHORT_LANE_PX / lyToCanvasPx(1)) };
+    const { unmount } = renderEdge({ nodes: shortNodes });
     expect(screen.queryByTestId('lane-distance')).toBeNull();
     unmount();
-    renderEdge({ isPirated: true });
+    renderEdge({ nodes: shortNodes, isPirated: true });
     expect(screen.getByTestId('lane-distance')).toHaveTextContent('4.2 LY');
   });
 });
