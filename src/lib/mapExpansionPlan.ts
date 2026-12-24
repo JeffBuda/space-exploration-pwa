@@ -11,7 +11,12 @@ import {
 } from '@/lib/mapLabelPlacement';
 import type { MapPoint, MapProjection } from '@/lib/mapProjection';
 import { READOUT_CHAR_PX, READOUT_LINE_PX, bodyReadout, portReadout } from '@/lib/mapReadoutText';
-import { mapZoomTier, neighbourOrbitCap, orbitUnitPx } from '@/lib/mapZoomTier';
+import {
+  MAP_ZOOM_TIER_START,
+  mapZoomTier,
+  neighbourOrbitCap,
+  orbitUnitPx,
+} from '@/lib/mapZoomTier';
 
 const OFFSCREEN_MARGIN_PX = 80;
 /** Body dots grow with the orbit unit, but only inside this band so art never turns chunky. */
@@ -68,12 +73,14 @@ function isNearScreen(center: MapPoint, reachPx: number, viewport: Viewport): bo
 
 /**
  * The scanned, on-screen systems to draw expanded. Each gets an orbit unit that grows with zoom
- * but stays clear of its nearest neighbour; at the deep tier the system nearest the viewport
- * centre is exempt from that cap so its bodies and labels get room.
+ * up to the deep tier and stays clear of its nearest neighbour. Past the deep breakpoint the
+ * orbit art stops scaling, so zooming in only spreads systems apart: a body that is on screen at
+ * the breakpoint stays on screen as the player zooms in.
  */
 export function planExpansions(input: ExpansionInput): readonly PlannedSystem[] {
   const { projection, zoom, viewport } = input;
-  const baseUnit = orbitUnitPx(zoom);
+  const sizeZoom = Math.min(zoom, MAP_ZOOM_TIER_START.deep);
+  const baseUnit = orbitUnitPx(sizeZoom);
   const candidates = input.nodes.flatMap((node) => {
     const layout = lookup(input.layouts, node.id);
     if (!layout || !(node.id in input.systems)) return [];
@@ -90,9 +97,14 @@ export function planExpansions(input: ExpansionInput): readonly PlannedSystem[] 
         )
       : null;
   return candidates.map(({ node, center, layout }) => {
-    const cap = neighbourOrbitCap(input.nearestLY[node.id] ?? Infinity, zoom, layout.extent);
-    const isFocus = node.id === focusId;
-    return { node, center, layout, isFocus, unitPx: isFocus ? baseUnit : Math.min(baseUnit, cap) };
+    const cap = neighbourOrbitCap(input.nearestLY[node.id] ?? Infinity, sizeZoom, layout.extent);
+    return {
+      node,
+      center,
+      layout,
+      isFocus: node.id === focusId,
+      unitPx: Math.min(baseUnit, cap),
+    };
   });
 }
 

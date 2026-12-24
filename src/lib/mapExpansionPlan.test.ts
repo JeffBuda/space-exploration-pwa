@@ -10,6 +10,7 @@ import {
   type ExpansionInput,
 } from './mapExpansionPlan';
 import { createProjection } from './mapProjection';
+import { neighbourOrbitCap } from './mapZoomTier';
 
 const node = (id: string, x: number, y = 0): StarNode => ({
   id,
@@ -66,14 +67,41 @@ describe('planExpansions', () => {
     expect(low.isFocus).toBe(false);
   });
 
-  it('exempts the system nearest the centre from the neighbour cap at the deep tier', () => {
+  it('keeps the focus system under its neighbour cap at the deep tier', () => {
     const deep = planExpansions(
       input(5, { projection: createProjection({ x: 195, y: 422, scale: 5 }) })
     );
     const sol = deep.find((p) => p.node.id === 'sol');
     expect(sol?.isFocus).toBe(true);
-    expect(sol?.unitPx).toBeGreaterThan(1.25);
+    expect(sol?.unitPx).toBeCloseTo(neighbourOrbitCap(2.2, 3.5, sol?.layout.extent ?? 1));
     expect(deep.filter((p) => p.isFocus)).toHaveLength(1);
+  });
+
+  it('keeps a neighbour-capped system the same size as it crosses into the deep tier', () => {
+    const unitAt = (zoom: number) =>
+      planExpansions(
+        input(zoom, { projection: createProjection({ x: 195, y: 422, scale: zoom }) })
+      ).find((p) => p.node.id === 'sol')?.unitPx ?? NaN;
+    expect(unitAt(3.5)).toBeLessThanOrEqual(unitAt(3.3) * 1.1);
+    expect(unitAt(3.5)).toBeGreaterThan(0);
+  });
+
+  it('holds the orbit art at its deep-tier size as zoom grows past the deep breakpoint', () => {
+    const at = (zoom: number) => {
+      const projection = createProjection({
+        x: VIEWPORT.width / 2,
+        y: VIEWPORT.height / 2,
+        scale: zoom,
+      });
+      return planExpansions(input(zoom, { projection })).find((p) => p.node.id === 'sol');
+    };
+    const atBreakpoint = at(3.5);
+    for (const zoom of [4.1, 6, 10]) {
+      const sol = at(zoom);
+      expect(sol?.isFocus).toBe(true);
+      expect(sol?.unitPx).toBeCloseTo(atBreakpoint?.unitPx ?? NaN);
+      expect(sol?.center.x).toBeCloseTo(VIEWPORT.width / 2);
+    }
   });
 
   it('never sizes a body outside its clamped band', () => {
