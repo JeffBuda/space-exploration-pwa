@@ -26,6 +26,8 @@ export type ScreenHelpId =
   | 'tab-log'
   | 'tab-financials'
   | 'tab-loans'
+  | 'tab-notes'
+  | 'tab-hacked-bots'
   | 'tab-game'
   | 'tab-developer'
   | 'tab-milestones'

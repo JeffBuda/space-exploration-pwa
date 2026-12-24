@@ -163,6 +163,8 @@ describe('FEATURE_REGISTRY manifest', () => {
       'log',
       'financials',
       'loans',
+      'notes',
+      'hackedBots',
       'game',
       'achievements',
       'debug',
@@ -174,6 +176,8 @@ describe('FEATURE_REGISTRY manifest', () => {
       'log',
       'financials',
       'loans',
+      'notes',
+      'hackedBots',
       'game',
       'achievements',
       'debug',
@@ -240,6 +244,8 @@ describe('BottomDrawer tabs', () => {
       log: 'Log Empty',
       financials: 'No financial data yet',
       loans: 'No bank loans',
+      notes: 'No notes yet',
+      hackedBots: 'No Hacked Bots yet',
       game: 'Save data',
       // The Goals tab also hosts the 118-element grid ('118 elements' is SSR-split, so not asserted).
       achievements: 'Discovery Codex',
@@ -250,18 +256,36 @@ describe('BottomDrawer tabs', () => {
       const drawerData =
         tab === 'loans'
           ? { loans: { loans: [], onPayoffLoan: () => undefined } }
-          : tab === 'pybot'
+          : tab === 'notes'
             ? {
-                pybot: {
-                  state: createInitialGameState('flag-test'),
-                  onActivate: () => undefined,
-                  onDeactivate: () => undefined,
-                  onPause: () => undefined,
-                  onResume: () => undefined,
-                  onResetMemory: () => undefined,
+                notes: {
+                  notes: [],
+                  onCreateNote: () => undefined,
+                  onUpdateNote: () => undefined,
+                  onDeleteNote: () => undefined,
                 },
               }
-            : {};
+            : tab === 'hackedBots'
+              ? {
+                  hackedBots: {
+                    bots: [],
+                    playerNodeId: 'sol',
+                    onArmScript: () => undefined,
+                    onCopyToNote: () => undefined,
+                  },
+                }
+              : tab === 'pybot'
+                ? {
+                    pybot: {
+                      state: createInitialGameState('flag-test'),
+                      onActivate: () => undefined,
+                      onDeactivate: () => undefined,
+                      onPause: () => undefined,
+                      onResume: () => undefined,
+                      onResetMemory: () => undefined,
+                    },
+                  }
+                : {};
       const html = await renderAsync(
         <BottomDrawer
           tabs={getVisibleDrawerTabs(false)}

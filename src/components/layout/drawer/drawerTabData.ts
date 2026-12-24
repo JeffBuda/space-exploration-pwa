@@ -9,6 +9,8 @@ import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 import type { FinancialsView } from '@/lib/financialsView';
 import type { ActiveLoanView } from '@/lib/loanView';
+import type { HackBotRecord } from '@/engine/hackBotTypes';
+import type { NoteDoc, NoteDocPatch } from '@/engine/notesDocs';
 import type { ChatTabProps } from './ChatTab';
 import type { GameTabProps } from './GameTab';
 import type { PyBotTabProps } from './PyBotTab';
@@ -46,6 +48,20 @@ export interface BottomDrawerTabData {
   financials?: FinancialsView;
   /** Loans tab: active loans with live payoff figures, plus the payoff handler. */
   loans?: { loans: readonly ActiveLoanView[]; onPayoffLoan: (loanId: string) => void };
+  /** Comms ▸ Notes: the saved notes and their edit handlers. */
+  notes?: {
+    notes: readonly NoteDoc[];
+    onCreateNote: (title?: string, body?: string) => void;
+    onUpdateNote: (id: string, patch: NoteDocPatch) => void;
+    onDeleteNote: (id: string) => void;
+  };
+  /** Comms ▸ Hacked Bots: the bots the player controls and the editor's actions. */
+  hackedBots?: {
+    bots: readonly HackBotRecord[];
+    playerNodeId: string;
+    onArmScript: (botId: string, source: string, isRestoredDefault: boolean) => void;
+    onCopyToNote: (botId: string, currentEditorSource: string) => void;
+  };
   bankruptcyCreditLimit?: number;
   onSetBankruptcyCreditLimit?: (limitCredits: number) => void;
   game?: GameTabProps;

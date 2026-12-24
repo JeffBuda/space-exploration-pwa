@@ -20,6 +20,8 @@ const SHELL_SECTIONS: Readonly<Record<DrawerTabId, SectionRenderer>> = {
   log: (data, onCollapse) => renderDrawerPanel('log', data, onCollapse),
   financials: (data, onCollapse) => renderDrawerPanel('financials', data, onCollapse),
   loans: (data, onCollapse) => renderDrawerPanel('loans', data, onCollapse),
+  notes: (data, onCollapse) => renderDrawerPanel('notes', data, onCollapse),
+  hackedBots: (data, onCollapse) => renderDrawerPanel('hackedBots', data, onCollapse),
   game: (data, onCollapse) => renderDrawerPanel('game', data, onCollapse),
   debug: (data, onCollapse) => renderDrawerPanel('debug', data, onCollapse),
   achievements: missionsSection('achievements'),

@@ -45,6 +45,8 @@ const DEFAULT_PANELS: BottomDrawerTab[] = [
   'log',
   'financials',
   'loans',
+  'notes',
+  'hackedBots',
   'game',
   'achievements',
 ];

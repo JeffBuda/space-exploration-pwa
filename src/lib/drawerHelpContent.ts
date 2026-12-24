@@ -102,6 +102,26 @@ export const TAB_LOANS_HELP = screenHelpEntry(
   ]
 );
 
+export const TAB_NOTES_HELP = screenHelpEntry(
+  'tab-notes',
+  'Notes',
+  'Your saved notes. Pick one to read and edit it, or start a new one.',
+  [
+    'Copy Source to Note: A hacked bot’s editor copies its script here, with any fault dump attached.',
+    'Long Entries: A very long entry gets a warning, and its text is kept in full.',
+  ]
+);
+
+export const TAB_HACKED_BOTS_HELP = screenHelpEntry(
+  'tab-hacked-bots',
+  'Hacked Bots',
+  'The freighter bots you have taken over. Open a bot you share a node with to edit its script.',
+  [
+    'Open Editor: Enabled only when the bot is at the same node as you.',
+    'Arm / Commit: Only a script that validates is armed; Restore Default Script fills the editor without arming.',
+  ]
+);
+
 export const TAB_GAME_HELP = screenHelpEntry(
   'tab-game',
   'Game',
@@ -131,6 +151,8 @@ export const TAB_HELP_CONTENT: Readonly<Record<DrawerTabId, ScreenHelpContent>> 
   log: TAB_LOG_HELP,
   financials: TAB_FINANCIALS_HELP,
   loans: TAB_LOANS_HELP,
+  notes: TAB_NOTES_HELP,
+  hackedBots: TAB_HACKED_BOTS_HELP,
   game: TAB_GAME_HELP,
   debug: TAB_DEVELOPER_HELP,
   achievements: TAB_MILESTONES_HELP,
