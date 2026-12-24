@@ -471,6 +471,17 @@ describe('colonies: list, status, establish, finish', () => {
     expect(kindOf(line)).toBe('colony_finish');
   });
 
+  it.each([['remove colony'], ['abandon colony'], ['cancel colony']])(
+    'matches %s as the remove order',
+    (line) => {
+      expect(matchExactCommand(line)).toEqual({
+        kind: 'command',
+        command: { kind: 'colony_remove' },
+      });
+      expect(kindOf(line)).toBe('colony_remove');
+    }
+  );
+
   it('does not let colony words hijack other commands', () => {
     expect(matchExactCommand('colony Kepler-186')).toBeNull();
     expect(matchExactCommand('establish a route')).toBeNull();

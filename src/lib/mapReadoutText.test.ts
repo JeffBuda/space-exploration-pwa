@@ -9,6 +9,7 @@ const body = (extra: Partial<MapBodyDetail> = {}): MapBodyDetail => ({
   parentBodyId: null,
   scanned: true,
   unsafe: false,
+  colony: null,
   elements: [
     { symbol: 'Fe', knowledge: 'held' },
     { symbol: 'Au', knowledge: 'discovered' },
@@ -29,6 +30,15 @@ describe('bodyReadout', () => {
   it('warns only on scanned unsafe bodies', () => {
     expect(bodyReadout(body({ unsafe: true })).warning).toBe('⚠ Unsafe');
     expect(bodyReadout(body()).warning).toBeNull();
+  });
+
+  it('names a colony under the warning, and counts its line', () => {
+    expect(bodyReadout(body()).colony).toBeNull();
+    const active = bodyReadout(body({ colony: { state: 'active', pct: 3 } }));
+    expect(active.colony).toBe('⚑ Colony 3%');
+    const building = bodyReadout(body({ unsafe: true, colony: { state: 'building', pct: 2 } }));
+    expect(building.colony).toBe('⚒ Building 2%');
+    expect(building.lineCount).toBe(bodyReadout(body({ unsafe: true })).lineCount + 1);
   });
 
   it('caps the list and flags the ellipsis', () => {

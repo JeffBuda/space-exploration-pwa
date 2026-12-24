@@ -145,6 +145,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   COMPLETE_CONTRACT: { type: 'COMPLETE_CONTRACT', payload: { contractId: 'job-sol-0' } },
   DISMISS_EXPIRED_CONTRACT_NOTICE: { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE' },
   FINISH_COLONY: { type: 'FINISH_COLONY', payload: { bodyId: SAFE.body.id } },
+  REMOVE_COLONY: { type: 'REMOVE_COLONY', payload: { bodyId: SAFE.body.id } },
   EXECUTE_TRADE: {
     type: 'EXECUTE_TRADE',
     payload: { direction: 'BUY', symbol: 'Fe', quantity: 1, price: 10, atomicNumber: 26 },
@@ -288,9 +289,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (70 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(70);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(70);
+  it('the action table covers the whole GameAction union (71 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(71);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(71);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2472,16 +2473,28 @@ describe('colony actions', () => {
     expect(r.financialLedger.at(-1)?.kind).toBe('COLONY_ESTABLISH');
   });
 
-  it('ESTABLISH_COLONY is refused when unscanned or short on funds', () => {
+  it('ESTABLISH_COLONY needs no scan, but is refused when short on funds', () => {
     const unscanned = run(orbiting({ credits: cost }), SAMPLE_ACTIONS.ESTABLISH_COLONY);
-    expect(unscanned.colonyEstablishment).toBeNull();
-    expect(unscanned.financialLedger).toHaveLength(0);
+    expect(unscanned.colonyEstablishment?.bodyId).toBe(SAFE.body.id);
     const broke = run(
       orbiting({ scannedBodyIds: [SAFE.body.id], credits: 0 }),
       SAMPLE_ACTIONS.ESTABLISH_COLONY
     );
     expect(broke.colonyEstablishment).toBeNull();
     expect(broke.credits).toBe(0);
+  });
+
+  it('REMOVE_COLONY cancels a build and removes an active colony', () => {
+    const building = run(ready, SAMPLE_ACTIONS.ESTABLISH_COLONY);
+    const cancelled = run(building, SAMPLE_ACTIONS.REMOVE_COLONY);
+    expect(cancelled.colonyEstablishment).toBeNull();
+    expect(cancelled.financialLedger.at(-1)?.kind).toBe('COLONY_REMOVE');
+    const done = run(run(building, tick(COLONY_CONSTANTS.BASE_BUILD_SECONDS)), {
+      type: 'FINISH_COLONY',
+      payload: { bodyId: SAFE.body.id },
+    });
+    expect(done.colonies).toHaveLength(1);
+    expect(run(done, SAMPLE_ACTIONS.REMOVE_COLONY).colonies).toEqual([]);
   });
 
   it('FINISH_COLONY locks in the earned tier and activates the colony', () => {

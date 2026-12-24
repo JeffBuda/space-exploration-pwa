@@ -142,6 +142,7 @@ const MUTATING_IDS = [
   'enter_spaceport',
   'enter_market',
   'finish_colony',
+  'remove_colony',
   'buy_resource',
   'sell_resource',
   'buy_probes',

@@ -33,13 +33,15 @@ export const COLONY_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'colony_status',
   'colony_establish',
   'colony_finish',
+  'colony_remove',
 ]);
 
-export function isColonyCommand(
-  command: CopilotCommand
-): command is Extract<
+export function isColonyCommand(command: CopilotCommand): command is Extract<
   CopilotCommand,
-  { readonly kind: 'colonies' | 'colony_status' | 'colony_establish' | 'colony_finish' }
+  {
+    readonly kind:
+      'colonies' | 'colony_status' | 'colony_establish' | 'colony_finish' | 'colony_remove';
+  }
 > {
   return COLONY_KINDS.has(command.kind);
 }
@@ -79,7 +81,7 @@ function planColoniesList(state: GameState): CopilotPlan {
   ];
   if (lines.length === 0) {
     return readOnlyPlan('List colonies', {
-      text: 'No mining colonies yet. Orbit a scanned, Safe body and say "establish colony".',
+      text: 'No mining colonies yet. Orbit a body and say "establish colony".',
     });
   }
   return readOnlyPlan('List colonies', { text: ['Mining colonies:', ...lines].join('\n') });
@@ -195,11 +197,42 @@ function planFinishColony(
   }));
 }
 
+/** "remove colony": ends an active colony, or cancels the build under way, on the selected body. */
+function planRemoveColony(
+  command: Extract<CopilotCommand, { readonly kind: 'colony_remove' }>,
+  state: GameState
+): CopilotPlan {
+  const bodyId = command.bodyId ?? state.selectedBodyId;
+  if (!bodyId) {
+    return blockedPlan('Remove colony', 'Orbit the body first, then say "remove colony".');
+  }
+  const name = bodyName(state, bodyId);
+  const view = colonyStatusView(state, bodyId);
+  if (view.kind === 'none') {
+    return blockedPlan('Remove colony', `${name} has no mining colony or build to remove.`);
+  }
+  const action = { type: 'REMOVE_COLONY', payload: { bodyId } } as const;
+  const building = view.kind === 'establishing';
+  return actionPlan(
+    state,
+    building ? `Cancel the colony build on ${name}` : `Remove the mining colony on ${name}`,
+    [action],
+    () => ({
+      text: building
+        ? `Colony build on ${name} cancelled. Nothing is refunded; you can start again.`
+        : `Mining colony on ${name} removed. Nothing is refunded; you can build a new one.`,
+    })
+  );
+}
+
 /** Resolve one colony command against `state`. `command` is narrowed by `isColonyCommand` in the router. */
 export function planColonyCommand(
   command: Extract<
     CopilotCommand,
-    { readonly kind: 'colonies' | 'colony_status' | 'colony_establish' | 'colony_finish' }
+    {
+      readonly kind:
+        'colonies' | 'colony_status' | 'colony_establish' | 'colony_finish' | 'colony_remove';
+    }
   >,
   state: GameState
 ): CopilotPlan {
@@ -212,5 +245,7 @@ export function planColonyCommand(
       return planEstablishColony(command, state);
     case 'colony_finish':
       return planFinishColony(command, state);
+    case 'colony_remove':
+      return planRemoveColony(command, state);
   }
 }

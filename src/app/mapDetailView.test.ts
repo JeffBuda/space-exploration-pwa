@@ -55,6 +55,39 @@ describe('buildStarMapDetail', () => {
     expect(none.backdrop.reachLY).toBe(5);
   });
 
+  it('marks bodies with an active colony or a build, and refreshes as they change', () => {
+    const [active, building, bare] = jobBoard.universeBodies.sol;
+    const ids = Object.keys(jobBoard.universeNodes);
+    const base = known({ scannedSystemIds: ['sol'], revealedNodeIds: ids });
+    const settled = known({
+      ...base,
+      colonies: [
+        { bodyId: active.id, profitSharePct: 6, establishedAtElapsedSeconds: 0, totalProfitCr: 0 },
+      ],
+      colonyEstablishment: {
+        bodyId: building.id,
+        progressSeconds: 1800,
+        establishedAtElapsedSeconds: 0,
+      },
+    });
+    const marks = Object.fromEntries(
+      buildStarMapDetail(settled).systems.sol.bodies.map((b) => [b.id, b.colony])
+    );
+    expect(marks[active.id]).toEqual({ state: 'active', pct: 6 });
+    expect(marks[building.id]).toEqual({ state: 'building', pct: 2 });
+    expect(marks[bare.id]).toBeNull();
+    const later = known({
+      ...settled,
+      colonyEstablishment: {
+        bodyId: building.id,
+        progressSeconds: 4200,
+        establishedAtElapsedSeconds: 0,
+      },
+    });
+    const next = buildStarMapDetail(later).systems.sol.bodies.find((b) => b.id === building.id);
+    expect(next?.colony).toEqual({ state: 'building', pct: 3 });
+  });
+
   it('expands only revealed systems that have been scanned', () => {
     const ids = Object.keys(jobBoard.universeNodes);
     const scanned = ids.slice(0, 2);

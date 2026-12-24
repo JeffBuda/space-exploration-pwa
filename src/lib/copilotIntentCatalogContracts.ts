@@ -77,6 +77,7 @@ export type SemanticIntentId =
   | 'colony_status'
   | 'establish_colony'
   | 'finish_colony'
+  | 'remove_colony'
   | 'list_systems'
   | 'list_route'
   | 'open_nav'

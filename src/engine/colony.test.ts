@@ -14,6 +14,7 @@ import {
   establishBlocker,
   handleEstablishColony,
   handleFinishColony,
+  handleRemoveColony,
   progressToNextTier,
   staticBaselineElementPrice,
   tierTimeSeconds,
@@ -83,17 +84,17 @@ describe('establishment time math', () => {
 });
 
 describe('eligibility', () => {
-  it('accepts a scanned Safe body with minables, no colony and no establishment in progress', () => {
+  it('accepts an orbited body with no colony, no build in progress and enough credits', () => {
     const { state, bodyId } = readyToEstablish('colony-eligibility-seed');
     expect(establishBlocker(state, bodyId)).toBeNull();
   });
 
-  it('refuses an unscanned body', () => {
+  it('accepts an unscanned body', () => {
     const { state, bodyId } = readyToEstablish('colony-eligibility-seed');
-    expect(establishBlocker({ ...state, scannedBodyIds: [] }, bodyId)).toContain('Scan');
+    expect(establishBlocker({ ...state, scannedBodyIds: [] }, bodyId)).toBeNull();
   });
 
-  it('refuses an unsafe body', () => {
+  it('accepts an unsafe body', () => {
     const initial = createInitialGameState('colony-eligibility-seed');
     const unsafe = Object.values(initial.universeBodies)
       .flat()
@@ -104,10 +105,18 @@ describe('eligibility', () => {
       gamePhase: 'ORBITING_BODY',
       currentLocationId: unsafe.systemId,
       selectedBodyId: unsafe.id,
-      scannedBodyIds: [unsafe.id],
       credits: COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR,
     });
-    expect(establishBlocker(state, unsafe.id)).toContain('unsafe');
+    expect(establishBlocker(state, unsafe.id)).toBeNull();
+  });
+
+  it('accepts a barren body with nothing to mine', () => {
+    const { state, bodyId } = readyToEstablish('colony-eligibility-seed');
+    const barren = state.universeBodies.sol.map((b) =>
+      b.id === bodyId ? { ...b, minableElements: [], resourceHints: [] } : b
+    );
+    const withBarren = { ...state, universeBodies: { ...state.universeBodies, sol: barren } };
+    expect(establishBlocker(withBarren, bodyId)).toBeNull();
   });
 
   it('refuses a body that already has a colony', () => {
@@ -165,8 +174,8 @@ describe('establish, advance and finish', () => {
     const { state, bodyId } = readyToEstablish('colony-establish-seed');
     const notOrbiting: GameState = { ...state, gamePhase: 'STAR_SYSTEM_HUB' };
     expect(handleEstablishColony(notOrbiting, bodyId)).toBe(notOrbiting);
-    const unscanned = { ...state, scannedBodyIds: [] };
-    expect(handleEstablishColony(unscanned, bodyId)).toBe(unscanned);
+    const broke = { ...state, credits: COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR - 1 };
+    expect(handleEstablishColony(broke, bodyId)).toBe(broke);
   });
 
   it('advanceColonyBuild counts up and caps at the final tier', () => {
@@ -292,25 +301,11 @@ describe('colony criteria', () => {
     expect(establishBlocker(withMoon, moon.id)).toBeNull();
   });
 
-  it('an unscanned body reveals neither its safety nor its minables', () => {
-    const { state, bodyId } = readyToEstablish('colony-disclosure-seed');
-    const rules = colonyCriteria({ ...state, scannedBodyIds: [] }, bodyId);
-    const safe = rules.find((rule) => rule.id === 'safe');
-    const minable = rules.find((rule) => rule.id === 'minable');
-    expect(safe?.reason).toContain('Scan');
-    expect(safe?.reason).not.toContain('unsafe');
-    expect(minable?.reason).toContain('Scan');
-    expect(minable?.reason).not.toContain('no minable');
-  });
-
-  it('lists all seven rules in order, each met once satisfied', () => {
+  it('lists the four rules in order, each met once satisfied', () => {
     const { state, bodyId } = readyToEstablish('colony-rules-seed');
     const rules = colonyCriteria(state, bodyId);
     expect(rules.map((rule) => rule.id)).toEqual([
       'orbiting',
-      'scanned',
-      'safe',
-      'minable',
       'no-colony',
       'no-other-build',
       'funds',
@@ -371,5 +366,74 @@ describe('colony status view', () => {
       totalProfitCr: 321,
       ageSeconds: 7200,
     });
+  });
+});
+
+describe('remove colony', () => {
+  function withColony(seed: string): { state: GameState; bodyId: string } {
+    const { state, bodyId } = readyToEstablish(seed);
+    const colony = {
+      bodyId,
+      profitSharePct: 3,
+      establishedAtElapsedSeconds: 10,
+      totalProfitCr: 40,
+    };
+    return { state: deepFreeze({ ...state, colonies: [colony] }), bodyId };
+  }
+
+  it('removes an active colony, ledgers it and refunds nothing', () => {
+    const { state, bodyId } = withColony('colony-remove-seed');
+    const removed = handleRemoveColony(state, bodyId);
+    expect(removed.colonies).toEqual([]);
+    expect(removed.credits).toBe(state.credits);
+    expect(removed.financialLedger.at(-1)).toMatchObject({
+      kind: 'COLONY_REMOVE',
+      deltaCredits: 0,
+    });
+    expect(colonyStatusView(removed, bodyId).kind).toBe('none');
+  });
+
+  it('cancels a build under way and frees the single build slot', () => {
+    const { state, bodyId } = readyToEstablish('colony-remove-seed');
+    const building = handleEstablishColony(state, bodyId);
+    expect(building.colonyEstablishment?.bodyId).toBe(bodyId);
+    const cancelled = handleRemoveColony(building, bodyId);
+    expect(cancelled.colonyEstablishment).toBeNull();
+    expect(cancelled.financialLedger.at(-1)?.description).toContain('Cancelled');
+    expect(cancelled.credits).toBe(building.credits);
+  });
+
+  it('a removed body can be settled again', () => {
+    const { state, bodyId } = withColony('colony-remove-seed');
+    const removed = handleRemoveColony(state, bodyId);
+    expect(establishBlocker(removed, bodyId)).toBeNull();
+  });
+
+  it('leaves other colonies and an unrelated build alone', () => {
+    const { state, bodyId } = withColony('colony-remove-seed');
+    const other = { ...state.colonies[0], bodyId: 'elsewhere' };
+    const build = {
+      bodyId: 'building-elsewhere',
+      progressSeconds: 5,
+      establishedAtElapsedSeconds: 0,
+    };
+    const busy = { ...state, colonies: [...state.colonies, other], colonyEstablishment: build };
+    const removed = handleRemoveColony(busy, bodyId);
+    expect(removed.colonies.map((colony) => colony.bodyId)).toEqual(['elsewhere']);
+    expect(removed.colonyEstablishment).toEqual(build);
+  });
+
+  it('works from any phase, so a build left in another system can be cancelled', () => {
+    const { state, bodyId } = readyToEstablish('colony-remove-seed');
+    const building = handleEstablishColony(state, bodyId);
+    const away = { ...building, gamePhase: 'IN_TRANSIT' as const, selectedBodyId: null };
+    expect(handleRemoveColony(away, bodyId).colonyEstablishment).toBeNull();
+  });
+
+  it('does nothing for a body with neither a colony nor a build, or after the game ends', () => {
+    const { state, bodyId } = withColony('colony-remove-seed');
+    expect(handleRemoveColony(state, 'no-such-body')).toBe(state);
+    const ended = { ...state, gamePhase: 'END_GAME' as const };
+    expect(handleRemoveColony(ended, bodyId)).toBe(ended);
   });
 });

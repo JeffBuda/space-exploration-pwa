@@ -6,11 +6,13 @@ import {
 import { findShortestPath, routeAnchorId } from '@/engine/routeEngine';
 import { getKnownUniverseSubgraph } from '@/engine/starMapDiscovery';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
+import { colonyOnBody, earnedProfitSharePct, establishmentOf } from '@/engine/colony';
 import { ELEMENTS } from '@/lib/elements';
 import { marketAt } from '@/engine/portMarkets';
 import {
   MAP_READOUT_MAX_ELEMENTS,
   type ElementKnowledge,
+  type MapBodyColony,
   type MapBodyDetail,
   type MapElementReadout,
   type MapPortDetail,
@@ -38,6 +40,15 @@ function readoutOf(symbols: readonly string[], state: Knowledge): MapElementRead
   return symbols.map((symbol) => ({ symbol, knowledge: elementKnowledge(symbol, state) }));
 }
 
+function bodyColony(state: GameState, bodyId: string): MapBodyColony | null {
+  const colony = colonyOnBody(state, bodyId);
+  if (colony) return { state: 'active', pct: colony.profitSharePct };
+  const establishment = establishmentOf(state, bodyId);
+  return establishment
+    ? { state: 'building', pct: earnedProfitSharePct(establishment.progressSeconds) }
+    : null;
+}
+
 function bodyDetail(body: CelestialBody, state: GameState): MapBodyDetail {
   const scanned = state.scannedBodyIds.includes(body.id);
   return {
@@ -48,6 +59,7 @@ function bodyDetail(body: CelestialBody, state: GameState): MapBodyDetail {
     scanned,
     unsafe: scanned && body.safety === 'Unsafe',
     elements: readoutOf(scanned ? body.minableElements : body.resourceHints, state),
+    colony: bodyColony(state, body.id),
   };
 }
 
@@ -114,6 +126,9 @@ function detailKeys(state: GameState): readonly unknown[] {
     state.discoveredElementIds,
     state.activeContracts,
     routeAnchorId(state),
+    state.colonies,
+    state.colonyEstablishment?.bodyId,
+    state.colonyEstablishment && earnedProfitSharePct(state.colonyEstablishment.progressSeconds),
   ];
 }
 

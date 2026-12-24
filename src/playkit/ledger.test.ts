@@ -101,9 +101,9 @@ describe('INTENT_LEDGER classification', () => {
     expect('ADVANCE_MINING' in INTENT_LEDGER).toBe(false);
   });
 
-  it('classifies all 70 actions', () => {
+  it('classifies all 71 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(70);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(71);
   });
 });
 

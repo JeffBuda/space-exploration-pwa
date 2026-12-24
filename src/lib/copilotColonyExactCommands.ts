@@ -1,6 +1,6 @@
 /**
- * Whole-line colony commands for the Ship Co-Pilot: the read-only colony reports and the establish
- * and finish orders for the body the ship orbits. The orders change the game, so a question or a
+ * Whole-line colony commands for the Ship Co-Pilot: the read-only colony reports and the establish,
+ * finish and remove orders for the body the ship orbits. The orders change the game, so a question or a
  * negation never reaches them.
  */
 import type { SemanticIntentId } from './copilotIntentCatalogContracts';
@@ -35,5 +35,11 @@ export const COLONY_EXACT_COMMANDS: readonly {
     command: { kind: 'colony_finish' },
     readOnly: false,
     inputs: ['finish colony', 'complete colony'],
+  },
+  {
+    id: 'remove_colony',
+    command: { kind: 'colony_remove' },
+    readOnly: false,
+    inputs: ['remove colony', 'abandon colony', 'cancel colony'],
   },
 ];

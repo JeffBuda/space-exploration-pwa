@@ -139,14 +139,12 @@ function criterion(
 }
 
 /**
- * The rules for a colony on `bodyId`, in the order the player meets them. Safety and minables
- * are only stated once the body is scanned, so an unscanned body reveals nothing.
+ * The rules for a colony on `bodyId`, in the order the player meets them. Any planet or moon
+ * qualifies: scanning, safety and minable elements are not required.
  */
 export function colonyCriteria(state: GameState, bodyId: string): readonly ColonyCriterion[] {
   const body = bodyOfSystem(state, bodyId);
   const name = body?.name ?? 'This body';
-  const scanned = state.scannedBodyIds.includes(bodyId);
-  const scannedBody = body !== undefined && scanned ? body : undefined;
   const other = state.colonyEstablishment?.bodyId !== bodyId ? state.colonyEstablishment : null;
   const cost = COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR;
   return [
@@ -157,23 +155,6 @@ export function colonyCriteria(state: GameState, bodyId: string): readonly Colon
       body === undefined
         ? `That body isn't in this system.`
         : 'Establish a colony from the orbit screen — select a body first.'
-    ),
-    criterion('scanned', 'Scanned', scannedBody !== undefined, `Scan ${name} first — say "scan".`),
-    criterion(
-      'safe',
-      'Body is Safe',
-      scannedBody?.safety === 'Safe',
-      scannedBody === undefined
-        ? `Scan ${name} to learn whether it is Safe.`
-        : `${name} is unsafe — colonies can only be built on Safe bodies.`
-    ),
-    criterion(
-      'minable',
-      'Has minable elements',
-      (scannedBody?.minableElements.length ?? 0) > 0,
-      scannedBody === undefined
-        ? `Scan ${name} to see its minable elements.`
-        : `${name} has no minable elements.`
     ),
     criterion(
       'no-colony',
@@ -354,6 +335,40 @@ export function handleFinishColony(state: GameState, bodyId: string): GameState 
         totalProfitCr: 0,
       },
     ],
+    financialLedger: [...state.financialLedger, entry].slice(-MAX_FINANCIAL_LEDGER_ENTRIES),
+  };
+}
+
+/**
+ * Removes the colony on `bodyId`, or cancels the build under way there. Nothing is refunded:
+ * the upfront cost and any earned tier are gone, and the body can be settled again. Allowed
+ * wherever the ship is, so a build left behind in another system never blocks a new one.
+ */
+export function handleRemoveColony(state: GameState, bodyId: string): GameState {
+  if (state.gamePhase === 'END_GAME') return state;
+  const colony = colonyOnBody(state, bodyId);
+  const establishment = establishmentOf(state, bodyId);
+  if (colony === undefined && establishment === undefined) return state;
+  const name = bodyNameOf(state, bodyId);
+  const entry: FinancialLedgerEntry = {
+    id: uniqueLedgerEntryId(
+      state,
+      `COLONY_REMOVE-${state.financialLedger.length}-${state.elapsedSeconds}`
+    ),
+    timestampElapsedSeconds: state.elapsedSeconds,
+    kind: 'COLONY_REMOVE',
+    deltaCredits: 0,
+    balanceAfter: state.credits,
+    systemId: bodySystemId(state, bodyId) ?? state.currentLocationId,
+    description:
+      colony === undefined
+        ? `Cancelled the mining colony build on ${name}`
+        : `Removed the mining colony on ${name}`,
+  };
+  return {
+    ...state,
+    colonies: state.colonies.filter((candidate) => candidate.bodyId !== bodyId),
+    colonyEstablishment: establishment === undefined ? state.colonyEstablishment : null,
     financialLedger: [...state.financialLedger, entry].slice(-MAX_FINANCIAL_LEDGER_ENTRIES),
   };
 }

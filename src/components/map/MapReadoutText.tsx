@@ -34,7 +34,7 @@ const HALO = {
 } as const;
 
 function elementRows(block: ReadoutBlock) {
-  const first = block.warning ? 2 : 1;
+  const first = 1 + (block.warning ? 1 : 0) + (block.colony ? 1 : 0);
   const rows = block.rows.length === 0 && block.truncated ? [[]] : block.rows;
   return rows.map((row, i) => (
     <text key={`row-${i}`} y={READOUT_LINE_PX * (first + i)} {...HALO}>
@@ -71,6 +71,18 @@ export function MapReadoutText({ block, testId, x, y }: MapReadoutTextProps) {
         {...HALO}
       >
         {block.warning}
+      </text>
+    ) : null,
+    block.colony ? (
+      <text
+        key="colony"
+        y={READOUT_LINE_PX * (block.warning ? 2 : 1)}
+        fill="hsl(var(--color-success))"
+        fontWeight={600}
+        data-testid="map-colony-readout"
+        {...HALO}
+      >
+        {block.colony}
       </text>
     ) : null,
     ...elementRows(block),

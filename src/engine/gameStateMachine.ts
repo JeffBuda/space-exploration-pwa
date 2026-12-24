@@ -108,7 +108,7 @@ import {
   handleChartFrontierEdge,
   handleScanCurrentSystem,
 } from './gameStateMachine.orbits';
-import { handleEstablishColony, handleFinishColony } from './colony';
+import { handleEstablishColony, handleFinishColony, handleRemoveColony } from './colony';
 import { loadSavedCourse } from './savedCourse';
 import { INITIAL_FINANCIALS, dismissFinancialAlert } from './financials';
 import {
@@ -272,6 +272,8 @@ const envFreeHandlers: HandlerTable = {
       : state,
   FINISH_COLONY: (state, action) =>
     action.type === 'FINISH_COLONY' ? handleFinishColony(state, action.payload.bodyId) : state,
+  REMOVE_COLONY: (state, action) =>
+    action.type === 'REMOVE_COLONY' ? handleRemoveColony(state, action.payload.bodyId) : state,
   TAKE_OFF: handleTakeOff,
   CONTINUE_ENDLESS_MODE: handleContinueEndlessMode,
   RESET_NEW_RUN: resetNewRun,

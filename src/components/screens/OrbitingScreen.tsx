@@ -176,9 +176,7 @@ export function OrbitingScreen({
         </div>
       ) : null}
 
-      {!isScanned ? (
-        <PreScanPanel bodyName={bodyName} />
-      ) : establishing ? (
+      {establishing ? (
         <ColonyEstablishPanel
           tier={establishmentTier}
           progressPct={establishmentProgressPct}
@@ -186,6 +184,8 @@ export function OrbitingScreen({
           onAccelerate={onAccelerateColonyBuild ?? noop}
           onFinish={onFinishColony ?? noop}
         />
+      ) : !isScanned ? (
+        <PreScanPanel bodyName={bodyName} />
       ) : (
         <ScannedElementsPanel elements={minableElements} />
       )}

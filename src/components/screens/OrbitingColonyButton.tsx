@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import type { ColonyCriterion, ColonyStatusView } from '@/engine/colony.types';
 import { ColonyCriteriaModal } from './ColonyCriteriaModal';
+import { ColonyRemoveConfirm } from './ColonyRemoveConfirm';
 import { ColonyStatusModal } from './ColonyStatusModal';
 
 export interface OrbitingColonyControls {
@@ -11,9 +12,10 @@ export interface OrbitingColonyControls {
   readonly status: ColonyStatusView;
   readonly onEstablish: () => void;
   readonly onFinish: () => void;
+  readonly onRemove: () => void;
 }
 
-type OpenSheet = 'criteria' | 'status' | null;
+type OpenSheet = 'criteria' | 'status' | 'remove' | null;
 
 /**
  * The orbit dock's colony action. Establish begins the build when every criterion is met;
@@ -55,6 +57,17 @@ export function OrbitingColonyButton({
         bodyName={bodyName}
         status={controls.status}
         onFinish={controls.onFinish}
+        onRemove={() => setOpen('remove')}
+      />
+      <ColonyRemoveConfirm
+        open={open === 'remove'}
+        onOpenChange={(next) => setOpen(next ? 'remove' : 'status')}
+        bodyName={bodyName}
+        status={controls.status}
+        onConfirm={() => {
+          controls.onRemove();
+          setOpen(null);
+        }}
       />
     </>
   );

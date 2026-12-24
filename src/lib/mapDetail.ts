@@ -18,6 +18,13 @@ export interface MapPortElementReadout extends MapElementReadout {
 /** Most elements one map readout lists; the rest collapse into an ellipsis. */
 export const MAP_READOUT_MAX_ELEMENTS = 6;
 
+/** A mining colony on a body: still being built, or active and paying its profit share. */
+export interface MapBodyColony {
+  readonly state: 'building' | 'active';
+  /** Profit share in percent: the tier earned so far while building, the locked-in tier once active. */
+  readonly pct: number;
+}
+
 export interface MapBodyDetail {
   readonly id: string;
   readonly name: string;
@@ -27,6 +34,8 @@ export interface MapBodyDetail {
   readonly scanned: boolean;
   readonly unsafe: boolean;
   readonly elements: readonly MapElementReadout[];
+  /** null when nothing has been settled on the body. */
+  readonly colony: MapBodyColony | null;
 }
 
 export interface MapPortDetail {

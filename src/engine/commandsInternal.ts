@@ -23,6 +23,7 @@ export const INTERNAL_COMMANDS = {
   DISMISS_FINANCIAL_ALERT: { callers: ['ui'], risk: 'internal', args: ['alertId'] },
   ESTABLISH_COLONY: { callers: ['ui', 'starbot'], risk: 'spend', args: ['bodyId'] },
   FINISH_COLONY: { callers: ['ui', 'starbot'], risk: 'navigate', args: ['bodyId'] },
+  REMOVE_COLONY: { callers: ['ui', 'starbot'], risk: 'risky', args: ['bodyId'] },
   MINIGAME_ABORT: { callers: ['ui', 'starbot'], risk: 'internal', args: [] },
   MINIGAME_SUBMIT: { callers: ['ui'], risk: 'internal', args: ['log'] },
   PIRATE_BREACH: { callers: ['starbot'], risk: 'risky', args: [] },

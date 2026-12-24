@@ -108,8 +108,19 @@ function NavPart() {
   );
 }
 
-function SystemPart() {
+function SystemPart({ withColonies = false }: { withColonies?: boolean }) {
   const layout = layoutSystemOrbits(SEED, SOL.bodies);
+  const bodies = withColonies
+    ? SOL.bodies.map((body, i) => ({
+        ...body,
+        colony:
+          i === 0
+            ? ({ state: 'active', pct: 4 } as const)
+            : i === 1
+              ? ({ state: 'building', pct: 2 } as const)
+              : null,
+      }))
+    : SOL.bodies;
   const planned = {
     node: { ...star('sol', 0), hasSpaceport: true },
     center: { x: FRAME.width / 2, y: FRAME.height / 2 },
@@ -119,7 +130,7 @@ function SystemPart() {
   };
   return (
     <Frame>
-      <SystemOrbits planned={planned} originalSeed={SEED} bodies={SOL.bodies} detailed={false} />
+      <SystemOrbits planned={planned} originalSeed={SEED} bodies={bodies} detailed={false} />
     </Frame>
   );
 }
@@ -131,6 +142,7 @@ const sampleBody = (extra: Partial<MapBodyDetail>): MapBodyDetail => ({
   parentBodyId: null,
   scanned: true,
   unsafe: false,
+  colony: null,
   elements: [
     { symbol: 'Fe', knowledge: 'held' },
     { symbol: 'Au', knowledge: 'discovered' },
@@ -203,6 +215,18 @@ export const Tier3_ExpandedSystem: Story = {
     docs: {
       description: {
         story: 'Tier 3 (1.5x-3.5x): a scanned system opened into its host star, planets and moons.',
+      },
+    },
+  },
+};
+
+export const Tier3_ColoniesMarked: Story = {
+  render: () => <SystemPart withColonies />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A solid green ring and pennant marks a body with an active mining colony; a dashed amber ring marks one still being built.',
       },
     },
   },
