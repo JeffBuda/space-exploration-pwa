@@ -15,7 +15,6 @@ import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { EndGameScreen } from '@/components/screens/EndGameScreen';
 import { buildEndGameSummary } from '@/lib/endGameSummary';
 import { bankruptcyOutcome, codexVictoryOutcome } from '@/engine/financials';
-import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
 import {
   SpaceportWelcomeScreen,
   SpaceportWelcomeActionDock,
@@ -97,23 +96,6 @@ export function renderEndGame(state: GameState) {
       headline={outcome.headline}
       narrative={outcome.narrative}
       summary={buildEndGameSummary(state)}
-    />
-  );
-}
-
-export function renderStarSystemHub(state: GameState, view: HubView) {
-  const { node, bodies } = view;
-  return (
-    <StarSystemScreen
-      systemName={node.name}
-      systemId={node.id}
-      originalSeed={state.originalSeed}
-      bodies={bodies}
-      selectedBodyId={view.hubBodyId}
-      onSelectBody={(body) => view.onHubBodySelect(body.id)}
-      deliveries={view.contracts.deliveries}
-      nameOf={view.contracts.nameOf}
-      onCompleteContract={view.contracts.onComplete}
     />
   );
 }

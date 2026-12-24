@@ -29,6 +29,7 @@ import {
   knownNodeNames,
   nodeName,
 } from './helpers/universe';
+import { panIntoView, zoomOutToSector } from './helpers/mapView';
 
 // ── Guardrail: fail fast on any console/page error in every UAT test ──
 
@@ -180,7 +181,7 @@ async function seedSolHub(page: Page, overrides: Partial<GameState> = {}): Promi
     ...overrides,
   });
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-  await expect(page.getByRole('button', { name: /Inspect System/ })).toBeVisible();
+  await expect(page.getByTestId('map-dock')).toBeVisible();
   expect(await topHudEnergy(page)).toBe(100);
 }
 
@@ -245,7 +246,7 @@ test.describe('UAT 1 — Sol Startup & Spaceport Market Arbitrage', () => {
     await tap(page, page.locator('button[aria-label="Collapse drawer"]'));
     await tap(page, page.getByRole('button', { name: 'Back to Spaceport', exact: true }));
     await tap(page, page.getByRole('button', { name: /Undock to System Orbit/ }));
-    await expect(page.getByRole('button', { name: /Inspect System/ })).toBeVisible();
+    await expect(page.getByTestId('map-dock')).toBeVisible();
 
     assertQuiet(pageErrors, consoleErrors, 'UAT 1');
   });
@@ -277,12 +278,12 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     const bodyName = body.name;
     const elementName = element.name;
 
-    // Inspect the system (a sheet over the map; the phase does not change), select the Safe
-    // starter body (info card), then accept its Scan offer: the Orbital Planet Scanr starts at
-    // once. At fit zoom the orbit diagram's bodies overlap, so pick the body from the List view.
-    await tap(page, page.getByRole('button', { name: /Inspect System/ }));
-    await tap(page, page.getByRole('radio', { name: 'List', exact: true }));
-    await tap(page, page.getByRole('button', { name: bodyName, exact: false }).first());
+    // The hub is the Star Map framed on the system (the phase does not change): pick the Safe
+    // starter body on the map (info card in the dock), then accept its Scan offer: the Orbital
+    // Planet Scanr starts at once.
+    const bodyOnMap = page.getByRole('button', { name: `Inspect ${bodyName}`, exact: true });
+    await panIntoView(page, bodyOnMap);
+    await tap(page, bodyOnMap);
     await tap(page, page.getByRole('button', { name: `Scan ${bodyName}`, exact: true }));
 
     // Pre-scan: Land not available.
@@ -433,10 +434,18 @@ const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
 async function openStarMap(page: Page): Promise<Locator> {
   const map = page.locator(MAP_SELECTOR);
   await expect(map).toBeVisible();
+  await zoomOutToSector(page);
   // The SVG node layer lays out (and auto-fits) asynchronously; poll until
   // at least one star node is rendered instead of sleeping a fixed interval.
   await expect.poll(async () => (await renderedStarNames(page)).length).toBeGreaterThan(0);
   return map;
+}
+
+/** Pan a star into view, then tap it. */
+async function tapStar(page: Page, name: string): Promise<void> {
+  const star = page.locator(`svg g[aria-label="${name}"]`);
+  await panIntoView(page, star);
+  await tap(page, star);
 }
 
 /** Names of every star node currently rendered on the canvas. */
@@ -444,7 +453,9 @@ async function renderedStarNames(page: Page): Promise<string[]> {
   return page
     .locator(`${MAP_SELECTOR} svg g[role="button"]`)
     .evaluateAll((groups) =>
-      groups.map((g) => (g.getAttribute('aria-label') ?? '').replace(' (Current Location)', ''))
+      groups
+        .map((g) => (g.getAttribute('aria-label') ?? '').replace(' (Current Location)', ''))
+        .filter((label) => !label.startsWith('Inspect '))
     );
 }
 
@@ -507,7 +518,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     expect(await overlappingHitboxPairs(page)).toEqual([]);
 
     // Plot Sol → target by tapping the known neighbor, then close the map.
-    await tap(page, page.locator(`svg g[aria-label="${targetName}"]`));
+    await tapStar(page, targetName);
     await expect(
       page.getByRole('button', { name: new RegExp(`^Route to ${targetName}`) })
     ).toBeVisible();
@@ -587,8 +598,8 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
 
     await openStarMap(page);
     // Hop 2 continues from the end of Hop 1: tap n1 first, then n2 (never directly from Sol).
-    await tap(page, page.locator(`svg g[aria-label="${n1Name}"]`));
-    await tap(page, page.locator(`svg g[aria-label="${n2Name}"]`));
+    await tapStar(page, n1Name);
+    await tapStar(page, n2Name);
 
     // Verify contiguous route + cumulative Energy/Time summary.
     await tap(page, page.getByRole('button', { name: /^Route to / }));

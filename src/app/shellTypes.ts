@@ -53,6 +53,13 @@ export interface DrawerControl {
   chat: ChatTabProps;
 }
 
+/** The element the map portals the hub's dock into, once the shell has drawn it. */
+export interface DockSlotControl {
+  readonly element: HTMLElement | null;
+  /** Ref callback for the mount element. */
+  readonly attach: (element: HTMLElement | null) => void;
+}
+
 export interface HubView {
   dispatch: GameDispatch;
   drawer: DrawerControl;
@@ -60,15 +67,13 @@ export interface HubView {
   probes: ProbesView;
   node: StarNode;
   bodies: readonly CelestialBody[];
-  /** Hub-only preview selection (tap a body for details; Go to … commits). Not game state. */
+  /** Hub-only preview selection (tap a body on the map for details; Go to … commits). Not game state. */
   hubBodyId: string | null;
   onHubBodySelect: (bodyId: string | null) => void;
-  /** Inspect-first sheets over the map (folded phase sheet, ship's system sheet). */
+  /** Inspect-first sheet state over the map (folded phase sheet). */
   sheets: MapSheetsControl;
-  /** Opens the ship's system sheet; the game phase does not change. */
-  onInspectSystem: () => void;
-  /** Opens the ship's system sheet on one body; the game phase does not change. */
-  onInspectBody: (bodyId: string) => void;
+  /** The shell's dock mount where the map shows the hub's zoom-dependent actions. */
+  dockSlot: DockSlotControl;
   summary: RouteSummary;
   onContinueRoute: () => void;
   onEditModeNodeTap: (nodeId: string) => void;

@@ -37,7 +37,7 @@ async function seedSolHub(page: Page, overrides: Record<string, unknown> = {}): 
     ...overrides,
   });
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-  await expect(page.getByRole('button', { name: /Inspect System/ })).toBeVisible();
+  await expect(page.getByTestId('map-dock')).toBeVisible();
   await waitForHud(page, 100);
 }
 

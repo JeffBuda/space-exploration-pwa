@@ -3,7 +3,7 @@ import { Screen } from '@/components/layout/Screen';
 import { MapDock } from '@/components/map/MapDock';
 import { noop } from '@/lib/noop';
 import { DemoMapStage } from './mapStageFixture';
-import { STAGE_COURSE } from './mapStageData';
+import { STAGE_COURSE, STAGE_HUB_DOCK } from './mapStageData';
 import { DESKTOP_PREFS_STORAGE_KEY, type DesktopPrefs } from '@/lib/desktopPrefs';
 
 /** Seeds the persisted desktop preferences so each story starts from a known layout. */
@@ -38,8 +38,8 @@ function DeckDemo({ prefs }: { prefs: DesktopPrefs }) {
             onClearRoute: noop,
             onEngageWarp: noop,
           }}
-          onInspectSystem={noop}
-          onOpenSpaceport={noop}
+          tier="deep"
+          hub={STAGE_HUB_DOCK}
         />
       }
     >

@@ -166,9 +166,9 @@ describe('Launch Probe', () => {
     if (toggle.getAttribute('aria-expanded') !== 'true') await userEvent.click(toggle);
   }
 
-  /** At the hub the probe launch lives in the system sheet, one tap behind Inspect System. */
+  /** At the hub the probe launch lives in the map dock's tray, one tap behind Probes & deliveries. */
   async function hubProbePanel(): Promise<HTMLElement> {
-    await userEvent.click(screen.getByRole('button', { name: /Inspect System/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Probes & deliveries/ }));
     return screen.getByRole('region', { name: 'Launch Probe' });
   }
 

@@ -152,12 +152,16 @@ describe('MapStage frontier guard', () => {
 });
 
 describe('MapStage inspect-first taps on the ship’s own system', () => {
-  it('opens the orbit sheet instead of editing the route', async () => {
-    const onInspectCurrentSystem = vi.fn();
-    const props = renderStage({ onInspectCurrentSystem });
+  it('zooms to the system’s orbits instead of editing the route', async () => {
+    const props = renderStage({ frameSystemId: 'sol' });
     await userEvent.click(screen.getByLabelText('SOL (Current Location)'));
-    expect(onInspectCurrentSystem).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'deep');
     expect(props.onEditModeNodeTap).not.toHaveBeenCalled();
+  });
+
+  it('opens already framed on the ship’s system at the deep tier', () => {
+    renderStage({ frameSystemId: 'sol' });
+    expect(screen.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'deep');
   });
 
   it('still routes a tap on the ship’s system when nothing inspects it (underway)', async () => {
@@ -169,21 +173,13 @@ describe('MapStage inspect-first taps on the ship’s own system', () => {
   it('offers Scan System in the peek while unscanned, as the one primary action', async () => {
     const onScanSystem = vi.fn();
     renderStage({
-      nodePeek: {
-        onScanSystem,
-        isCurrentSystemScanned: false,
-        currentEnergy: 50,
-        onInspectSystem: vi.fn(),
-      },
+      nodePeek: { onScanSystem, isCurrentSystemScanned: false, currentEnergy: 50 },
     });
     await userEvent.click(modeButton('Inspect / Info'));
     await userEvent.click(screen.getByLabelText('SOL (Current Location)'));
     const peek = within(screen.getByTestId('system-info-peek'));
     const scan = peek.getByRole('button', { name: 'Scan System (5 EN)' });
     expect(scan.className).toContain('bg-primary');
-    expect(peek.getByRole('button', { name: /Inspect System/ }).className).not.toContain(
-      'bg-primary'
-    );
     await userEvent.click(scan);
     expect(onScanSystem).toHaveBeenCalledTimes(1);
   });
@@ -375,7 +371,7 @@ describe('MapStage deep zoom', () => {
   }
 
   it('gives every body, moon and the Spaceport a 44px touch target', () => {
-    renderStage({ detail: DETAIL, onInspectBody: vi.fn(), onInspectPort: vi.fn() });
+    renderStage({ detail: DETAIL, onSelectBody: vi.fn() });
     zoomToDeep();
     const targets = screen.getAllByTestId('map-hit-target');
     expect(targets).toHaveLength(5);
@@ -385,16 +381,33 @@ describe('MapStage deep zoom', () => {
     }
   });
 
-  it('tapping a body or the port of the ship’s own system inspects it and edits no route', () => {
-    const onInspectBody = vi.fn();
-    const onInspectPort = vi.fn();
-    const props = renderStage({ detail: DETAIL, onInspectBody, onInspectPort });
+  it('tapping a body of the ship’s own system picks it and edits no route', () => {
+    const onSelectBody = vi.fn();
+    const props = renderStage({ detail: DETAIL, onSelectBody });
     zoomToDeep();
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Aster I' }));
-    expect(onInspectBody).toHaveBeenCalledWith('sol-a1');
-    fireEvent.click(screen.getByRole('button', { name: 'Inspect SOL Spaceport' }));
-    expect(onInspectPort).toHaveBeenCalledTimes(1);
+    expect(onSelectBody).toHaveBeenCalledWith('sol-a1');
     expect(props.onEditModeNodeTap).not.toHaveBeenCalled();
+  });
+
+  it('tapping the Spaceport opens the system’s telemetry peek', () => {
+    renderStage({ detail: DETAIL, onSelectBody: vi.fn() });
+    zoomToDeep();
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect SOL Spaceport' }));
+    expect(screen.getByTestId('system-info-peek')).toBeInTheDocument();
+  });
+
+  it('tapping empty space clears the picked body', () => {
+    const onSelectBody = vi.fn();
+    renderStage({ detail: DETAIL, onSelectBody });
+    fireEvent.pointerUp(screen.getByTestId('star-map-viewport'));
+    expect(onSelectBody).toHaveBeenCalledWith(null);
+  });
+
+  it('lights the picked body’s ring and dims the rest', () => {
+    renderStage({ detail: DETAIL, selectedBodyId: 'sol-a1', onSelectBody: vi.fn() });
+    zoomToDeep();
+    expect(screen.getAllByTestId('map-body-selected')).toHaveLength(1);
   });
 
   it('zooms the map to the ship’s system from the toolbar', () => {

@@ -1,5 +1,8 @@
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import type { RouteSheetView } from '@/lib/routeSheetView';
+import type { HubDockActionsProps } from '@/components/map/HubDockActions';
+import type { CelestialBody } from '@/lib/game';
+import { noop } from '@/lib/noop';
 
 const node = (id: string, name: string, x: number, y: number, over: Partial<StarNode> = {}) => ({
   id,
@@ -74,4 +77,31 @@ export const STAGE_ROUTE_SHEET: RouteSheetView = {
   stakes: null,
   warpAvailable: true,
   blockedReason: null,
+};
+
+export const STAGE_BODY: CelestialBody = {
+  id: 'sol-earth',
+  name: 'Earth',
+  type: 'planet',
+  scanned: false,
+  safety: 'safe',
+  preScanHints: ['Fe', 'He'],
+  minableElements: [],
+  parentBodyId: null,
+};
+
+/** The hub dock's actions with nothing picked; spread `selectedBody` in to pick one. */
+export const STAGE_HUB_DOCK: HubDockActionsProps = {
+  onGoToBody: noop,
+  onClearSelection: noop,
+  onOpenSpaceport: noop,
+  probeLaunch: {
+    owned: { recon_mk1: 2, recon_mk2: 0, recon_mk3: 0 },
+    activeCount: 0,
+    getLaunchError: () => null,
+    onLaunch: noop,
+  },
+  deliveries: [],
+  nameOf: (id) => id,
+  onCompleteContract: noop,
 };

@@ -345,7 +345,7 @@ test.describe('Regression: landing, mining and hub navigation', () => {
       .toBeGreaterThan(0);
   });
 
-  test('Star System Hub: the Star Map is already the screen and Inspect System opens a sheet over it', async ({
+  test('Star System Hub: the Star Map is already the screen, framed on the system with its dock', async ({
     page,
   }) => {
     await seedGameRun(page, {
@@ -354,9 +354,9 @@ test.describe('Regression: landing, mining and hub navigation', () => {
     });
     await expect(page.getByTestId('star-map-canvas')).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Nav' })).toHaveCount(0);
-    await page.getByRole('button', { name: /Inspect System/ }).click();
-    await expect(page.getByTestId('star-map-canvas')).toBeVisible();
-    await expect(page.getByTestId('phase-sheet')).toBeVisible();
+    await expect(page.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'deep');
+    await expect(page.getByTestId('map-dock')).toBeVisible();
+    await expect(page.getByTestId('phase-sheet')).toHaveCount(0);
     await expect(page.getByTestId('top-hud-bar')).toBeVisible();
   });
 });

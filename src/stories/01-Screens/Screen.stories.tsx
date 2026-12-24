@@ -6,13 +6,10 @@ import {
   MissionBriefActionDock,
 } from '@/components/screens/MissionBriefScreen';
 import { resolveHudTitle } from '@/lib/hudTitle';
-import { StarSystemScreen } from '@/components/screens/StarSystemScreen';
-import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
 import { MapDock } from '@/components/map/MapDock';
-import { PhaseSheet } from '@/components/layout/PhaseSheet';
 import { noop } from '@/lib/noop';
 import { DemoMapStage } from './mapStageFixture';
-import { STAGE_COURSE } from './mapStageData';
+import { STAGE_BODY, STAGE_COURSE, STAGE_HUB_DOCK } from './mapStageData';
 import {
   SpaceportWelcomeActionDock,
   SpaceportWelcomeScreen,
@@ -332,7 +329,7 @@ export const StarSystemHub: Story = {
     docs: {
       description: {
         story:
-          'The Star Map is the screen. At Sol the dock offers Inspect System / Orbit and Back to Spaceport (both secondary) above the course controls, whose single primary CTA is Begin Transit. Nothing changes the game phase until a commit button is pressed.',
+          'The Star Map is the screen. Zoomed in to Sol the dock offers Back to Spaceport and the probes and deliveries tray above the course controls, whose single primary CTA is Begin Transit. Nothing changes the game phase until a commit button is pressed.',
       },
     },
   },
@@ -352,8 +349,8 @@ export const StarSystemHub: Story = {
             onClearRoute: noop,
             onEngageWarp: noop,
           }}
-          onInspectSystem={noop}
-          onOpenSpaceport={noop}
+          tier="deep"
+          hub={STAGE_HUB_DOCK}
         />
       )}
     >
@@ -362,28 +359,38 @@ export const StarSystemHub: Story = {
   ),
 };
 
-export const StarSystemSheet: Story = {
-  name: '03b Star System Sheet',
+export const StarSystemBodyPicked: Story = {
+  name: '03b Star System Body Picked',
   parameters: {
     docs: {
       description: {
         story:
-          'Inspect-first: tapping the ship’s system, a planet, a moon or the port opens the system sheet over the live map. Orbit view and body cards are read-only; Scan / Go to <body> and Back to Spaceport are the commit buttons in its dock.',
+          'Inspect-first: tapping a planet or moon on the zoomed-in map picks it. Its card and Scan / Go to <body> (the dock’s one primary CTA) appear in the dock; Begin Transit steps back to secondary.',
       },
     },
   },
   render: () => (
-    <DemoShell phase="STAR_SYSTEM_HUB">
-      {() => (
-        <DemoMapStage>
-          <PhaseSheet
-            title="Sol System"
-            dock={<StarSystemActionDock hasSpaceport onOpenSpaceport={noop} />}
-          >
-            <StarSystemScreen systemName="Sol" onSelectBody={noop} />
-          </PhaseSheet>
-        </DemoMapStage>
+    <DemoShell
+      phase="STAR_SYSTEM_HUB"
+      actionDock={() => (
+        <MapDock
+          route={{
+            summary: STAGE_COURSE,
+            hasCourse: true,
+            warpAvailable: true,
+            currentEnergy: 86,
+            maxEnergy: 100,
+            needsScan: false,
+            onSaveCourse: noop,
+            onClearRoute: noop,
+            onEngageWarp: noop,
+          }}
+          tier="deep"
+          hub={{ ...STAGE_HUB_DOCK, selectedBody: STAGE_BODY }}
+        />
       )}
+    >
+      {() => <DemoMapStage />}
     </DemoShell>
   ),
 };

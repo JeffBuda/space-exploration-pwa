@@ -1,12 +1,15 @@
-import { Globe, Shield, ShieldAlert } from 'lucide-react';
+import { Globe, Shield, ShieldAlert, X } from 'lucide-react';
+import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 
 export interface BodyInfoCardProps {
-  /** The body the player tapped in the star system hub. */
+  /** The body the player picked on the Star Map. */
   body: CelestialBody;
   /** Name of the parent planet when `body` is a moon. */
   parentName?: string;
+  /** Clears the pick; omitted when the card is read-only. */
+  onClose?: () => void;
 }
 
 function SafetyTag({ body }: { body: CelestialBody }) {
@@ -56,11 +59,11 @@ function ResourceLine({ body }: { body: CelestialBody }) {
 }
 
 /**
- * BodyInfoCard — read-only summary of the planet or moon selected in the system
- * hub: name, kind, safety (only once scanned) and what can be mined there (full
+ * BodyInfoCard — read-only summary of the planet or moon selected on the Star
+ * Map: name, kind, safety (only once scanned) and what can be mined there (full
  * resource list once scanned, spectral hints before).
  */
-export function BodyInfoCard({ body, parentName }: BodyInfoCardProps) {
+export function BodyInfoCard({ body, parentName, onClose }: BodyInfoCardProps) {
   return (
     <section
       aria-label={`${body.name} details`}
@@ -76,7 +79,19 @@ export function BodyInfoCard({ body, parentName }: BodyInfoCardProps) {
             {parentName ? ` of ${parentName}` : ''}
           </span>
         </div>
-        <SafetyTag body={body} />
+        <div className="flex shrink-0 items-center gap-1">
+          <SafetyTag body={body} />
+          {onClose ? (
+            <ActionButton
+              variant="ghost"
+              size="icon"
+              aria-label={`Deselect ${body.name}`}
+              onClick={onClose}
+            >
+              <X className="h-3.5 w-3.5" />
+            </ActionButton>
+          ) : null}
+        </div>
       </div>
       <ResourceLine body={body} />
     </section>

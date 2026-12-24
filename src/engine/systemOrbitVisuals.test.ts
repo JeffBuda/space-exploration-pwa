@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getOrbitBodyVisuals, getOrbitStarfield } from './systemOrbitVisuals';
+import { getOrbitBodyVisuals } from './systemOrbitVisuals';
 
 describe('getOrbitBodyVisuals', () => {
   it('is deterministic for the same seed + body and varies across bodies', () => {
@@ -65,28 +65,5 @@ describe('getOrbitBodyVisuals', () => {
     for (let i = 0; i < 100; i++)
       bases.add(getOrbitBodyVisuals('seed-a', `p-${i}`, false).palette.base);
     expect(bases.size).toBeGreaterThan(3);
-  });
-});
-
-describe('getOrbitStarfield', () => {
-  it('is deterministic, bounded to the viewport, and varies by system', () => {
-    const field = getOrbitStarfield('seed-a', 'alpher', 390, 440);
-    expect(field).toEqual(getOrbitStarfield('seed-a', 'alpher', 390, 440));
-    expect(field).not.toEqual(getOrbitStarfield('seed-a', 'sol', 390, 440));
-    expect(field.length).toBe(72);
-    for (const p of field) {
-      expect(p.x).toBeGreaterThanOrEqual(0);
-      expect(p.x).toBeLessThanOrEqual(390);
-      expect(p.y).toBeGreaterThanOrEqual(0);
-      expect(p.y).toBeLessThanOrEqual(440);
-      expect(p.radius).toBeGreaterThan(0);
-      expect(p.opacity).toBeGreaterThanOrEqual(0.12);
-      expect(p.opacity).toBeLessThanOrEqual(0.65);
-    }
-  });
-
-  it('honours an explicit count', () => {
-    expect(getOrbitStarfield('s', 'x', 100, 100, 5)).toHaveLength(5);
-    expect(getOrbitStarfield('s', 'x', 100, 100, 0)).toEqual([]);
   });
 });

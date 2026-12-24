@@ -36,7 +36,6 @@ import {
   orbitSheet,
   phaseSheet,
   pirateLossSheet,
-  systemSheet,
   welcomeSheet,
   type ShellEnv,
   type SheetSpec,
@@ -104,25 +103,23 @@ export function renderInstallGate(
 const NO_SHEETS: MapSheetsControl = {
   minimized: false,
   onMinimizedChange: noop,
-  systemOpen: false,
-  onSystemOpenChange: noop,
 };
 
 interface OverMapOptions {
   sheet?: SheetSpec;
   actionDock?: React.ReactNode;
-  /** The ship's own system, bodies and Spaceport open the system sheet on tap. */
-  inspectsSystem?: boolean;
+  /** The map frames the ship's own system and docks the hub's actions. */
+  hub?: boolean;
 }
 
 /** The Star Map as the screen, with the phase's sheet over it and its dock in the shell. */
 function overMap(env: ShellEnv, options: OverMapOptions = {}): React.ReactNode {
   const { state, view } = env;
-  const { sheet, actionDock, inspectsSystem } = options;
+  const { sheet, actionDock, hub } = options;
   const stage = renderMapStage(state, view, env.mapNodes, env.mapEdges, {
     locked: sheet?.locked,
-    covered: sheet !== undefined && (sheet.closes !== undefined || !view.sheets.minimized),
-    inspectsSystem,
+    covered: sheet !== undefined && !view.sheets.minimized,
+    hub,
     canScan: !sheet?.locked,
     sheet: sheet ? phaseSheet(view, sheet) : null,
   });
@@ -141,12 +138,7 @@ function overMap(env: ShellEnv, options: OverMapOptions = {}): React.ReactNode {
 }
 
 function renderHub(env: ShellEnv): React.ReactNode {
-  const open = env.view.sheets.systemOpen;
-  return overMap(env, {
-    inspectsSystem: true,
-    sheet: open ? systemSheet(env) : undefined,
-    actionDock: open ? undefined : renderMapDock(env.state, env.view),
-  });
+  return overMap(env, { hub: true, actionDock: renderMapDock(env.view) });
 }
 
 function renderEndGameScreen(env: ShellEnv): React.ReactNode {
@@ -222,8 +214,7 @@ export function renderStarTravel(
     hubBodyId: null,
     onHubBodySelect: noop,
     sheets: NO_SHEETS,
-    onInspectSystem: noop,
-    onInspectBody: noop,
+    dockSlot: { element: null, attach: noop },
     onContinueRoute: noop,
     onGoToDestination: noop,
     isCurrentSystemScanned: true,
