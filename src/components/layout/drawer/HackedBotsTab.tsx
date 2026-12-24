@@ -1,10 +1,11 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge, type StatusTone } from '@/components/elements/StatusBadge';
-import type { HackBotRecord, HackBotStatus } from '@/engine/hackBot.types';
+import type { HackBotStatus, LocatedHackBot } from '@/engine/hackBot.types';
 
 export interface HackedBotsTabProps {
-  bots: readonly HackBotRecord[];
-  playerNodeId: string;
+  bots: readonly LocatedHackBot[];
+  /** The node the ship is docked at, or `null` while it is in transit. */
+  playerNodeId: string | null;
   onOpenEditor: (botId: string) => void;
   onCopySourceToNote: (botId: string) => void;
 }
@@ -44,7 +45,7 @@ export function HackedBotsTab({
             <li key={bot.id}>
               <HackedBotRow
                 bot={bot}
-                colocated={bot.currentNodeId === playerNodeId}
+                colocated={bot.locationNodeId !== null && bot.locationNodeId === playerNodeId}
                 onOpenEditor={onOpenEditor}
                 onCopySourceToNote={onCopySourceToNote}
               />
@@ -57,7 +58,7 @@ export function HackedBotsTab({
 }
 
 interface HackedBotRowProps {
-  bot: HackBotRecord;
+  bot: LocatedHackBot;
   colocated: boolean;
   onOpenEditor: (botId: string) => void;
   onCopySourceToNote: (botId: string) => void;
@@ -74,7 +75,7 @@ function HackedBotRow({ bot, colocated, onOpenEditor, onCopySourceToNote }: Hack
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <HackBotStatusBadge status={bot.status} />
-        <span>{`Node ${bot.currentNodeId}`}</span>
+        <span>{bot.locationNodeId === null ? 'In transit' : `Node ${bot.locationNodeId}`}</span>
         {bot.status === 'FAULT' && bot.lastFaultDump ? (
           <span>{`Line ${bot.lastFaultDump.line}`}</span>
         ) : null}

@@ -2,16 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createSeededHackBot } from '@/engine/hackBotTemplates';
-import type { HackBotRecord } from '@/engine/hackBot.types';
+import type { LocatedHackBot } from '@/engine/hackBot.types';
 import { checkHackBotScript } from '@/lib/hackBotScriptCheck';
 import { HackedBotsPanel } from './HackedBotsPanel';
 
-const BOT: HackBotRecord = {
+const BOT: LocatedHackBot = {
   ...createSeededHackBot({
     id: 'bot-1',
     name: 'Freighter Bot',
     archetype: 'arbitrage',
-    currentNodeId: 'sol-earth-port',
+    route: ['sol-earth-port', 'alpha-ring-port'],
+    phaseSeconds: 0,
     homePortId: 'sol-earth-port',
     awayPortId: 'alpha-ring-port',
     symbol: 'ORE',
@@ -19,6 +20,7 @@ const BOT: HackBotRecord = {
     batchQty: 5,
   }),
   hijacked: true,
+  locationNodeId: 'sol-earth-port',
 };
 
 function renderPanel() {

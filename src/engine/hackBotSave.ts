@@ -10,6 +10,13 @@ export function parseHackBots(value: unknown): HackBotRecord[] {
   return value.filter((entry: unknown): entry is HackBotRecord => isHackBotRecord(entry));
 }
 
+/** A loop of at least two node ids; anything shorter cannot be a route. */
+function isRoute(value: unknown): value is readonly string[] {
+  return (
+    Array.isArray(value) && value.length >= 2 && value.every((entry) => typeof entry === 'string')
+  );
+}
+
 function isHackBotRecord(value: unknown): value is HackBotRecord {
   if (!isPlainRecord(value)) return false;
   const bot = value;
@@ -18,7 +25,9 @@ function isHackBotRecord(value: unknown): value is HackBotRecord {
     typeof bot.name === 'string' &&
     typeof bot.archetype === 'string' &&
     ARCHETYPES.includes(bot.archetype) &&
-    typeof bot.currentNodeId === 'string' &&
+    isRoute(bot.route) &&
+    typeof bot.phaseSeconds === 'number' &&
+    Number.isFinite(bot.phaseSeconds) &&
     typeof bot.homePortId === 'string' &&
     typeof bot.awayPortId === 'string' &&
     typeof bot.symbol === 'string' &&

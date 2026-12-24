@@ -66,6 +66,7 @@ export function buildCopilotState(overrides: Partial<GameState> = {}): GameState
     universeNodes,
     portMarkets: generatePortMarkets({ originalSeed: 'copilot-test', universeNodes }),
     universeEdges: EDGES,
+    hackBots: [],
     universeBodies: {
       sol: [body('sol-earth', 'Earth', 'planet'), body('sol-luna', 'Luna', 'moon')],
     },

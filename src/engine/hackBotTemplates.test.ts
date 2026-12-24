@@ -18,7 +18,8 @@ const SEED: SeedHackBotParams = {
   id: 'bot-1',
   name: 'Freighter Bot 1',
   archetype: 'arbitrage',
-  currentNodeId: 'sol-earth-port',
+  route: ['sol-earth-port', 'alpha-ring-port'],
+  phaseSeconds: 0,
 };
 
 describe('generateArbitrageBotScript', () => {
@@ -76,7 +77,8 @@ describe('createSeededHackBot', () => {
       id: 'bot-1',
       name: 'Freighter Bot 1',
       archetype: 'arbitrage',
-      currentNodeId: 'sol-earth-port',
+      route: ['sol-earth-port', 'alpha-ring-port'],
+      phaseSeconds: 0,
       homePortId: 'sol-earth-port',
       awayPortId: 'alpha-ring-port',
       symbol: 'ORE',

@@ -16,7 +16,6 @@ export interface HackBotRecord {
   readonly id: string;
   readonly name: string;
   readonly archetype: HackBotArchetype;
-  readonly currentNodeId: string;
   readonly homePortId: string;
   readonly awayPortId: string;
   readonly symbol: string;
@@ -30,4 +29,13 @@ export interface HackBotRecord {
   readonly lastFaultDump?: HackBotFaultDump;
   /** Breach rolls made against this bot; salts the next roll so a miss can be retried. Absent reads as 0. */
   readonly breachAttempts?: number;
+  /** One loop of the freighter's route as node ids in travel order; the last node links back to the first. */
+  readonly route: readonly string[];
+  /** Where the freighter is on its loop at elapsed time zero, in game seconds. */
+  readonly phaseSeconds: number;
+}
+
+/** A freighter with the node it is docked at, or `null` while it is on a lane. */
+export interface LocatedHackBot extends HackBotRecord {
+  readonly locationNodeId: string | null;
 }

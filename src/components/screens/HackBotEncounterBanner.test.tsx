@@ -11,7 +11,8 @@ function bot(overrides: Partial<HackBotRecord>): HackBotRecord {
       id: 'bot-1',
       name: 'Freighter Bot',
       archetype: 'arbitrage',
-      currentNodeId: 'sol-earth-port',
+      route: ['sol-earth-port', 'alpha-ring-port'],
+      phaseSeconds: 0,
       homePortId: 'sol-earth-port',
       awayPortId: 'alpha-ring-port',
       symbol: 'ORE',
@@ -22,41 +23,46 @@ function bot(overrides: Partial<HackBotRecord>): HackBotRecord {
   };
 }
 
-function renderBanner(bots: readonly HackBotRecord[], inTransit = false) {
-  const handlers = { onStartBreach: vi.fn(), onOpenEditor: vi.fn() };
+function renderBanner(bots: readonly HackBotRecord[], affordable = true) {
+  const onBreach = vi.fn();
   const view = render(
     <HackBotEncounterBanner
       bots={bots}
-      currentNodeId="sol-earth-port"
-      inTransit={inTransit}
-      {...handlers}
+      breach={{ costCredits: 1000, affordable }}
+      onBreach={onBreach}
     />
   );
-  return { ...handlers, view };
+  return { onBreach, view };
 }
 
 describe('HackBotEncounterBanner', () => {
-  it('renders nothing while in transit, even for a co-located bot', () => {
-    const { view } = renderBanner([bot({ id: 'a' })], true);
+  it('renders nothing when no freighter is docked here', () => {
+    const { view } = renderBanner([]);
     expect(view.container).toBeEmptyDOMElement();
   });
 
-  it('offers Breach Transponder to an unhacked co-located freighter', async () => {
-    const { onStartBreach } = renderBanner([bot({ id: 'a', hijacked: false })]);
-    await userEvent.click(screen.getByRole('button', { name: 'Breach Transponder' }));
-    expect(onStartBreach).toHaveBeenCalledWith('a');
+  it('offers a breach with its credit cost to an unhacked freighter', async () => {
+    const { onBreach } = renderBanner([bot({ id: 'a', hijacked: false })]);
+    await userEvent.click(screen.getByRole('button', { name: 'Hack Bot (1000 cr)' }));
+    expect(onBreach).toHaveBeenCalledWith('a');
   });
 
-  it('offers Open Hack Bot with the status to an already hacked co-located bot', async () => {
-    const { onOpenEditor } = renderBanner([bot({ id: 'a', hijacked: true, status: 'FAULT' })]);
+  it('disables the breach when the player cannot pay for it', () => {
+    renderBanner([bot({ id: 'a', hijacked: false })], false);
+    expect(screen.getByRole('button', { name: 'Hack Bot (1000 cr)' })).toBeDisabled();
+  });
+
+  it('says so after a failed breach and still offers another', () => {
+    renderBanner([bot({ id: 'a', hijacked: false, breachAttempts: 1 })]);
+    expect(screen.getByText(/The breach failed/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hack Bot (1000 cr)' })).toBeEnabled();
+  });
+
+  it('points a hacked freighter to Comms instead of breaching it again', () => {
+    renderBanner([bot({ id: 'a', hijacked: true, status: 'FAULT' })]);
     expect(screen.getByText('FAULT')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Open Hack Bot' }));
-    expect(onOpenEditor).toHaveBeenCalledWith('a');
-  });
-
-  it('ignores a freighter at another node', () => {
-    const { view } = renderBanner([bot({ id: 'far', currentNodeId: 'alpha-ring-port' })]);
-    expect(view.container).toBeEmptyDOMElement();
+    expect(screen.getByText(/Edit it in Comms/)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('renders no NPC wording in visible text', () => {

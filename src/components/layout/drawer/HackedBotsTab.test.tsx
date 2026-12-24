@@ -2,16 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createSeededHackBot } from '@/engine/hackBotTemplates';
-import type { HackBotRecord } from '@/engine/hackBot.types';
+import type { LocatedHackBot } from '@/engine/hackBot.types';
 import { HackedBotsTab } from './HackedBotsTab';
 
-function bot(overrides: Partial<HackBotRecord>): HackBotRecord {
+function bot(overrides: Partial<LocatedHackBot>): LocatedHackBot {
   return {
     ...createSeededHackBot({
       id: 'bot-1',
       name: 'Freighter Bot',
       archetype: 'arbitrage',
-      currentNodeId: 'sol-earth-port',
+      route: ['sol-earth-port', 'alpha-ring-port'],
+      phaseSeconds: 0,
       homePortId: 'sol-earth-port',
       awayPortId: 'alpha-ring-port',
       symbol: 'ORE',
@@ -19,11 +20,15 @@ function bot(overrides: Partial<HackBotRecord>): HackBotRecord {
       batchQty: 5,
     }),
     hijacked: true,
+    locationNodeId: 'sol-earth-port',
     ...overrides,
   };
 }
 
-function renderTab(bots: readonly HackBotRecord[], playerNodeId = 'sol-earth-port') {
+function renderTab(
+  bots: readonly LocatedHackBot[],
+  playerNodeId: string | null = 'sol-earth-port'
+) {
   const handlers = { onOpenEditor: vi.fn(), onCopySourceToNote: vi.fn() };
   render(<HackedBotsTab bots={bots} playerNodeId={playerNodeId} {...handlers} />);
   return handlers;
@@ -63,11 +68,17 @@ describe('HackedBotsTab', () => {
     expect(screen.getByText('Line 7')).toBeInTheDocument();
   });
 
+  it('shows a bot on a lane as in transit and never offers its editor', () => {
+    renderTab([bot({ locationNodeId: null })], null);
+    expect(screen.getByText('In transit')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'At another node' })).toBeDisabled();
+  });
+
   it('enables Open Editor only for a co-located bot', async () => {
     const { onOpenEditor } = renderTab(
       [
-        bot({ id: 'here', name: 'Near Bot', currentNodeId: 'sol-earth-port' }),
-        bot({ id: 'away', name: 'Far Bot', currentNodeId: 'alpha-ring-port' }),
+        bot({ id: 'here', name: 'Near Bot', locationNodeId: 'sol-earth-port' }),
+        bot({ id: 'away', name: 'Far Bot', locationNodeId: 'alpha-ring-port' }),
       ],
       'sol-earth-port'
     );

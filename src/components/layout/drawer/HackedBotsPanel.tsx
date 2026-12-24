@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { HackBotEditorScreen } from '@/components/screens/HackBotEditorScreen';
-import type { HackBotRecord } from '@/engine/hackBot.types';
+import type { LocatedHackBot } from '@/engine/hackBot.types';
 import type { HackBotScriptChecker } from '@/lib/hackBotScriptCheck';
 import { HackedBotsTab } from './HackedBotsTab';
 
 export interface HackedBotsPanelProps {
-  bots: readonly HackBotRecord[];
-  playerNodeId: string;
+  bots: readonly LocatedHackBot[];
+  playerNodeId: string | null;
   checkScript: HackBotScriptChecker;
   onArmScript: (botId: string, source: string, isRestoredDefault: boolean) => void;
   onCopyToNote: (botId: string, currentEditorSource: string) => void;

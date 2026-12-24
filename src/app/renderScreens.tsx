@@ -42,6 +42,8 @@ import {
 } from '@/app/phaseSheets';
 import { minigameDebugProps } from '@/app/minigameDebug';
 import { buildAutopylotHud } from '@/app/autopylotHud';
+import { buildHackEncounterProps } from '@/app/hackEncounterView';
+import { HackBotEncounterBanner } from '@/components/screens/HackBotEncounterBanner';
 
 export function renderInstallGate(
   state: GameState,
@@ -138,7 +140,14 @@ function overMap(env: ShellEnv, options: OverMapOptions = {}): React.ReactNode {
 }
 
 function renderHub(env: ShellEnv): React.ReactNode {
-  return overMap(env, { hub: true, actionDock: renderMapDock(env.view) });
+  const { state, view } = env;
+  const actionDock = (
+    <>
+      <HackBotEncounterBanner {...buildHackEncounterProps(state, view.dispatch)} />
+      {renderMapDock(view)}
+    </>
+  );
+  return overMap(env, { hub: true, actionDock });
 }
 
 function renderEndGameScreen(env: ShellEnv): React.ReactNode {

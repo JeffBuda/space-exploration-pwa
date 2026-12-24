@@ -37,7 +37,8 @@ function seededBot(): HackBotRecord {
       id: 'bot-1',
       name: 'Freighter Bot 1',
       archetype: 'arbitrage',
-      currentNodeId: 'sol-earth-port',
+      route: ['sol-earth-port', 'alpha-ring-port'],
+      phaseSeconds: 0,
       homePortId: 'sol-earth-port',
       awayPortId: 'alpha-ring-port',
       symbol: 'ORE',
@@ -191,7 +192,7 @@ describe('applyHackBotFault', () => {
     const faulted = applyHackBotFault(bot, dump);
 
     expect(faulted.status).toBe('FAULT');
-    expect(faulted.currentNodeId).toBe(bot.currentNodeId);
+    expect(faulted.route).toBe(bot.route);
     expect(faulted.lastFaultDump).toEqual(dump);
     expect(bot.status).toBe('ACTIVE');
   });

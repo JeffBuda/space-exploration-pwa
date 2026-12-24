@@ -13,6 +13,7 @@ export {
   revealAdjacentOnSystemScan,
 } from '../engine/starMapDiscovery';
 export { createInitialGameState } from '../engine/gameStateMachine';
+export { createSeededHackBot } from '../engine/hackBotTemplates';
 export type { ContractListing, GameState } from '../engine/gameStateMachine.types';
 export {
   describeBodyVisual,

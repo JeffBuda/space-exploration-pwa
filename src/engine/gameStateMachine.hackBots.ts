@@ -6,9 +6,15 @@
 import { armHackBotScript, commitRestoredDefault } from './hackBotExecutor';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { HackBotRecord } from './hackBot.types';
+import { hackBotsOf } from './hackBotRoute';
 import { isPlainRecord } from './plainRecord';
 import type { NoteDoc } from './notes.types';
-import { botsHere, rollHackBreach } from './hackBreach';
+import {
+  HACK_BREACH_COST_CREDITS,
+  canAffordBreach,
+  freightersHere,
+  rollHackBreach,
+} from './hackBreach';
 import {
   createNoteDoc,
   deleteNoteDoc,
@@ -37,10 +43,6 @@ function noteClock(state: GameState): number {
 /** Saves that predate Comms have no `notesDocs` or `hackBots` field; both read as empty. */
 function notesOf(state: GameState): readonly NoteDoc[] {
   return state.notesDocs ?? [];
-}
-
-function botsOf(state: GameState): readonly HackBotRecord[] {
-  return state.hackBots ?? [];
 }
 
 function appendNote(state: GameState, fields: NewNoteFields): GameState {
@@ -92,7 +94,7 @@ export function handleHackBotCopyToNote(state: GameState, payload: unknown): Gam
   const botId = textOf(payload, 'botId');
   const source = textOf(payload, 'currentEditorSource');
   if (botId === undefined || source === undefined) return state;
-  const bot = botsOf(state).find((candidate) => candidate.id === botId);
+  const bot = hackBotsOf(state).find((candidate) => candidate.id === botId);
   if (bot === undefined) return state;
   const faulted = bot.status === 'FAULT' && bot.lastFaultDump !== undefined;
   return appendNote(state, {
@@ -103,18 +105,23 @@ export function handleHackBotCopyToNote(state: GameState, payload: unknown): Gam
   });
 }
 
-/** Breach: a freighter here is hacked when its d100 roll reaches the threshold. Every roll counts; a miss leaves the bot as it was. */
+/**
+ * Breach: a freighter docked here is hacked when its d100 roll succeeds. Every attempt costs credits
+ * and counts toward the next roll; a miss leaves the bot as it was. Without the credits, or with no
+ * such freighter here, the action is a no-op.
+ */
 export function handleHackBotBreach(state: GameState, payload: unknown): GameState {
   const botId = textOf(payload, 'botId');
-  if (botId === undefined) return state;
-  const target = botsHere(state).find((bot) => bot.id === botId);
+  if (botId === undefined || !canAffordBreach(state)) return state;
+  const target = freightersHere(state).find((bot) => bot.id === botId);
   if (target === undefined || target.hijacked) return state;
   const { succeeded } = rollHackBreach(state, target);
-  return replaceHackBot(state, botId, (bot) => ({
+  const breached = replaceHackBot(state, botId, (bot) => ({
     ...bot,
     hijacked: bot.hijacked || succeeded,
     breachAttempts: (bot.breachAttempts ?? 0) + 1,
   }));
+  return { ...breached, credits: breached.credits - HACK_BREACH_COST_CREDITS };
 }
 
 function replaceHackBot(
@@ -122,7 +129,7 @@ function replaceHackBot(
   botId: string,
   update: (bot: HackBotRecord) => HackBotRecord
 ): GameState {
-  const bots = botsOf(state);
+  const bots = hackBotsOf(state);
   if (!bots.some((bot) => bot.id === botId)) return state;
   return {
     ...state,

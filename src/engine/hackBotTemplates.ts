@@ -12,7 +12,8 @@ export interface SeedHackBotParams extends ArbitrageScriptParams {
   readonly id: string;
   readonly name: string;
   readonly archetype: HackBotArchetype;
-  readonly currentNodeId: string;
+  readonly route: readonly string[];
+  readonly phaseSeconds: number;
 }
 
 /** The script a disabled bot runs: it does nothing on each tick, and it passes `validateHackBotScript`. */
@@ -51,7 +52,6 @@ export function createSeededHackBot(params: SeedHackBotParams): HackBotRecord {
     id: params.id,
     name: params.name,
     archetype: params.archetype,
-    currentNodeId: params.currentNodeId,
     homePortId: params.homePortId,
     awayPortId: params.awayPortId,
     symbol: params.symbol,
@@ -61,5 +61,7 @@ export function createSeededHackBot(params: SeedHackBotParams): HackBotRecord {
     hijacked: false,
     status: 'ACTIVE',
     memory: {},
+    route: params.route,
+    phaseSeconds: params.phaseSeconds,
   };
 }

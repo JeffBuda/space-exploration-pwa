@@ -17,6 +17,7 @@ import { resolveScreenHelp } from '@/lib/screenHelpContent';
 import { buildActiveLoanViews } from '@/app/bankView';
 import { buildFinancialsView } from '@/app/financialsView';
 import { checkHackBotScript } from '@/lib/hackBotScriptCheck';
+import { locateHackBots } from '@/engine/hackBotRoute';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { buildPyBotTabProps } from './pybotTabProps';
 import { buildAutopylotHud } from './autopylotHud';
@@ -124,8 +125,8 @@ export function renderShell(
             onDeleteNote: (id) => dispatch?.({ type: 'NOTE_DELETE', payload: { id } }),
           },
           hackedBots: {
-            bots: state.hackBots ?? [],
-            playerNodeId: state.currentLocationId,
+            bots: locateHackBots(state),
+            playerNodeId: state.activeHop === null ? state.currentLocationId : null,
             checkScript: checkHackBotScript,
             onArmScript: (botId, source, isRestoredDefault) =>
               dispatch?.({ type: 'HACK_BOT_ARM', payload: { botId, source, isRestoredDefault } }),

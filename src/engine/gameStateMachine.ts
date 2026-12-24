@@ -42,6 +42,7 @@ import {
   handlePyBotStep,
 } from './gameStateMachine.pybot';
 import { COMMS_HANDLERS } from './gameStateMachine.hackBots';
+import { seedHackBots } from './hackBotSeeding';
 import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { GAME_CONSTANTS } from './constants';
 import { generatePortMarkets } from './portMarkets';
@@ -211,7 +212,7 @@ export function createInitialGameState(seed: string): GameState {
     colonyEstablishment: null,
     pybot: INITIAL_PYBOT_SLICE,
     tutorial: INITIAL_TUTORIAL,
-    hackBots: [],
+    hackBots: seedHackBots(universe),
     notesDocs: [],
   };
 }

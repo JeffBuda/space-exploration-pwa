@@ -15,7 +15,8 @@ function freighter(overrides: Partial<HackBotRecord> = {}): HackBotRecord {
       id: 'bot-1',
       name: 'Freighter Bot',
       archetype: 'arbitrage',
-      currentNodeId: 'sol',
+      route: ['sol', 'alpha-ring-port'],
+      phaseSeconds: 0,
       homePortId: 'sol-earth-port',
       awayPortId: 'alpha-ring-port',
       symbol: 'ORE',
@@ -32,23 +33,32 @@ function withBots(...bots: HackBotRecord[]): GameState {
 
 describe('hack breach command', () => {
   it('says so when no freighter is at the node', () => {
-    const plan = planCopilotCommand({ kind: 'hack_breach' }, buildCopilotState());
+    const plan = planCopilotCommand({ kind: 'hack_breach' }, withBots());
     expect(plan.blocked).toBe('No freighter is drifting here. Fly to a node where one is.');
     expect(plan.actions).toEqual([]);
   });
 
+  it('refuses a breach the player cannot pay the 1000-credit cost for', () => {
+    const plan = planCopilotCommand(
+      { kind: 'hack_breach' },
+      buildCopilotState({ hackBots: [freighter()], credits: 999 })
+    );
+    expect(plan.blocked).toBe('A breach costs 1000 credits. You have 999.');
+    expect(plan.actions).toEqual([]);
+  });
+
   it('ignores a freighter at another node', () => {
-    const state = withBots(freighter({ currentNodeId: 'tesla' }));
+    const state = withBots(freighter({ route: ['tesla', 'alpha-ring-port'], phaseSeconds: 0 }));
     expect(planCopilotCommand({ kind: 'hack_breach' }, state).blocked).not.toBeNull();
   });
 
   it('plans a breach of the freighter here, with the roll it will make', () => {
-    const state = withBots(freighter());
+    const state = buildCopilotState({ hackBots: [freighter()], credits: 5000 });
     const plan = planCopilotCommand({ kind: 'hack_breach' }, state);
     expect(plan.blocked).toBeNull();
     expect(plan.actions).toEqual([{ type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } }]);
     const { roll } = rollHackBreach(state, freighter());
-    expect(plan.reply.text).toContain(`Rolled d100: ${roll} (needed 50+).`);
+    expect(plan.reply.text).toContain(`Rolled d100: ${roll} (needed 15 or less).`);
   });
 
   it('refuses to breach a freighter that is already hacked', () => {

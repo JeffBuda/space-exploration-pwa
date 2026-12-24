@@ -9,8 +9,11 @@ import { PERF_TESTS } from '@/test/perfBudget';
 const REPLAY_BUDGET_MS = process.env.COVERAGE_RUN ? 250 : 50;
 const REPLAY_KEYS = 20;
 
-/** The whole save, with every attempt counter a long game can hold, must stay under this many bytes. */
-const SAVE_BUDGET_BYTES = 160_000;
+/**
+ * The whole save, with every attempt counter a long game can hold, must stay under this many bytes.
+ * Sized for the 14 freighters seeded at universe creation (about 23 KB of records and scripts).
+ */
+const SAVE_BUDGET_BYTES = 200_000;
 /** What the counters alone may add to a save. */
 const COUNTERS_BUDGET_BYTES = 24_000;
 

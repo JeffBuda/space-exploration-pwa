@@ -28,7 +28,8 @@ function bot(overrides: Partial<HackBotRecord> = {}): HackBotRecord {
       id: 'bot-1',
       name: 'Freighter Bot',
       archetype: 'arbitrage',
-      currentNodeId: 'sol-earth-port',
+      route: ['sol-earth-port', 'alpha-ring-port'],
+      phaseSeconds: 0,
       homePortId: 'sol-earth-port',
       awayPortId: 'alpha-ring-port',
       symbol: 'ORE',
@@ -170,20 +171,71 @@ describe('hacked bot reducer actions', () => {
 describe('HACK_BOT_BREACH', () => {
   const HERE = 'sol-earth-port';
   const freighter = (overrides: Partial<HackBotRecord> = {}): HackBotRecord =>
-    bot({ hijacked: false, currentNodeId: HERE, ...overrides });
+    bot({ hijacked: false, route: [HERE, 'alpha-ring-port'], phaseSeconds: 0, ...overrides });
 
-  it('rolls the breach of the freighter here and counts the attempt', () => {
+  it('rolls the breach of the freighter here, counts the attempt and charges 1000 credits', () => {
     const target = freighter();
-    const state: GameState = { ...seedState(), currentLocationId: HERE, hackBots: [target] };
+    const state: GameState = {
+      ...seedState(),
+      credits: 5000,
+      currentLocationId: HERE,
+      hackBots: [target],
+    };
     const next = gameReducer(state, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } });
     const [after] = botsOf(next);
     expect(after?.hijacked).toBe(rollHackBreach(state, target).succeeded);
     expect(after?.breachAttempts).toBe(1);
+    expect(next.credits).toBe(4000);
+  });
+
+  it('charges the attempt even when the breach misses', () => {
+    const target = freighter({ breachAttempts: 0 });
+    const misses = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((attempt) => ({
+      ...target,
+      breachAttempts: attempt,
+    }));
+    const missed = misses.find((bot) => !rollHackBreach(seedState(), bot).succeeded);
+    expect(missed).toBeDefined();
+    const state: GameState = {
+      ...seedState(),
+      credits: 1000,
+      currentLocationId: HERE,
+      hackBots: missed ? [missed] : [],
+    };
+    const next = gameReducer(state, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } });
+    expect(botsOf(next)[0]?.hijacked).toBe(false);
+    expect(next.credits).toBe(0);
+  });
+
+  it('does nothing when the player cannot pay the 1000-credit cost', () => {
+    const state: GameState = {
+      ...seedState(),
+      credits: 999,
+      currentLocationId: HERE,
+      hackBots: [freighter()],
+    };
+    expect(gameReducer(state, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } })).toBe(
+      state
+    );
+  });
+
+  it('does nothing while the ship is in transit', () => {
+    const state: GameState = {
+      ...seedState(),
+      credits: 5000,
+      currentLocationId: HERE,
+      activeHop: { fromNodeId: HERE, toNodeId: 'tesla', remainingSeconds: 30, energyCost: 1 },
+      hackBots: [freighter()],
+    };
+    expect(gameReducer(state, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } })).toBe(
+      state
+    );
   });
 
   it('leaves a freighter elsewhere, or one already hacked, untouched', () => {
     const elsewhere: GameState = {
       ...seedState(),
+      credits: 5000,
       currentLocationId: 'tesla',
       hackBots: [freighter()],
     };
@@ -192,6 +244,7 @@ describe('HACK_BOT_BREACH', () => {
     );
     const hacked: GameState = {
       ...seedState(),
+      credits: 5000,
       currentLocationId: HERE,
       hackBots: [freighter({ hijacked: true })],
     };
@@ -201,7 +254,12 @@ describe('HACK_BOT_BREACH', () => {
   });
 
   it('treats a malformed payload as a no-op', () => {
-    const state: GameState = { ...seedState(), currentLocationId: HERE, hackBots: [freighter()] };
+    const state: GameState = {
+      ...seedState(),
+      credits: 5000,
+      currentLocationId: HERE,
+      hackBots: [freighter()],
+    };
     expect(handleHackBotBreach(state, null)).toBe(state);
   });
 });

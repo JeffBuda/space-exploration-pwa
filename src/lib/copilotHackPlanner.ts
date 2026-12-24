@@ -7,7 +7,12 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import type { HackBotRecord } from '@/engine/hackBot.types';
 import { retargetSettlementAccount, validateHackBotScript } from '@/engine/hackBotExecutor';
 import { disabledHackBotScript } from '@/engine/hackBotTemplates';
-import { botsHere, rollHackBreach } from '@/engine/hackBreach';
+import {
+  HACK_BREACH_COST_CREDITS,
+  canAffordBreach,
+  freightersHere,
+  rollHackBreach,
+} from '@/engine/hackBreach';
 import { actionPlan, blockedPlan, readOnlyPlan } from './copilotPlanSupport';
 import type { HackCommand } from './copilotHackTypes';
 import type { CopilotCommand, CopilotPlan } from './copilotTypes';
@@ -28,11 +33,11 @@ const NO_FREIGHTER = 'No freighter is drifting here. Fly to a node where one is.
 const NOT_HACKED = 'Hack the freighter here first (say "hack bot").';
 
 function unhackedHere(state: GameState): HackBotRecord | undefined {
-  return botsHere(state).find((bot) => !bot.hijacked);
+  return freightersHere(state).find((bot) => !bot.hijacked);
 }
 
 function hackedHere(state: GameState): HackBotRecord | undefined {
-  return botsHere(state).find((bot) => bot.hijacked);
+  return freightersHere(state).find((bot) => bot.hijacked);
 }
 
 function planBreach(state: GameState): CopilotPlan {
@@ -42,14 +47,25 @@ function planBreach(state: GameState): CopilotPlan {
       hackedHere(state) === undefined ? NO_FREIGHTER : 'The freighter here is already hacked.';
     return blockedPlan('Hack freighter', message);
   }
+  if (!canAffordBreach(state)) {
+    return blockedPlan(
+      'Hack freighter',
+      `A breach costs ${HACK_BREACH_COST_CREDITS} credits. You have ${state.credits}.`
+    );
+  }
   const breach = rollHackBreach(state, bot);
   const action = { type: 'HACK_BOT_BREACH', payload: { botId: bot.id } } as const;
   const outcome = breach.succeeded
     ? `${bot.name} is hacked. Say "show bot script" to read its code.`
     : 'The breach failed and the transponder held. You can try again.';
-  return actionPlan(state, `Hack ${bot.name}`, [action], () => ({
-    text: `Rolled d100: ${breach.roll} (needed ${breach.threshold}+). ${outcome}`,
-  }));
+  return actionPlan(
+    state,
+    `Hack ${bot.name} for ${HACK_BREACH_COST_CREDITS} credits`,
+    [action],
+    () => ({
+      text: `Rolled d100: ${breach.roll} (needed ${breach.threshold} or less). ${outcome}`,
+    })
+  );
 }
 
 function planScriptRead(state: GameState): CopilotPlan {

@@ -9,7 +9,7 @@ import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 import type { FinancialsView } from '@/lib/financialsView';
 import type { ActiveLoanView } from '@/lib/loanView';
-import type { HackBotRecord } from '@/engine/hackBot.types';
+import type { LocatedHackBot } from '@/engine/hackBot.types';
 import type { NoteDoc, NoteDocPatch } from '@/engine/notes.types';
 import type { HackBotScriptChecker } from '@/lib/hackBotScriptCheck';
 import type { ChatTabProps } from './ChatTab';
@@ -58,8 +58,8 @@ export interface BottomDrawerTabData {
   };
   /** Comms ▸ Hacked Bots: the bots the player controls and the editor's actions. */
   hackedBots?: {
-    bots: readonly HackBotRecord[];
-    playerNodeId: string;
+    bots: readonly LocatedHackBot[];
+    playerNodeId: string | null;
     checkScript: HackBotScriptChecker;
     onArmScript: (botId: string, source: string, isRestoredDefault: boolean) => void;
     onCopyToNote: (botId: string, currentEditorSource: string) => void;
