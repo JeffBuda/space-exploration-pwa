@@ -63,8 +63,8 @@ function buildCheckFault(diagnostics: readonly Diagnostic[]): PyBotFaultSlice {
   };
 }
 
-function canDrivePyBot(state: GameState, waiting: boolean, enabled: boolean): boolean {
-  if (!enabled || waiting || state.pybot.mode !== 'ACTIVE') return false;
+function canDrivePyBot(state: GameState, waiting: boolean): boolean {
+  if (waiting || state.pybot.mode !== 'ACTIVE') return false;
   if (state.gamePhase === 'INSTALL_GATE' || state.gamePhase === 'END_GAME') return false;
   return state.pybot.source.trim() !== '';
 }
@@ -123,10 +123,9 @@ export function drivePyBot(
   state: GameState,
   dispatch: GameDispatch,
   waiting: boolean,
-  enabled = true,
   reduce: PyBotStepReducer = gameReducer
 ): boolean {
-  if (!canDrivePyBot(state, waiting, enabled)) return false;
+  if (!canDrivePyBot(state, waiting)) return false;
 
   const nowClock = (): number =>
     typeof performance !== 'undefined' ? performance.now() : Date.now();

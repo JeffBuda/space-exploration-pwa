@@ -1,7 +1,7 @@
 /**
  * PyBot Phase 8 E2E UAT (S8-3, S8-4, S8-6):
  * Verifies the Comms PyBot sub-tab, Trial run ("Test now"), script activation,
- * Star Map PyBotStatusPill (RUNNING / PAUSED / Pause & Resume controls >= 44px),
+ * AutoPylot HUD row (RUNNING / PAUSED, Pause / Resume and Quit controls >= 44px, Quit confirmed),
  * and desktop command-deck PyBot rail on both mobile (390×844) and desktop (1280×800)
  * viewports with zero console/page errors and zero horizontal overflow.
  */
@@ -42,7 +42,7 @@ function trackErrors(page: Page): string[] {
 }
 
 test.describe('PyBot mobile integration (390×844)', () => {
-  test('opens Comms -> PyBot sub-tab, runs Test now, activates script, and controls Star Map pill', async ({
+  test('opens Comms -> PyBot sub-tab, runs Test now, activates script, and checks the drawer leaves run controls to the HUD', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -78,40 +78,51 @@ test.describe('PyBot mobile integration (390×844)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('renders Star Map PyBotStatusPill with 44px Pause/Resume control', async ({ page }) => {
+  test('renders the AutoPylot HUD row with 44px Pause/Resume and a confirmed Quit', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const errors = trackErrors(page);
     await seedGameRun(page, { state: pybotActiveSeed, lastTimestampMs: Date.now() });
 
-    const pill = page.getByTestId('pybot-status-pill');
-    await expect(pill).toBeVisible();
-    await expect(pill).toContainText('AUTOPYLOT RUNNING');
-    await expect(pill).toContainText('System Scout');
+    const row = page.getByTestId('autopylot-hud-row');
+    await expect(row).toBeVisible();
+    await expect(row).toContainText('RUNNING');
+    await expect(row).toContainText('System Scout');
 
-    const pauseBtn = pill.getByRole('button', { name: 'Pause AutoPylot' });
+    const pauseBtn = row.getByRole('button', { name: 'Pause AutoPylot' });
     const box = await pauseBtn.boundingBox();
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX - 0.5);
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX - 0.5);
 
     await pauseBtn.click();
-    await expect(pill).toContainText('AUTOPYLOT PAUSED');
-    await pill.getByRole('button', { name: 'Resume AutoPylot' }).click();
-    await expect(pill).toContainText('AUTOPYLOT RUNNING');
+    await expect(row).toContainText('PAUSED');
+    await row.getByRole('button', { name: 'Resume AutoPylot' }).click();
+    await expect(row).toContainText('RUNNING');
+
+    await row.getByRole('button', { name: 'Quit AutoPylot' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Quit AutoPylot?');
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(row).toBeVisible();
+
+    await row.getByRole('button', { name: 'Quit AutoPylot' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
+    await expect(row).toBeHidden();
     expect(errors).toEqual([]);
   });
 });
 
 test.describe('PyBot desktop integration (1280×800)', () => {
-  test('opens PyBot panel from desktop deck rail and shows Star Map pill cleanly', async ({
+  test('opens PyBot panel from desktop deck rail and shows the HUD row cleanly', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const errors = trackErrors(page);
     await seedGameRun(page, { state: pybotActiveSeed, lastTimestampMs: Date.now() });
 
-    const pill = page.getByTestId('pybot-status-pill');
-    await expect(pill).toBeVisible();
-    await expect(pill).toContainText('AUTOPYLOT RUNNING');
+    const row = page.getByTestId('autopylot-hud-row');
+    await expect(row).toBeVisible();
+    await expect(row).toContainText('RUNNING');
 
     await page.getByRole('tab', { name: 'PyBot', exact: true }).click();
     await expect(page.getByTestId('pybot-tab')).toBeVisible();

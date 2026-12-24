@@ -80,7 +80,7 @@ export const PYBOT_INTENTS: readonly IntentDefinition[] = [
   },
   {
     id: 'pybot_deactivate',
-    examples: ['autopylot abort', 'pybot deactivate', 'autopylot stop'],
+    examples: ['autopylot quit', 'autopylot abort', 'pybot deactivate', 'autopylot stop'],
     aliases: [],
     readOnly: false,
     commandKind: 'pybot_deactivate',
@@ -116,6 +116,22 @@ export const PYBOT_INTENTS: readonly IntentDefinition[] = [
     aliases: [],
     readOnly: true,
     commandKind: 'pybot_log',
+    exactOnly: true,
+  },
+  {
+    id: 'pybot_help',
+    examples: ['autopylot help', 'help autopylot', 'how does autopylot work'],
+    aliases: [],
+    readOnly: true,
+    commandKind: 'pybot_help',
+    exactOnly: true,
+  },
+  {
+    id: 'pybot_open',
+    examples: ['autopylot edit', 'open autopylot', 'show autopylot tab'],
+    aliases: [],
+    readOnly: true,
+    commandKind: 'pybot_open',
     exactOnly: true,
   },
 ];

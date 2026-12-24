@@ -11,7 +11,8 @@ import { buildCopilotState } from '@/test/copilotFixture';
 import { getCopilotActionPolicy } from './copilotActionPolicy';
 import { isPybotLine } from './copilotPybotParser';
 import { planCopilotCommand } from './copilotPlanner';
-import { EMPTY_COPILOT_SESSION, submitCopilotInput } from './copilotSession';
+import { confirmPending, EMPTY_COPILOT_SESSION, submitCopilotInput } from './copilotSession';
+import { AUTOPYLOT_HELP_SECTIONS } from './autopylotHelp';
 import { appendPyBotConsole, clearPyBotConsole } from './pybotConsole';
 import { STARTER_SCRIPTS, resetPyBotLibraryForTests, savePyBotScript } from './pybotLibrary';
 import { parseCopilotCommand } from './shipCopilotParser';
@@ -282,21 +283,37 @@ describe('autopylot pause / resume / abort', () => {
     expect(proposal?.rejection).toBe('AutoPylot is already idle.');
   });
 
-  it.each(['autopylot abort', 'pybot deactivate', 'stop autopylot', 'stop pybot'])(
-    'executes "%s" immediately without confirmation when ACTIVE',
-    (text) => {
-      const state = activePybotState();
-      const proposal = parseCopilotCommand(text, state);
-      expect(proposal?.command).toEqual({ kind: 'pybot_deactivate' });
-      if (proposal) {
-        expect(getCopilotActionPolicy(proposal)).toBe('execute-without-confirmation');
-      }
-      const step = say(text, state);
-      expect(step.actions).toEqual([{ type: 'PYBOT_DEACTIVATE' }]);
-      const next = step.actions.reduce(gameReducer, state);
-      expect(next.pybot.mode).toBe('IDLE');
+  it.each([
+    'autopylot quit',
+    'quit autopylot',
+    'autopylot abort',
+    'pybot deactivate',
+    'stop autopylot',
+    'stop pybot',
+  ])('asks before "%s" quits AutoPylot, even with confirmations switched off', (text) => {
+    const state = activePybotState();
+    const proposal = parseCopilotCommand(text, state);
+    expect(proposal?.command).toEqual({ kind: 'pybot_deactivate' });
+    if (proposal) {
+      expect(getCopilotActionPolicy(proposal)).toBe('requires-confirmation');
+      expect(getCopilotActionPolicy(proposal, false)).toBe('requires-confirmation');
     }
-  );
+    const step = say(text, state);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).not.toBeNull();
+  });
+
+  it('quits on confirmation and keeps the saved script and the player assets', () => {
+    const state = activePybotState();
+    const asked = say('autopylot quit', state);
+    const step = confirmPending(asked.session, state, NOW_MS);
+    expect(step.actions).toEqual([{ type: 'PYBOT_DEACTIVATE' }]);
+    const next = step.actions.reduce(gameReducer, state);
+    expect(next.pybot.mode).toBe('IDLE');
+    expect(next.pybot.scriptId).toBe(state.pybot.scriptId);
+    expect(next.credits).toBe(state.credits);
+    expect(replyOf(step)).toContain('AutoPylot stopped');
+  });
 });
 
 describe('autopylot / pybot test', () => {
@@ -431,7 +448,8 @@ describe('autobot / autopylot charters and standing orders', () => {
     expect(afterSysOff.pybot.memory.orders).toMatchObject({ scan_systems: false });
 
     const stopAutobot = say('stop autobot', activePybotState());
-    expect(stopAutobot.actions).toEqual([{ type: 'PYBOT_DEACTIVATE' }]);
+    expect(stopAutobot.actions).toEqual([]);
+    expect(stopAutobot.session.pending).not.toBeNull();
   });
 
   it('refuses ambiguous, out-of-range, or unrevealed charter phrases cleanly', () => {
@@ -489,5 +507,28 @@ describe('safety refusals', () => {
     const proposal = parseCopilotCommand('autopylot dance', buildCopilotState());
     expect(proposal?.command).toBeNull();
     expect(proposal?.rejection).toContain('autopylot status');
+  });
+});
+
+describe('autopylot help and edit', () => {
+  it('answers help with the HUD help sections, changing nothing and needing no running script', () => {
+    const proposal = parseCopilotCommand('autopylot help', buildCopilotState());
+    expect(proposal?.command).toEqual({ kind: 'pybot_help' });
+    if (proposal) expect(getCopilotActionPolicy(proposal)).toBe('read-only');
+    const plan = planCopilotCommand({ kind: 'pybot_help' }, buildCopilotState(), NOW_MS);
+    expect(plan.actions).toEqual([]);
+    expect(plan.reply.card?.rows).toEqual(
+      AUTOPYLOT_HELP_SECTIONS.map((section) => ({ label: section.heading, value: section.body }))
+    );
+  });
+
+  it('opens the PyBot tab for "autopylot edit" through the open-tab effect, with no engine action', () => {
+    const state = activePybotState();
+    const proposal = parseCopilotCommand('edit autopylot', state);
+    expect(proposal?.command).toEqual({ kind: 'pybot_open' });
+    if (proposal) expect(getCopilotActionPolicy(proposal)).toBe('read-only');
+    const step = say('autopylot edit', state);
+    expect(step.effect).toBe('open_pybot_tab');
+    expect(step.actions).toEqual([]);
   });
 });

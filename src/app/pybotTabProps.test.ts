@@ -19,8 +19,6 @@ describe('buildPyBotTabProps', () => {
     });
     props.onPatchMemory({ visits: 2 });
     props.onDeactivate();
-    props.onPause();
-    props.onResume();
     props.onResetMemory();
 
     const types = dispatch.mock.calls.map(([action]) => action.type);
@@ -28,8 +26,6 @@ describe('buildPyBotTabProps', () => {
       'PYBOT_ACTIVATE',
       'PYBOT_PATCH_MEMORY',
       'PYBOT_DEACTIVATE',
-      'PYBOT_PAUSE',
-      'PYBOT_RESUME',
       'PYBOT_RESET_MEMORY',
     ]);
     expect(dispatch.mock.calls[0]?.[0]).toMatchObject({
@@ -48,8 +44,6 @@ describe('buildPyBotTabProps', () => {
       props.onActivate({ id: 'a', name: 'A', source: '', languageVersion: 1 });
       props.onPatchMemory({});
       props.onDeactivate();
-      props.onPause();
-      props.onResume();
       props.onResetMemory();
     }).not.toThrow();
   });

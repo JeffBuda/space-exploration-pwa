@@ -41,7 +41,6 @@ const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'pybot_orders',
   'pybot_pause',
   'pybot_resume',
-  'pybot_deactivate',
 ]);
 
 /**
@@ -50,6 +49,7 @@ const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
  * fallbacks are always surfaced to the captain before committing the probe. With `confirmations`
  * off, other changes run at once. A change whose verb or target was read through a typo
  * correction always asks (while confirmations are on), so the player sees the correction first.
+ * Quitting AutoPylot always asks too, like the HUD's OK / Cancel, because it ends a running script.
  */
 export function getCopilotActionPolicy(
   proposal: ParsedCopilotProposal,
@@ -59,7 +59,9 @@ export function getCopilotActionPolicy(
   if (command === null) return 'clarification-required';
   if (proposal.rejection !== null) return 'not-executable';
   if (isReadOnlyCommand(command)) return 'read-only';
-  if (command.kind === 'probe') return 'requires-confirmation';
+  if (command.kind === 'probe' || command.kind === 'pybot_deactivate') {
+    return 'requires-confirmation';
+  }
   if (proposal.verbCorrection && confirmations) return 'requires-confirmation';
   // A target found only through a typo correction ("orbit Hwking c-1") asks first,
   // so the player sees the corrected name before anything changes.

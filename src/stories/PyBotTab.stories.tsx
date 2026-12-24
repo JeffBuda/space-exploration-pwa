@@ -11,8 +11,6 @@ const meta: Meta<typeof PyBotTab> = {
     onActivate: () => undefined,
     onPatchMemory: () => undefined,
     onDeactivate: () => undefined,
-    onPause: () => undefined,
-    onResume: () => undefined,
     onResetMemory: () => undefined,
   },
   parameters: { layout: 'fullscreen' },

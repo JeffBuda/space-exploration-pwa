@@ -70,7 +70,16 @@ function newInitialSession(state: GameState): CopilotSession {
  * confirmation" switch is the one setting that outlives both: it is read from the chat's
  * own IndexedDB on mount, kept across a new run, and saved when the player flips it.
  */
-export function useCopilotSession(state: GameState, dispatch: GameDispatch): CopilotChatView {
+export interface CopilotSessionOptions {
+  /** Opens the PyBot drawer tab, for "autopylot edit" (the shell owns the drawer). */
+  readonly onOpenPyBotTab?: () => void;
+}
+
+export function useCopilotSession(
+  state: GameState,
+  dispatch: GameDispatch,
+  options: CopilotSessionOptions = {}
+): CopilotChatView {
   const [session, setSession] = useState<CopilotSession>(() => newInitialSession(state));
   const [copyFallbackText, setCopyFallbackText] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -134,6 +143,7 @@ export function useCopilotSession(state: GameState, dispatch: GameDispatch): Cop
   const runEffect = (step: CopilotStep): void => {
     if (step.effect === null) return;
     if (step.effect === 'copy_transcript') copyTranscript(step.session);
+    else if (step.effect === 'open_pybot_tab') options.onOpenPyBotTab?.();
     else {
       const transcript = formatCopilotTranscript(step.session, {
         seed: state.originalSeed,

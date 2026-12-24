@@ -42,6 +42,7 @@ import {
   type SheetSpec,
 } from '@/app/phaseSheets';
 import { minigameDebugProps } from '@/app/minigameDebug';
+import { buildAutopylotHud } from '@/app/autopylotHud';
 
 export function renderInstallGate(
   state: GameState,
@@ -178,7 +179,7 @@ function renderMinigameStage(env: ShellEnv): React.ReactNode {
   const { state, view, bodyById } = env;
   return renderMinigameStageShell(state, view.dispatch, bodyById, (content, dock) => (
     <div className="relative h-full w-full overflow-hidden bg-background">
-      <Screen chrome="none">
+      <Screen chrome="none" autopylot={buildAutopylotHud(state, view.dispatch)}>
         <FullscreenStage dock={dock}>{content}</FullscreenStage>
       </Screen>
     </div>
