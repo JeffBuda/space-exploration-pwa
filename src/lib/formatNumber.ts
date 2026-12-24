@@ -14,13 +14,22 @@ function finiteOrZero(value: number): number {
   return Number.isFinite(value) ? value : 0;
 }
 
+/** `toLocaleString` with options builds a formatter on every call, and the same few numbers are shown again and again. */
+const SHOWN = new Map<string, string>();
+const SHOWN_LIMIT = 2000;
+
 /** A number with intentional decimals (distances, ratios), grouped per locale. */
 export function formatDisplayNumber(value: number, options: FormatNumberOptions = {}): string {
   const maximumFractionDigits = options.maximumFractionDigits ?? 0;
-  return finiteOrZero(value).toLocaleString(undefined, {
-    minimumFractionDigits: options.minimumFractionDigits ?? maximumFractionDigits,
-    maximumFractionDigits,
-  });
+  const minimumFractionDigits = options.minimumFractionDigits ?? maximumFractionDigits;
+  const finite = finiteOrZero(value);
+  const key = `${String(finite)}|${String(minimumFractionDigits)}|${String(maximumFractionDigits)}`;
+  const known = SHOWN.get(key);
+  if (known !== undefined) return known;
+  const text = finite.toLocaleString(undefined, { minimumFractionDigits, maximumFractionDigits });
+  if (SHOWN.size >= SHOWN_LIMIT) SHOWN.clear();
+  SHOWN.set(key, text);
+  return text;
 }
 
 /**

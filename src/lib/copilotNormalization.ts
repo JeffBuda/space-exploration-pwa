@@ -201,9 +201,20 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+const WORD_PATTERNS = new Map<string, RegExp>();
+
+/** The word lists are fixed, so each word's pattern is compiled once. */
+function wordPattern(word: string): RegExp {
+  const known = WORD_PATTERNS.get(word);
+  if (known) return known;
+  const created = new RegExp(`\\b${escapeRegExp(word)}\\b`);
+  WORD_PATTERNS.set(word, created);
+  return created;
+}
+
 /** Whole-word match anywhere in the text. Punctuation around a word still counts. */
 function containsAnyWord(text: string, words: readonly string[]): boolean {
-  return words.some((word) => new RegExp(`\\b${escapeRegExp(word)}\\b`).test(text));
+  return words.some((word) => wordPattern(word).test(text));
 }
 
 function startsWithWord(text: string, word: string): boolean {
@@ -243,12 +254,14 @@ function hasExplicitCommandVerb(normalized: string): boolean {
   return VERBS.some((verb) => matchesWordsFuzzy(verb.tokens, tokens));
 }
 
+const CONTRACTION_RULES: readonly { readonly pattern: RegExp; readonly to: string }[] =
+  CONTRACTIONS.map(([from, to]) => ({
+    pattern: new RegExp(`\\b${escapeRegExp(from)}\\b`, 'g'),
+    to,
+  }));
+
 function expandContractions(text: string): string {
-  let result = text;
-  for (const [from, to] of CONTRACTIONS) {
-    result = result.replace(new RegExp(`\\b${escapeRegExp(from)}\\b`, 'g'), to);
-  }
-  return result;
+  return CONTRACTION_RULES.reduce((result, rule) => result.replace(rule.pattern, rule.to), text);
 }
 
 /**
