@@ -111,6 +111,7 @@ Pure TypeScript, zero DOM/clock/`Math.random()`, copy-on-write immutable:
 | **P1-D** | `PythonVM` + `Probe` logging & StarBot 2-step commands                 | `src/engine/stateLogger.ts`, `src/lib/logStorage.ts`, `src/lib/copilot*.ts`      | `PythonVM` stats & debug no-ops recorded; 2-step confirmation flags bearing fallback                                                        |
 | **P1-E** | `Comms → Drones` UI, `Comms → Log` filters, in-game Full-Screen toggle | `src/components/layout/drawer/{DronesTab,LogTab,PyBotTab}.tsx`                   | `390×844` layout, `>= 44×44px` hitboxes, full-screen toggle leaves `GameState` unchanged                                                    |
 | **P1-F** | Out-of-game `PyBotIDE` Visual Studio–style debugger                    | `src/pybot-ide/`                                                                 | Seed input, `GameEngine`, ChatBot, `Locals`, `Call Stack`, `Step`/`Next Step`, `breakpoint()` pause                                         |
+| **P1-G** | `PyBotIDE` breakpoints and stepping (plan only; five PRs)              | `docs/pybot/BREAKPOINTS.md`, `docs/pybot/breakpoints/`                           | Line breakpoints, Step Into/Over/Out/Back, Debugger pane, frozen engine panes; each PR gated by its runbook                                 |
 
 ## 8. Verification Pyramid
 
