@@ -252,6 +252,9 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   HACK_BOT_ARM: bare('HACK_BOT_ARM'),
   HACK_BOT_COPY_TO_NOTE: bare('HACK_BOT_COPY_TO_NOTE'),
   HACK_BOT_BREACH: bare('HACK_BOT_BREACH'),
+  HACK_BOT_SET_SETTLEMENT: bare('HACK_BOT_SET_SETTLEMENT'),
+  HACK_BOT_PAUSE: bare('HACK_BOT_PAUSE'),
+  HACK_BOT_RESUME: bare('HACK_BOT_RESUME'),
   DISMISS_FINANCIAL_ALERT: bare('DISMISS_FINANCIAL_ALERT'),
   DEBUG_SET_BANKRUPTCY_LIMIT: ({ i }) => ({
     type: 'DEBUG_SET_BANKRUPTCY_LIMIT' as const,
@@ -558,8 +561,8 @@ function play(seed: string, variant: StartVariant, steps: readonly Step[]): void
 }
 
 const fcOptions = { numRuns: NUM_RUNS, seed: FUZZ_SEED } as const;
-/** Each property runs hundreds of sequences; well above vitest's 5s default. */
-const FUZZ_TIMEOUT_MS = fuzzTimeout(120_000);
+/** Each property runs hundreds of sequences, and every fresh universe runs its freighter scripts on the real VM. */
+const FUZZ_TIMEOUT_MS = fuzzTimeout(300_000);
 
 // ── Properties ───────────────────────────────────────────────────────────────
 

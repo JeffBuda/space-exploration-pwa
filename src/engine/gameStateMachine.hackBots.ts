@@ -4,10 +4,10 @@
  * but are untrusted: a missing or mistyped field makes the action a no-op, never an exception.
  */
 import { evaluateFinancialAlerts, applyCreditDelta } from './financials';
-import { armHackBotScript, commitRestoredDefault } from './hackBotExecutor';
+import { armHackBotScript, armRefusal, commitRestoredDefault } from './hackBotExecutor';
 import type { GameAction, GameState } from './gameStateMachine.types';
-import type { HackBotRecord } from './hackBot.types';
-import { hackBotsOf } from './hackBotRoute';
+import type { HackBotRecord, HackBotSettlement } from './hackBot.types';
+import { hackBotsOf } from './hackBotFleet';
 import { isPlainRecord } from './plainRecord';
 import type { NoteDoc } from './notes.types';
 import {
@@ -77,17 +77,57 @@ export function handleNoteDelete(state: GameState, payload: unknown): GameState 
   return { ...state, notesDocs: deleteNoteDoc(notesOf(state), id) };
 }
 
-/** Arm / Commit: a restored default re-arms and resets run state; any other script arms only if it validates. */
+const SETTLEMENTS: readonly HackBotSettlement[] = ['dummy', 'skim', 'player'];
+
+/**
+ * Arm / Commit: a restored default re-arms and resets run state; any other script is stored as given.
+ * Only a hacked bot takes a script. The real Check (outside the engine) vets the text before this
+ * action is sent, and a script it would refuse faults the bot at its first run.
+ */
 export function handleHackBotArm(state: GameState, payload: unknown): GameState {
   const botId = textOf(payload, 'botId');
   const source = textOf(payload, 'source');
   if (botId === undefined || source === undefined) return state;
   const isRestoredDefault = isPlainRecord(payload) && payload.isRestoredDefault === true;
+  if (!isRestoredDefault && armRefusal(source) !== null) return state;
   return replaceHackBot(state, botId, (bot) => {
-    if (isRestoredDefault) return commitRestoredDefault(bot, bot.hijacked);
-    const result = armHackBotScript(bot, source);
-    return result.ok ? result.bot : bot;
+    if (!bot.hijacked) return bot;
+    return isRestoredDefault
+      ? commitRestoredDefault(bot, state, state.elapsedSeconds)
+      : armHackBotScript(bot, source, state, state.elapsedSeconds);
   });
+}
+
+/** Where a hacked bot's trades settle. Unknown settlements and bots that are not hacked change nothing. */
+export function handleHackBotSetSettlement(state: GameState, payload: unknown): GameState {
+  const botId = textOf(payload, 'botId');
+  const settlement = SETTLEMENTS.find((candidate) => candidate === textOf(payload, 'settlement'));
+  if (botId === undefined || settlement === undefined) return state;
+  return replaceHackBot(state, botId, (bot) => (bot.hijacked ? { ...bot, settlement } : bot));
+}
+
+/** Pause: a hacked, running bot stops running its script. It still finishes a flight under way. */
+export function handleHackBotPause(state: GameState, payload: unknown): GameState {
+  const botId = textOf(payload, 'botId');
+  if (botId === undefined) return state;
+  return replaceHackBot(state, botId, (bot) =>
+    bot.hijacked && bot.status === 'ACTIVE' ? { ...bot, status: 'IDLE' } : bot
+  );
+}
+
+/** Resume: a paused bot runs its script again at once. A faulted bot needs a new script, not a resume. */
+export function handleHackBotResume(state: GameState, payload: unknown): GameState {
+  const botId = textOf(payload, 'botId');
+  if (botId === undefined) return state;
+  return replaceHackBot(state, botId, (bot) =>
+    bot.hijacked && bot.status === 'IDLE'
+      ? {
+          ...bot,
+          status: 'ACTIVE',
+          nextTurnAtSeconds: Math.min(bot.nextTurnAtSeconds, state.elapsedSeconds),
+        }
+      : bot
+  );
 }
 
 /** Copies the live editor buffer to a new note, with the fault dump appended when the bot is faulted. */
@@ -120,6 +160,7 @@ export function handleHackBotBreach(state: GameState, payload: unknown): GameSta
   const breached = replaceHackBot(state, botId, (bot) => ({
     ...bot,
     hijacked: bot.hijacked || succeeded,
+    settlement: succeeded && !bot.hijacked ? 'skim' : bot.settlement,
     breachAttempts: (bot.breachAttempts ?? 0) + 1,
   }));
   const paid = applyCreditDelta(breached, {
@@ -161,4 +202,12 @@ export const COMMS_HANDLERS: Readonly<Record<string, ActionHandler>> = {
       : state,
   HACK_BOT_BREACH: (state, action) =>
     action.type === 'HACK_BOT_BREACH' ? handleHackBotBreach(state, action.payload) : state,
+  HACK_BOT_SET_SETTLEMENT: (state, action) =>
+    action.type === 'HACK_BOT_SET_SETTLEMENT'
+      ? handleHackBotSetSettlement(state, action.payload)
+      : state,
+  HACK_BOT_PAUSE: (state, action) =>
+    action.type === 'HACK_BOT_PAUSE' ? handleHackBotPause(state, action.payload) : state,
+  HACK_BOT_RESUME: (state, action) =>
+    action.type === 'HACK_BOT_RESUME' ? handleHackBotResume(state, action.payload) : state,
 };

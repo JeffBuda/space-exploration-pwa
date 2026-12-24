@@ -1,35 +1,70 @@
-# Hack Bots — Automation Plan (remaining work)
+# Hack Bots — Freighter Automation Plan
 
-> **Scope of this file.** Only work that is **not yet built**. Comms ▸ Notes, Comms ▸ Hacked Bots, the script editor, the seeded freighters with their route clock, the 30-credit / 50% breach, the hub encounter banner, the StarBot breach and script commands, and the save fields all shipped in PR #433. Read that PR for what exists; this plan covers what makes a hacked freighter **earn**.
+> **Scope of this file.** Comms ▸ Notes, Comms ▸ Hacked Bots, the script editor, seeded freighters, the 30-credit / 50% breach, the hub encounter banner, the StarBot breach and script commands and the PyBot **freighter script target** (`pybot.v1.freighter`, PR #436, merged) already exist. This plan covers the rest: making every freighter **run its own script**, including its movement, and making a hacked freighter earn for the player. Stories are forward-only; HB-11 is done.
 
 ## Rules (stated once)
 
-- **Naming.** Player-facing text says **Hacked Bots**, **Freighter Bots** or **Captured Hulls**, never "NPC". Internal ids such as `NPC_DUMMY` may stay. Tests use `expectNoNpcWord` from `src/test/noNpcCopy.ts`; do not paste the regex again.
-- **Engine-first.** The engine stays language-blind: it never imports `src/pybot/`. The VM runs in a driver in `src/lib/`, the way probes and AutoPylot run, and the driver dispatches an action carrying the result. Components never call the engine; they get props from `src/app/`.
+- **Naming.** Player-facing text says **Hacked Bots**, **Freighter Bots** or **Captured Hulls**, never "NPC". Internal ids such as `NPC_DUMMY` may stay. Tests use `expectNoNpcWord` from `src/test/noNpcCopy.ts`.
+- **Engine-first.** The engine stays language-blind: it never imports `src/pybot/`. It owns time, movement, trade, settlement, faults and the ledger, and it asks an injected turn evaluator "what does this script do now?". The evaluator lives in `src/lib/` and runs the real PyBot VM. The composition root (`src/game/gameReducer.ts`) injects it into the reducer, and the offline path receives the same evaluator.
+- **One stepper.** `advanceHackBots` is the only code that moves freighters. Live `TICK`, `TIME_SKIP_CLICK` and offline catch-up all call it, so they cannot drift.
+- **Share with probes.** Probes and freighters share the `npcEngine` turn envelope (canonical order, per-entity RNG scope, fault isolation), the entity run (`runEntityScript`), the VM limits, the fog rule (a script sees only its own port) and the lib-side VM log.
+- **No route clock.** A freighter's position is state (`nodeId` or `leg`), changed only by its script's `depart` command.
 - **Territory.** Anything in `src/pybot/` goes on a `pybot/` branch and changes no engine, component, hook, lib or minigame file.
-- **Settlement is checked where it happens.** A trade settles to an account only after `resolveSettlementAccount` accepts the account **at the verb, at run time**. Scanning script text for account names is not a defence and is removed (HB-18).
 - **Tests.** Each story ships unit tests, plus an integration test where it crosses a layer. Property tests use `PROPERTY_RUNS`. Full playthroughs stay nightly.
 
-## Decisions already made
+## How a freighter runs
 
-| Topic           | Decision                                                                                                                          |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime         | Real PyBot VM through a new bot host. Bot scripts move to real PyBot syntax.                                                      |
-| Prerequisite PR | A stacked `pybot/` PR (HB-11) merges first; #433 is rebased on it.                                                                |
-| Market          | Bots settle at the quoted bid and ask. They never change port stock or prices. Leave one documented hook for impact later.        |
-| Offline         | All missed bot turns resolve deterministically on return, capped at 24 game hours.                                                |
-| Faults          | Bot goes `FAULT` and idles at its node. Badge on Comms ▸ Hacked Bots, one Comms ▸ Log line, status pill with `Line N`. No banner. |
-| Ledger          | One line per bot payout, named by bot. One line per breach fee (done: kind `HACK_BREACH`).                                        |
-| Funds           | A player-settled buy the player cannot pay faults the bot with "insufficient credits". The bot's own dummy account is unlimited.  |
-| Old saves       | A save with no `hackBots` field gets the freighters its seed generates (done).                                                    |
-| Banner          | Hub only.                                                                                                                         |
-| StarBot         | Read-only status, list, fault and earnings; plus pause and resume.                                                                |
-| VM limits       | Same as probes: 2,000 instructions, 64 frames, 10,000 allocations, 64 KB memory.                                                  |
-| Breach balance  | 30 credits and 50% odds, in `src/engine/hackBreach.ts` (changed from 1000 and 15% by the owner). Tests read the constants.        |
+```mermaid
+flowchart TD
+  T[TICK / TIME_SKIP / offline] --> A[advanceHackBots]
+  A --> Q{next event in window}
+  Q -->|arrival| R[dock at port, next run = arrival + dwell]
+  Q -->|run due| C[build context from the bot's own port]
+  C --> E[turn evaluator: Check + VM]
+  E -->|fault| F[bot FAULT, idles at port, one Comms Log line]
+  E -->|buy / sell| S[trade at the quote, settle by setting, ledger line]
+  S --> C
+  E -->|depart| L[leg: arrive after the lane's flight time]
+  E -->|None| W[wait one dwell]
+  L --> Q
+  W --> Q
+  R --> Q
+```
 
-## Balance numbers to tune against
+A run happens when the freighter is idle at a port after a **dwell** of 120 game seconds. A trade runs the script again at the same instant, up to **6 runs per visit session**. `depart` starts a leg and the freighter docks after the lane's flight time. `None`, or the sixth run, waits one more dwell.
 
-Measured over eight seeded universes, with the current seeding (positive spread only):
+## Decisions
+
+| Topic            | Decision                                                                                                                                                                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime          | Real PyBot VM through `runFreighterScript`, behind a `HackBotTurnEvaluator` injected into the reducer. Same VM limits as probes (2,000 instructions, 64 frames, 10,000 allocations, 64 KB memory).                                                                                                      |
+| Entity model     | A hack bot **composes** the `npcEngine` helpers (`buildTurnQueue`, `compareNpcTurnOrder`, `markNpcFaulted`, `entityTurnRngScope`) instead of becoming an `NpcEntity`: an `NpcEntity` carries a 624-word RNG state and an anchor/budget the freighter does not use, which would blow the save budget.    |
+| Script text      | Generated per bot from its saved parameters and the universe (`defaultScriptOf`). Only a player override is stored. It lists every hop (names, light years, flight time) as comments, a `STOPS` list and the trade logic, with explicit named imports.                                                  |
+| Settlement       | A bot setting, not text in the script: `dummy` (unhacked default, the player sees nothing), `skim` (default after a hijack: the unlimited dummy account pays the purchases, the player receives the **profit** of each sale), `player` (the player pays the purchases and receives the whole proceeds). |
+| Unaffordable buy | A `player`-settled buy the player cannot pay faults the bot: "insufficient credits".                                                                                                                                                                                                                    |
+| Hold             | One commodity at a time, capacity **40** units (`HACK_BOT_CAPACITY`). Seeded batches are 5 to 25.                                                                                                                                                                                                       |
+| Market           | Quote-only: buy at the port's ask, sell at its bid. Bots never change stock or prices. `quoteAt` in `hackBotContext.ts` is the single hook where impact would plug in later.                                                                                                                            |
+| Faults           | The bot goes `FAULT` and idles at its port. Badge on the Hacked Bots tab, one Comms ▸ Log line, status pill with `Line N`. No banner. A bad command (for example `depart` with no lane) also faults. A fault the engine detects (not a script error) has no script line, so the pill omits `Line N`.    |
+| Ledger           | `HACK_BOT_PAYOUT` per sale paid to the player, `HACK_BOT_PURCHASE` per `player`-settled buy, both named by bot. Breach fees stay `HACK_BREACH`.                                                                                                                                                         |
+| Offline          | Every missed turn resolves, capped at **24 game hours**. Time beyond the cap is skipped: every freighter re-anchors at its home port (it keeps its cargo) and the last 24 hours are simulated.                                                                                                          |
+| Arming           | The editor and StarBot arm through the real Check (`checkSource(src, { target: 'freighter' })`). The reducer only accepts a script for a hijacked bot, and a script Check refuses faults at its first run.                                                                                              |
+| Old saves        | Saves with freighters in an older shape are dropped and re-seeded from the save's seed on load.                                                                                                                                                                                                         |
+| Banner           | Hub only.                                                                                                                                                                                                                                                                                               |
+| StarBot          | Read-only status, list, fault and earnings; pause and resume; the settlement command sets the bot's settlement.                                                                                                                                                                                         |
+| Breach           | 30 credits at 50% odds (`HACK_BREACH_COST_CREDITS`, `HACK_BREACH_CHANCE_PERCENT` in `src/engine/hackBreach.ts`). Expected cost to hack a bot: 30 / 0.5 = **60 credits**.                                                                                                                                |
+| Freighter floor  | A universe with at least one profitable port pair offers at least **6** freighters (`MIN_FREIGHTERS`): extra freighters are added to ports that already have a profitable route. A universe where no pair is profitable seeds none (see Known gaps).                                                    |
+| Editing          | A hacked bot's editor opens from anywhere, because the bot is under remote control. Breaching still needs the ship at the bot's port.                                                                                                                                                                   |
+| Reused answers   | A script run is a pure function of the script and what it can see, so the evaluator reuses the answer to a repeated situation (same bot, port, hold, prices, lanes, notes). A script that mentions `random` is never reused.                                                                            |
+
+## Expected income per trip
+
+One trip is one buy at the home port and one sale at the away port. For a bot with batch `Q`, home ask `A` and away bid `B`:
+
+```
+profit per trip = Q × (B − A)
+```
+
+Measured over eight seeded universes with the seeding rule "positive spread only" (before the runtime existed):
 
 | Measure                    | Min   | Median | Max    |
 | -------------------------- | ----- | ------ | ------ |
@@ -37,102 +72,102 @@ Measured over eight seeded universes, with the current seeding (positive spread 
 | Loop length (game seconds) | 1,800 | 18,360 | 56,280 |
 | Credits per game hour      | 2     | 32     | 277    |
 
-Expected breach cost is 30 / 0.5 = **60 credits**. At the median bot that is about **2 game hours** to pay back; at the best bots about 13 minutes. Seeded universes held between **2 and 20 freighters**, so a seed can offer very few. Treat both as the first things to tune once bots really trade (HB-20).
+### Measured on the real runtime (HB-20)
+
+Sixteen seeded universes, every freighter hacked on the skim settlement, real reducer and PyBot VM, one 18,360-second span (5.1 game hours, the median loop):
+
+| Measure                             | Result                                                   |
+| ----------------------------------- | -------------------------------------------------------- |
+| Freighters per universe             | 6 to 20 (14 of 16 seeds); seeds `sol` and `x2` seed none |
+| Credits earned per bot, median      | 191                                                      |
+| Credits earned per bot, mean        | 598                                                      |
+| Credits earned per bot, 10th / 90th | 0 / 1,495                                                |
+| Bots that earned nothing in 5.1 h   | 20 of 160 (12%): long loops that have not sold yet       |
+
+The expected cost to hack a bot is 60 credits (30 at 50%), so a median bot repays a breach inside its first loop and the best bots inside minutes. The earlier estimate of 132 per loop was measured before the 120-second dwell and before the 40-unit hold.
+
+Cost of running the fleet: one real VM run takes about 8 ms because each run parses and checks the script text. A cold 24-game-hour catch-up of 10 bots takes about 1.1 s and of 20 bots about 2.3 s; a repeat takes 30 to 45 ms because of the reused answers.
 
 ## Order of work
 
 ```mermaid
 flowchart LR
-  P[HB-11 pybot/ PR: bot host] --> R[HB-12 driver and turn action]
-  R --> S[HB-13 settlement and ledger]
-  R --> D[HB-14 script dialect and presets]
-  S --> O[HB-15 offline catch-up]
-  S --> F[HB-16 fault surfaces]
-  S --> B[HB-17 StarBot status, pause, resume]
-  D --> V[HB-18 remove text validator]
-  O --> I[HB-19 integration and E2E]
-  F --> I
-  B --> I
-  V --> I
-  I --> T[HB-20 balance and PR handoff]
+  H12[HB-12 plan + types + save + seeding] --> H13[HB-13 script generator]
+  H12 --> H14[HB-14 stepper]
+  H13 --> H15[HB-15 evaluator + wiring]
+  H14 --> H15
+  H15 --> H16[HB-16 UI]
+  H15 --> H17[HB-17 StarBot]
+  H15 --> H18[HB-18 tests]
+  H16 --> H19[HB-19 E2E]
+  H17 --> H19
+  H18 --> H19
+  H19 --> H20[HB-20 balance + PR handoff]
 ```
-
-HB-11 is its own `pybot/` PR. HB-12 to HB-20 are commits on PR #433 after it is rebased on HB-11.
 
 ## Stories
 
-Every story: change only the listed files; run `npx tsc --noEmit` and the named tests; stop and report after two failed attempts at the same gate. Use Haiku 5.5 (medium) unless a story says Sonnet 5.5.
+Every story: change only the listed files; run `npx tsc --noEmit` and the named tests.
 
-### HB-11 — Bot host in the PyBot VM (`pybot/` branch) — Sonnet 5.5
+### HB-11 — Freighter script target — **done** (PR #436)
 
-Read `src/pybot/host/probeHost.ts`, `probeRecords.ts` and `src/pybot/limits.ts` first; the bot host mirrors the probe host.
+`pybot.v1.freighter` (`log`, `notes`, `route`, `trade`), `runFreighterScript`, the Check target and the pure multi-trip test in `src/pybot/host/freighterRoutes.test.ts`.
 
-- Files: `src/pybot/host/botHost.ts`, `botRecords.ts`, `src/pybot/verbs/table.ts` (bot verbs), `src/pybot/limits.ts` (`BOT_VM_LIMITS` equal to the probe limits), docs and tests under `tests/pybot/`.
-- Verbs: `buy(symbol, qty, account)`, `sell(symbol, qty, account)`, `travel(node_id)`, plus read-only `bot.node`, `bot.cargo`, `quote(symbol)`. The `account` argument is passed to the host as a string and is not interpreted by the VM.
-- Check mode rejects unknown verbs and missing arguments with the same diagnostics the probe host uses.
-- Tests: host run (ok, fault, over-budget), Check rejections, determinism (same memory and seed give the same result), and no access to game state outside the records passed in (copy the `noGameStateEscape` pattern).
+### HB-12 — Bot state, settlement setting, ledger kinds, save, seeding — **done**
 
-### HB-12 — Driver and turn action
+- Files: `hackBot.types.ts`, `hackBotSave.ts`, `hackBotSeeding.ts`, `transitFinancial.types.ts`, `src/lib/saveMigrations.hackBots.ts`, `hackBotConstants.ts`.
+- New fields: `seqId`, `nodeId`, `leg`, `cargo`, `settlement`, `nextTurnAtSeconds`, `turnsRun`, `earnedCredits`. `phaseSeconds` is removed.
+- Tests: save round trip, hostile records dropped, migration re-seeds, `SAVE_BUDGET_BYTES` holds.
 
-- Files: `src/lib/hackBotRuntime.ts`, `src/hooks/` driver call from the existing tick path, `src/engine/gameStateMachine.hackBots.ts` (`HACK_BOT_TURN`), `src/engine/commands.ts`.
-- One pure step per bot: read the bot's node and quotes, run the VM with `BOT_VM_LIMITS`, return the planned trade or move and the new `memory`. The action applies it; the VM never mutates state.
-- A hacked, `ACTIVE` bot at a node it can act on takes one turn per dwell. Unhacked bots only follow their route.
-- Tests: step is pure (deep-frozen input), a fault leaves the other bots untouched, `HACK_BOT_TURN` is a no-op for an unhacked, paused or faulted bot.
+### HB-13 — Script generator — **done**
 
-### HB-13 — Settlement and ledger
+- Files: `hackBotTemplates.ts` (`defaultScriptOf(bot, world)`), `src/lib/pybotFreighterScript.test.ts`.
+- Output: hop comments, `STOPS`, a stop index in `notes` so a path that revisits a port (`A B C B`) does not bounce, explicit `from pybot.v1.freighter import ...`.
+- Tests: every seeded script passes `checkSource` (target `freighter`) and runs under `runFreighterScript`.
 
-- Files: `src/engine/hackBotSettlement.ts`, `src/engine/hackBotExecutor.ts`, `transitFinancial.types.ts` (`HACK_BOT_PAYOUT`).
-- Each trade settles at the quote. `resolveSettlementAccount` runs at settlement; `null` faults the bot. Full redirection pays the player on both legs; net skim charges the unlimited dummy account on the buy and pays the player on the sell.
-- A player-settled buy with too few credits faults the bot ("insufficient credits"). One ledger line per trade, named by bot, through `applyCreditDelta`.
-- Tests: both modes, an unknown account, low funds, ledger balance equals credits, `totalCreditsEarned` counts sell income only, no change to port stock or prices.
+### HB-14 — The stepper — **done**
 
-### HB-14 — Script dialect and presets
+- Files: `hackBotStepper.ts`, `hackBotContext.ts`, `hackBotCommands.ts`, `hackBotSettlement.ts`, `hackBotTurn.types.ts`, `npcEngine.ts` (`entityTurnRngScope`).
+- `advanceHackBots(state, evaluate, seconds)`: event-driven, canonical order, no `Date`, no `Math.random`, no input mutation.
+- Wired into `TICK`, `TIME_SKIP_CLICK` and `resolveOfflineProgression`.
+- Tests: arrival, dwell, run cap, each command, each fault, settlement per mode, ledger, cap and re-anchor.
 
-- Files: `src/engine/hackBotTemplates.ts`, `src/lib/hackBotPresets.ts` and their tests.
-- Rewrite the generated script and the six presets in the HB-11 syntax. Every preset must pass the real Check.
-- Tests: each preset passes Check and runs one turn on a fixture bot without a fault; the generated script for a seeded bot trades its own symbol between its own ports.
+### HB-15 — Evaluator and wiring — **done**
 
-### HB-15 — Offline catch-up
+- Files: `src/lib/pybotFreighterRunner.ts`, `src/lib/pybotRng.ts` (shared with probes), `src/game/gameReducer.ts`, `src/engine/engineEnv.ts`, `src/hooks/usePersistentGame.ts`, `src/lib/pybotOfflineRunner.ts`.
+- Tests: fog (the host context holds only the bot's own port), TICK vs offline parity, an identical rerun.
 
-- Files: `src/engine/offlineProgression.ts`, `src/lib/hackBotRuntime.ts`.
-- On return, run every missed turn through the same step as a live tick, up to 24 game hours.
-- Tests: a property test that live ticks and offline catch-up over the same span give the same bot state and ledger; the cap holds; a save with no hacked bots is unchanged.
+### HB-16 — Hacked Bots UI — **done**
 
-### HB-16 — Fault surfaces
+- Files: `HackedBotsTab.tsx`, `HackedBotParts.tsx`, `HackBotEditorScreen.tsx`, `HackBotGuidePanel.tsx`, `src/lib/hackBotPresets.ts`, `src/lib/pybotFreighterCheck.ts`, `src/lib/hackBotView.ts`, the sub-tab and desktop-rail fault badge, the Comms ▸ Log line (`stateLogger.ts`, `logDiffMessages.ts`), stories.
+- A settlement control, fault surfaces, Arm through the real Check, presets in the new dialect.
 
-- Files: `src/lib/shellTabs.ts` and `ShellTabTrigger` badge wiring, Comms ▸ Log formatting (`logPybot.ts` or a new `logHackBots.ts`), `HackedBotsTab.tsx`.
-- Badge counts faulted bots; a Log line is written once per fault; the row keeps its status pill and `Line N`. Restoring the default script or re-arming clears the badge.
-- Tests: badge appears and clears; one log line per fault, not per tick; geometry at 390×844.
+### HB-17 — StarBot — **done**
 
-### HB-17 — StarBot status, pause and resume
+- Follow the `new-starbot-command` skill. Read-only status, list, fault and earnings; pause and resume; settlement.
+- Tests: the generated `docs/starbot/COMMANDS.md`, planner tests.
 
-- Follow the `new-starbot-command` skill. Files: `src/lib/copilotHack*.ts`, `src/starbot/reference/referenceHacks.ts`, `docs/starbot/COMMANDS.md` (generated), engine actions `HACK_BOT_PAUSE` and `HACK_BOT_RESUME` in `commands.ts`.
-- Read-only: list hacked bots, one bot's status and last fault, recent earnings. Pause and resume ask for confirmation.
-- Tests: the generated command reference, planner plans for each command, reducer actions.
+### HB-18 — Engine multi-trip and property tests — **done**
 
-### HB-18 — Remove the text validator
+- Files: `src/engine/hackBotTrips.test.ts`, `hackBotAutomation.integration.test.ts`, `hackBot.property.test.ts`.
+- Three freighters (3-port loop, 2-port back and forth, 4-port ring) through the real reducer, stepper, ledger and PyBot VM, for 5 then 20 sales each: no faults, stops in order, exact dwell plus lane-time arrivals, cargo conservation, exact books, ledger lines match payouts, TICK vs offline identical, identical rerun.
 
-- Files: `src/engine/hackBotExecutor.ts`, `src/lib/hackBotScriptCheck.ts`, the editor wiring.
-- Delete the regex account scan and `retargetSettlementAccount`'s text rewrite. The editor's Arm uses the real Check; "replace settlement account" becomes an edit to the account argument made through the real parser.
-- Tests: the reassignment bypass (`ACCT = "EVIL"` then a conditional `ACCT = "PLAYER_ACCT"`) is refused at run time, not by text scanning.
+### HB-19 — E2E — **done**
 
-### HB-19 — Integration and E2E
-
-- Files: `src/engine/hackBotAutomation.integration.test.ts`, `tests/e2e/hack-bots.spec.ts`.
-- Integration: breach, arm, tick, trade, ledger line, save and reload, offline catch-up, and a legacy save.
-- E2E at 390×844 and 1280×800: breach a freighter, arm a preset, watch credits and the Log, reload, see the same state; no `console.error`.
-- Property: map visibility (`revealedNodeIds`, `scannedSystemIds`, `universeEdges`) is identical before and after any bot turn.
+- Files: `tests/e2e/hack-bots.spec.ts` at 390×844 and 1280×800: breach, arm, watch credits and the Log, fault pill, reload.
 
 ### HB-20 — Balance and PR handoff
 
-- Re-run the income measurement above on the real runtime, then choose breach cost, odds and dwell; keep them in one constants block.
-- Decide the minimum freighters per universe (a seed with 2 freighters is too few).
-- Investigate the SonarCloud "Reliability Rating on New Code" failure on #433.
-- Rewrite the PR description (summary, pseudocode, diagrams, risks) and run the audit bundle once.
+- Re-measure income on the real runtime (done, above), set the freighter floor (done), fix the SonarCloud finding, rewrite the PR description, run the audit bundle once.
 
 ## Known gaps
 
 - Bot trades do not move the market (decided). Add the hook, not the behaviour.
 - The encounter banner is hub-only (decided).
-- A universe can seed very few freighters; HB-20 owns this.
+- An engine-detected fault has no script line, because `FreighterCommand` does not carry the span of the returned command. Carrying it is a small `pybot/` PR.
 - `NPC_DUMMY` remains an internal id.
+- A universe with no profitable port pair seeds no freighters (`sol` and `x2` of the sixteen measured seeds). This is a universe-size balance issue: with so few Spaceports the ask-to-bid gap swallows every price difference. A universe with hundreds of Spaceports will always have profitable pairs. Do not paper over it with fallback routes.
+- Scale: seeding is two freighters per Spaceport. A bot is about 400 to 500 bytes of save, so 300 Spaceports would be about 270 KB against the 166 KB `SAVE_BUDGET_BYTES`, and a cold catch-up of 600 bots would take about a minute. A universe of that size needs a fixed fleet size or per-cluster counts, and either a lazy catch-up of unhacked bots or a compile-once VM entry point (a `pybot/` PR).
+- Faults that happen during an offline catch-up show on the tab badge and the status pill but write no Log line, because the Log records live reducer actions.
+- A freighter's `log.*` output is not kept: the script runs inside the reducer, which writes no VM log.
+- A `player`-settled bot can spend the player down to a few credits; only a buy the player cannot afford faults.

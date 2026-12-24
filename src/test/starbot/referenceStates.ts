@@ -10,23 +10,32 @@ import { buildCopilotState } from '@/test/copilotFixture';
 import type { ReferenceScenario } from '@/starbot/reference/referenceTypes';
 
 /** A freighter drifting at the ship's node (`sol`), breached or not. */
-function freighterAtSol(hijacked: boolean): HackBotRecord {
+function freighterAtSol(hijacked: boolean, overrides: Partial<HackBotRecord> = {}): HackBotRecord {
   return {
     ...createSeededHackBot({
       id: 'bot-freighter',
       name: 'Freighter Bot',
       archetype: 'arbitrage',
+      seqId: 1,
       route: ['sol', 'alpha-ring-port'],
-      phaseSeconds: 0,
-      homePortId: 'sol-earth-port',
+      firstTurnAtSeconds: 0,
+      homePortId: 'sol',
       awayPortId: 'alpha-ring-port',
       symbol: 'ORE',
       dummyAccountLabel: 'ACCT-ABC-904',
       batchQty: 5,
     }),
     hijacked,
+    ...overrides,
   };
 }
+
+const FAULT_DUMP = {
+  line: 7,
+  trace: 'NameError: name x is not defined',
+  memorySnapshot: {},
+  capturedAtMs: 0,
+};
 
 const SCANNED_EARTH = { selectedBodyId: 'sol-earth', scannedBodyIds: ['sol-earth'] } as const;
 
@@ -112,6 +121,11 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
     }),
   hackBot: () => buildCopilotState({ hackBots: [freighterAtSol(false)] }),
   hackedBot: () => buildCopilotState({ hackBots: [freighterAtSol(true)] }),
+  faultedBot: () =>
+    buildCopilotState({
+      hackBots: [freighterAtSol(true, { status: 'FAULT', lastFaultDump: FAULT_DUMP })],
+    }),
+  pausedBot: () => buildCopilotState({ hackBots: [freighterAtSol(true, { status: 'IDLE' })] }),
   market: () =>
     buildCopilotState({ gamePhase: 'SPACEPORT_MARKET', credits: 100_000, cargo: { Fe: 10 } }),
   bank: () => buildCopilotState({ gamePhase: 'SPACEPORT_BANK', credits: 100_000 }),

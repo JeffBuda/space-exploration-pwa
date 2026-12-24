@@ -129,8 +129,15 @@ same thing; the first is the canonical form.
 | **hack bot**<br>`hack_breach` | Breaches the freighter docked at your node for 30 credits: a d100 roll of 50 or less hacks it. A miss leaves it as it was. | `HACK_BOT_BREACH` | Yes. Asks "Proceed?". | `hack bot` · `breach transponder` |
 | **show bot script**<br>`hack_script` | Shows the script of the hacked freighter at your node. | — | No. Answers at once. | `show bot script` · `list bot script` · `read bot script` |
 | **save bot script to note**<br>`hack_copy_script` | Saves the hacked freighter's script to a new note. | `HACK_BOT_COPY_TO_NOTE` | Yes. Asks "Proceed?". | `save bot script to note` · `copy bot script to note` |
-| **clear bot script**<br>`hack_disable` | Replaces the script with one that does nothing on each tick, and saves it. | `HACK_BOT_ARM` | Yes. Asks "Proceed?". | `clear bot script` · `disable bot` |
-| **replace settlement account**<br>`hack_swap_account` | Replaces the freighter's own settlement account in the script with yours. | `HACK_BOT_ARM` | Yes. Asks "Proceed?". | `replace settlement account` · `use my account for settlement` |
+| **clear bot script**<br>`hack_disable` | Replaces the script with one that waits at its port and does nothing, and saves it. | `HACK_BOT_ARM` | Yes. Asks "Proceed?". | `clear bot script` · `disable bot` |
+| **replace settlement account**<br>`hack_swap_account` | Sets the hacked freighter's settlement to your account: you pay for each load and receive the whole sale. | `HACK_BOT_SET_SETTLEMENT` | Yes. Asks "Proceed?". | `replace settlement account` · `use my account for settlement` |
+| **skim bot profit**<br>`hack_skim` | Sets the hacked freighter's settlement to a skim: its own account pays for each load and you receive the profit of each sale. | `HACK_BOT_SET_SETTLEMENT` | Yes. Asks "Proceed?". | `skim bot profit` · `use skim settlement` |
+| **list hacked bots**<br>`hack_list` | Lists every bot you have hacked with its status, place, hold, settlement and earnings. | — | No. Answers at once. | `list hacked bots` · `show hacked bots` |
+| **bot status**<br>`hack_status` | Shows the status of the hacked freighter docked at your node. | — | No. Answers at once. | `bot status` · `show bot status` |
+| **bot fault**<br>`hack_fault` | Lists the hacked bots that are faulted, with the line and the cause. | — | No. Answers at once. | `bot fault` · `show bot faults` |
+| **bot earnings**<br>`hack_earnings` | Shows what each hacked bot has earned for you. | — | No. Answers at once. | `bot earnings` · `show bot earnings` |
+| **pause bots**<br>`hack_pause` | Pauses every running hacked bot. A bot finishes a flight under way, then waits. | `HACK_BOT_PAUSE` | Yes. Asks "Proceed?". | `pause bots` · `pause hacked bots` |
+| **resume bots**<br>`hack_resume` | Resumes every paused hacked bot. | `HACK_BOT_RESUME` | Yes. Asks "Proceed?". | `resume bots` · `resume hacked bots` |
 
 ## Port and trading
 

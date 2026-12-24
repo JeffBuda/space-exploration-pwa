@@ -20,7 +20,7 @@ import {
 import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '@/lib/logStorage';
 import { withUnlockedAchievements } from '@/lib/achievements';
 import { createSaveScheduler, type SaveScheduler } from '@/lib/saveScheduler';
-import { gameReducer } from '@/game/gameReducer';
+import { gameHackBotTurns, gameReducer } from '@/game/gameReducer';
 import { hydratePyBotConsole } from '@/lib/pybotConsole';
 import { hydratePyBotLibrary } from '@/lib/pybotLibrary';
 import {
@@ -257,7 +257,8 @@ export function usePersistentGame(): UsePersistentGameReturn {
         saved.lastTimestampMs,
         false,
         createPyBotProbeTurnEvaluator(hydratedState, () => Date.now()),
-        createPyBotOfflineAdvancer()
+        createPyBotOfflineAdvancer(),
+        gameHackBotTurns
       );
       const finalState = withUnlockedAchievements(resolution.state);
       setState(finalState);
@@ -287,7 +288,8 @@ export function usePersistentGame(): UsePersistentGameReturn {
           saved.lastTimestampMs,
           false,
           createPyBotProbeTurnEvaluator(hydratedState, () => Date.now()),
-          createPyBotOfflineAdvancer()
+          createPyBotOfflineAdvancer(),
+          gameHackBotTurns
         );
         setState(withUnlockedAchievements(resolution.state));
         logOfflineContractExpiries(resolution, stateRef.current);

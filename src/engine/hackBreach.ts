@@ -7,7 +7,7 @@
 import { createScopedRng, randomIntInclusive } from './codexNaming';
 import type { GameState } from './gameStateMachine.types';
 import type { HackBotRecord, LocatedHackBot } from './hackBot.types';
-import { locateHackBots } from './hackBotRoute';
+import { locateHackBots } from './hackBotFleet';
 
 /** A breach succeeds when the d100 roll is at or below this value (1..100). */
 export const HACK_BREACH_CHANCE_PERCENT = 50;

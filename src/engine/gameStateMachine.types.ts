@@ -5,7 +5,7 @@
  * creating a circular dependency on the reducer module.
  */
 import type { RouteEdge, StarNode } from './mapTypes';
-import type { HackBotRecord } from './hackBot.types';
+import type { HackBotRecord, HackBotSettlement } from './hackBot.types';
 import type { NoteDoc, NoteDocPatch } from './notes.types';
 import type {
   ActiveProbe,
@@ -433,7 +433,10 @@ export type GameAction =
   | { type: 'NOTE_DELETE'; payload: { id: string } }
   | { type: 'HACK_BOT_ARM'; payload: { botId: string; source: string; isRestoredDefault: boolean } }
   | { type: 'HACK_BOT_COPY_TO_NOTE'; payload: { botId: string; currentEditorSource: string } }
-  | { type: 'HACK_BOT_BREACH'; payload: { botId: string } };
+  | { type: 'HACK_BOT_BREACH'; payload: { botId: string } }
+  | { type: 'HACK_BOT_SET_SETTLEMENT'; payload: { botId: string; settlement: HackBotSettlement } }
+  | { type: 'HACK_BOT_PAUSE'; payload: { botId: string } }
+  | { type: 'HACK_BOT_RESUME'; payload: { botId: string } };
 
 /** Dispatch signature shared by the hooks layer and screen components. */
 export type GameDispatch = (action: GameAction) => void;

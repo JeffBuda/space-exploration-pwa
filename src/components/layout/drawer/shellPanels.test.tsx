@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { deliveryItem } from '@/test/deliveryItem';
 import { FINANCIALS } from '@/test/financialsView';
 import { makeLoanView } from '@/test/loanViews';
+import { locatedTestBot } from '@/test/hackBotFixtures';
+import { checkFreighterScript } from '@/lib/pybotFreighterCheck';
 import { renderShellPanel } from './shellPanels';
 
 const ctx = (keyboardOpen = false, showDeveloper = false) => ({
@@ -137,5 +139,24 @@ describe('renderShellPanel', () => {
       )
     );
     expect(screen.queryByRole('radio', { name: 'Developer' })).not.toBeInTheDocument();
+  });
+
+  it('Comms shows how many hacked bots are stopped on a fault beside Hacked Bots', () => {
+    const fault = { line: 2, trace: 't', memorySnapshot: {}, capturedAtMs: 1 };
+    const hackedBots = {
+      bots: [
+        locatedTestBot({ id: 'a', status: 'FAULT', lastFaultDump: fault }),
+        locatedTestBot({ id: 'b', status: 'ACTIVE' }),
+      ],
+      placeLabel: (id: string) => id,
+      checkScript: checkFreighterScript,
+      onArmScript: vi.fn(),
+      onCopyToNote: vi.fn(),
+      onSetSettlement: vi.fn(),
+      onPause: vi.fn(),
+      onResume: vi.fn(),
+    };
+    render(renderShellPanel('hackedBots', { hackedBots }, ctx()));
+    expect(screen.getByRole('radio', { name: 'Hacked Bots (1)' })).toBeChecked();
   });
 });

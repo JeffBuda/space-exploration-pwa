@@ -124,6 +124,25 @@ describe('StageRail', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it('counts the hacked bots stopped on a fault on the Hacked Bots tab only', () => {
+    renderRail({ tabs: ['cargo', 'hackedBots'], botFaults: 2 });
+    const badge = screen.getByTestId('bot-fault-badge');
+    expect(badge).toHaveTextContent('2');
+    expect(badge).toHaveAccessibleName('2 bot faults');
+    expect(screen.getByRole('tab', { name: 'Hacked Bots' })).toContainElement(badge);
+    expect(screen.getByRole('tab', { name: 'Cargo' })).not.toContainElement(badge);
+  });
+
+  it('shows no fault badge when no bot is stopped, and singular wording for one', () => {
+    renderRail({ tabs: ['cargo', 'hackedBots'] });
+    expect(screen.queryByTestId('bot-fault-badge')).not.toBeInTheDocument();
+  });
+
+  it('words a single fault in the singular', () => {
+    renderRail({ tabs: ['cargo', 'hackedBots'], botFaults: 1 });
+    expect(screen.getByTestId('bot-fault-badge')).toHaveAccessibleName('1 bot fault');
+  });
+
   it('forwards gripper changes and reset to the shell', () => {
     const { onHeightChange, onHeightReset } = renderRail({ open: true, heightPx: 280 });
     const gripper = screen.getByTestId('drawer-gripper');

@@ -6,6 +6,7 @@
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { resolveOfflineProgression, type PyBotOfflineAdvancer } from '@/engine/offlineProgression';
+import type { HackBotTurnEvaluator } from '@/engine/hackBotTurn.types';
 import type { ProbeTurnEvaluator } from '@/engine/probe.types';
 import { gameReducer } from '@/game/gameReducer';
 import { lookup } from '@/lib/records';
@@ -32,7 +33,8 @@ function destinationHasSpaceportOf(state: GameState): boolean {
 function finishRemainingOffline(
   state: GameState,
   remainingSeconds: number,
-  evaluateProbeTurn?: ProbeTurnEvaluator
+  evaluateProbeTurn?: ProbeTurnEvaluator,
+  evaluateHackBotTurn?: HackBotTurnEvaluator
 ): GameState {
   if (remainingSeconds <= MIN_TICK_SECONDS) return state;
   const baseMs = 1_000;
@@ -41,7 +43,9 @@ function finishRemainingOffline(
     baseMs + remainingSeconds * 1000,
     baseMs,
     destinationHasSpaceportOf(state),
-    evaluateProbeTurn
+    evaluateProbeTurn,
+    undefined,
+    evaluateHackBotTurn
   ).state;
 }
 
@@ -64,14 +68,15 @@ function runOfflinePyBotLoop(
   initial: GameState,
   elapsedSeconds: number,
   reduce: PyBotStepReducer,
-  evaluateProbeTurn?: ProbeTurnEvaluator
+  evaluateProbeTurn?: ProbeTurnEvaluator,
+  evaluateHackBotTurn?: HackBotTurnEvaluator
 ): GameState {
   if (initial.pybot.mode !== 'ACTIVE' || initial.pybot.source.trim() === '') {
-    return finishRemainingOffline(initial, elapsedSeconds, evaluateProbeTurn);
+    return finishRemainingOffline(initial, elapsedSeconds, evaluateProbeTurn, evaluateHackBotTurn);
   }
   const checked = checkPyBotScript(initial.pybot.source);
   if (!checked.ok) {
-    return finishRemainingOffline(initial, elapsedSeconds, evaluateProbeTurn);
+    return finishRemainingOffline(initial, elapsedSeconds, evaluateProbeTurn, evaluateHackBotTurn);
   }
 
   const endElapsed = initial.elapsedSeconds + elapsedSeconds;
@@ -124,7 +129,7 @@ function runOfflinePyBotLoop(
   }
 
   const leftover = endElapsed - current.elapsedSeconds;
-  return finishRemainingOffline(current, leftover, evaluateProbeTurn);
+  return finishRemainingOffline(current, leftover, evaluateProbeTurn, evaluateHackBotTurn);
 }
 
 function computeOfflineStepDelta(
@@ -155,6 +160,6 @@ function computeOfflineStepDelta(
 export function createPyBotOfflineAdvancer(
   reduce: PyBotStepReducer = gameReducer
 ): PyBotOfflineAdvancer {
-  return (state, elapsedSeconds, evaluateProbeTurn) =>
-    runOfflinePyBotLoop(state, elapsedSeconds, reduce, evaluateProbeTurn);
+  return (state, elapsedSeconds, evaluateProbeTurn, evaluateHackBotTurn) =>
+    runOfflinePyBotLoop(state, elapsedSeconds, reduce, evaluateProbeTurn, evaluateHackBotTurn);
 }

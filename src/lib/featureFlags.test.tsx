@@ -29,6 +29,7 @@ vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import { App } from '@/App';
+import { noop } from '@/lib/noop';
 
 const mockUsePersistentGame = vi.mocked(usePersistentGame);
 const cwd = process.cwd();
@@ -269,10 +270,13 @@ describe('BottomDrawer tabs', () => {
               ? {
                   hackedBots: {
                     bots: [],
-                    playerNodeId: 'sol',
-                    onArmScript: () => undefined,
+                    placeLabel: (nodeId: string) => nodeId,
+                    onArmScript: noop,
                     checkScript: () => null,
-                    onCopyToNote: () => undefined,
+                    onCopyToNote: noop,
+                    onSetSettlement: noop,
+                    onPause: noop,
+                    onResume: noop,
                   },
                 }
               : tab === 'pybot'

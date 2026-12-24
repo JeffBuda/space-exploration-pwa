@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { LocatedHackBot } from '@/engine/hackBot.types';
 import { HACK_BOT_PRESETS } from '@/lib/hackBotPresets';
-import { checkHackBotScript } from '@/lib/hackBotScriptCheck';
+import { checkFreighterScript } from '@/lib/pybotFreighterCheck';
 import { locatedTestBot } from '@/test/hackBotFixtures';
 import { HackBotEditorScreen } from './HackBotEditorScreen';
 import { expectNoNpcWord } from '@/test/noNpcCopy';
@@ -12,7 +12,7 @@ const BOT = locatedTestBot();
 
 function renderEditor(bot: LocatedHackBot = BOT) {
   const handlers = { onArmScript: vi.fn(), onCopySourceToNote: vi.fn(), onClose: vi.fn() };
-  render(<HackBotEditorScreen bot={bot} checkScript={checkHackBotScript} {...handlers} />);
+  render(<HackBotEditorScreen bot={bot} checkScript={checkFreighterScript} {...handlers} />);
   return handlers;
 }
 
@@ -41,6 +41,15 @@ describe('HackBotEditorScreen', () => {
 
     expect(onArmScript).not.toHaveBeenCalled();
     expect(screen.getByText('The script is empty.')).toBeInTheDocument();
+  });
+
+  it('blocks a script the real Check refuses and says which line to fix', () => {
+    const { onArmScript } = renderEditor();
+    fireEvent.change(script(), { target: { value: 'def main():\n    return (1 +\n' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Arm / Commit' }));
+
+    expect(onArmScript).not.toHaveBeenCalled();
+    expect(screen.getByText(/^Line \d+: /)).toBeInTheDocument();
   });
 
   it('Restore Default fills only the buffer and does not arm', async () => {

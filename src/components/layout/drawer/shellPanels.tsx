@@ -1,4 +1,5 @@
 import type { DrawerTabId } from '@/lib/featureFlags';
+import { faultedHackBotCount } from '@/lib/hackBotView';
 import { shellTabFor } from '@/lib/shellTabs';
 import { CargoTab } from './CargoTab';
 import { renderDrawerPanel, type PanelRenderer } from './drawerPanels';
@@ -40,7 +41,12 @@ export function renderShellPanel(
   ctx: ShellPanelContext
 ) {
   return (
-    <ShellPanelFrame tab={shellTabFor(panel)} panel={panel} ctx={ctx}>
+    <ShellPanelFrame
+      tab={shellTabFor(panel)}
+      panel={panel}
+      ctx={ctx}
+      badges={{ hackedBots: faultedHackBotCount(data.hackedBots?.bots ?? []) }}
+    >
       {SHELL_SECTIONS[panel](data, ctx.onCollapse)}
     </ShellPanelFrame>
   );

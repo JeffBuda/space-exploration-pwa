@@ -1,213 +1,102 @@
 import { describe, expect, it } from 'vitest';
 import { deepFreeze } from '@/test/deepFreeze';
+import { seededTestBot, TEST_WORLD } from '@/test/hackBotFixtures';
 import {
   applyHackBotFault,
-  armHackBotScript,
   armedScriptOf,
+  armHackBotScript,
+  armRefusal,
   commitRestoredDefault,
-  readHackBotSource,
-  resolveSettlementAccount,
-  validateHackBotScript,
 } from './hackBotExecutor';
-import { createSeededHackBot, defaultScriptOf } from './hackBotTemplates';
-import type { HackBotRecord } from './hackBot.types';
+import { defaultScriptOf, disabledHackBotScript } from './hackBotTemplates';
 
-const LABEL = 'ACCT-ABC-904';
+const CUSTOM = 'def main():\n    return None\n';
 
-/** A trading script whose buy and sell settle to the given account values, bound as constants. */
-function scriptWith(buyAccount: string, sellAccount: string): string {
-  return [
-    'HOME_PORT = "sol-earth-port"',
-    'AWAY_PORT = "alpha-ring-port"',
-    'SYMBOL = "ORE"',
-    `BUY_ACCT = ${JSON.stringify(buyAccount)}`,
-    `SELL_ACCT = ${JSON.stringify(sellAccount)}`,
-    'def on_tick(ctx, mem):',
-    '    if ctx.node == HOME_PORT:',
-    '        buy(HOME_PORT, SYMBOL, 5, BUY_ACCT)',
-    '        warp_toward(AWAY_PORT)',
-    '    elif ctx.node == AWAY_PORT:',
-    '        sell(AWAY_PORT, SYMBOL, 5, SELL_ACCT)',
-    '        warp_toward(HOME_PORT)',
-  ].join('\n');
-}
-
-function seededBot(): HackBotRecord {
-  return deepFreeze(
-    createSeededHackBot({
-      id: 'bot-1',
-      name: 'Freighter Bot 1',
-      archetype: 'arbitrage',
-      route: ['sol-earth-port', 'alpha-ring-port'],
-      phaseSeconds: 0,
-      homePortId: 'sol-earth-port',
-      awayPortId: 'alpha-ring-port',
-      symbol: 'ORE',
-      dummyAccountLabel: LABEL,
-      batchQty: 5,
-    })
-  );
-}
-
-describe('resolveSettlementAccount', () => {
-  it('recognises the dummy account and its own label as NPC_DUMMY', () => {
-    expect(resolveSettlementAccount('NPC_DUMMY')).toBe('NPC_DUMMY');
-    expect(resolveSettlementAccount(LABEL, LABEL)).toBe('NPC_DUMMY');
-  });
-
-  it('recognises the player account and its alias as PLAYER_PRIMARY', () => {
-    expect(resolveSettlementAccount('PLAYER_PRIMARY')).toBe('PLAYER_PRIMARY');
-    expect(resolveSettlementAccount('PLAYER_ACCT')).toBe('PLAYER_PRIMARY');
-  });
-
-  it('rejects unknown, empty and prototype-like strings', () => {
-    expect(resolveSettlementAccount('ACCT-ZZZ-000', LABEL)).toBeNull();
-    expect(resolveSettlementAccount('')).toBeNull();
-    expect(resolveSettlementAccount('constructor')).toBeNull();
-    expect(resolveSettlementAccount('__proto__')).toBeNull();
-  });
-
-  it('does not accept the label when none was supplied for the bot', () => {
-    expect(resolveSettlementAccount(LABEL)).toBeNull();
+describe('armedScriptOf', () => {
+  it('is the generated default until the player overrides it', () => {
+    const bot = seededTestBot({ hijacked: true });
+    expect(armedScriptOf(bot, TEST_WORLD)).toBe(defaultScriptOf(bot, TEST_WORLD));
+    expect(armedScriptOf({ ...bot, armedScriptSource: CUSTOM }, TEST_WORLD)).toBe(CUSTOM);
   });
 });
 
-describe('validateHackBotScript', () => {
-  it('accepts full redirection, with the player on both buy and sell', () => {
-    expect(validateHackBotScript(scriptWith('PLAYER_PRIMARY', 'PLAYER_PRIMARY'), LABEL)).toEqual({
-      ok: true,
-    });
-  });
-
-  it('accepts net-proceeds skim, with the dummy on buy and the player on sell', () => {
-    expect(validateHackBotScript(scriptWith('NPC_DUMMY', 'PLAYER_PRIMARY'), LABEL)).toEqual({
-      ok: true,
-    });
-  });
-
-  it('accepts the generated default script for its own dummy label', () => {
-    expect(validateHackBotScript(defaultScriptOf(seededBot()), LABEL)).toEqual({ ok: true });
-  });
-
-  it('rejects an empty or whitespace-only script', () => {
-    expect(validateHackBotScript('   \n')).toMatchObject({ ok: false });
-  });
-
-  it('rejects a script without def on_tick', () => {
-    const result = validateHackBotScript('buy(HOME, "X", 1, "PLAYER_PRIMARY")');
-    expect(result).toMatchObject({ ok: false });
-  });
-
-  it('rejects a disallowed verb', () => {
-    const result = validateHackBotScript(
-      'def on_tick(ctx, mem):\n    transfer_credits("PLAYER_PRIMARY", 500)',
-      LABEL
-    );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.reason).toContain('transfer_credits');
-  });
-
-  it('rejects a second function definition', () => {
-    const result = validateHackBotScript(
-      'def on_tick(ctx, mem):\n    pass\ndef helper():\n    pass',
-      LABEL
-    );
-    expect(result).toMatchObject({ ok: false });
-  });
-
-  it('rejects a trade settled to an unknown account', () => {
-    const result = validateHackBotScript(scriptWith('ACCT-ZZZ-000', 'PLAYER_PRIMARY'), LABEL);
-    expect(result).toMatchObject({ ok: false });
-  });
-
-  it('rejects a trade whose account name is never bound to a string', () => {
-    const script = scriptWith('PLAYER_PRIMARY', 'PLAYER_PRIMARY').replace(
-      'buy(HOME_PORT, SYMBOL, 5, BUY_ACCT)',
-      'buy(HOME_PORT, SYMBOL, 5, MYSTERY_ACCT)'
-    );
-    expect(validateHackBotScript(script, LABEL)).toMatchObject({ ok: false });
-  });
-
-  it('rejects a trade with no account argument', () => {
-    const result = validateHackBotScript('def on_tick(ctx, mem):\n    sell(AWAY)', LABEL);
-    expect(result).toMatchObject({ ok: false });
-  });
-
-  it('ignores a disallowed name that only appears inside a comment', () => {
-    const script = `# print(secret)\n${scriptWith('PLAYER_PRIMARY', 'PLAYER_PRIMARY')}`;
-    expect(validateHackBotScript(script, LABEL)).toEqual({ ok: true });
+describe('armRefusal', () => {
+  it('refuses an empty script and an oversized one, and judges nothing else', () => {
+    expect(armRefusal('   ')).toBe('The script is empty.');
+    expect(armRefusal(`# ${'x'.repeat(33 * 1024)}`)).toBe('The script is too long.');
+    expect(armRefusal('this is not even python')).toBeNull();
   });
 });
 
 describe('armHackBotScript', () => {
-  it('arms a valid script on the bot', () => {
-    const bot = seededBot();
-    const source = scriptWith('PLAYER_PRIMARY', 'PLAYER_PRIMARY');
-    const result = armHackBotScript(bot, source);
-
-    expect(result).toMatchObject({ ok: true, bot: { armedScriptSource: source } });
-    expect(bot.armedScriptSource).toBeUndefined();
+  it('stores a script that differs from the default, and nothing for the default itself', () => {
+    const bot = seededTestBot({ hijacked: true });
+    const armed = armHackBotScript(bot, CUSTOM, TEST_WORLD, 10);
+    expect(armed.armedScriptSource).toBe(CUSTOM);
+    const back = armHackBotScript(armed, defaultScriptOf(bot, TEST_WORLD), TEST_WORLD, 10);
+    expect(back.armedScriptSource).toBeUndefined();
   });
 
-  it('never arms an invalid script and returns the reason', () => {
-    const bot = seededBot();
-    const result = armHackBotScript(bot, 'def on_tick(ctx, mem):\n    print("x")');
+  it('frees a faulted bot and lets it run at once, without touching its memory or hold', () => {
+    const faulted = applyHackBotFault(
+      seededTestBot({
+        hijacked: true,
+        memory: { stop: 1 },
+        nextTurnAtSeconds: 500,
+        cargo: { symbol: 'ORE', qty: 5, costCredits: 50 },
+      }),
+      { line: 3, trace: 'boom', memorySnapshot: {}, capturedAtMs: 0 }
+    );
+    expect(faulted.status).toBe('FAULT');
+    const armed = armHackBotScript(deepFreeze(faulted), CUSTOM, TEST_WORLD, 40);
+    expect(armed.status).toBe('ACTIVE');
+    expect(armed.lastFaultDump).toBeUndefined();
+    expect(armed.nextTurnAtSeconds).toBe(40);
+    expect(armed.memory).toEqual({ stop: 1 });
+    expect(armed.cargo).toEqual(faulted.cargo);
+  });
 
-    expect(result.ok).toBe(false);
-    expect(armedScriptOf(bot)).toBe(defaultScriptOf(bot));
+  it('keeps a paused bot paused, and a bot on a lane keeps its arrival', () => {
+    const leg = { toNodeId: 'alpha-ring-port', arriveAtSeconds: 900 };
+    const armed = armHackBotScript(
+      seededTestBot({ hijacked: true, status: 'IDLE', leg, nextTurnAtSeconds: 1000 }),
+      CUSTOM,
+      TEST_WORLD,
+      40
+    );
+    expect(armed.status).toBe('IDLE');
+    expect(armed.leg).toEqual(leg);
+    expect(armed.nextTurnAtSeconds).toBe(1000);
   });
 });
 
 describe('commitRestoredDefault', () => {
-  it('re-arms the default, resets memory, clears the fault and returns to ACTIVE', () => {
-    const faulted: HackBotRecord = deepFreeze({
-      ...seededBot(),
-      armedScriptSource: 'def on_tick(ctx, mem):\n    pass',
-      memory: { cycle: 9 },
+  it('re-arms the generated default, clears memory and the fault, and runs at once', () => {
+    const bot = seededTestBot({
+      hijacked: true,
+      armedScriptSource: CUSTOM,
+      memory: { stop: 1 },
       status: 'FAULT',
-      lastFaultDump: { line: 3, trace: 'boom', memorySnapshot: {}, capturedAtMs: 1 },
+      nextTurnAtSeconds: 900,
     });
-    const restored = commitRestoredDefault(faulted);
-
-    expect(armedScriptOf(restored)).toBe(defaultScriptOf(faulted));
+    const restored = commitRestoredDefault(bot, TEST_WORLD, 60);
     expect(restored.armedScriptSource).toBeUndefined();
     expect(restored.memory).toEqual({});
-    expect(restored.lastFaultDump).toBeUndefined();
     expect(restored.status).toBe('ACTIVE');
-    expect(restored.hijacked).toBe(false);
-  });
-
-  it('keeps hijacked as the caller specifies', () => {
-    expect(commitRestoredDefault(seededBot(), true).hijacked).toBe(true);
+    expect(restored.nextTurnAtSeconds).toBe(60);
+    expect(restored.hijacked).toBe(true);
   });
 });
 
 describe('applyHackBotFault', () => {
-  it('marks only this bot FAULT, keeps its node and attaches the raw dump', () => {
-    const bot = seededBot();
-    const dump = {
-      line: 5,
-      trace: 'Traceback…\nline 5',
-      memorySnapshot: { held: 2 },
-      capturedAtMs: 42,
-    };
+  it('marks only that bot and keeps its node', () => {
+    const bot = seededTestBot({ hijacked: true });
+    const dump = { line: 9, trace: 'oops', memorySnapshot: {}, capturedAtMs: 1 };
     const faulted = applyHackBotFault(bot, dump);
-
-    expect(faulted.status).toBe('FAULT');
-    expect(faulted.route).toBe(bot.route);
-    expect(faulted.lastFaultDump).toEqual(dump);
-    expect(bot.status).toBe('ACTIVE');
+    expect(faulted).toMatchObject({ status: 'FAULT', nodeId: bot.nodeId, lastFaultDump: dump });
   });
-});
 
-describe('readHackBotSource (fog-of-war guard)', () => {
-  it('returns the raw API system ids without changing the bot', () => {
-    const bot = seededBot();
-    const source = readHackBotSource(bot);
-
-    expect(source).toContain('sol-earth-port');
-    expect(source).toContain('alpha-ring-port');
-    expect(armedScriptOf(bot)).toBe(source);
-    expect(bot.armedScriptSource).toBeUndefined();
+  it('writes a cleared script that waits', () => {
+    expect(disabledHackBotScript()).toContain('return None');
   });
 });

@@ -31,17 +31,23 @@ function seedLegacyHackBots(state: Readonly<Record<string, unknown>>): readonly 
 }
 
 /**
- * Saves from before Comms have no `hackBots` field: they get the freighters their seed generates.
- * A saved list, even an empty one, is kept as it is, keeping each well-formed bot, so one bad
- * record never discards the rest. Notes default to an empty list the same way.
+ * The freighters a save keeps. Saves from before Comms have no `hackBots` field, and saves whose
+ * bots are all in an older record shape (the route-clock freighters of earlier builds) have no
+ * readable bot: both get the freighters their seed generates. A list that is empty, or that has any
+ * well-formed bot, is kept with just its well-formed bots, so one bad record never discards the rest.
  */
+function savedOrSeededHackBots(state: Readonly<Record<string, unknown>>): readonly HackBotRecord[] {
+  if (!Array.isArray(state.hackBots)) return seedLegacyHackBots(state);
+  const kept = parseHackBots(state.hackBots);
+  return state.hackBots.length === 0 || kept.length > 0 ? kept : seedLegacyHackBots(state);
+}
+
+/** Notes default to an empty list the same way. */
 export function withHackBotDefaults(state: unknown): unknown {
   if (!isRecord(state)) return state;
   return {
     ...state,
-    hackBots: Array.isArray(state.hackBots)
-      ? parseHackBots(state.hackBots)
-      : seedLegacyHackBots(state),
+    hackBots: savedOrSeededHackBots(state),
     notesDocs: parseNoteDocs(state.notesDocs),
   };
 }

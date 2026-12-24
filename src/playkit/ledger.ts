@@ -47,4 +47,7 @@ export const INTENT_LEDGER: Record<GameAction['type'], LedgerEntry> = {
   HACK_BOT_ARM: 'internal',
   HACK_BOT_COPY_TO_NOTE: 'internal',
   HACK_BOT_BREACH: 'internal',
+  HACK_BOT_SET_SETTLEMENT: 'internal',
+  HACK_BOT_PAUSE: 'internal',
+  HACK_BOT_RESUME: 'internal',
 };

@@ -28,7 +28,7 @@ import {
   resolveHasSpaceport,
 } from './gameStateMachine.transit';
 import { advanceColonyBuild } from './colony';
-import { advanceHourlyEconomy } from './hourlyEconomy';
+import { advanceFleetAndEconomy } from './fleetEconomy';
 import {
   advanceProbesBySeconds,
   applyProbeStep,
@@ -384,8 +384,9 @@ export function handleTick(env: EngineEnv, state: GameState, action: GameAction)
   // Hourly settlement (colony income, maintenance, loans) on the shared clock before the
   // contract clock advances elapsedSeconds, so ledger timestamps mark the moment inside
   // this tick each hour completed.
-  const settled = advanceHourlyEconomy(
+  const settled = advanceFleetAndEconomy(
     advanceProbesBySeconds(building, deltaSeconds),
+    env.hackBotTurns,
     deltaSeconds
   );
   return advanceContractsBySeconds(settled.state, deltaSeconds);

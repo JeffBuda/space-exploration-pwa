@@ -1,10 +1,10 @@
 import { useRef, useState, type SyntheticEvent } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
-import { HackBotStatusBadge } from '@/components/layout/drawer/HackedBotsTab';
+import { HackBotStatusBadge } from '@/components/layout/drawer/HackBotStatusBadge';
 import type { LocatedHackBot } from '@/engine/hackBot.types';
 import type { HackBotPreset } from '@/lib/hackBotPresets';
-import type { HackBotScriptChecker } from '@/lib/hackBotScriptCheck';
+import type { HackBotScriptChecker } from '@/lib/pybotFreighterCheck';
 import { HackBotGuidePanel } from './HackBotGuidePanel';
 
 interface CaretRange {
@@ -64,7 +64,7 @@ export function HackBotEditorScreen({
   };
 
   const arm = () => {
-    const problem = checkScript(buffer, bot.dummyAccountLabel);
+    const problem = checkScript(buffer);
     if (problem !== null) {
       setError(problem);
       return;

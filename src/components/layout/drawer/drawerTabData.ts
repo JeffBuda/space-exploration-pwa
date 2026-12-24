@@ -9,9 +9,9 @@ import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 import type { FinancialsView } from '@/lib/financialsView';
 import type { ActiveLoanView } from '@/lib/loanView';
-import type { LocatedHackBot } from '@/engine/hackBot.types';
+import type { HackBotSettlement, LocatedHackBot } from '@/engine/hackBot.types';
 import type { NoteDoc, NoteDocPatch } from '@/engine/notes.types';
-import type { HackBotScriptChecker } from '@/lib/hackBotScriptCheck';
+import type { HackBotScriptChecker } from '@/lib/pybotFreighterCheck';
 import type { ChatTabProps } from './ChatTab';
 import type { GameTabProps } from './GameTab';
 import type { PyBotTabProps } from './PyBotTab';
@@ -59,10 +59,13 @@ export interface BottomDrawerTabData {
   /** Comms ▸ Hacked Bots: the bots the player controls and the editor's actions. */
   hackedBots?: {
     bots: readonly LocatedHackBot[];
-    playerNodeId: string | null;
+    placeLabel: (nodeId: string) => string;
     checkScript: HackBotScriptChecker;
     onArmScript: (botId: string, source: string, isRestoredDefault: boolean) => void;
     onCopyToNote: (botId: string, currentEditorSource: string) => void;
+    onSetSettlement: (botId: string, settlement: HackBotSettlement) => void;
+    onPause: (botId: string) => void;
+    onResume: (botId: string) => void;
   };
   bankruptcyCreditLimit?: number;
   onSetBankruptcyCreditLimit?: (limitCredits: number) => void;

@@ -1,22 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { createSeededHackBot } from '@/engine/hackBotTemplates';
 import { HACK_BREACH_COST_CREDITS } from '@/engine/hackBreach';
+import { seededTestBot } from '@/test/hackBotFixtures';
 import { buildHackEncounterProps } from './hackEncounterView';
 
 function stateWithFreighterAtSol(credits: number): GameState {
-  const bot = createSeededHackBot({
-    id: 'bot-1',
-    name: 'Freighter Bot 1',
-    archetype: 'arbitrage',
-    route: ['sol', 'alpha-ring-port'],
-    phaseSeconds: 0,
+  const bot = seededTestBot({
     homePortId: 'sol',
-    awayPortId: 'alpha-ring-port',
-    symbol: 'ORE',
-    dummyAccountLabel: 'ACCT-ABC-904',
-    batchQty: 5,
+    nodeId: 'sol',
+    route: ['sol', 'alpha-ring-port'],
   });
   return {
     ...createInitialGameState('encounter-seed'),

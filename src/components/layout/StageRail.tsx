@@ -14,6 +14,8 @@ export interface StageRailProps {
   activeTab: BottomDrawerTab;
   /** True while the sheet is open over the stage. */
   open: boolean;
+  /** Hacked bots stopped on a fault, shown as a count on the Hacked Bots tab. */
+  botFaults?: number;
   /** A tab was pressed: the shell opens it, switches to it, or closes the sheet. */
   onTabPress: (tab: BottomDrawerTab) => void;
   onClose: () => void;
@@ -25,7 +27,10 @@ export interface StageRailProps {
   onHeightReset: () => void;
 }
 
-interface RailSheetProps extends Omit<StageRailProps, 'tabs' | 'open' | 'onTabPress'> {
+interface RailSheetProps extends Omit<
+  StageRailProps,
+  'tabs' | 'open' | 'onTabPress' | 'botFaults'
+> {
   getMaxPx: () => number;
 }
 
@@ -73,7 +78,7 @@ function RailSheet({ activeTab, onClose, renderPanel, heightPx, fill, ...resize 
  * panel as a sheet over the active screen (the same overlay model as the phone drawer), so
  * Cargo, Financials, Nav and the rest can be inspected without leaving the screen.
  */
-export function StageRail({ tabs, open, onTabPress, ...sheet }: StageRailProps) {
+export function StageRail({ tabs, open, onTabPress, botFaults = 0, ...sheet }: StageRailProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   // An unmeasured stage (0px) means "no known limit": only the absolute bounds apply.
   const getMaxPx = () => {
@@ -95,7 +100,13 @@ export function StageRail({ tabs, open, onTabPress, ...sheet }: StageRailProps) 
       {open ? <RailSheet {...sheet} getMaxPx={getMaxPx} /> : null}
       <TabsList className="flex h-9 w-full items-center justify-center gap-1 rounded-none bg-card px-1.5 py-0">
         {tabs.map((tab) => (
-          <DrawerTabTrigger key={tab} tab={tab} compact onPress={onTabPress} />
+          <DrawerTabTrigger
+            key={tab}
+            tab={tab}
+            compact
+            onPress={onTabPress}
+            faults={tab === 'hackedBots' ? botFaults : 0}
+          />
         ))}
       </TabsList>
     </Tabs>

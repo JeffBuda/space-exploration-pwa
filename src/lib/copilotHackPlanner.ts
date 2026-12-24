@@ -1,11 +1,11 @@
 /**
- * Ship Co-Pilot plans for hacked freighters: the d100 breach and the script orders. Each acts on the
- * freighter at the ship's node and runs through the normal confirmation policy. Pure: plans against
- * `state`, and the reducer does the work.
+ * Ship Co-Pilot plans for hacked freighters: the d100 breach, the script orders, the settlement
+ * setting, and pause and resume. Breach and script orders act on the freighter at the ship's node;
+ * pause and resume act on every hacked bot. All run through the normal confirmation policy. Pure:
+ * plans against `state`, and the reducer does the work. Reads live in `copilotHackReadPlanner`.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
-import type { LocatedHackBot } from '@/engine/hackBot.types';
-import { retargetSettlementAccount, validateHackBotScript } from '@/engine/hackBotExecutor';
+import type { HackBotSettlement, LocatedHackBot } from '@/engine/hackBot.types';
 import { disabledHackBotScript } from '@/engine/hackBotTemplates';
 import {
   HACK_BREACH_COST_CREDITS,
@@ -14,6 +14,13 @@ import {
   rollHackBreach,
 } from '@/engine/hackBreach';
 import { actionPlan, blockedPlan, readOnlyPlan } from './copilotPlanSupport';
+import {
+  hackedBots,
+  planBotEarnings,
+  planBotFault,
+  planBotList,
+  planBotStatus,
+} from './copilotHackReadPlanner';
 import type { HackCommand } from './copilotHackTypes';
 import type { CopilotCommand, CopilotPlan } from './copilotTypes';
 
@@ -23,6 +30,13 @@ const HACK_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'hack_copy_script',
   'hack_disable',
   'hack_swap_account',
+  'hack_skim',
+  'hack_list',
+  'hack_status',
+  'hack_fault',
+  'hack_earnings',
+  'hack_pause',
+  'hack_resume',
 ]);
 
 export function isHackCommand(command: CopilotCommand): command is HackCommand {
@@ -100,30 +114,63 @@ function planDisable(state: GameState): CopilotPlan {
   }));
 }
 
-function planSwapAccount(state: GameState): CopilotPlan {
+const SETTLEMENT_SUMMARY: Readonly<Record<HackBotSettlement, string>> = {
+  dummy: "the bot's own account",
+  skim: 'a skim: its own account pays, you receive the profit',
+  player: 'your account: you pay for each load and receive the whole sale',
+};
+
+function planSettlement(state: GameState, settlement: HackBotSettlement): CopilotPlan {
+  const title = 'Set settlement';
   const bot = hackedHere(state);
-  if (!bot) return blockedPlan('Replace settlement account', NOT_HACKED);
-  const source = retargetSettlementAccount(bot.armedScriptSource, bot.dummyAccountLabel);
-  if (source === bot.armedScriptSource) {
-    return blockedPlan(
-      'Replace settlement account',
-      `${bot.name}'s script does not pay the freighter's own account, so there is nothing to replace.`
-    );
-  }
-  const check = validateHackBotScript(source, bot.dummyAccountLabel);
-  if (!check.ok) {
-    return blockedPlan(
-      'Replace settlement account',
-      `The replaced script would not arm: ${check.reason}`
-    );
+  if (!bot) return blockedPlan(title, NOT_HACKED);
+  if (bot.settlement === settlement) {
+    return blockedPlan(title, `${bot.name} already settles to ${SETTLEMENT_SUMMARY[settlement]}.`);
   }
   const action = {
-    type: 'HACK_BOT_ARM',
-    payload: { botId: bot.id, source, isRestoredDefault: false },
+    type: 'HACK_BOT_SET_SETTLEMENT',
+    payload: { botId: bot.id, settlement },
   } as const;
-  return actionPlan(state, `Pay ${bot.name}'s trades to your account`, [action], () => ({
-    text: `${bot.name} now settles its trades to your account.`,
-  }));
+  return actionPlan(
+    state,
+    `Settle ${bot.name}'s trades to ${SETTLEMENT_SUMMARY[settlement]}`,
+    [action],
+    () => ({
+      text: `${bot.name} now settles its trades to ${SETTLEMENT_SUMMARY[settlement]}.`,
+    })
+  );
+}
+
+function planPause(state: GameState): CopilotPlan {
+  const running = hackedBots(state).filter((bot) => bot.status === 'ACTIVE');
+  if (running.length === 0) return blockedPlan('Pause hacked bots', 'No hacked bot is running.');
+  const actions = running.map(
+    (bot) => ({ type: 'HACK_BOT_PAUSE', payload: { botId: bot.id } }) as const
+  );
+  return actionPlan(
+    state,
+    `Pause ${running.length} hacked bot${running.length === 1 ? '' : 's'}`,
+    actions,
+    () => ({
+      text: `Paused ${running.map((bot) => bot.name).join(', ')}. They finish any flight under way, then wait.`,
+    })
+  );
+}
+
+function planResume(state: GameState): CopilotPlan {
+  const paused = hackedBots(state).filter((bot) => bot.status === 'IDLE');
+  if (paused.length === 0) return blockedPlan('Resume hacked bots', 'No hacked bot is paused.');
+  const actions = paused.map(
+    (bot) => ({ type: 'HACK_BOT_RESUME', payload: { botId: bot.id } }) as const
+  );
+  return actionPlan(
+    state,
+    `Resume ${paused.length} hacked bot${paused.length === 1 ? '' : 's'}`,
+    actions,
+    () => ({
+      text: `Resumed ${paused.map((bot) => bot.name).join(', ')}.`,
+    })
+  );
 }
 
 /** Resolve one hacked-bot command against `state`. `command` is narrowed by `isHackCommand` in the router. */
@@ -138,6 +185,20 @@ export function planHackCommand(command: HackCommand, state: GameState): Copilot
     case 'hack_disable':
       return planDisable(state);
     case 'hack_swap_account':
-      return planSwapAccount(state);
+      return planSettlement(state, 'player');
+    case 'hack_skim':
+      return planSettlement(state, 'skim');
+    case 'hack_list':
+      return planBotList(state);
+    case 'hack_status':
+      return planBotStatus(state);
+    case 'hack_fault':
+      return planBotFault(state);
+    case 'hack_earnings':
+      return planBotEarnings(state);
+    case 'hack_pause':
+      return planPause(state);
+    case 'hack_resume':
+      return planResume(state);
   }
 }

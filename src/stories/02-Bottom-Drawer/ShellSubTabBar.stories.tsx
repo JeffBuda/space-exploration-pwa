@@ -8,10 +8,11 @@ interface ControlledSubTabsProps {
   tab: ShellTabId;
   initialPanel: DrawerTabId;
   showDeveloper?: boolean;
+  badges?: Partial<Record<DrawerTabId, number>>;
 }
 
 /** The sub-tab row with its selection held locally, so the pills can be clicked in Storybook. */
-function ControlledSubTabs({ tab, initialPanel, showDeveloper }: ControlledSubTabsProps) {
+function ControlledSubTabs({ tab, initialPanel, showDeveloper, badges }: ControlledSubTabsProps) {
   const [panel, setPanel] = useState<DrawerTabId>(initialPanel);
   return (
     <div className="w-full max-w-md border border-border bg-background">
@@ -19,6 +20,7 @@ function ControlledSubTabs({ tab, initialPanel, showDeveloper }: ControlledSubTa
         tab={tab}
         panel={panel}
         showDeveloper={showDeveloper}
+        badges={badges}
         onPanelChange={setPanel}
       />
       <p className="p-2 text-label text-muted-foreground">Showing: {panel}</p>
@@ -42,6 +44,10 @@ export const MissionsMilestonesNextElements: Story = {
 
 export const CommsStarBotLogFinancials: Story = {
   args: { tab: 'comms', initialPanel: 'chat' },
+};
+
+export const CommsWithBotFaults: Story = {
+  args: { tab: 'comms', initialPanel: 'hackedBots', badges: { hackedBots: 2 } },
 };
 
 export const GameWithDeveloper: Story = {

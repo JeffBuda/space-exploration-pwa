@@ -1,17 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { gameReducer } from '@/game/gameReducer';
+import { seededTestBot, withTestWorld } from '@/test/hackBotFixtures';
 import { createInitialGameState, type GameState } from './gameStateMachine';
 import type { HackBotRecord } from './hackBot.types';
 import type { NoteDoc } from './notes.types';
-import { createSeededHackBot, defaultScriptOf } from './hackBotTemplates';
-import { handleHackBotBreach } from './gameStateMachine.hackBots';
+import { defaultScriptOf } from './hackBotTemplates';
+import {
+  handleHackBotArm,
+  handleHackBotBreach,
+  handleHackBotPause,
+  handleHackBotResume,
+  handleHackBotSetSettlement,
+} from './gameStateMachine.hackBots';
 import { HACK_BREACH_COST_CREDITS, rollHackBreach } from './hackBreach';
 
-const LABEL = 'ACCT-ABC-904';
-const VALID_SCRIPT = 'def on_tick(ctx, mem):\n    pass';
+const VALID_SCRIPT = 'def main():\n    return None';
 
 function seedState(): GameState {
-  return { ...createInitialGameState('hack-bots-seed'), elapsedSeconds: 12 };
+  return withTestWorld({ ...createInitialGameState('hack-bots-seed'), elapsedSeconds: 12 }, []);
 }
 
 function notesOf(state: GameState): readonly NoteDoc[] {
@@ -23,22 +29,7 @@ function botsOf(state: GameState): readonly HackBotRecord[] {
 }
 
 function bot(overrides: Partial<HackBotRecord> = {}): HackBotRecord {
-  return {
-    ...createSeededHackBot({
-      id: 'bot-1',
-      name: 'Freighter Bot',
-      archetype: 'arbitrage',
-      route: ['sol-earth-port', 'alpha-ring-port'],
-      phaseSeconds: 0,
-      homePortId: 'sol-earth-port',
-      awayPortId: 'alpha-ring-port',
-      symbol: 'ORE',
-      dummyAccountLabel: LABEL,
-      batchQty: 5,
-    }),
-    hijacked: true,
-    ...overrides,
-  };
+  return seededTestBot({ hijacked: true, ...overrides });
 }
 
 describe('Comms → Notes reducer actions', () => {
@@ -79,23 +70,47 @@ describe('Comms → Notes reducer actions', () => {
 });
 
 describe('hacked bot reducer actions', () => {
-  it('arms a valid script on the bot', () => {
-    const state = { ...seedState(), hackBots: [bot()] };
-    const next = gameReducer(state, {
+  const arm = (state: GameState, source: string, isRestoredDefault = false): GameState =>
+    gameReducer(state, {
       type: 'HACK_BOT_ARM',
-      payload: { botId: 'bot-1', source: VALID_SCRIPT, isRestoredDefault: false },
+      payload: { botId: 'bot-1', source, isRestoredDefault },
     });
+
+  it('arms a script on a hacked bot', () => {
+    const next = arm({ ...seedState(), hackBots: [bot()] }, VALID_SCRIPT);
     expect(botsOf(next)[0]?.armedScriptSource).toBe(VALID_SCRIPT);
   });
 
-  it('leaves the bot unchanged when the script does not validate', () => {
+  it('never arms a bot that has not been hacked', () => {
+    const start = bot({ hijacked: false });
+    const state = { ...seedState(), hackBots: [start] };
+    expect(botsOf(arm(state, VALID_SCRIPT))[0]).toEqual(start);
+  });
+
+  it('leaves the bot unchanged when the script is empty or too large to arm', () => {
     const start = bot();
     const state = { ...seedState(), hackBots: [start] };
-    const next = gameReducer(state, {
-      type: 'HACK_BOT_ARM',
-      payload: { botId: 'bot-1', source: '', isRestoredDefault: false },
+    expect(botsOf(arm(state, ''))[0]).toEqual(start);
+    expect(botsOf(arm(state, 'x'.repeat(40_000)))[0]).toEqual(start);
+  });
+
+  it('a new script clears the fault and has the bot run it at once', () => {
+    const faulted = bot({
+      status: 'FAULT',
+      nextTurnAtSeconds: 5_000,
+      lastFaultDump: { line: 2, trace: 't', memorySnapshot: {}, capturedAtMs: 1 },
     });
-    expect(botsOf(next)[0]).toEqual(start);
+    const next = botsOf(arm({ ...seedState(), hackBots: [faulted] }, VALID_SCRIPT))[0];
+    expect(next?.status).toBe('ACTIVE');
+    expect(next?.lastFaultDump).toBeUndefined();
+    expect(next?.nextTurnAtSeconds).toBe(12);
+  });
+
+  it('a new script leaves a paused bot paused', () => {
+    const paused = bot({ status: 'IDLE' });
+    expect(botsOf(arm({ ...seedState(), hackBots: [paused] }, VALID_SCRIPT))[0]?.status).toBe(
+      'IDLE'
+    );
   });
 
   it('a restored default re-arms the default, clears memory and fault, and keeps the hijack', () => {
@@ -105,19 +120,22 @@ describe('hacked bot reducer actions', () => {
       status: 'FAULT',
       lastFaultDump: { line: 2, trace: 't', memorySnapshot: {}, capturedAtMs: 1 },
     });
-    const next = gameReducer(
-      { ...seedState(), hackBots: [faulted] },
-      {
-        type: 'HACK_BOT_ARM',
-        payload: { botId: 'bot-1', source: defaultScriptOf(faulted), isRestoredDefault: true },
-      }
-    );
+    const state = { ...seedState(), hackBots: [faulted] };
+    const next = arm(state, defaultScriptOf(faulted, state), true);
     const restored = botsOf(next)[0];
 
     expect(restored?.armedScriptSource).toBeUndefined();
     expect(restored?.memory).toEqual({});
     expect(restored?.status).toBe('ACTIVE');
     expect(restored?.hijacked).toBe(true);
+  });
+
+  it('ignores an arm action with a malformed payload', () => {
+    const state = { ...seedState(), hackBots: [bot()] };
+    const send = (payload: unknown) => handleHackBotArm(state, payload);
+    expect(send(null)).toBe(state);
+    expect(send({ botId: 'bot-1' })).toBe(state);
+    expect(send({ botId: 'nobody', source: VALID_SCRIPT })).toBe(state);
   });
 
   it('copies the live editor buffer to a new note with the fault dump when faulted', () => {
@@ -171,7 +189,7 @@ describe('hacked bot reducer actions', () => {
 describe('HACK_BOT_BREACH', () => {
   const HERE = 'sol-earth-port';
   const freighter = (overrides: Partial<HackBotRecord> = {}): HackBotRecord =>
-    bot({ hijacked: false, route: [HERE, 'alpha-ring-port'], phaseSeconds: 0, ...overrides });
+    bot({ hijacked: false, nodeId: HERE, ...overrides });
 
   it('rolls the breach of the freighter here, counts the attempt and charges the breach cost', () => {
     const target = freighter();
@@ -186,6 +204,41 @@ describe('HACK_BOT_BREACH', () => {
     expect(after?.hijacked).toBe(rollHackBreach(state, target).succeeded);
     expect(after?.breachAttempts).toBe(1);
     expect(next.credits).toBe(5000 - HACK_BREACH_COST_CREDITS);
+  });
+
+  it('a successful breach starts the bot on the skim settlement, a miss changes nothing', () => {
+    const attempts = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((attempt) =>
+      freighter({ breachAttempts: attempt })
+    );
+    const hit = attempts.find((candidate) => rollHackBreach(seedState(), candidate).succeeded);
+    const miss = attempts.find((candidate) => !rollHackBreach(seedState(), candidate).succeeded);
+    const breach = (target: HackBotRecord | undefined): HackBotRecord | undefined =>
+      botsOf(
+        gameReducer(
+          {
+            ...seedState(),
+            credits: 5000,
+            currentLocationId: HERE,
+            hackBots: target ? [target] : [],
+          },
+          { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } }
+        )
+      )[0];
+    expect(breach(hit)).toMatchObject({ hijacked: true, settlement: 'skim' });
+    expect(breach(miss)).toMatchObject({ hijacked: false, settlement: 'dummy' });
+  });
+
+  it('cannot breach a freighter that is flying between ports', () => {
+    const flying = freighter({ leg: { toNodeId: 'alpha-ring-port', arriveAtSeconds: 900 } });
+    const state: GameState = {
+      ...seedState(),
+      credits: 5000,
+      currentLocationId: HERE,
+      hackBots: [flying],
+    };
+    expect(gameReducer(state, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } })).toBe(
+      state
+    );
   });
 
   it('records every attempt in the financial ledger with the bot named', () => {
@@ -303,5 +356,62 @@ describe('HACK_BOT_BREACH', () => {
       hackBots: [freighter()],
     };
     expect(handleHackBotBreach(state, null)).toBe(state);
+  });
+});
+
+describe('hacked bot settlement, pause and resume', () => {
+  const send = (state: GameState, type: 'HACK_BOT_PAUSE' | 'HACK_BOT_RESUME'): GameState =>
+    gameReducer(state, { type, payload: { botId: 'bot-1' } });
+  const withBot = (overrides: Partial<HackBotRecord>): GameState => ({
+    ...seedState(),
+    hackBots: [bot(overrides)],
+  });
+
+  it.each(['dummy', 'skim', 'player'] as const)(
+    'sets the %s settlement on a hacked bot',
+    (settlement) => {
+      const next = gameReducer(withBot({ settlement: settlement === 'skim' ? 'dummy' : 'skim' }), {
+        type: 'HACK_BOT_SET_SETTLEMENT',
+        payload: { botId: 'bot-1', settlement },
+      });
+      expect(botsOf(next)[0]?.settlement).toBe(settlement);
+    }
+  );
+
+  it('refuses an unknown settlement, a bot not hacked, a missing bot and a bad payload', () => {
+    const hackedState = withBot({ settlement: 'skim' });
+    const set = (state: GameState, payload: unknown) => handleHackBotSetSettlement(state, payload);
+    expect(set(hackedState, { botId: 'bot-1', settlement: 'bank' })).toBe(hackedState);
+    expect(set(hackedState, { botId: 'nobody', settlement: 'player' })).toBe(hackedState);
+    expect(set(hackedState, null)).toBe(hackedState);
+    const locked = withBot({ hijacked: false });
+    expect(botsOf(set(locked, { botId: 'bot-1', settlement: 'player' }))[0]?.settlement).toBe(
+      'dummy'
+    );
+  });
+
+  it('pauses a running hacked bot and resumes it to run at once', () => {
+    const running = withBot({ nextTurnAtSeconds: 9_000 });
+    const paused = send(running, 'HACK_BOT_PAUSE');
+    expect(botsOf(paused)[0]?.status).toBe('IDLE');
+    const resumed = send(paused, 'HACK_BOT_RESUME');
+    expect(botsOf(resumed)[0]).toMatchObject({ status: 'ACTIVE', nextTurnAtSeconds: 12 });
+  });
+
+  it('does not pause an unhacked or faulted bot, nor resume one that is not paused', () => {
+    const unhacked = withBot({ hijacked: false });
+    expect(botsOf(send(unhacked, 'HACK_BOT_PAUSE'))[0]?.status).toBe('ACTIVE');
+    const faulted = withBot({ status: 'FAULT' });
+    expect(botsOf(send(faulted, 'HACK_BOT_PAUSE'))[0]?.status).toBe('FAULT');
+    expect(botsOf(send(faulted, 'HACK_BOT_RESUME'))[0]?.status).toBe('FAULT');
+    const running = withBot({});
+    expect(botsOf(send(running, 'HACK_BOT_RESUME'))[0]).toEqual(botsOf(running)[0]);
+  });
+
+  it('ignores pause and resume for a bot that is not there or a bad payload', () => {
+    const state = withBot({});
+    expect(handleHackBotPause(state, { botId: 'nobody' })).toBe(state);
+    expect(handleHackBotPause(state, null)).toBe(state);
+    expect(handleHackBotResume(state, 7)).toBe(state);
   });
 });

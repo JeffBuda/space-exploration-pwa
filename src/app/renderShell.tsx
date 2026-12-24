@@ -16,8 +16,9 @@ import { screenTutorial } from '@/app/tutorialView';
 import { resolveScreenHelp } from '@/lib/screenHelpContent';
 import { buildActiveLoanViews } from '@/app/bankView';
 import { buildFinancialsView } from '@/app/financialsView';
-import { checkHackBotScript } from '@/lib/hackBotScriptCheck';
-import { locateHackBots } from '@/engine/hackBotRoute';
+import { checkFreighterScript } from '@/lib/pybotFreighterCheck';
+import { locateHackBots } from '@/engine/hackBotFleet';
+import { hackBotPlaceLabel } from '@/lib/hackBotView';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { buildPyBotTabProps } from './pybotTabProps';
 import { buildAutopylotHud } from './autopylotHud';
@@ -126,8 +127,12 @@ export function renderShell(
           },
           hackedBots: {
             bots: locateHackBots(state),
-            playerNodeId: state.activeHop === null ? state.currentLocationId : null,
-            checkScript: checkHackBotScript,
+            placeLabel: (nodeId) => hackBotPlaceLabel(state, nodeId),
+            checkScript: checkFreighterScript,
+            onSetSettlement: (botId, settlement) =>
+              dispatch?.({ type: 'HACK_BOT_SET_SETTLEMENT', payload: { botId, settlement } }),
+            onPause: (botId) => dispatch?.({ type: 'HACK_BOT_PAUSE', payload: { botId } }),
+            onResume: (botId) => dispatch?.({ type: 'HACK_BOT_RESUME', payload: { botId } }),
             onArmScript: (botId, source, isRestoredDefault) =>
               dispatch?.({ type: 'HACK_BOT_ARM', payload: { botId, source, isRestoredDefault } }),
             onCopyToNote: (botId, currentEditorSource) =>

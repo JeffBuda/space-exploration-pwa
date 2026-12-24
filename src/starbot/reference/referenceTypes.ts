@@ -27,7 +27,9 @@ export type ReferenceScenario =
   | 'bank'
   | 'borrowed'
   | 'hackBot'
-  | 'hackedBot';
+  | 'hackedBot'
+  | 'faultedBot'
+  | 'pausedBot';
 
 export type ReferenceGroup =
   | 'Ship and chat'

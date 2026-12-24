@@ -1,19 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { checkHackBotScript } from '@/lib/hackBotScriptCheck';
+import { checkFreighterScript } from '@/lib/pybotFreighterCheck';
 import { locatedTestBot } from '@/test/hackBotFixtures';
 import { HackedBotsPanel } from './HackedBotsPanel';
 
 const BOT = locatedTestBot();
 
 function renderPanel() {
-  const handlers = { onArmScript: vi.fn(), onCopyToNote: vi.fn() };
+  const handlers = {
+    onArmScript: vi.fn(),
+    onCopyToNote: vi.fn(),
+    onSetSettlement: vi.fn(),
+    onPause: vi.fn(),
+    onResume: vi.fn(),
+  };
   render(
     <HackedBotsPanel
       bots={[BOT]}
-      playerNodeId="sol-earth-port"
-      checkScript={checkHackBotScript}
+      placeLabel={(id) => id}
+      checkScript={checkFreighterScript}
       {...handlers}
     />
   );
@@ -21,7 +27,7 @@ function renderPanel() {
 }
 
 describe('HackedBotsPanel', () => {
-  it('opens the editor for a co-located bot and returns to the list on close', async () => {
+  it('opens the editor and returns to the list on close', async () => {
     renderPanel();
     await userEvent.click(screen.getByRole('button', { name: 'Open Editor' }));
     expect(screen.getByTestId('hack-bot-editor')).toBeInTheDocument();
@@ -41,5 +47,13 @@ describe('HackedBotsPanel', () => {
     const { onCopyToNote } = renderPanel();
     await userEvent.click(screen.getByRole('button', { name: 'Copy Source to Note' }));
     expect(onCopyToNote).toHaveBeenCalledWith('bot-1', BOT.armedScriptSource);
+  });
+
+  it('forwards settlement, pause and resume from the list', async () => {
+    const { onSetSettlement, onPause } = renderPanel();
+    await userEvent.click(screen.getByRole('radio', { name: 'My account' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(onSetSettlement).toHaveBeenCalledWith('bot-1', 'player');
+    expect(onPause).toHaveBeenCalledWith('bot-1');
   });
 });

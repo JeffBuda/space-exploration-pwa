@@ -54,7 +54,12 @@ export function buildTurnQueue<T extends TurnQueueEntity>(entities: readonly T[]
  * so spawning or despawning other entities never perturbs this entity's stream.
  */
 export function createEntityTurnRng(seed: string, entityId: string, turnIndex: number): SeededRng {
-  return createScopedRng(`${seed}:${entityId}:turn:${turnIndex}`);
+  return createScopedRng(entityTurnRngScope(seed, entityId, turnIndex));
+}
+
+/** The scope string behind an entity's per-turn random stream; a script runner seeds its own generator from it. */
+export function entityTurnRngScope(seed: string, entityId: string, turnIndex: number): string {
+  return `${seed}:${entityId}:turn:${turnIndex}`;
 }
 
 /** Immutably increment an entity's turn counter by 1. */

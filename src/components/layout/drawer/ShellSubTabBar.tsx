@@ -11,7 +11,13 @@ export interface ShellSubTabBarProps {
   showDeveloper?: boolean;
   /** Soft keyboard up: the row is hidden so the text gets the height. */
   keyboardOpen?: boolean;
+  /** A count shown after a sub-tab's label, such as the Hacked Bots that have stopped on a fault. */
+  badges?: Readonly<Partial<Record<DrawerTabId, number>>>;
   onPanelChange: (panel: DrawerTabId) => void;
+}
+
+function labelWithBadge(label: string, count: number | undefined): string {
+  return count !== undefined && count > 0 ? `${label} (${String(count)})` : label;
 }
 
 /**
@@ -23,6 +29,7 @@ export function ShellSubTabBar({
   panel,
   showDeveloper = false,
   keyboardOpen = false,
+  badges = {},
   onPanelChange,
 }: ShellSubTabBarProps) {
   const subTabs = subTabsFor(tab, showDeveloper);
@@ -31,7 +38,10 @@ export function ShellSubTabBar({
     <InputControls.PillGroup
       ariaLabel={`${SHELL_TAB_LABELS[tab]} sections`}
       value={panel}
-      options={subTabs.map((sub) => ({ value: sub.panel, label: sub.label }))}
+      options={subTabs.map((sub) => ({
+        value: sub.panel,
+        label: labelWithBadge(sub.label, badges[sub.panel]),
+      }))}
       onChange={(next) => {
         const chosen = subTabs.find((sub) => sub.panel === next);
         if (chosen) onPanelChange(chosen.panel);

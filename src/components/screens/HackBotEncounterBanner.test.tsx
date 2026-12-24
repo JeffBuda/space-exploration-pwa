@@ -1,27 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createSeededHackBot } from '@/engine/hackBotTemplates';
+import { seededTestBot } from '@/test/hackBotFixtures';
 import type { HackBotRecord } from '@/engine/hackBot.types';
 import { HackBotEncounterBanner } from './HackBotEncounterBanner';
 import { expectNoNpcWord } from '@/test/noNpcCopy';
 
 function bot(overrides: Partial<HackBotRecord>): HackBotRecord {
-  return {
-    ...createSeededHackBot({
-      id: 'bot-1',
-      name: 'Freighter Bot',
-      archetype: 'arbitrage',
-      route: ['sol-earth-port', 'alpha-ring-port'],
-      phaseSeconds: 0,
-      homePortId: 'sol-earth-port',
-      awayPortId: 'alpha-ring-port',
-      symbol: 'ORE',
-      dummyAccountLabel: 'ACCT-ABC-904',
-      batchQty: 5,
-    }),
-    ...overrides,
-  };
+  return seededTestBot(overrides);
 }
 
 function renderBanner(bots: readonly HackBotRecord[], affordable = true) {

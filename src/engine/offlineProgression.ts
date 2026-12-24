@@ -19,6 +19,8 @@ import { advanceMiningTime } from './mining';
 import { advanceContractsBySeconds, newlyExpiredNotices } from './gameStateMachine.contracts';
 import { advanceProbesBySeconds } from './probeEngine';
 import type { ProbeTurnEvaluator } from './probe.types';
+import type { HackBotTurnEvaluator } from './hackBotTurn.types';
+import { advanceFleetAndEconomy } from './fleetEconomy';
 import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneTracker';
 
 /**
@@ -28,10 +30,10 @@ import { isMultiHopRouteCompletion, recordArrivalMilestones } from './milestoneT
 export type PyBotOfflineAdvancer = (
   state: GameState,
   elapsedSeconds: number,
-  evaluateProbeTurn?: ProbeTurnEvaluator
+  evaluateProbeTurn?: ProbeTurnEvaluator,
+  evaluateHackBotTurn?: HackBotTurnEvaluator
 ) => GameState;
 import { advanceColonyBuild } from './colony';
-import { advanceHourlyEconomy } from './hourlyEconomy';
 import { applyDockingFee, recordSystemVisit } from './financials';
 
 // ── Thresholds ────────────────────────────────────────────────────────────────
@@ -213,9 +215,10 @@ function resolveWithActivePyBot(
   elapsedSeconds: number,
   showWelcomeBack: boolean,
   evaluateProbeTurn: ProbeTurnEvaluator | undefined,
-  advancePyBotOffline: PyBotOfflineAdvancer
+  advancePyBotOffline: PyBotOfflineAdvancer,
+  evaluateHackBotTurn: HackBotTurnEvaluator | undefined
 ): OfflineResolution {
-  const next = advancePyBotOffline(state, elapsedSeconds, evaluateProbeTurn);
+  const next = advancePyBotOffline(state, elapsedSeconds, evaluateProbeTurn, evaluateHackBotTurn);
   const expired = newlyExpiredNotices(state, next);
   const codexVictory =
     next.gamePhase === 'END_GAME' &&
@@ -272,7 +275,8 @@ export function resolveOfflineProgression(
   lastSavedMs: number,
   destinationHasSpaceport = false,
   evaluateProbeTurn?: ProbeTurnEvaluator,
-  advancePyBotOffline?: PyBotOfflineAdvancer
+  advancePyBotOffline?: PyBotOfflineAdvancer,
+  evaluateHackBotTurn?: HackBotTurnEvaluator
 ): OfflineResolution {
   const elapsedMs = lastSavedMs > FRESH_RUN_LAST_SAVED_MS ? Math.max(0, nowMs - lastSavedMs) : 0;
   const elapsedSeconds = elapsedMs / 1000;
@@ -285,7 +289,8 @@ export function resolveOfflineProgression(
       elapsedSeconds,
       showWelcomeBack,
       evaluateProbeTurn,
-      advancePyBotOffline
+      advancePyBotOffline,
+      evaluateHackBotTurn
     );
   }
 
@@ -377,7 +382,7 @@ export function resolveOfflineProgression(
   next = advanceColonyBuild(next, elapsedSeconds);
 
   // Maintenance bills by the hour through the whole stretch, exactly like live play.
-  const settled = advanceHourlyEconomy(next, elapsedSeconds);
+  const settled = advanceFleetAndEconomy(next, evaluateHackBotTurn, elapsedSeconds);
   next = settled.state;
   const settledFields: Partial<OfflineSummary> = {
     ...(settled.summary.hoursSettled > 0

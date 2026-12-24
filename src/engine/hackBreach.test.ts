@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from './gameStateMachine';
-import { createSeededHackBot } from './hackBotTemplates';
+import { seededTestBot } from '@/test/hackBotFixtures';
 import {
   HACK_BREACH_CHANCE_PERCENT,
   HACK_BREACH_COST_CREDITS,
@@ -9,17 +9,10 @@ import {
   rollHackBreach,
 } from './hackBreach';
 
-const bot = createSeededHackBot({
-  id: 'bot-1',
-  name: 'Freighter Bot',
-  archetype: 'arbitrage',
+const bot = seededTestBot({
   route: ['sol', 'alpha-ring-port'],
-  phaseSeconds: 0,
   homePortId: 'sol',
-  awayPortId: 'alpha-ring-port',
-  symbol: 'ORE',
-  dummyAccountLabel: 'ACCT-ABC-904',
-  batchQty: 5,
+  nodeId: 'sol',
 });
 
 describe('rollHackBreach', () => {
@@ -62,9 +55,19 @@ describe('freightersHere', () => {
     const state = {
       ...createInitialGameState('breach-seed'),
       currentLocationId: 'sol',
-      hackBots: [bot, { ...bot, id: 'bot-2', route: ['tesla', 'alpha-ring-port'] }],
+      hackBots: [bot, { ...bot, id: 'bot-2', nodeId: 'tesla' }],
     };
     expect(freightersHere(state).map((candidate) => candidate.id)).toEqual(['bot-1']);
+  });
+
+  it('lists nothing for a freighter that is flying between ports', () => {
+    const flying = { ...bot, leg: { toNodeId: 'alpha-ring-port', arriveAtSeconds: 500 } };
+    const state = {
+      ...createInitialGameState('breach-seed'),
+      currentLocationId: 'sol',
+      hackBots: [flying],
+    };
+    expect(freightersHere(state)).toEqual([]);
   });
 
   it('lists nothing while the ship is in transit', () => {

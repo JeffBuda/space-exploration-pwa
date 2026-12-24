@@ -1,24 +1,30 @@
 import { useState } from 'react';
 import { HackBotEditorScreen } from '@/components/screens/HackBotEditorScreen';
-import type { LocatedHackBot } from '@/engine/hackBot.types';
-import type { HackBotScriptChecker } from '@/lib/hackBotScriptCheck';
+import type { HackBotSettlement, LocatedHackBot } from '@/engine/hackBot.types';
+import type { HackBotScriptChecker } from '@/lib/pybotFreighterCheck';
 import { HackedBotsTab } from './HackedBotsTab';
 
 export interface HackedBotsPanelProps {
   bots: readonly LocatedHackBot[];
-  playerNodeId: string | null;
+  placeLabel: (nodeId: string) => string;
   checkScript: HackBotScriptChecker;
   onArmScript: (botId: string, source: string, isRestoredDefault: boolean) => void;
   onCopyToNote: (botId: string, currentEditorSource: string) => void;
+  onSetSettlement: (botId: string, settlement: HackBotSettlement) => void;
+  onPause: (botId: string) => void;
+  onResume: (botId: string) => void;
 }
 
 /** Comms ▸ Hacked Bots: the list of bots, with the editor open for the one the player picked. */
 export function HackedBotsPanel({
   bots,
-  playerNodeId,
+  placeLabel,
   checkScript,
   onArmScript,
   onCopyToNote,
+  onSetSettlement,
+  onPause,
+  onResume,
 }: HackedBotsPanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = bots.find((bot) => bot.id === editingId);
@@ -37,7 +43,10 @@ export function HackedBotsPanel({
   return (
     <HackedBotsTab
       bots={bots}
-      playerNodeId={playerNodeId}
+      placeLabel={placeLabel}
+      onSetSettlement={onSetSettlement}
+      onPause={onPause}
+      onResume={onResume}
       onOpenEditor={setEditingId}
       onCopySourceToNote={(botId) => {
         const bot = bots.find((candidate) => candidate.id === botId);

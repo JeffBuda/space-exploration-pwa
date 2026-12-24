@@ -57,6 +57,13 @@ export const COMMANDS = {
     args: ['botId', 'currentEditorSource'],
   },
   HACK_BOT_BREACH: { callers: ['ui', 'starbot'], risk: 'internal', args: ['botId'] },
+  HACK_BOT_SET_SETTLEMENT: {
+    callers: ['ui', 'starbot'],
+    risk: 'internal',
+    args: ['botId', 'settlement'],
+  },
+  HACK_BOT_PAUSE: { callers: ['ui', 'starbot'], risk: 'internal', args: ['botId'] },
+  HACK_BOT_RESUME: { callers: ['ui', 'starbot'], risk: 'internal', args: ['botId'] },
   ACK_DISCOVERY: {
     callers: ['ui', 'starbot'],
     risk: 'navigate',
