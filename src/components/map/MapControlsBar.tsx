@@ -71,7 +71,7 @@ export function MapControlsBar({
         sheetDocked && SHEET_GUTTER_CLASS
       )}
     >
-      <div className="flex flex-nowrap items-center justify-between gap-1 sm:flex-wrap sm:gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-1 min-[360px]:flex-nowrap sm:flex-wrap sm:gap-2">
         {mode && onModeChange ? (
           <MapModeSwitcher mode={mode} onModeChange={onModeChange} locked={locked} />
         ) : null}
