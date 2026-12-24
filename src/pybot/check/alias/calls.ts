@@ -21,6 +21,9 @@ const PURE_PYBOT_MODULES: readonly string[] = Object.freeze([
   'pybot.v1.flight',
   'pybot.v1.probe.log',
   'pybot.v1.probe.recon',
+  'pybot.v1.freighter.log',
+  'pybot.v1.freighter.route',
+  'pybot.v1.freighter.trade',
 ]);
 
 function isPurePyBotModule(module: string): boolean {

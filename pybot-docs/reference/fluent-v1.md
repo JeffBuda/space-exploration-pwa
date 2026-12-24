@@ -31,3 +31,15 @@ Import directly via `from pybot.v1 import Element, Phase, Safety, ProbeTier, Dir
 ## Recon Probe — Recon (`pybot.v1.probe.recon`)
 
 ::: pybot.v1.probe.recon
+
+## Freighter Bot — Log (`pybot.v1.freighter.log`)
+
+::: pybot.v1.freighter.log
+
+## Freighter Bot — Route (`pybot.v1.freighter.route`)
+
+::: pybot.v1.freighter.route
+
+## Freighter Bot — Trade (`pybot.v1.freighter.trade`)
+
+::: pybot.v1.freighter.trade
