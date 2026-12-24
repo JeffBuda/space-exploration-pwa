@@ -4,7 +4,7 @@
  * `state`, and the reducer does the work.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
-import type { HackBotRecord } from '@/engine/hackBot.types';
+import type { LocatedHackBot } from '@/engine/hackBot.types';
 import { retargetSettlementAccount, validateHackBotScript } from '@/engine/hackBotExecutor';
 import { disabledHackBotScript } from '@/engine/hackBotTemplates';
 import {
@@ -32,11 +32,11 @@ export function isHackCommand(command: CopilotCommand): command is HackCommand {
 const NO_FREIGHTER = 'No freighter is drifting here. Fly to a node where one is.';
 const NOT_HACKED = 'Hack the freighter here first (say "hack bot").';
 
-function unhackedHere(state: GameState): HackBotRecord | undefined {
+function unhackedHere(state: GameState): LocatedHackBot | undefined {
   return freightersHere(state).find((bot) => !bot.hijacked);
 }
 
-function hackedHere(state: GameState): HackBotRecord | undefined {
+function hackedHere(state: GameState): LocatedHackBot | undefined {
   return freightersHere(state).find((bot) => bot.hijacked);
 }
 
@@ -107,7 +107,7 @@ function planSwapAccount(state: GameState): CopilotPlan {
   if (source === bot.armedScriptSource) {
     return blockedPlan(
       'Replace settlement account',
-      `${bot.name}'s script does not pay the NPC account, so there is nothing to replace.`
+      `${bot.name}'s script does not pay the freighter's own account, so there is nothing to replace.`
     );
   }
   const check = validateHackBotScript(source, bot.dummyAccountLabel);

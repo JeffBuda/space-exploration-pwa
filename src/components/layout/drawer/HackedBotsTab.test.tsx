@@ -1,28 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createSeededHackBot } from '@/engine/hackBotTemplates';
 import type { LocatedHackBot } from '@/engine/hackBot.types';
+import { locatedTestBot } from '@/test/hackBotFixtures';
 import { HackedBotsTab } from './HackedBotsTab';
+import { expectNoNpcWord } from '@/test/noNpcCopy';
 
 function bot(overrides: Partial<LocatedHackBot>): LocatedHackBot {
-  return {
-    ...createSeededHackBot({
-      id: 'bot-1',
-      name: 'Freighter Bot',
-      archetype: 'arbitrage',
-      route: ['sol-earth-port', 'alpha-ring-port'],
-      phaseSeconds: 0,
-      homePortId: 'sol-earth-port',
-      awayPortId: 'alpha-ring-port',
-      symbol: 'ORE',
-      dummyAccountLabel: 'ACCT-ABC-904',
-      batchQty: 5,
-    }),
-    hijacked: true,
-    locationNodeId: 'sol-earth-port',
-    ...overrides,
-  };
+  return locatedTestBot(overrides);
 }
 
 function renderTab(
@@ -97,6 +82,6 @@ describe('HackedBotsTab', () => {
 
   it('renders no NPC wording in visible text', () => {
     renderTab([bot({ id: 'a' }), bot({ id: 'b', hijacked: false })]);
-    expect(document.body.textContent).not.toMatch(/\bnpc\b/i);
+    expectNoNpcWord(document.body.textContent);
   });
 });

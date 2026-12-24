@@ -21,8 +21,10 @@ export interface HackBotRecord {
   readonly symbol: string;
   /** Shown to the player, e.g. `ACCT-ABC-904`. */
   readonly dummyAccountLabel: string;
-  readonly defaultScriptSource: string;
-  readonly armedScriptSource: string;
+  /** Units bought per trip; with the route fields it regenerates the default script, so that is never stored. */
+  readonly batchQty: number;
+  /** The player's script, kept only while it differs from the generated default. */
+  readonly armedScriptSource?: string;
   readonly hijacked: boolean;
   readonly status: HackBotStatus;
   readonly memory: Readonly<Record<string, unknown>>;
@@ -38,4 +40,8 @@ export interface HackBotRecord {
 /** A freighter with the node it is docked at, or `null` while it is on a lane. */
 export interface LocatedHackBot extends HackBotRecord {
   readonly locationNodeId: string | null;
+  /** The generated script `Restore Default` re-arms. */
+  readonly defaultScriptSource: string;
+  /** The script the bot runs: the player's override, else the default. */
+  readonly armedScriptSource: string;
 }

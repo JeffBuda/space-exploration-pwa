@@ -1,531 +1,138 @@
-# Hack Bots & `Comms → Notes` — Implementation Plan (With Copy-Paste Prompts)
+# Hack Bots — Automation Plan (remaining work)
 
-> **Note on `S9-1`:** `S9-1` is the Phase 9 design story from `docs/pybot/PLAN.md` that settles multi-entity VM rules (`ENTITY_CLASSES`, per-entity fog isolation, deterministic per-entity RNG, global tick budgets, and save migrations). Every guardrail we need is baked directly into the prompts below.
+> **Scope of this file.** Only work that is **not yet built**. Comms ▸ Notes, Comms ▸ Hacked Bots, the script editor, the seeded freighters with their route clock, the 1000-credit / 15% breach, the hub encounter banner, the StarBot breach and script commands, and the save fields all shipped in PR #433. Read that PR for what exists; this plan covers what makes a hacked freighter **earn**.
 
----
+## Rules (stated once)
 
-## Model & Cost Strategy (Haiku vs. Sonnet)
+- **Naming.** Player-facing text says **Hacked Bots**, **Freighter Bots** or **Captured Hulls**, never "NPC". Internal ids such as `NPC_DUMMY` may stay. Tests use `expectNoNpcWord` from `src/test/noNpcCopy.ts`; do not paste the regex again.
+- **Engine-first.** The engine stays language-blind: it never imports `src/pybot/`. The VM runs in a driver in `src/lib/`, the way probes and AutoPylot run, and the driver dispatches an action carrying the result. Components never call the engine; they get props from `src/app/`.
+- **Territory.** Anything in `src/pybot/` goes on a `pybot/` branch and changes no engine, component, hook, lib or minigame file.
+- **Settlement is checked where it happens.** A trade settles to an account only after `resolveSettlementAccount` accepts the account **at the verb, at run time**. Scanning script text for account names is not a defence and is removed (HB-18).
+- **Tests.** Each story ships unit tests, plus an integration test where it crosses a layer. Property tests use `PROPERTY_RUNS`. Full playthroughs stay nightly.
 
-- **Default:** Run **9–10 stories on Haiku 5.5 (medium)** in separate fresh sessions. Each story has a disjoint file list and a machine oracle (`tsc --noEmit`, Vitest, or Playwright).
-- **Escalation rule:** If any Haiku story stays red at the same gate after **2 fix attempts**, switch just _that one_ story to **Sonnet 5.5** instead of looping.
-- **Optional 1-Sonnet spend:** If you want extra confidence on the engine settlement & fog-of-war guardrails, run **HB-03** on Sonnet 5.5.
+## Decisions already made
 
----
+| Topic           | Decision                                                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime         | Real PyBot VM through a new bot host. Bot scripts move to real PyBot syntax.                                                      |
+| Prerequisite PR | A stacked `pybot/` PR (HB-11) merges first; #433 is rebased on it.                                                                |
+| Market          | Bots settle at the quoted bid and ask. They never change port stock or prices. Leave one documented hook for impact later.        |
+| Offline         | All missed bot turns resolve deterministically on return, capped at 24 game hours.                                                |
+| Faults          | Bot goes `FAULT` and idles at its node. Badge on Comms ▸ Hacked Bots, one Comms ▸ Log line, status pill with `Line N`. No banner. |
+| Ledger          | One line per bot payout, named by bot. One line per breach fee (done: kind `HACK_BREACH`).                                        |
+| Funds           | A player-settled buy the player cannot pay faults the bot with "insufficient credits". The bot's own dummy account is unlimited.  |
+| Old saves       | A save with no `hackBots` field gets the freighters its seed generates (done).                                                    |
+| Banner          | Hub only.                                                                                                                         |
+| StarBot         | Read-only status, list, fault and earnings; plus pause and resume.                                                                |
+| VM limits       | Same as probes: 2,000 instructions, 64 frames, 10,000 allocations, 64 KB memory.                                                  |
+| Breach balance  | 15% and 1000 credits stay, in `src/engine/hackBreach.ts`. See the numbers below before tuning.                                    |
 
-## Dependency Order & Parallel Lanes
+## Balance numbers to tune against
 
-```text
-Wave 1 (Parallel — zero file overlap):
-  [HB-01] Notes Types & Persistence
-  [HB-02] Hack Bot Types & Procedural Generator
-  [HB-04] Hack Preset Snippets & Copy Constants
+Measured over eight seeded universes, with the current seeding (positive spread only):
 
-Wave 2 (After Wave 1):
-  [HB-03] Engine Settlement & Fog Guardrails  (depends on HB-02)
-  [HB-05] Comms -> Notes Sub-Tab UI           (depends on HB-01)
+| Measure                    | Min   | Median | Max    |
+| -------------------------- | ----- | ------ | ------ |
+| Profit per loop (credits)  | 5     | 132    | 1,776  |
+| Loop length (game seconds) | 1,800 | 18,360 | 56,280 |
+| Credits per game hour      | 2     | 32     | 277    |
 
-Wave 3 (After Wave 2):
-  [HB-06] Comms -> Hacked Bots Sub-Tab UI     (depends on HB-02, HB-03)
-  [HB-07] Password Haxr -> Hack Bot Entry     (depends on HB-02, HB-03)
+Expected breach cost is 1000 / 0.15 ≈ **6,667 credits**. At the median bot that is about **208 game hours** to pay back; at the best bots about 24. Seeded universes held between **2 and 20 freighters**, so a seed can offer very few. Treat both as the first things to tune once bots really trade (HB-20).
 
-Wave 4 (After Wave 3):
-  [HB-08] Hack Bot Editor Screen & Toolbar    (depends on HB-03, HB-04, HB-05)
+## Order of work
 
-Wave 5 (Verification & Wiring):
-  [HB-09] Full-Flow Wiring & Save Hydration   (depends on HB-05..08)
-  [HB-10] E2E Smoke & Regression Pass         (depends on HB-09)
+```mermaid
+flowchart LR
+  P[HB-11 pybot/ PR: bot host] --> R[HB-12 driver and turn action]
+  R --> S[HB-13 settlement and ledger]
+  R --> D[HB-14 script dialect and presets]
+  S --> O[HB-15 offline catch-up]
+  S --> F[HB-16 fault surfaces]
+  S --> B[HB-17 StarBot status, pause, resume]
+  D --> V[HB-18 remove text validator]
+  O --> I[HB-19 integration and E2E]
+  F --> I
+  B --> I
+  V --> I
+  I --> T[HB-20 balance and PR handoff]
 ```
 
----
-
-## Prompt HB-01 — `Comms → Notes` Data Model & Persistence
-
-**Model:** Haiku 5.5, medium | **Depends on:** None | **Wave:** 1
-
-```markdown
-# TASK: HB-01 — Implement `Comms → Notes` Data Model & Pure Persistence Helpers
-
-Repository: JeffBuda/space-exploration-pwa
-
-## Scope (May Change ONLY These Files)
-
-- `src/lib/notesStore.ts`
-- `src/lib/notesStore.test.ts`
-
-Do NOT modify `src/engine/`, `src/components/`, or any other files.
-
-## Requirements
-
-1. Export TypeScript types:
-   - `NoteDoc`:
-     - `id: string`
-     - `title: string`
-     - `body: string`
-     - `createdAtMs: number`
-     - `updatedAtMs: number`
-     - `sourceBotId?: string`
-     - `hasFaultDump?: boolean`
-   - `FaultDumpPayload`:
-     - `line: number`
-     - `trace: string`
-     - `memorySnapshot: unknown`
-     - `capturedAtMs: number`
-2. Export pure helper functions (zero mutation of input arrays/objects; zero `Date.now()` or `Math.random()` inside pure helpers — accept `id` and `nowMs` as parameters):
-   - `createNoteDoc(notes: readonly NoteDoc[], input: Omit<NoteDoc, 'createdAtMs' | 'updatedAtMs'> & { nowMs: number }): NoteDoc[]` — ALWAYS appends a new note doc (never overwrites an existing note).
-   - `updateNoteDoc(notes: readonly NoteDoc[], id: string, patch: { title?: string; body?: string }, nowMs: number): NoteDoc[]`
-   - `deleteNoteDoc(notes: readonly NoteDoc[], id: string): NoteDoc[]`
-   - `formatFaultDump(source: string, fault?: FaultDumpPayload): string` — returns `source` when `fault` is undefined; when `fault` is defined, appends the **raw, unbounded** fault dump (line number, full trace, and JSON-serialized `memorySnapshot`) with zero silent truncation.
-   - `isLargeNoteBody(body: string, thresholdChars?: number): boolean` — helper so UI can show a non-blocking size warning (default threshold e.g. `16_000` chars).
-3. Include clean serialization/deserialization helpers (`serializeNotesDocs`, `hydrateNotesDocs`) that safely default malformed/missing inputs to `[]`.
+HB-11 is its own `pybot/` PR. HB-12 to HB-20 are commits on PR #433 after it is rebased on HB-11.
 
-## Verification
+## Stories
 
-- Write Vitest tests in `src/lib/notesStore.test.ts` covering:
-  - Creating multiple notes never overwrites existing docs.
-  - Updating and deleting notes preserve immutability.
-  - `formatFaultDump` includes full untruncated source + fault line + full trace + memory JSON.
-  - `hydrateNotesDocs` safely handles `undefined`, `null`, and invalid JSON.
-- Run:
-  - `npx tsc --noEmit`
-  - `npx vitest run src/lib/notesStore.test.ts`
-- Stop and report if blocked after 2 attempts.
-```
-
----
-
-## Prompt HB-02 — Hack Bot Types & Procedural Arbitrage Script Generator
-
-**Model:** Haiku 5.5, medium | **Depends on:** None | **Wave:** 1
-
-```markdown
-# TASK: HB-02 — Implement Hack Bot Entity Types & Procedural Python Generator
-
-Repository: JeffBuda/space-exploration-pwa
-
-## Scope (May Change ONLY These Files)
-
-- `src/engine/hackBotTypes.ts`
-- `src/engine/hackBotTemplates.ts`
-- `src/engine/hackBotTemplates.test.ts`
-
-Do NOT touch `src/components/`, `src/lib/`, or existing `src/engine/` files.
-
-## Pure Engine Rules
-
-- Zero imports from `react`, `react-dom`, `vaul`, `lucide-react`, `window`, `document`, `Date.now()`, `Math.random()`, or `localStorage`.
-- Copy-on-write immutability only.
-
-## Requirements
-
-1. In `src/engine/hackBotTypes.ts`, export:
-   - `HackBotStatus = 'ACTIVE' | 'IDLE' | 'FAULT'`
-   - `HackBotArchetype = 'arbitrage' | 'courier' | 'hauler'`
-   - `HackBotFaultDump = { line: number; trace: string; memorySnapshot: unknown; capturedAtMs: number }`
-   - `HackBotAccountId = 'NPC_DUMMY' | 'PLAYER_PRIMARY'` (keep `NPC` strictly internal; never in UI copy).
-   - `HackBotRecord`:
-     - `id: string`
-     - `name: string`
-     - `archetype: HackBotArchetype`
-     - `currentNodeId: string`
-     - `homePortId: string`
-     - `awayPortId: string`
-     - `symbol: string`
-     - `dummyAccountLabel: string` (e.g., `ACCT-ABC-904`)
-     - `defaultScriptSource: string`
-     - `armedScriptSource: string`
-     - `hijacked: boolean`
-     - `status: HackBotStatus`
-     - `memory: Record<string, unknown>`
-     - `lastFaultDump?: HackBotFaultDump`
-2. In `src/engine/hackBotTemplates.ts`, export a pure, deterministic generator:
-   - `generateArbitrageBotScript(params: { homePortId: string; awayPortId: string; symbol: string; dummyAccountLabel: string; batchQty: number }): string`
-   - Generates readable subset-Python code defining `HOME_PORT`, `AWAY_PORT`, `SETTLEMENT_ACCT`, `SYMBOL`, and `def on_tick(ctx, mem):` that buys at `HOME_PORT`, warps to `AWAY_PORT`, sells at `AWAY_PORT`, and loops.
-   - `createSeededHackBot(params: ...): HackBotRecord` that sets `armedScriptSource === defaultScriptSource`, `hijacked: false`, `status: 'ACTIVE'`, `memory: {}`.
-
-## Verification
-
-- Write Vitest tests in `src/engine/hackBotTemplates.test.ts` verifying:
-  - Determinism (identical inputs produce byte-identical script strings).
-  - Generated script includes `HOME_PORT`, `AWAY_PORT`, `SYMBOL`, `SETTLEMENT_ACCT`, `buy(`, `sell(`, `warp_toward(`.
-  - Default bot initializes cleanly with `hijacked: false` and `status: 'ACTIVE'`.
-- Run:
-  - `npx tsc --noEmit`
-  - `npx vitest run src/engine/hackBotTemplates.test.ts`
-- Stop and report if blocked after 2 attempts.
-```
-
----
-
-## Prompt HB-03 — Engine Settlement & Fog Guardrails
-
-**Model:** Haiku 5.5, medium _(optional Sonnet 5.5 upgrade)_ | **Depends on:** HB-02 | **Wave:** 2
-
-```markdown
-# TASK: HB-03 — Implement Hack Bot Settlement, Arm Validation & Fog Guardrails
+Every story: change only the listed files; run `npx tsc --noEmit` and the named tests; stop and report after two failed attempts at the same gate. Use Haiku 5.5 (medium) unless a story says Sonnet 5.5.
 
-Repository: JeffBuda/space-exploration-pwa
+### HB-11 — Bot host in the PyBot VM (`pybot/` branch) — Sonnet 5.5
 
-## Scope (May Change ONLY These Files)
+Read `src/pybot/host/probeHost.ts`, `probeRecords.ts` and `src/pybot/limits.ts` first; the bot host mirrors the probe host.
 
-- `src/engine/hackBotExecutor.ts`
-- `src/engine/hackBotExecutor.test.ts`
+- Files: `src/pybot/host/botHost.ts`, `botRecords.ts`, `src/pybot/verbs/table.ts` (bot verbs), `src/pybot/limits.ts` (`BOT_VM_LIMITS` equal to the probe limits), docs and tests under `tests/pybot/`.
+- Verbs: `buy(symbol, qty, account)`, `sell(symbol, qty, account)`, `travel(node_id)`, plus read-only `bot.node`, `bot.cargo`, `quote(symbol)`. The `account` argument is passed to the host as a string and is not interpreted by the VM.
+- Check mode rejects unknown verbs and missing arguments with the same diagnostics the probe host uses.
+- Tests: host run (ok, fault, over-budget), Check rejections, determinism (same memory and seed give the same result), and no access to game state outside the records passed in (copy the `noGameStateEscape` pattern).
 
-Do NOT modify `src/components/`, `src/lib/`, or existing `src/engine/` files.
+### HB-12 — Driver and turn action
 
-## Pure Engine Rules
+- Files: `src/lib/hackBotRuntime.ts`, `src/hooks/` driver call from the existing tick path, `src/engine/gameStateMachine.hackBots.ts` (`HACK_BOT_TURN`), `src/engine/commands.ts`.
+- One pure step per bot: read the bot's node and quotes, run the VM with `BOT_VM_LIMITS`, return the planned trade or move and the new `memory`. The action applies it; the VM never mutates state.
+- A hacked, `ACTIVE` bot at a node it can act on takes one turn per dwell. Unhacked bots only follow their route.
+- Tests: step is pure (deep-frozen input), a fault leaves the other bots untouched, `HACK_BOT_TURN` is a no-op for an unhacked, paused or faulted bot.
 
-- Zero imports from `react`, `react-dom`, `vaul`, `lucide-react`, `window`, `document`, `Date.now()`, `Math.random()`, or `localStorage`.
-- Copy-on-write immutability only. Whole-integer Credits only.
+### HB-13 — Settlement and ledger
 
-## Requirements
+- Files: `src/engine/hackBotSettlement.ts`, `src/engine/hackBotExecutor.ts`, `transitFinancial.types.ts` (`HACK_BOT_PAYOUT`).
+- Each trade settles at the quote. `resolveSettlementAccount` runs at settlement; `null` faults the bot. Full redirection pays the player on both legs; net skim charges the unlimited dummy account on the buy and pays the player on the sell.
+- A player-settled buy with too few credits faults the bot ("insufficient credits"). One ledger line per trade, named by bot, through `applyCreditDelta`.
+- Tests: both modes, an unknown account, low funds, ledger balance equals credits, `totalCreditsEarned` counts sell income only, no change to port stock or prices.
 
-1. **Closed Account Validation:**
-   - `resolveSettlementAccount(account: string): 'NPC_DUMMY' | 'PLAYER_PRIMARY' | null`
-   - Only recognize `NPC_DUMMY` (or the bot's own `dummyAccountLabel`) and `PLAYER_PRIMARY` (or `'PLAYER_ACCT'`). Return `null` for any other string so arbitrary strings can never mint Credits.
-   - Support both:
-     - **Full redirection:** `PLAYER_PRIMARY` on both `buy` and `sell`.
-     - **Net-proceeds skim:** `NPC_DUMMY` on `buy`, `PLAYER_PRIMARY` on `sell`.
-2. **Arm / Commit Validation (`validateHackBotScript`):**
-   - Pure validator that rejects empty scripts, missing `def on_tick`, or disallowed verbs/accounts BEFORE replacing `armedScriptSource`. Bad code must NEVER arm.
-3. **Restore Default Commit (`commitRestoredDefault`):**
-   - Replaces `armedScriptSource` with `defaultScriptSource`, resets/re-seeds `memory` to `{}`, clears `lastFaultDump`, and sets `status: 'ACTIVE'` (leaving `hijacked` as caller specifies, typically `false`).
-4. **Fault Isolation (`applyHackBotFault`):**
-   - Marks only that bot `status: 'FAULT'`, leaves it idle at its `currentNodeId`, and attaches the raw `lastFaultDump` (`line`, `trace`, `memorySnapshot`, `capturedAtMs`).
-5. **Fog-of-War Guard:**
-   - Exporting/inspecting a bot's source text returns raw Python API system IDs (diegetic intel allowed), while never mutating any map-visibility state (`revealedNodeIds`, `scannedSystemIds`, `universeEdges`).
+### HB-14 — Script dialect and presets
 
-## Verification
+- Files: `src/engine/hackBotTemplates.ts`, `src/lib/hackBotPresets.ts` and their tests.
+- Rewrite the generated script and the six presets in the HB-11 syntax. Every preset must pass the real Check.
+- Tests: each preset passes Check and runs one turn on a fixture bot without a fault; the generated script for a seeded bot trades its own symbol between its own ports.
 
-- Write Vitest tests in `src/engine/hackBotExecutor.test.ts` using `Object.freeze` (deep-frozen inputs) verifying:
-  - Unknown account strings are rejected cleanly.
-  - Full redirection and net-proceeds skim resolve correctly.
-  - Invalid scripts are rejected by `validateHackBotScript`.
-  - `commitRestoredDefault` resets `memory` and clears `lastFaultDump` + `FAULT`.
-  - `applyHackBotFault` leaves `currentNodeId` unchanged and attaches raw fault dump.
-- Run:
-  - `npx tsc --noEmit`
-  - `npx vitest run src/engine/hackBotExecutor.test.ts`
-- Stop and report if blocked after 2 attempts.
-```
-
----
-
-## Prompt HB-04 — One-Click Hack Preset Catalog & On-Theme Copy
+### HB-15 — Offline catch-up
 
-**Model:** Haiku 5.5, low | **Depends on:** None | **Wave:** 1
+- Files: `src/engine/offlineProgression.ts`, `src/lib/hackBotRuntime.ts`.
+- On return, run every missed turn through the same step as a live tick, up to 24 game hours.
+- Tests: a property test that live ticks and offline catch-up over the same span give the same bot state and ledger; the cap holds; a save with no hacked bots is unchanged.
 
-```markdown
-# TASK: HB-04 — Create Hack Bot One-Click Preset Snippets & Guide Copy
+### HB-16 — Fault surfaces
 
-Repository: JeffBuda/space-exploration-pwa
+- Files: `src/lib/shellTabs.ts` and `ShellTabTrigger` badge wiring, Comms ▸ Log formatting (`logPybot.ts` or a new `logHackBots.ts`), `HackedBotsTab.tsx`.
+- Badge counts faulted bots; a Log line is written once per fault; the row keeps its status pill and `Line N`. Restoring the default script or re-arming clears the badge.
+- Tests: badge appears and clears; one log line per fault, not per tick; geometry at 390×844.
 
-## Scope (May Change ONLY These Files)
+### HB-17 — StarBot status, pause and resume
 
-- `src/lib/hackBotPresets.ts`
-- `src/lib/hackBotPresets.test.ts`
+- Follow the `new-starbot-command` skill. Files: `src/lib/copilotHack*.ts`, `src/starbot/reference/referenceHacks.ts`, `docs/starbot/COMMANDS.md` (generated), engine actions `HACK_BOT_PAUSE` and `HACK_BOT_RESUME` in `commands.ts`.
+- Read-only: list hacked bots, one bot's status and last fault, recent earnings. Pause and resume ask for confirmation.
+- Tests: the generated command reference, planner plans for each command, reducer actions.
 
-Do NOT modify any other files.
+### HB-18 — Remove the text validator
 
-## Requirements
+- Files: `src/engine/hackBotExecutor.ts`, `src/lib/hackBotScriptCheck.ts`, the editor wiring.
+- Delete the regex account scan and `retargetSettlementAccount`'s text rewrite. The editor's Arm uses the real Check; "replace settlement account" becomes an edit to the account argument made through the real parser.
+- Tests: the reassignment bypass (`ACCT = "EVIL"` then a conditional `ACCT = "PLAYER_ACCT"`) is refused at run time, not by text scanning.
 
-1. Export `HackBotPreset`:
-   - `id: string`
-   - `label: string`
-   - `summary: string`
-   - `accountMode: 'full' | 'skim' | 'periodic' | 'strip' | 'recon' | 'pivot'`
-   - `code: string`
-2. Export `HACK_BOT_PRESETS: readonly HackBotPreset[]` containing these 6 self-contained Python snippets:
-   - Full Buy/Sell Hijack (Gross Takeover)
-   - Net-Proceeds Skim (Bot Funds Cargo)
-   - Periodic "Protection Tax" (Every 3rd Trip)
-   - Hold & Strip (Liquidate Next Port)
-   - Fog-Piercing Breadcrumb Logger (Recon Only)
-   - Pivot to Scouted Port
-3. Export `HACK_GUIDE_TIPS: readonly { title: string; body: string }[]` explaining how players can hack freighters for profit, read unrevealed route IDs and save them to `Comms → Notes`, and use **Restore Default Script** as a safety net.
-4. **Strict On-Theme Naming Rule:**
-   - NEVER use the word `"NPC"` anywhere in `label`, `summary`, or `HACK_GUIDE_TIPS`. Use **Hacked Bots**, **Hacked Drones**, **Captured Hulls**, or **Freighter Bots**.
+### HB-19 — Integration and E2E
 
-## Verification
+- Files: `src/engine/hackBotAutomation.integration.test.ts`, `tests/e2e/hack-bots.spec.ts`.
+- Integration: breach, arm, tick, trade, ledger line, save and reload, offline catch-up, and a legacy save.
+- E2E at 390×844 and 1280×800: breach a freighter, arm a preset, watch credits and the Log, reload, see the same state; no `console.error`.
+- Property: map visibility (`revealedNodeIds`, `scannedSystemIds`, `universeEdges`) is identical before and after any bot turn.
 
-- Write Vitest tests in `src/lib/hackBotPresets.test.ts` asserting:
-  - Exactly 6 presets exist with unique `id`s and non-empty `code`.
-  - Zero occurrences of `/\bnpc\b/i` in any user-facing `label`, `summary`, or `HACK_GUIDE_TIPS` string.
-- Run:
-  - `npx tsc --noEmit`
-  - `npx vitest run src/lib/hackBotPresets.test.ts`
-- Stop and report if blocked after 2 attempts.
-```
+### HB-20 — Balance and PR handoff
 
----
+- Re-run the income measurement above on the real runtime, then choose breach cost, odds and dwell; keep them in one constants block.
+- Decide the minimum freighters per universe (a seed with 2 freighters is too few).
+- Investigate the SonarCloud "Reliability Rating on New Code" failure on #433.
+- Rewrite the PR description (summary, pseudocode, diagrams, risks) and run the audit bundle once.
 
-## Prompt HB-05 — `Comms → Notes` Sub-Tab UI
+## Known gaps
 
-**Model:** Haiku 5.5, medium | **Depends on:** HB-01 | **Wave:** 2
-
-```markdown
-# TASK: HB-05 — Implement `Comms → Notes` Master-Detail Sub-Tab UI
-
-Repository: JeffBuda/space-exploration-pwa
-
-## Scope (May Change ONLY These Files)
-
-- `src/components/layout/drawer/NotesTab.tsx`
-- `src/components/layout/drawer/NotesTab.test.tsx`
-
-Do NOT modify `src/engine/`, `CommsTab.tsx`, or persistence files.
-
-## UI & Viewport Rules
-
-- Reuse existing Tailwind/semantic tokens from `src/index.css`; zero inline `<style>` tags; zero native `alert()`, `confirm()`, or `prompt()`.
-- All buttons/interactive targets must be `>= 44×44px` (`min-h-[44px] min-w-[44px]`) for `390×844` iOS portrait.
-- Never use `"NPC"` in UI text.
-
-## Requirements
-
-1. Props:
-   - `notes: readonly NoteDoc[]`
-   - `onCreateNote: (title?: string, body?: string) => void`
-   - `onUpdateNote: (id: string, patch: { title?: string; body?: string }) => void`
-   - `onDeleteNote: (id: string) => void`
-2. **List / Detail View:**
-   - Displays a scrollable list of all note docs (with title, updated indicator, optional `FAULT DUMP` badge when `hasFaultDump` is true).
-   - **New Note** button (`>= 44px`).
-   - Selecting a note opens the editable detail view (editable title input + textarea body + **Delete** button + **Back to Notes** on mobile).
-   - Friendly empty state when `notes.length === 0`.
-3. **Large Raw Fault Dump Warning:**
-   - Use `isLargeNoteBody(selectedNote.body)` from `src/lib/notesStore.ts` to show a non-blocking warning banner when a raw fault dump is very large. NEVER truncate the displayed or edited text.
-
-## Verification
-
-- Write React Testing Library tests in `src/components/layout/drawer/NotesTab.test.tsx` verifying:
-  - Empty state renders cleanly.
-  - Clicking New Note invokes `onCreateNote`.
-  - Selecting a note opens detail view and edits invoke `onUpdateNote`.
-  - Deleting invokes `onDeleteNote`.
-  - Large note body triggers the non-blocking warning without truncating text.
-- Run:
-  - `npx tsc --noEmit`
-  - `npx vitest run src/components/layout/drawer/NotesTab.test.tsx`
-- Stop and report if blocked after 2 attempts.
-```
-
----
-
-## Prompt HB-06 — `Comms → Hacked Bots` Sub-Tab UI
-
-**Model:** Haiku 5.5, medium | **Depends on:** HB-02, HB-03 | **Wave:** 3
-
-```markdown
-# TASK: HB-06 — Implement `Comms → Hacked Bots` Sub-Tab UI
-
-Repository: JeffBuda/space-exploration-pwa
-
-## Scope (May Change ONLY These Files)
-
-- `src/components/layout/drawer/HackedBotsTab.tsx`
-- `src/components/layout/drawer/HackedBotsTab.test.tsx`
-
-Do NOT modify `src/engine/`, `CommsTab.tsx`, or other components.
-
-## UI & Viewport Rules
-
-- Reuse existing Tailwind/semantic tokens; zero inline `<style>` tags.
-- All buttons `>= 44×44px`.
-- **Zero `"NPC"` vocabulary** anywhere in rendered UI text (use **Hacked Bots**, **Hacked Drones**, **Captured Hulls**).
-
-## Requirements
-
-1. Props:
-   - `bots: readonly HackBotRecord[]`
-   - `playerNodeId: string`
-   - `onOpenEditor: (botId: string) => void`
-   - `onCopySourceToNote: (botId: string) => void`
-2. Filter `bots` to `bot.hijacked === true` (derived view; no separate state list).
-3. Each row displays:
-   - Bot `name` and `archetype` badge
-   - Status pill (`ACTIVE`, `IDLE`, `FAULT`)
-   - Current node ID (`bot.currentNodeId`)
-   - If `bot.status === 'FAULT'` and `bot.lastFaultDump`, display the fault line number (`Line X`).
-   - Quick actions:
-     - **Open Editor** (enabled when `bot.currentNodeId === playerNodeId`, clearly labeled `At another node` when not co-located).
-     - **Copy Source to Note**
-4. Friendly empty state when zero hijacked bots exist.
-
-## Verification
-
-- Write RTL tests in `src/components/layout/drawer/HackedBotsTab.test.tsx` covering:
-  - Empty state when no bots have `hijacked: true`.
-  - Non-hijacked bots are excluded.
-  - `ACTIVE` / `IDLE` / `FAULT` badges and fault line display correctly.
-  - Co-located **Open Editor** enabled vs. remote disabled.
-  - Rendered DOM contains zero occurrences of `/\bnpc\b/i`.
-- Run:
-  - `npx tsc --noEmit`
-  - `npx vitest run src/components/layout/drawer/HackedBotsTab.test.tsx`
-- Stop and report if blocked after 2 attempts.
-```
-
----
-
-## Prompt HB-07 — Node-Only Encounters & Password Haxr Entry Banner
-
-**Model:** Haiku 5.5, medium | **Depends on:** HB-02, HB-03 | **Wave:** 3
-
-```markdown
-# TASK: HB-07 — Implement Node-Only Freighter Encounter Banner
-
-Repository: JeffBuda/space-exploration-pwa
-
-## Scope (May Change ONLY These Files)
-
-- `src/components/screens/HackBotEncounterBanner.tsx`
-- `src/components/screens/HackBotEncounterBanner.test.tsx`
-
-Do NOT modify any other files.
-
-## Requirements
-
-1. Props:
-   - `bots: readonly HackBotRecord[]`
-   - `currentNodeId: string`
-   - `inTransit: boolean`
-   - `onStartBreach: (botId: string) => void`
-   - `onOpenEditor: (botId: string) => void`
-2. **Node-Only Rule:** If `inTransit === true`, render `null` (neutral freighters never appear on hyperlane edges).
-3. When co-located (`!inTransit` and `bot.currentNodeId === currentNodeId`):
-   - If `bot.hijacked === false`: render a non-blocking banner with a `>= 44px` **Breach Transponder** button invoking `onStartBreach(bot.id)`.
-   - If `bot.hijacked === true`: render a banner showing status (`ACTIVE`/`IDLE`/`FAULT`) with a `>= 44px` **Open Hack Bot** button invoking `onOpenEditor(bot.id)`.
-4. **Zero `"NPC"` vocabulary** in rendered UI copy.
-
-## Verification
-
-- Write RTL tests in `src/components/screens/HackBotEncounterBanner.test.tsx` verifying:
-  - Returns empty DOM when `inTransit` is true.
-  - Shows **Breach Transponder** for unhacked co-located bot.
-  - Shows **Open Hack Bot** for already-hijacked co-located bot.
-  - Zero occurrences of `/\bnpc\b/i` in rendered text.
-- Run:
-  - `npx tsc --noEmit`
-  - `npx vitest run src/components/screens/HackBotEncounterBanner.test.tsx`
-- Stop and report if blocked after 2 attempts.
-```
-
----
-
-## Prompt HB-08 — Hack Bot Editor Screen, Cursor Injection & Toolbar
-
-**Model:** Haiku 5.5, medium | **Depends on:** HB-03, HB-04, HB-05 | **Wave:** 4
-
-```markdown
-# TASK: HB-08 — Implement Hack Bot Full-Editable Code Screen & Toolbar
-
-Repository: JeffBuda/space-exploration-pwa
-
-## Scope (May Change ONLY These Files)
-
-- `src/components/screens/HackBotEditorScreen.tsx`
-- `src/components/screens/HackBotEditorScreen.test.tsx`
-
-Do NOT modify any other files.
-
-## Requirements
-
-1. Props:
-   - `bot: HackBotRecord`
-   - `onArmScript: (botId: string, source: string, isRestoredDefault: boolean) => void`
-   - `onCopySourceToNote: (botId: string, currentEditorSource: string) => void`
-   - `onClose: () => void`
-2. **Full-Editable Python Buffer:**
-   - Controlled `<textarea>` initialized to `bot.armedScriptSource` (code is fully editable).
-   - Tracks cursor position (`selectionStart` / `selectionEnd`).
-3. **Toolbar Actions (all `>= 44×44px`):**
-   - **Arm / Commit:** Calls `validateHackBotScript(buffer)` from `src/engine/hackBotExecutor.ts`.
-     - If invalid: displays inline error and does **NOT** call `onArmScript` (bad code never arms).
-     - If valid: calls `onArmScript(bot.id, buffer, isRestoredDefault)`.
-   - **Copy Source to Note:** Calls `onCopySourceToNote(bot.id, buffer)` using the **current editor buffer** (including unsaved edits).
-   - **Restore Default Script:** Resets **only the editor buffer** to `bot.defaultScriptSource` and flags `isRestoredDefault = true`. Does **NOT** call `onArmScript` until the player explicitly taps **Arm / Commit**.
-4. **Collapsible Hack Guide + One-Click Preset Injection:**
-   - Renders `HACK_GUIDE_TIPS` and `HACK_BOT_PRESETS` from `src/lib/hackBotPresets.ts`.
-   - Clicking **Inject** on a preset inserts `preset.code` **at the current cursor position** inside the `<textarea>` (preserving surrounding code).
-5. **Zero `"NPC"` vocabulary** in rendered UI copy.
-
-## Verification
-
-- Write RTL tests in `src/components/screens/HackBotEditorScreen.test.tsx` verifying:
-  - One-click preset injects at cursor position.
-  - **Restore Default Script** resets editor buffer only and does NOT call `onArmScript` until **Arm / Commit** is clicked (passing `isRestoredDefault = true`).
-  - **Copy Source to Note** passes the live unsaved editor buffer.
-  - Invalid script blocks **Arm / Commit** and displays inline error.
-  - Zero occurrences of `/\bnpc\b/i` in rendered text.
-- Run:
-  - `npx tsc --noEmit`
-  - `npx vitest run src/components/screens/HackBotEditorScreen.test.tsx`
-- Stop and report if blocked after 2 attempts.
-```
-
----
-
-## Prompt HB-09 — `Comms` Tab Wiring & Save Migration
-
-**Model:** Haiku 5.5, medium | **Depends on:** HB-05, HB-06, HB-07, HB-08 | **Wave:** 5
-
-```markdown
-# TASK: HB-09 — Wire `Notes` and `Hacked Bots` Into `Comms` & Add Save Defaults
-
-Repository: JeffBuda/space-exploration-pwa
-
-## Scope (May Change ONLY These Files)
-
-- `src/components/layout/drawer/CommsTab.tsx` (or the repo's exact Comms drawer file)
-- `src/lib/persistence.ts` (or the repo's exact save/hydration module)
-- `src/lib/persistence.test.ts`
-
-## Requirements
-
-1. Register two new sub-tabs in the existing `Comms` top segmented switcher (do NOT add a second bottom tab bar):
-   - **Notes** → renders `NotesTab`
-   - **Hacked Bots** → renders `HackedBotsTab`
-2. Add safe migration/hydration defaults so older saves without `hackBots` or `notesDocs` load cleanly with `[]` and never crash.
-3. Wire **Copy Source to Note** to call `formatFaultDump(currentBuffer, bot.status === 'FAULT' ? bot.lastFaultDump : undefined)` and `createNoteDoc(...)` (always appending a new doc).
-4. Wire **Arm / Commit** after **Restore Default Script** to call `commitRestoredDefault(...)` so `memory` resets and `FAULT` clears.
-
-## Verification
-
-- Add migration round-trip test in `src/lib/persistence.test.ts`.
-- Run:
-  - `npx tsc --noEmit`
-  - `npx vitest run src/lib/persistence.test.ts`
-  - `npm run build`
-- Stop and report if blocked after 2 attempts.
-```
-
----
-
-## Prompt HB-10 — End-to-End Smoke & Regression Pass
-
-**Model:** Haiku 5.5, low | **Depends on:** HB-09 | **Wave:** 5
-
-```markdown
-# TASK: HB-10 — Add E2E Playwright Smoke Test for Hack Bots & `Comms → Notes`
-
-Repository: JeffBuda/space-exploration-pwa
-
-## Scope (May Change ONLY These Files)
-
-- `tests/e2e/hack-bots.spec.ts`
-
-## Requirements
-
-Write a Playwright test targeting `390×844` iOS portrait that verifies:
-
-1. Zero `console.error` and zero `pageerror`.
-2. Opening `Comms` shows **Notes** and **Hacked Bots** sub-tabs with `>= 44×44px` hitboxes and no second bottom tab bar.
-3. Creating/editing a note in `Comms → Notes` persists across tab switches.
-4. `Comms → Hacked Bots` renders cleanly (empty state or active rows) with zero occurrences of `"NPC"` in visible text.
-
-## Verification
-
-- Run:
-  - `npx playwright test tests/e2e/hack-bots.spec.ts`
-- Stop and report if blocked after 2 attempts.
-```
+- Bot trades do not move the market (decided). Add the hook, not the behaviour.
+- The encounter banner is hub-only (decided).
+- A universe can seed very few freighters; HB-20 owns this.
+- `NPC_DUMMY` remains an internal id.

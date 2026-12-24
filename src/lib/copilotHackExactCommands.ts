@@ -16,7 +16,7 @@ export const HACK_EXACT_COMMANDS: readonly {
     id: 'breach_freighter',
     command: { kind: 'hack_breach' },
     readOnly: false,
-    inputs: ['hack bot', 'hack npc', 'breach transponder'],
+    inputs: ['hack bot', 'breach transponder'],
   },
   {
     id: 'read_bot_script',

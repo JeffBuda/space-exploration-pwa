@@ -23,7 +23,7 @@ describe('retargetSettlementAccount', () => {
     expect(next).not.toContain('NPC_DUMMY');
   });
 
-  it('returns the script unchanged when it names no NPC account', () => {
+  it('returns the script unchanged when it names no freighter account', () => {
     const plain = 'def on_tick(ctx, mem):\n    pass';
     expect(retargetSettlementAccount(plain, LABEL)).toBe(plain);
   });

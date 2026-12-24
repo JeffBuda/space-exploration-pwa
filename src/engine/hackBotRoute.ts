@@ -6,6 +6,8 @@
  */
 import type { GameState } from './gameStateMachine.types';
 import type { HackBotRecord, LocatedHackBot } from './hackBot.types';
+import { armedScriptOf } from './hackBotExecutor';
+import { defaultScriptOf } from './hackBotTemplates';
 import type { RouteEdge } from './mapTypes';
 import { getEdgeTravelMetrics } from './starMapDiscovery';
 
@@ -70,5 +72,7 @@ export function locateHackBots(state: GameState): readonly LocatedHackBot[] {
   return hackBotsOf(state).map((bot) => ({
     ...bot,
     locationNodeId: freighterNodeAt(bot, state.universeEdges, state.elapsedSeconds),
+    defaultScriptSource: defaultScriptOf(bot),
+    armedScriptSource: armedScriptOf(bot),
   }));
 }

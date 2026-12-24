@@ -28,6 +28,7 @@ export type FinancialLedgerKind =
   | 'LOAN_PAID_OFF'
   | 'COLONY_ESTABLISH'
   | 'COLONY_PAYOUT'
+  | 'HACK_BREACH'
   | 'OTHER';
 
 export interface FinancialLedgerEntry {

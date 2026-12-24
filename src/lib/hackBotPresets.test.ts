@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateHackBotScript } from '@/engine/hackBotExecutor';
 import { HACK_BOT_PRESETS, HACK_GUIDE_TIPS } from './hackBotPresets';
-
-const NPC_WORD = /\bnpc\b/i;
+import { expectNoNpcWord } from '@/test/noNpcCopy';
 
 describe('HACK_BOT_PRESETS', () => {
   it('has exactly six presets with unique ids and non-empty code', () => {
@@ -26,8 +25,8 @@ describe('HACK_BOT_PRESETS', () => {
 
   it('uses no NPC wording in label or summary', () => {
     for (const preset of HACK_BOT_PRESETS) {
-      expect(preset.label).not.toMatch(NPC_WORD);
-      expect(preset.summary).not.toMatch(NPC_WORD);
+      expectNoNpcWord(preset.label);
+      expectNoNpcWord(preset.summary);
     }
   });
 });
@@ -35,8 +34,8 @@ describe('HACK_BOT_PRESETS', () => {
 describe('HACK_GUIDE_TIPS', () => {
   it('uses no NPC wording in any title or body', () => {
     for (const tip of HACK_GUIDE_TIPS) {
-      expect(tip.title).not.toMatch(NPC_WORD);
-      expect(tip.body).not.toMatch(NPC_WORD);
+      expectNoNpcWord(tip.title);
+      expectNoNpcWord(tip.body);
     }
   });
 });

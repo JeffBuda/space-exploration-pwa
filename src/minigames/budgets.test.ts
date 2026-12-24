@@ -11,9 +11,9 @@ const REPLAY_KEYS = 20;
 
 /**
  * The whole save, with every attempt counter a long game can hold, must stay under this many bytes.
- * Sized for the 14 freighters seeded at universe creation (about 23 KB of records and scripts).
+ * The seeded freighters add about 330 bytes each, so a new run's 14 cost about 4.6 KB.
  */
-const SAVE_BUDGET_BYTES = 200_000;
+const SAVE_BUDGET_BYTES = 166_000;
 /** What the counters alone may add to a save. */
 const COUNTERS_BUDGET_BYTES = 24_000;
 

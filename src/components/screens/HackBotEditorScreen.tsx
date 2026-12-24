@@ -2,7 +2,7 @@ import { useRef, useState, type SyntheticEvent } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { HackBotStatusBadge } from '@/components/layout/drawer/HackedBotsTab';
-import type { HackBotRecord } from '@/engine/hackBot.types';
+import type { LocatedHackBot } from '@/engine/hackBot.types';
 import type { HackBotPreset } from '@/lib/hackBotPresets';
 import type { HackBotScriptChecker } from '@/lib/hackBotScriptCheck';
 import { HackBotGuidePanel } from './HackBotGuidePanel';
@@ -13,7 +13,7 @@ interface CaretRange {
 }
 
 export interface HackBotEditorScreenProps {
-  bot: HackBotRecord;
+  bot: LocatedHackBot;
   checkScript: HackBotScriptChecker;
   onArmScript: (botId: string, source: string, isRestoredDefault: boolean) => void;
   onCopySourceToNote: (botId: string, currentEditorSource: string) => void;

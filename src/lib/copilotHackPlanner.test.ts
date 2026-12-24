@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { HackBotRecord } from '@/engine/hackBot.types';
-import { validateHackBotScript } from '@/engine/hackBotExecutor';
+import { armedScriptOf, validateHackBotScript } from '@/engine/hackBotExecutor';
 import { disabledHackBotScript, createSeededHackBot } from '@/engine/hackBotTemplates';
 import { rollHackBreach } from '@/engine/hackBreach';
 import { buildCopilotState } from '@/test/copilotFixture';
@@ -80,7 +80,7 @@ describe('hacked bot script orders', () => {
     const bot = freighter({ hijacked: true });
     const plan = planCopilotCommand({ kind: 'hack_script' }, withBots(bot));
     expect(plan.actions).toEqual([]);
-    expect(plan.reply.text).toContain(bot.armedScriptSource);
+    expect(plan.reply.text).toContain(armedScriptOf(bot));
   });
 
   it('saves the armed script to a note through the reducer action', () => {
@@ -89,7 +89,7 @@ describe('hacked bot script orders', () => {
     expect(plan.actions).toEqual([
       {
         type: 'HACK_BOT_COPY_TO_NOTE',
-        payload: { botId: 'bot-1', currentEditorSource: bot.armedScriptSource },
+        payload: { botId: 'bot-1', currentEditorSource: armedScriptOf(bot) },
       },
     ]);
   });
@@ -119,11 +119,11 @@ describe('hacked bot script orders', () => {
     expect(validateHackBotScript(action.payload.source, LABEL)).toEqual({ ok: true });
   });
 
-  it('has nothing to replace once the script no longer pays the NPC account', () => {
+  it('has nothing to replace once the script no longer pays the freighter account', () => {
     const bot = freighter({ hijacked: true, armedScriptSource: disabledHackBotScript() });
     const plan = planCopilotCommand({ kind: 'hack_swap_account' }, withBots(bot));
     expect(plan.blocked).toBe(
-      "Freighter Bot's script does not pay the NPC account, so there is nothing to replace."
+      "Freighter Bot's script does not pay the freighter's own account, so there is nothing to replace."
     );
   });
 });

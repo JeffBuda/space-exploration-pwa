@@ -44,7 +44,7 @@ export function loopOfPath(path: readonly string[]): readonly string[] {
   return [...path, ...inner.reduceRight<string[]>((acc, nodeId) => [...acc, nodeId], [])];
 }
 
-/** The element with the widest spread from the home ask to the away bid; ties go to the lower symbol. */
+/** The element with the widest positive spread from the home ask to the away bid; ties go to the lower symbol. A pair with no profitable element yields `null`. */
 export function bestSpreadSymbol(
   listings: PortListings,
   homePortId: string,
@@ -66,7 +66,7 @@ export function bestSpreadSymbol(
         : current,
     null
   );
-  return best?.symbol ?? null;
+  return best !== null && best.profit > 0 ? best.symbol : null;
 }
 
 function planRoute(

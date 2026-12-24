@@ -3,7 +3,7 @@ import { gameReducer } from '@/game/gameReducer';
 import { createInitialGameState, type GameState } from './gameStateMachine';
 import type { HackBotRecord } from './hackBot.types';
 import type { NoteDoc } from './notes.types';
-import { createSeededHackBot } from './hackBotTemplates';
+import { createSeededHackBot, defaultScriptOf } from './hackBotTemplates';
 import { handleHackBotBreach } from './gameStateMachine.hackBots';
 import { rollHackBreach } from './hackBreach';
 
@@ -109,12 +109,12 @@ describe('hacked bot reducer actions', () => {
       { ...seedState(), hackBots: [faulted] },
       {
         type: 'HACK_BOT_ARM',
-        payload: { botId: 'bot-1', source: faulted.defaultScriptSource, isRestoredDefault: true },
+        payload: { botId: 'bot-1', source: defaultScriptOf(faulted), isRestoredDefault: true },
       }
     );
     const restored = botsOf(next)[0];
 
-    expect(restored?.armedScriptSource).toBe(faulted.defaultScriptSource);
+    expect(restored?.armedScriptSource).toBeUndefined();
     expect(restored?.memory).toEqual({});
     expect(restored?.status).toBe('ACTIVE');
     expect(restored?.hijacked).toBe(true);
@@ -188,6 +188,47 @@ describe('HACK_BOT_BREACH', () => {
     expect(next.credits).toBe(4000);
   });
 
+  it('records every attempt in the financial ledger with the bot named', () => {
+    const state: GameState = {
+      ...seedState(),
+      credits: 5000,
+      currentLocationId: HERE,
+      hackBots: [freighter()],
+    };
+    const next = gameReducer(state, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } });
+    const entry = next.financialLedger.at(-1);
+    expect(next.financialLedger).toHaveLength(state.financialLedger.length + 1);
+    expect(entry).toMatchObject({
+      kind: 'HACK_BREACH',
+      deltaCredits: -1000,
+      balanceAfter: 4000,
+      systemId: HERE,
+    });
+    expect(entry?.description).toContain('Freighter Bot');
+  });
+
+  it('keeps the ledger balance equal to the credits after a breach', () => {
+    const state: GameState = {
+      ...seedState(),
+      credits: 1500,
+      currentLocationId: HERE,
+      hackBots: [freighter()],
+    };
+    const next = gameReducer(state, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } });
+    expect(next.financialLedger.at(-1)?.balanceAfter).toBe(next.credits);
+  });
+
+  it('does not count a breach fee as earned income', () => {
+    const state: GameState = {
+      ...seedState(),
+      credits: 5000,
+      currentLocationId: HERE,
+      hackBots: [freighter()],
+    };
+    const next = gameReducer(state, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } });
+    expect(next.totalCreditsEarned).toBe(state.totalCreditsEarned);
+  });
+
   it('charges the attempt even when the breach misses', () => {
     const target = freighter({ breachAttempts: 0 });
     const misses = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((attempt) => ({
@@ -205,6 +246,7 @@ describe('HACK_BOT_BREACH', () => {
     const next = gameReducer(state, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } });
     expect(botsOf(next)[0]?.hijacked).toBe(false);
     expect(next.credits).toBe(0);
+    expect(next.financialLedger.at(-1)?.description).toContain('missed');
   });
 
   it('does nothing when the player cannot pay the 1000-credit cost', () => {

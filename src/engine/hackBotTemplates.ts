@@ -45,9 +45,13 @@ export function generateArbitrageBotScript(params: ArbitrageScriptParams): strin
   ].join('\n');
 }
 
-/** A freshly spawned, unhacked bot whose armed script is the generated default. */
+/** The generated script of a bot, rebuilt from its parameters so the save never stores it. */
+export function defaultScriptOf(bot: ArbitrageScriptParams): string {
+  return generateArbitrageBotScript(bot);
+}
+
+/** A freshly spawned, unhacked bot that runs the generated default script. */
 export function createSeededHackBot(params: SeedHackBotParams): HackBotRecord {
-  const script = generateArbitrageBotScript(params);
   return {
     id: params.id,
     name: params.name,
@@ -56,8 +60,7 @@ export function createSeededHackBot(params: SeedHackBotParams): HackBotRecord {
     awayPortId: params.awayPortId,
     symbol: params.symbol,
     dummyAccountLabel: params.dummyAccountLabel,
-    defaultScriptSource: script,
-    armedScriptSource: script,
+    batchQty: params.batchQty,
     hijacked: false,
     status: 'ACTIVE',
     memory: {},

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createSeededHackBot } from '@/engine/hackBotTemplates';
 import type { HackBotRecord } from '@/engine/hackBot.types';
 import { HackBotEncounterBanner } from './HackBotEncounterBanner';
+import { expectNoNpcWord } from '@/test/noNpcCopy';
 
 function bot(overrides: Partial<HackBotRecord>): HackBotRecord {
   return {
@@ -67,6 +68,6 @@ describe('HackBotEncounterBanner', () => {
 
   it('renders no NPC wording in visible text', () => {
     renderBanner([bot({ id: 'a', hijacked: false })]);
-    expect(document.body.textContent).not.toMatch(/\bnpc\b/i);
+    expectNoNpcWord(document.body.textContent);
   });
 });

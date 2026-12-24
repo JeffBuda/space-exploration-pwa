@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createSeededHackBot,
+  defaultScriptOf,
   generateArbitrageBotScript,
   type SeedHackBotParams,
 } from './hackBotTemplates';
@@ -66,8 +67,8 @@ describe('createSeededHackBot', () => {
   it('arms the default script so armed and default match at seed time', () => {
     const bot = createSeededHackBot(SEED);
 
-    expect(bot.armedScriptSource).toBe(bot.defaultScriptSource);
-    expect(bot.defaultScriptSource).toBe(generateArbitrageBotScript(PARAMS));
+    expect(bot.armedScriptSource).toBeUndefined();
+    expect(defaultScriptOf(bot)).toBe(generateArbitrageBotScript(PARAMS));
   });
 
   it('copies identity and route fields from the params', () => {

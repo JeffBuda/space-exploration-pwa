@@ -8,13 +8,6 @@ export interface NoteDoc {
   readonly hasFaultDump?: boolean;
 }
 
-export interface FaultDumpPayload {
-  readonly line: number;
-  readonly trace: string;
-  readonly memorySnapshot: unknown;
-  readonly capturedAtMs: number;
-}
-
 export interface NoteDocPatch {
   readonly title?: string;
   readonly body?: string;

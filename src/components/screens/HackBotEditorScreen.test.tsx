@@ -1,29 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createSeededHackBot } from '@/engine/hackBotTemplates';
-import type { HackBotRecord } from '@/engine/hackBot.types';
+import type { LocatedHackBot } from '@/engine/hackBot.types';
 import { HACK_BOT_PRESETS } from '@/lib/hackBotPresets';
 import { checkHackBotScript } from '@/lib/hackBotScriptCheck';
+import { locatedTestBot } from '@/test/hackBotFixtures';
 import { HackBotEditorScreen } from './HackBotEditorScreen';
+import { expectNoNpcWord } from '@/test/noNpcCopy';
 
-const BOT: HackBotRecord = {
-  ...createSeededHackBot({
-    id: 'bot-1',
-    name: 'Freighter Bot',
-    archetype: 'arbitrage',
-    route: ['sol-earth-port', 'alpha-ring-port'],
-    phaseSeconds: 0,
-    homePortId: 'sol-earth-port',
-    awayPortId: 'alpha-ring-port',
-    symbol: 'ORE',
-    dummyAccountLabel: 'ACCT-ABC-904',
-    batchQty: 5,
-  }),
-  hijacked: true,
-};
+const BOT = locatedTestBot();
 
-function renderEditor(bot: HackBotRecord = BOT) {
+function renderEditor(bot: LocatedHackBot = BOT) {
   const handlers = { onArmScript: vi.fn(), onCopySourceToNote: vi.fn(), onClose: vi.fn() };
   render(<HackBotEditorScreen bot={bot} checkScript={checkHackBotScript} {...handlers} />);
   return handlers;
@@ -92,7 +79,7 @@ describe('HackBotEditorScreen', () => {
 
   it('renders no NPC wording in visible text', () => {
     renderEditor();
-    expect(document.body.textContent).not.toMatch(/\bnpc\b/i);
+    expectNoNpcWord(document.body.textContent);
   });
 });
 
@@ -131,6 +118,6 @@ describe('HackBotEditorScreen guide and snippets', () => {
   it('renders no NPC wording in the guide either', async () => {
     renderEditor();
     await userEvent.click(screen.getByRole('button', { name: 'Show Hack Guide' }));
-    expect(document.body.textContent).not.toMatch(/\bnpc\b/i);
+    expectNoNpcWord(document.body.textContent);
   });
 });

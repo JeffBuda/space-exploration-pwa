@@ -3,6 +3,7 @@
  * the run's elapsed time, and note ids come from the notes already saved. Payloads come from the UI
  * but are untrusted: a missing or mistyped field makes the action a no-op, never an exception.
  */
+import { evaluateFinancialAlerts, applyCreditDelta } from './financials';
 import { armHackBotScript, commitRestoredDefault } from './hackBotExecutor';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { HackBotRecord } from './hackBot.types';
@@ -121,7 +122,12 @@ export function handleHackBotBreach(state: GameState, payload: unknown): GameSta
     hijacked: bot.hijacked || succeeded,
     breachAttempts: (bot.breachAttempts ?? 0) + 1,
   }));
-  return { ...breached, credits: breached.credits - HACK_BREACH_COST_CREDITS };
+  const paid = applyCreditDelta(breached, {
+    kind: 'HACK_BREACH',
+    deltaCredits: -HACK_BREACH_COST_CREDITS,
+    description: `Breach attempt on ${target.name}: ${succeeded ? 'hacked' : 'missed'} (-${String(HACK_BREACH_COST_CREDITS)} CR)`,
+  });
+  return evaluateFinancialAlerts(paid);
 }
 
 function replaceHackBot(

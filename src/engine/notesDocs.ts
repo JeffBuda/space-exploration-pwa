@@ -4,9 +4,10 @@
  * is deterministic and no input array or object is ever mutated.
  */
 import { isPlainRecord } from './plainRecord';
-import type { FaultDumpPayload, NoteDoc, NoteDocPatch } from './notes.types';
+import type { HackBotFaultDump } from './hackBot.types';
+import type { NoteDoc, NoteDocPatch } from './notes.types';
 
-export type { FaultDumpPayload, NoteDoc, NoteDocPatch } from './notes.types';
+export type { NoteDoc, NoteDocPatch } from './notes.types';
 
 /** Bodies above this size get a non-blocking warning; the text itself is never truncated. */
 export const LARGE_NOTE_BODY_CHARS = 16_000;
@@ -60,7 +61,7 @@ export function deleteNoteDoc(notes: readonly NoteDoc[], id: string): NoteDoc[] 
  * Returns `source` unchanged without a fault. With a fault, appends the line, the full trace and the
  * memory snapshot as JSON, verbatim: a fault dump is evidence, so nothing is cut short.
  */
-export function formatFaultDump(source: string, fault?: FaultDumpPayload): string {
+export function formatFaultDump(source: string, fault?: HackBotFaultDump): string {
   if (fault === undefined) return source;
   return [
     source,

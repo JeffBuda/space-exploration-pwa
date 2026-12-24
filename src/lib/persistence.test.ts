@@ -808,7 +808,7 @@ describe('hacked bots and notes save defaults', () => {
     updatedAtMs: 100,
   };
 
-  it('loads an older save without hacked bots or notes as empty lists', () => {
+  it('loads an older save without hacked bots with the freighters its seed generates, and no notes', () => {
     const { hackBots: _bots, notesDocs: _notes, ...legacy } = baseState();
     const payload = JSON.stringify({
       schema: 'space_idle_save_v1',
@@ -816,8 +816,18 @@ describe('hacked bots and notes save defaults', () => {
       lastTimestampMs: SAVED_AT,
     });
     const restored = importSave(payload);
-    expect(restored?.state.hackBots).toEqual([]);
+    expect(restored?.state.hackBots?.length).toBeGreaterThan(0);
+    expect(restored?.state.hackBots).toEqual(baseState().hackBots);
     expect(restored?.state.notesDocs).toEqual([]);
+  });
+
+  it('keeps a saved empty bot list empty instead of seeding it again', () => {
+    const payload = JSON.stringify({
+      schema: 'space_idle_save_v1',
+      state: { ...baseState(), hackBots: [] },
+      lastTimestampMs: SAVED_AT,
+    });
+    expect(importSave(payload)?.state.hackBots).toEqual([]);
   });
 
   it('keeps the well-formed notes of a damaged list', () => {

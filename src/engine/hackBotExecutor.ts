@@ -1,4 +1,5 @@
 import type { HackBotAccountId, HackBotFaultDump, HackBotRecord } from './hackBot.types';
+import { defaultScriptOf } from './hackBotTemplates';
 
 export type HackBotScriptCheck =
   { readonly ok: true } | { readonly ok: false; readonly reason: string };
@@ -80,14 +81,23 @@ export function validateHackBotScript(
 export function armHackBotScript(bot: HackBotRecord, source: string): HackBotArmResult {
   const check = validateHackBotScript(source, bot.dummyAccountLabel);
   if (!check.ok) return check;
-  return { ok: true, bot: { ...bot, armedScriptSource: source } };
+  return { ok: true, bot: withArmedScript(bot, source) };
+}
+
+/** The script a bot runs: the player's override, else its generated default. */
+export function armedScriptOf(bot: HackBotRecord): string {
+  return bot.armedScriptSource ?? defaultScriptOf(bot);
+}
+
+/** Stores `source` only when it differs from the generated default, so unarmed bots add nothing to the save. */
+function withArmedScript(bot: HackBotRecord, source: string): HackBotRecord {
+  return { ...bot, armedScriptSource: source === defaultScriptOf(bot) ? undefined : source };
 }
 
 /** Re-arms the bot's default script and clears its run state; `hijacked` is the caller's choice. */
 export function commitRestoredDefault(bot: HackBotRecord, hijacked = false): HackBotRecord {
   return {
-    ...bot,
-    armedScriptSource: bot.defaultScriptSource,
+    ...withArmedScript(bot, defaultScriptOf(bot)),
     memory: {},
     lastFaultDump: undefined,
     status: 'ACTIVE',
@@ -105,7 +115,7 @@ export function applyHackBotFault(bot: HackBotRecord, dump: HackBotFaultDump): H
  * only, so no map-visibility state (revealed nodes, scanned systems, universe edges) can change.
  */
 export function readHackBotSource(bot: HackBotRecord): string {
-  return bot.armedScriptSource;
+  return armedScriptOf(bot);
 }
 
 function rejected(reason: string): HackBotScriptCheck {

@@ -3,12 +3,13 @@ import { deepFreeze } from '@/test/deepFreeze';
 import {
   applyHackBotFault,
   armHackBotScript,
+  armedScriptOf,
   commitRestoredDefault,
   readHackBotSource,
   resolveSettlementAccount,
   validateHackBotScript,
 } from './hackBotExecutor';
-import { createSeededHackBot } from './hackBotTemplates';
+import { createSeededHackBot, defaultScriptOf } from './hackBotTemplates';
 import type { HackBotRecord } from './hackBot.types';
 
 const LABEL = 'ACCT-ABC-904';
@@ -85,7 +86,7 @@ describe('validateHackBotScript', () => {
   });
 
   it('accepts the generated default script for its own dummy label', () => {
-    expect(validateHackBotScript(seededBot().defaultScriptSource, LABEL)).toEqual({ ok: true });
+    expect(validateHackBotScript(defaultScriptOf(seededBot()), LABEL)).toEqual({ ok: true });
   });
 
   it('rejects an empty or whitespace-only script', () => {
@@ -145,7 +146,7 @@ describe('armHackBotScript', () => {
     const result = armHackBotScript(bot, source);
 
     expect(result).toMatchObject({ ok: true, bot: { armedScriptSource: source } });
-    expect(bot.armedScriptSource).toBe(bot.defaultScriptSource);
+    expect(bot.armedScriptSource).toBeUndefined();
   });
 
   it('never arms an invalid script and returns the reason', () => {
@@ -153,7 +154,7 @@ describe('armHackBotScript', () => {
     const result = armHackBotScript(bot, 'def on_tick(ctx, mem):\n    print("x")');
 
     expect(result.ok).toBe(false);
-    expect(bot.armedScriptSource).toBe(bot.defaultScriptSource);
+    expect(armedScriptOf(bot)).toBe(defaultScriptOf(bot));
   });
 });
 
@@ -168,7 +169,8 @@ describe('commitRestoredDefault', () => {
     });
     const restored = commitRestoredDefault(faulted);
 
-    expect(restored.armedScriptSource).toBe(faulted.defaultScriptSource);
+    expect(armedScriptOf(restored)).toBe(defaultScriptOf(faulted));
+    expect(restored.armedScriptSource).toBeUndefined();
     expect(restored.memory).toEqual({});
     expect(restored.lastFaultDump).toBeUndefined();
     expect(restored.status).toBe('ACTIVE');
@@ -205,6 +207,7 @@ describe('readHackBotSource (fog-of-war guard)', () => {
 
     expect(source).toContain('sol-earth-port');
     expect(source).toContain('alpha-ring-port');
-    expect(bot.armedScriptSource).toBe(source);
+    expect(armedScriptOf(bot)).toBe(source);
+    expect(bot.armedScriptSource).toBeUndefined();
   });
 });
