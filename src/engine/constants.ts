@@ -206,21 +206,24 @@ export const LOAN_INTEREST_RATE_MAX = 0.25;
 export const FALLBACK_STATIC_AVERAGE_CREDITS = 10;
 
 /**
- * Balance knobs for mining colonies (see `colony.ts` and `hourlyEconomy.ts`).
- * Establishment counts up from 0% through whole-percentage profit-share tiers;
- * each additional tier costs `BASE_BUILD_SECONDS * TIER_TIME_MULTIPLIER^(tier - 1)` seconds.
+ * Balance knobs for mining colonies (see `colony.ts` and `hourlyEconomy.ts`). Every colony number
+ * lives here. Establishment counts up from 0% through whole-percentage profit-share tiers; tier
+ * `n` costs `FIRST_TIER_BUILD_SECONDS * TIER_BUILD_TIME_MULTIPLIER^(n - 1)` seconds. An active
+ * colony pays `PAYOUT_ELEMENT_UNITS_PER_HOUR` units of an average-priced element, times its share,
+ * every settled hour: at about 400 CR a unit that is ~16 CR an hour at 1% and ~80 CR at 5%,
+ * against a 5 CR hourly maintenance bill and a 500 CR upfront cost.
  */
 export const COLONY_CONSTANTS = {
   /** Credits charged upfront when colony establishment begins. */
-  BASE_ESTABLISH_COST_CR: 500,
-  /** Seconds of establishment required to reach the initial 1% profit-share tier. */
-  BASE_BUILD_SECONDS: 600,
+  ESTABLISH_COST_CR: 500,
+  /** Seconds of establishment needed to earn the first (1%) profit-share tier. */
+  FIRST_TIER_BUILD_SECONDS: 600,
   /** Smallest profit-share tier a finished colony may lock in (percent). */
-  MIN_SHARE_PCT: 1,
+  MIN_PROFIT_SHARE_PCT: 1,
   /** Largest profit-share tier establishment can reach (percent). */
-  MAX_SHARE_PCT: 25,
-  /** Each additional +1% tier costs this multiple of the previous tier's time. */
-  TIER_TIME_MULTIPLIER: 2,
-  /** Base element units one active colony yields per settled hour. */
-  PAYOUT_ELEMENTS_PER_HOUR: 4,
+  MAX_PROFIT_SHARE_PCT: 25,
+  /** Each additional +1% tier takes this multiple of the previous tier's build time. */
+  TIER_BUILD_TIME_MULTIPLIER: 2,
+  /** Element units one active colony yields per settled hour, before its profit share applies. */
+  PAYOUT_ELEMENT_UNITS_PER_HOUR: 4,
 } as const;

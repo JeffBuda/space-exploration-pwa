@@ -165,7 +165,7 @@ describe('locked loop sheets (mining, ambush loss)', () => {
     expect(sheet.getByText('Ambushed')).toBeInTheDocument();
   });
 
-  it('building a colony in orbit locks the orbit sheet', () => {
+  it('building a colony in orbit leaves the orbit sheet free to minimize, so the map shows the build', () => {
     renderPhase('ORBITING_BODY', {
       colonyEstablishment: {
         bodyId: BODY?.id ?? '',
@@ -173,8 +173,8 @@ describe('locked loop sheets (mining, ambush loss)', () => {
         establishedAtElapsedSeconds: 0,
       },
     });
-    expect(screen.getByTestId('phase-sheet')).toHaveAttribute('data-locked', 'true');
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled();
+    expect(screen.getByTestId('phase-sheet')).not.toHaveAttribute('data-locked');
+    expect(screen.getByRole('button', { name: /^Minimize Orbiting/ })).toBeInTheDocument();
   });
 });
 

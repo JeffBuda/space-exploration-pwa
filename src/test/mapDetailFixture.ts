@@ -12,6 +12,7 @@ export function bodyDetail(
     scanned: true,
     unsafe: false,
     elements: [],
+    colony: null,
     ...extra,
   };
 }

@@ -154,6 +154,7 @@ const MUTATING_IDS = [
   'skim_bot_settlement',
   'pause_hacked_bots',
   'resume_hacked_bots',
+  'remove_colony',
   'buy_resource',
   'sell_resource',
   'buy_probes',

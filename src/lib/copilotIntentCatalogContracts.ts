@@ -89,6 +89,7 @@ export type SemanticIntentId =
   | 'read_bot_earnings'
   | 'pause_hacked_bots'
   | 'resume_hacked_bots'
+  | 'remove_colony'
   | 'list_systems'
   | 'list_route'
   | 'open_nav'

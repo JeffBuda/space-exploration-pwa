@@ -1,6 +1,7 @@
 import {
   MAP_READOUT_MAX_ELEMENTS,
   type ElementKnowledge,
+  type MapBodyColony,
   type MapBodyDetail,
   type MapElementReadout,
   type MapPortDetail,
@@ -30,6 +31,8 @@ export interface ReadoutBlock {
   readonly title: string;
   /** Red line under the title, e.g. `⚠ Unsafe`; null when there is nothing to warn about. */
   readonly warning: string | null;
+  /** Colony line under the warning, e.g. `⚑ Colony 3%`; null when the body has no colony. */
+  readonly colony: string | null;
   /** Element tokens, wrapped into short rows so a block stays narrow on a phone. */
   readonly rows: readonly (readonly ReadoutToken[])[];
   /** More elements exist than the readout shows. */
@@ -56,34 +59,50 @@ function rowChars(row: readonly ReadoutToken[]): number {
   return row.reduce((sum, token) => sum + token.text.length + 1, 0);
 }
 
+interface BlockHeader {
+  readonly title: string;
+  readonly warning: string | null;
+  readonly colony: string | null;
+}
+
 function blockOf(
-  title: string,
-  warning: string | null,
+  { title, warning, colony }: BlockHeader,
   tokens: readonly ReadoutToken[],
   truncated: boolean,
   perRow: number
 ): ReadoutBlock {
   const rows = wrapRows(tokens, perRow);
   const widest =
-    Math.max(title.length, warning?.length ?? 0, ...rows.map(rowChars)) + (truncated ? 1 : 0);
+    Math.max(title.length, warning?.length ?? 0, colony?.length ?? 0, ...rows.map(rowChars)) +
+    (truncated ? 1 : 0);
   // An ellipsis with no tokens still needs a row to sit on.
   const lines = rows.length === 0 && truncated ? 1 : rows.length;
   return {
     title,
     warning,
+    colony,
     rows,
     truncated,
     widthChars: widest,
-    lineCount: 1 + (warning ? 1 : 0) + lines,
+    lineCount: 1 + (warning ? 1 : 0) + (colony ? 1 : 0) + lines,
   };
 }
 
-/** Name, an Unsafe warning only on scanned unsafe bodies, then the capped element list. */
+/** Colony line of a body's readout: `⚑ Colony 3%` once active, `⚒ Building 2%` while under way. */
+export function colonyLine(colony: MapBodyColony | null): string | null {
+  if (colony === null) return null;
+  return colony.state === 'active' ? `⚑ Colony ${colony.pct}%` : `⚒ Building ${colony.pct}%`;
+}
+
+/** Name, an Unsafe warning only on scanned unsafe bodies, the colony line, then the capped element list. */
 export function bodyReadout(body: MapBodyDetail): ReadoutBlock {
   const shown = body.elements.slice(0, MAP_READOUT_MAX_ELEMENTS);
   return blockOf(
-    body.name,
-    body.unsafe ? '⚠ Unsafe' : null,
+    {
+      title: body.name,
+      warning: body.unsafe ? '⚠ Unsafe' : null,
+      colony: colonyLine(body.colony),
+    },
     shown.map((element) => tokenOf(element)),
     body.elements.length > shown.length,
     BODY_TOKENS_PER_ROW
@@ -93,5 +112,10 @@ export function bodyReadout(body: MapBodyDetail): ReadoutBlock {
 /** The port's stock the player knows of, each with the port's bid, capped with an ellipsis. */
 export function portReadout(port: MapPortDetail): ReadoutBlock {
   const tokens = port.elements.map((element) => tokenOf(element, ` ${element.bid}`));
-  return blockOf('PORT STOCK', null, tokens, port.hiddenCount > 0, PORT_TOKENS_PER_ROW);
+  return blockOf(
+    { title: 'PORT STOCK', warning: null, colony: null },
+    tokens,
+    port.hiddenCount > 0,
+    PORT_TOKENS_PER_ROW
+  );
 }

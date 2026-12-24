@@ -365,6 +365,7 @@ export type GameAction =
   | { type: 'SELECT_MINING_ELEMENT'; payload: { elementSymbol: string } }
   | { type: 'ESTABLISH_COLONY'; payload: { bodyId: string } }
   | { type: 'FINISH_COLONY'; payload: { bodyId: string } }
+  | { type: 'REMOVE_COLONY'; payload: { bodyId: string } }
   | { type: 'TAKE_OFF' }
   | { type: 'CONTINUE_ENDLESS_MODE' }
   | { type: 'RESET_NEW_RUN' }

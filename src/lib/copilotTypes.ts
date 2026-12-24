@@ -252,7 +252,8 @@ export type CopilotCommand =
   | LoanCommand
   | { readonly kind: 'colony_establish'; readonly bodyId?: string }
   | { readonly kind: 'colony_finish'; readonly bodyId?: string }
-  | HackCommand;
+  | HackCommand
+  | { readonly kind: 'colony_remove'; readonly bodyId?: string };
 
 /** A labelled row of a telemetry card. */
 export interface CopilotCardRow {

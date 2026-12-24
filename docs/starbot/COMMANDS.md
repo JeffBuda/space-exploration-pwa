@@ -116,6 +116,7 @@ same thing; the first is the canonical form.
 | **colony status**<br>`colony_status` | Whether this body has a colony or an establishment, and what to do next. | — | No. Answers at once. | `colony status` · `colony` · `can i build a colony here?` |
 | **establish colony**<br>`colony_establish` | Starts a colony on the body you orbit: pays the upfront cost, then counts up its profit share. | `ESTABLISH_COLONY` | Yes. Asks "Proceed?". | `establish colony` · `build colony` · `start colony` |
 | **finish colony**<br>`colony_finish` | Locks in the profit share earned so far and activates the colony. | `FINISH_COLONY` | Yes. Asks "Proceed?". | `finish colony` · `complete colony` |
+| **remove colony**<br>`colony_remove` | Removes the colony on the body you orbit, or cancels its build. Nothing is refunded. | `REMOVE_COLONY` | Yes. Asks "Proceed?". | `remove colony` · `abandon colony` · `cancel colony` |
 | **land**<br>`land` | Starts the probe lander for the body you orbit. | `APPROACH_LANDING` | Yes. Asks "Proceed?". | `land` · `descend` |
 | **take off**<br>`takeoff` | Returns to orbit. | `TAKE_OFF` | Yes. Asks "Proceed?". | `takeoff` · `take off` · `lift off` |
 | **back to the system**<br>`back` | Leaves orbit and returns to the system screen. | `BACK_TO_SYSTEM` | Yes. Asks "Proceed?". | `back to system` · `return to system` · `leave orbit` · `exit orbit` · `back` |

@@ -165,15 +165,12 @@ describe('colony establishment', () => {
 
 const CRITERION_LABELS: Record<ColonyCriterionId, string> = {
   orbiting: 'Orbiting this body',
-  scanned: 'Scanned',
-  safe: 'Body is Safe',
-  minable: 'Has minable elements',
   'no-colony': 'No colony on it yet',
   'no-other-build': 'No other colony being built',
   funds: '500 CR upfront',
 };
 
-/** The seven colony rules, each met unless it has a reason in `unmet`. */
+/** The four colony rules, each met unless it has a reason in `unmet`. */
 function criteriaWith(unmet: Partial<Record<ColonyCriterionId, string>> = {}): ColonyCriterion[] {
   return (Object.keys(CRITERION_LABELS) as ColonyCriterionId[]).map((id) => {
     const reason = unmet[id] ?? null;
@@ -190,6 +187,7 @@ function colonyControls(overrides: Partial<OrbitingColonyControls> = {}): Orbiti
     status: notBuilt,
     onEstablish: vi.fn(),
     onFinish: vi.fn(),
+    onRemove: vi.fn(),
     ...overrides,
   };
 }
@@ -203,7 +201,7 @@ describe('OrbitingActionDock', () => {
         onScanBody={vi.fn()}
         onApproachLanding={vi.fn()}
         onBackToSystem={vi.fn()}
-        colony={colonyControls({ criteria: criteriaWith({ scanned: 'Scan Mercury first' }) })}
+        colony={colonyControls()}
       />
     );
     expect(screen.getByRole('button', { name: 'Scan Mercury' })).toBeInTheDocument();
@@ -266,7 +264,7 @@ describe('OrbitingActionDock', () => {
     expect(
       within(dialog).getByText('An establishment is already in progress on Drake e.')
     ).toBeInTheDocument();
-    expect(within(dialog).getAllByText('Met')).toHaveLength(6);
+    expect(within(dialog).getAllByText('Met')).toHaveLength(3);
     expect(within(dialog).getByText('Not yet')).toBeInTheDocument();
   });
 
@@ -293,6 +291,58 @@ describe('OrbitingActionDock', () => {
     expect(within(dialog).getByText('1,234 CR')).toBeInTheDocument();
     expect(within(dialog).getByText('7%')).toBeInTheDocument();
     expect(within(dialog).getByText('56 CR an hour')).toBeInTheDocument();
+  });
+
+  it('an active colony can be removed, after a confirmation', async () => {
+    const status: ColonyStatusView = {
+      kind: 'active',
+      profitSharePct: 7,
+      totalProfitCr: 10,
+      hourlyPayoutCr: 5,
+      ageSeconds: 60,
+    };
+    const colony = colonyControls({ action: 'status', status });
+    render(
+      <OrbitingActionDock
+        isScanned
+        bodyName="Earth"
+        onApproachLanding={vi.fn()}
+        onBackToSystem={vi.fn()}
+        colony={colony}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Colony Status' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove colony' }));
+    expect(colony.onRemove).not.toHaveBeenCalled();
+    const confirm = screen.getByRole('dialog', { name: 'Remove the colony on Earth?' });
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Remove colony' }));
+    expect(colony.onRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it('a build can be cancelled, and Keep it returns to the status without removing', async () => {
+    const status: ColonyStatusView = {
+      kind: 'establishing',
+      tier: 2,
+      progressPct: 10,
+      secondsToNext: 900,
+      finishable: true,
+    };
+    const colony = colonyControls({ action: 'status', status });
+    render(
+      <OrbitingActionDock
+        isScanned
+        bodyName="Earth"
+        onApproachLanding={vi.fn()}
+        onBackToSystem={vi.fn()}
+        colony={colony}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Colony Status' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel build' }));
+    const confirm = screen.getByRole('dialog', { name: 'Cancel the colony on Earth?' });
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Keep it' }));
+    expect(colony.onRemove).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Colony status: Earth' })).toBeInTheDocument();
   });
 
   it('a build that is not finishable: Finish Colony in the status is disabled', async () => {

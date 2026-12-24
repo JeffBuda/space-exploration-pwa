@@ -4,9 +4,6 @@ import type { ColonyCriterion, ColonyCriterionId } from '@/engine/colony.types';
 
 const LABELS: Record<ColonyCriterionId, string> = {
   orbiting: 'Orbiting this body',
-  scanned: 'Scanned',
-  safe: 'Body is Safe',
-  minable: 'Has minable elements',
   'no-colony': 'No colony on it yet',
   'no-other-build': 'No other colony being built',
   funds: '500 CR upfront',
@@ -43,12 +40,10 @@ const meta: Meta<typeof ColonyCriteriaModal> = {
 export default meta;
 type Story = StoryObj<typeof ColonyCriteriaModal>;
 
-export const NotScannedYet: Story = {
+export const NotEnoughCredits: Story = {
   args: {
     criteria: criteria({
-      scanned: 'Scan Planck-4 c first — say "scan".',
-      safe: 'Scan Planck-4 c to learn whether it is Safe.',
-      minable: 'Scan Planck-4 c to see its minable elements.',
+      funds: 'Establishing a colony costs 500 CR; you have 120 CR.',
     }),
   },
 };

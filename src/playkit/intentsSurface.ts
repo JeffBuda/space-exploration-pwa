@@ -14,7 +14,8 @@ type SurfaceKey =
   | 'SELECT_MINING_ELEMENT'
   | 'TAKE_OFF'
   | 'ESTABLISH_COLONY'
-  | 'FINISH_COLONY';
+  | 'FINISH_COLONY'
+  | 'REMOVE_COLONY';
 
 const canPickBody = (obs: Observation): boolean =>
   inPhase(obs, 'STAR_SYSTEM_HUB') && obs.bodies.length > 0;
@@ -110,6 +111,17 @@ export const SURFACE_INTENTS: Readonly<Record<SurfaceKey, LedgerEntry>> = {
     plan: (obs) => {
       const body = selectedBody(obs);
       return body ? [{ type: 'FINISH_COLONY', payload: { bodyId: body.id } }] : [];
+    },
+  },
+  REMOVE_COLONY: {
+    name: 'Remove mining colony',
+    risk: 'risky',
+    examples: ['remove colony'],
+    speechTemplate: () => speak('Remove the mining colony, or cancel its build, on this body.'),
+    legal: (obs) => inPhase(obs, 'ORBITING_BODY') && selectedBody(obs) !== undefined,
+    plan: (obs) => {
+      const body = selectedBody(obs);
+      return body ? [{ type: 'REMOVE_COLONY', payload: { bodyId: body.id } }] : [];
     },
   },
 };

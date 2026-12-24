@@ -104,6 +104,7 @@ const PAYLOAD_ARBS: Readonly<Record<ActionType, fc.Arbitrary<unknown>>> = {
     atomicNumber: fc.oneof(fc.integer({ min: 1, max: 118 }), hostileNumber),
   }),
   FINISH_COLONY: fc.record({ bodyId: knownOr(BODY_IDS) }),
+  REMOVE_COLONY: fc.record({ bodyId: knownOr(BODY_IDS) }),
   TICK: fc.record({
     deltaMs: hostileNumber,
     deltaSeconds: hostileNumber,

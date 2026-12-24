@@ -27,6 +27,7 @@ export type FinancialLedgerKind =
   | 'LOAN_HOURLY_PAYMENT'
   | 'LOAN_PAID_OFF'
   | 'COLONY_ESTABLISH'
+  | 'COLONY_REMOVE'
   | 'COLONY_PAYOUT'
   | 'HACK_BREACH'
   | 'HACK_BOT_PAYOUT'

@@ -20,7 +20,7 @@ export function ColonyEstablishPanel({
   onAccelerate,
   onFinish,
 }: ColonyEstablishPanelProps) {
-  const canFinish = tier >= COLONY_CONSTANTS.MIN_SHARE_PCT;
+  const canFinish = tier >= COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT;
   return (
     <div className="w-full space-y-2 rounded-lg border border-border bg-background/20 p-3">
       <div className="flex items-center justify-between gap-2 text-xs">
@@ -44,7 +44,7 @@ export function ColonyEstablishPanel({
         <CadenceClickerButton
           label="Tap to accelerate"
           onTap={(_skip, comboTier) => onAccelerate(comboTier)}
-          disabled={tier >= COLONY_CONSTANTS.MAX_SHARE_PCT}
+          disabled={tier >= COLONY_CONSTANTS.MAX_PROFIT_SHARE_PCT}
           tall={false}
         />
         <ActionButton

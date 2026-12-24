@@ -37,11 +37,13 @@
  *  - Unsafe landings are never chosen by the bot. The world can force one
  *    (`APPROACH_LANDING` on an unsafe body) and can breach an ambush
  *    (`PIRATE_BREACH`) to exercise tow recovery and the pirate-loss branch.
- *  - Colonies: when orbiting a safe, scanned, minable body the bot occasionally
- *    (25% per eligible stop, seeded by the run seed) pays 500 CR to establish a
- *    mining colony, ticks the clock to the 1% minimum tier and finishes it.
+ *  - Colonies: when orbiting any body without a colony the bot occasionally
+ *    (8% per eligible stop, seeded by the run seed) pays 500 CR to establish a
+ *    mining colony, builds it up to the target tier and finishes it.
  *    Active colonies pay hourly profit-share income, which the per-tick ledger
- *    audit accounts for.
+ *    audit accounts for. A quarter of the colonies it founds it later removes
+ *    again while orbiting them (REMOVE_COLONY), which frees the body and the single
+ *    build slot for a later colony.
  */
 import { describe, expect, test } from 'vitest';
 import {
@@ -90,19 +92,30 @@ const BASKET_STEP_BUDGET = 20_000;
 const STALL_LIMIT = 3;
 
 /** Share of eligible orbit stops at which the bot starts a colony instead of moving on. */
-const COLONY_ESTABLISH_CHANCE = 0.25;
-// Colonies cost 500 CR upfront and pay back slowly; only found one when the ship
-// can still keep a cushion, so founding never leaves it unable to depart
-// (warp is refused once credits near the bankruptcy limit).
+const COLONY_ESTABLISH_CHANCE = 0.08;
+/** A colony this old (a game day) must have repaid its upfront cost. */
+const COLONY_REPAID_AFTER_SECONDS = 24 * 3600;
+/** Share of colonies the bot shuts down once it is back in orbit around them. */
+const COLONY_REMOVE_CHANCE = 0.25;
+/** Profit-share tier (percent) the bot builds a colony up to before it finishes it. */
+const COLONY_TARGET_PROFIT_SHARE_PCT = 3;
+// Colonies cost credits upfront; only found one when the ship can still keep a cushion, so
+// founding never leaves it unable to depart (warp is refused near the bankruptcy limit).
 const COLONY_FOUNDING_CUSHION_CR = 1000;
 
+interface ColonyRolls {
+  readonly establish: () => number;
+  /** One roll per body, so a colony's fate does not change between decisions. */
+  readonly remove: (bodyId: string) => number;
+}
+
 /**
- * Occasionally establishes a mining colony when orbiting a safe, scanned, minable body,
- * then sees the establishment through to the 1% minimum finishing tier. Takes priority
- * over the autopilot's ordinary orbit behaviour so a started establishment is finished
- * instead of abandoned by a landing. Returns `null` to let the autopilot decide.
+ * Occasionally establishes a mining colony when orbiting a body, builds it up to the target
+ * tier and finishes it; sometimes removes a colony again when back in orbit around it. Takes
+ * priority over the autopilot's ordinary orbit behaviour so a started establishment is
+ * finished instead of abandoned by a landing. Returns `null` to let the autopilot decide.
  */
-function decideColony(state: GameState, roll: () => number): Decision | null {
+function decideColony(state: GameState, rolls: ColonyRolls): Decision | null {
   if (state.gamePhase !== 'ORBITING_BODY') return null;
   const bodyId = state.selectedBodyId;
   if (!bodyId) return null;
@@ -110,28 +123,37 @@ function decideColony(state: GameState, roll: () => number): Decision | null {
   if (!body) return null;
   const establishment = state.colonyEstablishment;
 
-  // Finish an establishment in progress on this body once it earns at least 1%.
+  // Finish an establishment in progress on this body once it reaches the target tier.
   if (establishment?.bodyId === bodyId) {
     const tier = earnedProfitSharePct(establishment.progressSeconds);
-    if (tier >= COLONY_CONSTANTS.MIN_SHARE_PCT) {
+    if (tier >= COLONY_TARGET_PROFIT_SHARE_PCT) {
       return decide(
         { type: 'FINISH_COLONY', payload: { bodyId } },
         `finish colony on ${body.name}: ${tier}% profit share`
       );
     }
-    // Keep building toward the minimum finishing tier: tick the clock forward.
+    // Keep building toward the target tier: tick the clock forward.
     const seconds =
-      cumulativeTimeSeconds(COLONY_CONSTANTS.MIN_SHARE_PCT) - establishment.progressSeconds;
+      cumulativeTimeSeconds(COLONY_TARGET_PROFIT_SHARE_PCT) - establishment.progressSeconds;
     return wait(seconds, `build colony on ${body.name}: ${tier}% earned`);
+  }
+
+  // A finished colony is sometimes shut down, which frees the body again.
+  const existing = colonyOnBody(state, bodyId);
+  if (existing) {
+    return rolls.remove(bodyId) < COLONY_REMOVE_CHANCE
+      ? decide(
+          { type: 'REMOVE_COLONY', payload: { bodyId } },
+          `remove the ${existing.profitSharePct}% colony on ${body.name}`
+        )
+      : null;
   }
 
   // No establishment under way: optionally start one on this body.
   if (state.colonyEstablishment !== null) return null; // one establishment at a time
-  if (colonyOnBody(state, bodyId)) return null; // this body already has a colony
-  if (state.credits < COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR + COLONY_FOUNDING_CUSHION_CR)
-    return null; // founding must not strand the ship
+  if (state.credits < COLONY_CONSTANTS.ESTABLISH_COST_CR + COLONY_FOUNDING_CUSHION_CR) return null; // founding must not strand the ship
   if (establishBlocker(state, bodyId) !== null) return null; // unsafe, unscanned, barren, or too costly
-  if (roll() >= COLONY_ESTABLISH_CHANCE) return null; // skip this time
+  if (rolls.establish() >= COLONY_ESTABLISH_CHANCE) return null; // skip this time
   return decide(
     { type: 'ESTABLISH_COLONY', payload: { bodyId } },
     `establish mining colony on ${body.name}`
@@ -142,9 +164,15 @@ function decideColony(state: GameState, roll: () => number): Decision | null {
 function createBot(seed?: string): (state: GameState) => Decision {
   let memory = createAutopilotMemory();
   // Deterministic per-run rolls: the same seed produces the same colony decisions.
-  const rollColony = seed === undefined ? () => 0 : createScopedRng(`${seed}::sim-colony`);
+  const rolls: ColonyRolls =
+    seed === undefined
+      ? { establish: () => 0, remove: () => 0 }
+      : {
+          establish: createScopedRng(`${seed}::sim-colony`),
+          remove: (bodyId) => createScopedRng(`${seed}::sim-colony-remove::${bodyId}`)(),
+        };
   return (state) => {
-    const colony = decideColony(state, rollColony);
+    const colony = decideColony(state, rolls);
     if (colony !== null) return colony;
     const step = solveNextAction(state, memory, ORACLES);
     memory = step.memory;
@@ -242,6 +270,8 @@ interface SimStats {
   readonly coloniesEstablished: number;
   /** Credits credited to the ship as colony profit-share income. */
   readonly colonyIncomeCr: number;
+  /** Active colonies the bot shut down again. */
+  readonly coloniesRemoved: number;
 }
 
 interface SimOutcome {
@@ -492,7 +522,8 @@ function summarize(
   trail: readonly TrailRecord[],
   contracts: ContractStats,
   coloniesEstablished: number,
-  colonyIncomeCr: number
+  colonyIncomeCr: number,
+  coloniesRemoved: number
 ): SimStats {
   const count = (pred: (r: TrailRecord) => boolean): number => trail.filter(pred).length;
   return {
@@ -509,6 +540,7 @@ function summarize(
     contracts,
     coloniesEstablished,
     colonyIncomeCr,
+    coloniesRemoved,
   };
 }
 
@@ -543,6 +575,7 @@ export function runSimulation(options: SimOptions): SimOutcome {
   let contracts = NO_CONTRACT_STATS;
   let coloniesEstablished = 0;
   let colonyIncomeCr = 0;
+  let coloniesRemoved = 0;
 
   while (state.gamePhase !== 'END_GAME' && failure === null) {
     if (steps >= maxActions) {
@@ -575,6 +608,7 @@ export function runSimulation(options: SimOptions): SimOutcome {
       .filter((entry) => entry.kind === 'COLONY_PAYOUT')
       .reduce((sum, entry) => sum + entry.deltaCredits, 0);
     if (state.colonies.length > before.colonies.length) coloniesEstablished += 1;
+    if (state.colonies.length < before.colonies.length) coloniesRemoved += 1;
     failure =
       (stalls >= STALL_LIMIT ? stallFailure(step, stalls) : invariantFailure(state)) ??
       contractLedgerFailure(before, state, step.action);
@@ -592,7 +626,7 @@ export function runSimulation(options: SimOptions): SimOutcome {
     finalState: state,
     trail,
     transitions,
-    stats: summarize(trail, contracts, coloniesEstablished, colonyIncomeCr),
+    stats: summarize(trail, contracts, coloniesEstablished, colonyIncomeCr, coloniesRemoved),
   };
 }
 
@@ -813,12 +847,36 @@ describe('QA-003 endgame playthrough bot', () => {
     expect(sum((c) => c.netCredits)).toBeGreaterThan(0);
   });
 
-  test('across the basket the bot occasionally establishes and profits from mining colonies', () => {
+  test('across the basket the bot establishes and removes mining colonies and still wins', () => {
     if (completed.length < BASKET.length) return;
     const totalColonies = completed.reduce((sum, o) => sum + o.stats.coloniesEstablished, 0);
+    const totalRemoved = completed.reduce((sum, o) => sum + o.stats.coloniesRemoved, 0);
     const totalIncome = completed.reduce((sum, o) => sum + o.stats.colonyIncomeCr, 0);
     expect(totalColonies).toBeGreaterThan(0);
-    expect(totalIncome).toBeGreaterThanOrEqual(0);
+    expect(totalRemoved).toBeGreaterThan(0);
+    expect(totalRemoved).toBeLessThanOrEqual(totalColonies);
+    expect(totalIncome).toBeGreaterThan(0);
+    // Colonies pay for themselves: any colony that ran for a day has earned back its upfront cost.
+    const veteran = completed
+      .flatMap((o) =>
+        o.finalState.colonies.map((colony) => ({ colony, now: o.finalState.elapsedSeconds }))
+      )
+      .filter(
+        ({ colony, now }) => now - colony.establishedAtElapsedSeconds >= COLONY_REPAID_AFTER_SECONDS
+      );
+    expect(veteran.length).toBeGreaterThan(0);
+    for (const { colony } of veteran) {
+      expect(colony.totalProfitCr).toBeGreaterThan(COLONY_CONSTANTS.ESTABLISH_COST_CR);
+    }
+    // Runs that founded colonies reach the codex victory, and the ones that removed a colony
+    // left no trace of it in the engine's colony list.
+    const founders = completed.filter((o) => o.stats.coloniesEstablished > 0);
+    for (const outcome of founders) {
+      expect(outcome.finalState.endGameOutcome?.outcome).toBe('CODEX_VICTORY');
+      expect(outcome.finalState.colonies).toHaveLength(
+        outcome.stats.coloniesEstablished - outcome.stats.coloniesRemoved
+      );
+    }
   });
 
   test('entire basket fits the action budget', () => {

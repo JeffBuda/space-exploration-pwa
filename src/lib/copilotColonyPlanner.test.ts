@@ -101,6 +101,38 @@ describe('colony commands', () => {
     expect(plan.reply.text).toContain('7%');
   });
 
+  it('remove colony: asks to remove an active colony on the orbited body', () => {
+    const colony = {
+      bodyId: 'sol-earth',
+      profitSharePct: 7,
+      establishedAtElapsedSeconds: 0,
+      totalProfitCr: 0,
+    };
+    const plan = planCopilotCommand({ kind: 'colony_remove' }, orbiting({ colonies: [colony] }));
+    expect(plan.blocked).toBeNull();
+    expect(plan.actions).toEqual([{ type: 'REMOVE_COLONY', payload: { bodyId: 'sol-earth' } }]);
+    expect(plan.summary).toContain('Remove the mining colony');
+  });
+
+  it('remove colony: cancels a build under way', () => {
+    const build = { bodyId: 'sol-earth', progressSeconds: 100, establishedAtElapsedSeconds: 0 };
+    const plan = planCopilotCommand(
+      { kind: 'colony_remove' },
+      orbiting({ colonyEstablishment: build })
+    );
+    expect(plan.actions).toEqual([{ type: 'REMOVE_COLONY', payload: { bodyId: 'sol-earth' } }]);
+    expect(plan.summary).toContain('Cancel the colony build');
+  });
+
+  it('remove colony: refuses with nothing to remove or no body in orbit', () => {
+    expect(planCopilotCommand({ kind: 'colony_remove' }, orbiting()).blocked).toContain(
+      'no mining colony or build'
+    );
+    expect(planCopilotCommand({ kind: 'colony_remove' }, buildCopilotState()).blocked).toContain(
+      'Orbit the body'
+    );
+  });
+
   it('colony status: needs a body selected', () => {
     const plan = planCopilotCommand({ kind: 'colony_status' }, buildCopilotState());
     expect(plan.blocked).toContain('Orbit a body');
@@ -117,9 +149,10 @@ describe('colony commands', () => {
     expect(plan.blocked).toContain('Orbit a body');
   });
 
-  it('establish colony: refuses an unscanned body', () => {
+  it('establish colony: needs no scan first', () => {
     const plan = planCopilotCommand({ kind: 'colony_establish' }, orbiting({ scannedBodyIds: [] }));
-    expect(plan.blocked).toContain('Scan');
+    expect(plan.blocked).toBeNull();
+    expect(plan.actions).toEqual([{ type: 'ESTABLISH_COLONY', payload: { bodyId: 'sol-earth' } }]);
   });
 
   it('establish colony: refuses when a colony already exists', () => {
@@ -257,9 +290,9 @@ describe('colony phrases and replies', () => {
   });
 
   it('colony status of a body that is not yet eligible says what is missing', () => {
-    const plan = planCopilotCommand({ kind: 'colony_status' }, orbiting({ scannedBodyIds: [] }));
+    const plan = planCopilotCommand({ kind: 'colony_status' }, orbiting({ credits: 10 }));
     expect(plan.reply.text).toContain('Not yet possible');
-    expect(plan.reply.text).toContain('Scan Earth');
+    expect(plan.reply.text).toContain('costs 500 CR');
   });
 
   it('bare colony outside orbit points to the colony list', () => {
