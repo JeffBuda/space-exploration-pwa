@@ -14,6 +14,8 @@ import { READOUT_CHAR_PX, READOUT_LINE_PX, bodyReadout, portReadout } from '@/li
 import { mapZoomTier, neighbourOrbitCap, orbitUnitPx } from '@/lib/mapZoomTier';
 
 const OFFSCREEN_MARGIN_PX = 80;
+/** A system's farthest planet or moon sits within this share of the shorter viewport side from its star. */
+const ORBIT_REACH_VIEWPORT_SHARE = 0.5;
 /** Body dots grow with the orbit unit, but only inside this band so art never turns chunky. */
 const BODY_SCALE_BAND = { min: 0.5, max: 1.5 } as const;
 const PLANET_RADIUS_PX = 10.5;
@@ -69,7 +71,8 @@ function isNearScreen(center: MapPoint, reachPx: number, viewport: Viewport): bo
 /**
  * The scanned, on-screen systems to draw expanded. Each gets an orbit unit that grows with zoom
  * but stays clear of its nearest neighbour; at the deep tier the system nearest the viewport
- * centre is exempt from that cap so its bodies and labels get room.
+ * centre is exempt from that cap so its bodies and labels get room. Every unit also stays inside
+ * the viewport, so zooming in never pushes a system's planets and moons off screen.
  */
 export function planExpansions(input: ExpansionInput): readonly PlannedSystem[] {
   const { projection, zoom, viewport } = input;
@@ -92,8 +95,16 @@ export function planExpansions(input: ExpansionInput): readonly PlannedSystem[] 
   return candidates.map(({ node, center, layout }) => {
     const cap = neighbourOrbitCap(input.nearestLY[node.id] ?? Infinity, zoom, layout.extent);
     const isFocus = node.id === focusId;
-    return { node, center, layout, isFocus, unitPx: isFocus ? baseUnit : Math.min(baseUnit, cap) };
+    const clearUnit = isFocus ? baseUnit : Math.min(baseUnit, cap);
+    const unitPx = Math.min(clearUnit, viewportOrbitCap(layout.extent, viewport));
+    return { node, center, layout, isFocus, unitPx };
   });
+}
+
+/** Largest orbit-unit size at which a system's whole layout still reaches inside the viewport. */
+export function viewportOrbitCap(extent: number, viewport: Viewport): number {
+  const shortSide = Math.max(Math.min(viewport.width, viewport.height), 1);
+  return (ORBIT_REACH_VIEWPORT_SHARE * shortSide) / Math.max(extent, 1);
 }
 
 function blockBox(

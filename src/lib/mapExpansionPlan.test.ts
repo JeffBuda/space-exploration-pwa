@@ -10,6 +10,7 @@ import {
   type ExpansionInput,
 } from './mapExpansionPlan';
 import { createProjection } from './mapProjection';
+import { neighbourOrbitCap } from './mapZoomTier';
 
 const node = (id: string, x: number, y = 0): StarNode => ({
   id,
@@ -71,8 +72,24 @@ describe('planExpansions', () => {
     );
     const sol = deep.find((p) => p.node.id === 'sol');
     expect(sol?.isFocus).toBe(true);
-    expect(sol?.unitPx).toBeGreaterThan(1.25);
+    expect(sol?.unitPx).toBeGreaterThan(neighbourOrbitCap(2.2, 5, sol?.layout.extent ?? 1));
     expect(deep.filter((p) => p.isFocus)).toHaveLength(1);
+  });
+
+  it('keeps every planet and moon of the focus system on screen however far the zoom grows', () => {
+    for (const zoom of [3.5, 6, 10]) {
+      const projection = createProjection({
+        x: VIEWPORT.width / 2,
+        y: VIEWPORT.height / 2,
+        scale: zoom,
+      });
+      const sol = planExpansions(input(zoom, { projection })).find((p) => p.node.id === 'sol');
+      expect(sol?.isFocus).toBe(true);
+      for (const placement of sol?.layout.placements ?? []) {
+        expect(Math.abs(placement.x * (sol?.unitPx ?? 0))).toBeLessThanOrEqual(VIEWPORT.width / 2);
+        expect(Math.abs(placement.y * (sol?.unitPx ?? 0))).toBeLessThanOrEqual(VIEWPORT.height / 2);
+      }
+    }
   });
 
   it('never sizes a body outside its clamped band', () => {
