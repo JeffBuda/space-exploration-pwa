@@ -28,7 +28,7 @@ function withColony(seed: string): { state: GameState; bodyId: string } {
   state = gameReducer(state, { type: 'ESTABLISH_COLONY', payload: { bodyId } });
   state = gameReducer(state, {
     type: 'TICK',
-    payload: { deltaMs: 600_000, deltaSeconds: COLONY_CONSTANTS.BASE_BUILD_SECONDS },
+    payload: { deltaMs: 600_000, deltaSeconds: COLONY_CONSTANTS.FIRST_TIER_BUILD_SECONDS },
   });
   state = gameReducer(state, { type: 'FINISH_COLONY', payload: { bodyId } });
   return { state, bodyId };
@@ -126,7 +126,9 @@ describe('colony profit-share income', () => {
     const price = staticBaselineElementPrice(state);
     expect(price).toBeGreaterThan(0);
     expect(colonyPayoutCreditsPerHour(colony, state)).toBe(
-      Math.floor(COLONY_CONSTANTS.PAYOUT_ELEMENTS_PER_HOUR * price * (colony.profitSharePct / 100))
+      Math.floor(
+        COLONY_CONSTANTS.PAYOUT_ELEMENT_UNITS_PER_HOUR * price * (colony.profitSharePct / 100)
+      )
     );
   });
 });

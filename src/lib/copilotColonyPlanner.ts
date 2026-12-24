@@ -106,7 +106,7 @@ function establishingStatusText(state: GameState, bodyId: string): string | null
     `${formatDuration(view.secondsToNext)} to the next tier.`,
     view.finishable
       ? `Say "finish colony" to lock in ${view.tier}%.`
-      : `Keep building — ${COLONY_CONSTANTS.MIN_SHARE_PCT}% is the minimum to finish.`,
+      : `Keep building — ${COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT}% is the minimum to finish.`,
   ];
   return lines.join(' ');
 }
@@ -130,7 +130,7 @@ function planColonyStatus(state: GameState): CopilotPlan {
   );
   if (unmet.length === 0) {
     return readOnlyPlan(`Colony on ${name}`, {
-      text: `No mining colony on ${name} yet. Say "establish colony" to start (${formatCredits(COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR)} CR upfront).`,
+      text: `No mining colony on ${name} yet. Say "establish colony" to start (${formatCredits(COLONY_CONSTANTS.ESTABLISH_COST_CR)} CR upfront).`,
     });
   }
   return readOnlyPlan(`Colony on ${name}`, {
@@ -161,8 +161,8 @@ function planEstablishColony(
   const action = { type: 'ESTABLISH_COLONY', payload: { bodyId } } as const;
   return actionPlan(state, `Establish mining colony on ${body.name}`, [action], () => ({
     text: `Mining colony established on ${body.name}. It costs ${formatCredits(
-      COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR
-    )} CR upfront and builds from 0% profit share — finish at ${COLONY_CONSTANTS.MIN_SHARE_PCT}% or higher.`,
+      COLONY_CONSTANTS.ESTABLISH_COST_CR
+    )} CR upfront and builds from 0% profit share — finish at ${COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT}% or higher.`,
   }));
 }
 
@@ -188,7 +188,7 @@ function planFinishColony(
     const tier = view.kind === 'establishing' ? view.tier : 0;
     return blockedPlan(
       'Finish colony',
-      `Keep building: ${body.name} is at ${tier}% — ${COLONY_CONSTANTS.MIN_SHARE_PCT}% is the minimum to finish.`
+      `Keep building: ${body.name} is at ${tier}% — ${COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT}% is the minimum to finish.`
     );
   }
   const action = { type: 'FINISH_COLONY', payload: { bodyId } } as const;

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { deepFreeze } from '@/test/deepFreeze';
 import { createInitialGameState } from './gameStateMachine';
 import { gameReducer } from '@/game/gameReducer';
-import { COLONY_CONSTANTS } from './constants';
+import {
+  COLONY_CONSTANTS,
+  FALLBACK_STATIC_AVERAGE_CREDITS,
+  HOURLY_MAINTENANCE_COST_CR,
+} from './constants';
 import {
   advanceColonyBuild,
   colonyCriteria,
@@ -33,18 +37,18 @@ function readyToEstablish(seed: string): { state: GameState; bodyId: string } {
     gamePhase: 'ORBITING_BODY',
     selectedBodyId: bodyId,
     scannedBodyIds: [bodyId],
-    credits: COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR,
+    credits: COLONY_CONSTANTS.ESTABLISH_COST_CR,
   });
   return { state, bodyId };
 }
 
 describe('establishment time math', () => {
   it('costs exponentially longer per tier: 600s, 1200s, 2400s…', () => {
-    expect(tierTimeSeconds(1)).toBe(COLONY_CONSTANTS.BASE_BUILD_SECONDS);
-    expect(tierTimeSeconds(2)).toBe(COLONY_CONSTANTS.BASE_BUILD_SECONDS * 2);
-    expect(tierTimeSeconds(3)).toBe(COLONY_CONSTANTS.BASE_BUILD_SECONDS * 4);
+    expect(tierTimeSeconds(1)).toBe(COLONY_CONSTANTS.FIRST_TIER_BUILD_SECONDS);
+    expect(tierTimeSeconds(2)).toBe(COLONY_CONSTANTS.FIRST_TIER_BUILD_SECONDS * 2);
+    expect(tierTimeSeconds(3)).toBe(COLONY_CONSTANTS.FIRST_TIER_BUILD_SECONDS * 4);
     expect(tierTimeSeconds(25)).toBe(
-      COLONY_CONSTANTS.BASE_BUILD_SECONDS * 2 ** (COLONY_CONSTANTS.MAX_SHARE_PCT - 1)
+      COLONY_CONSTANTS.FIRST_TIER_BUILD_SECONDS * 2 ** (COLONY_CONSTANTS.MAX_PROFIT_SHARE_PCT - 1)
     );
   });
 
@@ -105,7 +109,7 @@ describe('eligibility', () => {
       gamePhase: 'ORBITING_BODY',
       currentLocationId: unsafe.systemId,
       selectedBodyId: unsafe.id,
-      credits: COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR,
+      credits: COLONY_CONSTANTS.ESTABLISH_COST_CR,
     });
     expect(establishBlocker(state, unsafe.id)).toBeNull();
   });
@@ -143,10 +147,8 @@ describe('eligibility', () => {
 
   it('refuses when the establishment cost is not affordable', () => {
     const { state, bodyId } = readyToEstablish('colony-eligibility-seed');
-    const broke: GameState = { ...state, credits: COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR - 1 };
-    expect(establishBlocker(broke, bodyId)).toContain(
-      String(COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR)
-    );
+    const broke: GameState = { ...state, credits: COLONY_CONSTANTS.ESTABLISH_COST_CR - 1 };
+    expect(establishBlocker(broke, bodyId)).toContain(String(COLONY_CONSTANTS.ESTABLISH_COST_CR));
   });
 });
 
@@ -164,17 +166,17 @@ describe('establish, advance and finish', () => {
     });
     const entry = next.financialLedger.at(-1);
     expect(entry?.kind).toBe('COLONY_ESTABLISH');
-    expect(entry?.deltaCredits).toBe(-COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR);
+    expect(entry?.deltaCredits).toBe(-COLONY_CONSTANTS.ESTABLISH_COST_CR);
     // The input is never mutated.
     expect(state.colonyEstablishment).toBeNull();
-    expect(state.credits).toBe(COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR);
+    expect(state.credits).toBe(COLONY_CONSTANTS.ESTABLISH_COST_CR);
   });
 
   it('ESTABLISH_COLONY is refused when ineligible', () => {
     const { state, bodyId } = readyToEstablish('colony-establish-seed');
     const notOrbiting: GameState = { ...state, gamePhase: 'STAR_SYSTEM_HUB' };
     expect(handleEstablishColony(notOrbiting, bodyId)).toBe(notOrbiting);
-    const broke = { ...state, credits: COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR - 1 };
+    const broke = { ...state, credits: COLONY_CONSTANTS.ESTABLISH_COST_CR - 1 };
     expect(handleEstablishColony(broke, bodyId)).toBe(broke);
   });
 
@@ -201,7 +203,7 @@ describe('establish, advance and finish', () => {
   it('FINISH_COLONY locks in the earned tier, activates the colony and ledgers it', () => {
     const { state, bodyId } = readyToEstablish('colony-finish-seed');
     const established = handleEstablishColony(state, bodyId);
-    const advanced = advanceColonyBuild(established, COLONY_CONSTANTS.BASE_BUILD_SECONDS);
+    const advanced = advanceColonyBuild(established, COLONY_CONSTANTS.FIRST_TIER_BUILD_SECONDS);
     expect(earnedProfitSharePct(advanced.colonyEstablishment?.progressSeconds ?? 0)).toBe(1);
     const finished = handleFinishColony(advanced, bodyId);
     expect(finished.colonyEstablishment).toBeNull();
@@ -228,7 +230,7 @@ describe('establish, advance and finish', () => {
     const price = staticBaselineElementPrice(finished);
     expect(colony.profitSharePct).toBe(10);
     expect(colonyPayoutCreditsPerHour(colony, finished)).toBe(
-      Math.floor(COLONY_CONSTANTS.PAYOUT_ELEMENTS_PER_HOUR * price * 0.1)
+      Math.floor(COLONY_CONSTANTS.PAYOUT_ELEMENT_UNITS_PER_HOUR * price * 0.1)
     );
   });
 
@@ -237,7 +239,7 @@ describe('establish, advance and finish', () => {
     const established = gameReducer(state, { type: 'ESTABLISH_COLONY', payload: { bodyId } });
     const ticking = gameReducer(established, {
       type: 'TICK',
-      payload: { deltaMs: 600_000, deltaSeconds: COLONY_CONSTANTS.BASE_BUILD_SECONDS },
+      payload: { deltaMs: 600_000, deltaSeconds: COLONY_CONSTANTS.FIRST_TIER_BUILD_SECONDS },
     });
     const finished = gameReducer(ticking, { type: 'FINISH_COLONY', payload: { bodyId } });
     expect(finished.colonies).toHaveLength(1);
@@ -435,5 +437,45 @@ describe('remove colony', () => {
     expect(handleRemoveColony(state, 'no-such-body')).toBe(state);
     const ended = { ...state, gamePhase: 'END_GAME' as const };
     expect(handleRemoveColony(ended, bodyId)).toBe(ended);
+  });
+});
+
+describe('colony economy', () => {
+  const colonyAt = (profitSharePct: number) => ({
+    bodyId: 'x',
+    profitSharePct,
+    establishedAtElapsedSeconds: 0,
+    totalProfitCr: 0,
+  });
+
+  it('prices elements from the spaceports quotes, not the fallback', () => {
+    const state = createInitialGameState('colony-economy-seed');
+    const midpoints = Object.values(state.portMarkets).flatMap((listing) =>
+      Object.values(listing).map((quote) => (quote.bid + quote.ask) / 2)
+    );
+    const mean = midpoints.reduce((sum, price) => sum + price, 0) / midpoints.length;
+    expect(midpoints.length).toBeGreaterThan(0);
+    expect(staticBaselineElementPrice(state)).toBeCloseTo(mean, 2);
+    expect(staticBaselineElementPrice(state)).not.toBe(FALLBACK_STATIC_AVERAGE_CREDITS);
+  });
+
+  it('falls back to a constant price when no port quotes anything', () => {
+    expect(staticBaselineElementPrice({ portMarkets: {} })).toBe(FALLBACK_STATIC_AVERAGE_CREDITS);
+  });
+
+  it('the minimum tier already out-earns the hourly maintenance bill', () => {
+    const state = createInitialGameState('colony-economy-seed');
+    const payout = colonyPayoutCreditsPerHour(
+      colonyAt(COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT),
+      state
+    );
+    expect(payout).toBeGreaterThan(HOURLY_MAINTENANCE_COST_CR);
+  });
+
+  it('a modest 3% colony repays its upfront cost within a game day', () => {
+    const state = createInitialGameState('colony-economy-seed');
+    const perHour = colonyPayoutCreditsPerHour(colonyAt(3), state);
+    const hoursToRepay = COLONY_CONSTANTS.ESTABLISH_COST_CR / perHour;
+    expect(hoursToRepay).toBeLessThan(24);
   });
 });

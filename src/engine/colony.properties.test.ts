@@ -60,8 +60,12 @@ describe('mining colony properties', () => {
           const bodyIds = state.colonies.map((colony) => colony.bodyId);
           expect(new Set(bodyIds).size).toBe(bodyIds.length);
           for (const colony of state.colonies) {
-            expect(colony.profitSharePct).toBeGreaterThanOrEqual(COLONY_CONSTANTS.MIN_SHARE_PCT);
-            expect(colony.profitSharePct).toBeLessThanOrEqual(COLONY_CONSTANTS.MAX_SHARE_PCT);
+            expect(colony.profitSharePct).toBeGreaterThanOrEqual(
+              COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT
+            );
+            expect(colony.profitSharePct).toBeLessThanOrEqual(
+              COLONY_CONSTANTS.MAX_PROFIT_SHARE_PCT
+            );
           }
           if (state.colonyEstablishment) {
             expect(Number.isFinite(state.colonyEstablishment.progressSeconds)).toBe(true);

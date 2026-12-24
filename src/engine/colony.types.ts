@@ -1,7 +1,7 @@
 /** Mining colonies: opt-in profit-share establishments built from orbit. */
 export interface MiningColony {
   readonly bodyId: string;
-  /** Locked-in profit-share tier in percent (COLONY_MIN_SHARE_PCT..COLONY_MAX_SHARE_PCT). */
+  /** Locked-in profit-share tier in percent (MIN_PROFIT_SHARE_PCT..MAX_PROFIT_SHARE_PCT). */
   readonly profitSharePct: number;
   /** Game-clock moment the colony activated. */
   readonly establishedAtElapsedSeconds: number;
