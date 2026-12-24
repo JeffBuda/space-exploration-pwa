@@ -41,6 +41,13 @@ import {
   handlePyBotResume,
   handlePyBotStep,
 } from './gameStateMachine.pybot';
+import {
+  handleHackBotArm,
+  handleHackBotCopyToNote,
+  handleNoteCreate,
+  handleNoteDelete,
+  handleNoteUpdate,
+} from './gameStateMachine.hackBots';
 import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { GAME_CONSTANTS } from './constants';
 import { generatePortMarkets } from './portMarkets';
@@ -210,6 +217,8 @@ export function createInitialGameState(seed: string): GameState {
     colonyEstablishment: null,
     pybot: INITIAL_PYBOT_SLICE,
     tutorial: INITIAL_TUTORIAL,
+    hackBots: [],
+    notesDocs: [],
   };
 }
 
@@ -313,6 +322,16 @@ const envFreeHandlers: HandlerTable = {
   PYBOT_RESET_MEMORY: handlePyBotResetMemory,
   PYBOT_PATCH_MEMORY: (state, action) =>
     action.type === 'PYBOT_PATCH_MEMORY' ? handlePyBotPatchMemory(state, action.payload) : state,
+  NOTE_CREATE: (state, action) =>
+    action.type === 'NOTE_CREATE' ? handleNoteCreate(state, action.payload) : state,
+  NOTE_UPDATE: (state, action) =>
+    action.type === 'NOTE_UPDATE' ? handleNoteUpdate(state, action.payload) : state,
+  NOTE_DELETE: (state, action) =>
+    action.type === 'NOTE_DELETE' ? handleNoteDelete(state, action.payload) : state,
+  HACK_BOT_ARM: (state, action) =>
+    action.type === 'HACK_BOT_ARM' ? handleHackBotArm(state, action.payload) : state,
+  HACK_BOT_COPY_TO_NOTE: (state, action) =>
+    action.type === 'HACK_BOT_COPY_TO_NOTE' ? handleHackBotCopyToNote(state, action.payload) : state,
 };
 
 // ── Reducer ──────────────────────────────────────────────────────────────────

@@ -21,9 +21,14 @@ const INTERNAL = [
   'DEBUG_SET_MINIGAME_PARAM',
   'DEBUG_START_MINIGAME',
   'DISMISS_FINANCIAL_ALERT',
+  'HACK_BOT_ARM',
+  'HACK_BOT_COPY_TO_NOTE',
   'MINIGAME_ABORT',
   'MINIGAME_ACKNOWLEDGE_RESULT',
   'MINIGAME_SUBMIT',
+  'NOTE_CREATE',
+  'NOTE_DELETE',
+  'NOTE_UPDATE',
   'PROBE_CLEAR_FAULT',
   'PROBE_STEP',
   'PYBOT_ACTIVATE',
@@ -101,9 +106,9 @@ describe('INTENT_LEDGER classification', () => {
     expect('ADVANCE_MINING' in INTENT_LEDGER).toBe(false);
   });
 
-  it('classifies all 70 actions', () => {
+  it('classifies all 75 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(70);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(75);
   });
 });
 

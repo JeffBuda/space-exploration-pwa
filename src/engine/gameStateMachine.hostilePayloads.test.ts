@@ -159,6 +159,11 @@ const PAYLOAD_ARBS: Readonly<Record<ActionType, fc.Arbitrary<unknown>>> = {
   PYBOT_RESET_MEMORY: noPayload,
   PYBOT_PATCH_MEMORY: hostileAny,
   PYBOT_STEP: hostileAny,
+  NOTE_CREATE: hostileAny,
+  NOTE_UPDATE: hostileAny,
+  NOTE_DELETE: hostileAny,
+  HACK_BOT_ARM: hostileAny,
+  HACK_BOT_COPY_TO_NOTE: hostileAny,
 };
 
 const ACTION_TYPES = Object.keys(PAYLOAD_ARBS) as ActionType[];

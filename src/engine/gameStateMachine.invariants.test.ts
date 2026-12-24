@@ -191,6 +191,14 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   PROBE_CLEAR_FAULT: { type: 'PROBE_CLEAR_FAULT', payload: { probeId: 'p1' } },
   DISMISS_PROBE_NOTICE: { type: 'DISMISS_PROBE_NOTICE' },
   ACK_DISCOVERY: { type: 'ACK_DISCOVERY' },
+  NOTE_CREATE: { type: 'NOTE_CREATE', payload: { title: 't', body: 'b' } },
+  NOTE_UPDATE: { type: 'NOTE_UPDATE', payload: { id: 'note-1', patch: { body: 'x' } } },
+  NOTE_DELETE: { type: 'NOTE_DELETE', payload: { id: 'note-1' } },
+  HACK_BOT_ARM: { type: 'HACK_BOT_ARM', payload: { botId: 'bot-1', source: '', isRestoredDefault: true } },
+  HACK_BOT_COPY_TO_NOTE: {
+    type: 'HACK_BOT_COPY_TO_NOTE',
+    payload: { botId: 'bot-1', currentEditorSource: 'x' },
+  },
   DISMISS_FINANCIAL_ALERT: { type: 'DISMISS_FINANCIAL_ALERT' },
   DEBUG_SET_BANKRUPTCY_LIMIT: {
     type: 'DEBUG_SET_BANKRUPTCY_LIMIT',
@@ -288,9 +296,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (70 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(70);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(70);
+  it('the action table covers the whole GameAction union (75 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(75);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(75);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2522,6 +2530,23 @@ describe('9b. PyBot lifecycle and atomic step actions', () => {
 
 // 10. Coverage ledger — runs last (vitest executes a file's tests in order)
 // ═════════════════════════════════════════════════════════════════════════════
+
+describe('Comms notes actions', () => {
+  it('exercises the notes and hacked-bot actions and keeps every invariant', () => {
+    const actions: readonly GameAction[] = [
+      { type: 'NOTE_CREATE', payload: { title: 'a', body: 'b' } },
+      { type: 'NOTE_UPDATE', payload: { id: 'note-1', patch: { body: 'x' } } },
+      { type: 'HACK_BOT_ARM', payload: { botId: 'bot-1', source: '', isRestoredDefault: true } },
+      {
+        type: 'HACK_BOT_COPY_TO_NOTE',
+        payload: { botId: 'bot-1', currentEditorSource: 'x' },
+      },
+      { type: 'NOTE_DELETE', payload: { id: 'note-1' } },
+    ];
+    const state = runAll(createInitialGameState('notes-invariants'), actions);
+    expect(state.notesDocs).toEqual([]);
+  });
+});
 
 describe('coverage ledger', () => {
   const missing = (): ActionType[] => ALL_ACTION_TYPES.filter((t) => !exercised.has(t));
