@@ -33,7 +33,7 @@ describe('S8-2: effect-free pybotDriver', () => {
       },
     });
     const dispatched: GameAction[] = [];
-    const ran = drivePyBot(active, (action) => dispatched.push(action), false, true);
+    const ran = drivePyBot(active, (action) => dispatched.push(action), false);
     expect(ran).toBe(true);
     expect(dispatched).toHaveLength(1);
     expect(dispatched[0]?.type).toBe('PYBOT_STEP');
@@ -55,7 +55,7 @@ describe('S8-2: effect-free pybotDriver', () => {
     ).toBe(true);
   });
 
-  it('does not run when disabled by flag, waiting, or idle', () => {
+  it('does not run when waiting or idle', () => {
     const active = gameReducer(started(), {
       type: 'PYBOT_ACTIVATE',
       payload: {
@@ -66,9 +66,8 @@ describe('S8-2: effect-free pybotDriver', () => {
       },
     });
     const dispatched: GameAction[] = [];
-    expect(drivePyBot(active, (a) => dispatched.push(a), false, false)).toBe(false);
-    expect(drivePyBot(active, (a) => dispatched.push(a), true, true)).toBe(false);
-    expect(drivePyBot(started(), (a) => dispatched.push(a), false, true)).toBe(false);
+    expect(drivePyBot(active, (a) => dispatched.push(a), true)).toBe(false);
+    expect(drivePyBot(started(), (a) => dispatched.push(a), false)).toBe(false);
     expect(dispatched).toHaveLength(0);
   });
 
@@ -84,7 +83,7 @@ describe('S8-2: effect-free pybotDriver', () => {
       },
     });
     const dispatched: GameAction[] = [];
-    drivePyBot(brokenRuntime, (a) => dispatched.push(a), false, true);
+    drivePyBot(brokenRuntime, (a) => dispatched.push(a), false);
     expect(dispatched).toHaveLength(1);
     const firstFault = dispatched[0];
     if (!firstFault) throw new Error('expected PYBOT_STEP');
@@ -104,7 +103,7 @@ describe('S8-2: effect-free pybotDriver', () => {
       },
     });
     const syntaxDispatched: GameAction[] = [];
-    expect(drivePyBot(syntaxBroken, (a) => syntaxDispatched.push(a), false, true)).toBe(true);
+    expect(drivePyBot(syntaxBroken, (a) => syntaxDispatched.push(a), false)).toBe(true);
     expect(syntaxDispatched).toHaveLength(1);
     const syntaxAction = syntaxDispatched[0];
     if (!syntaxAction) throw new Error('expected PYBOT_STEP');

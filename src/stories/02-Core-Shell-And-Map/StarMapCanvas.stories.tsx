@@ -21,7 +21,7 @@ import {
   run,
 } from './explorationScenarios';
 import { gameReducer } from '@/game/gameReducer';
-import { pybotPillView } from '@/lib/pybotView';
+import { autopylotFollowsShip, autopylotHudView } from '@/lib/autopylotHud';
 
 /**
  * Storybook drives the REAL engine: `createInitialGameState` generates the sector
@@ -78,7 +78,7 @@ const KNOWN_PIRATE_LANE: GameState = {
     .slice(0, 1),
 };
 
-/** An AutoPylot script active or paused at Sol, so the AutoPylot pill floats over the map. */
+/** An AutoPylot script active or paused at Sol, so the HUD row shows and the camera follows. */
 const withAutoPylot = (mode: 'ACTIVE' | 'PAUSED'): GameState => ({
   ...INITIAL,
   pybot: {
@@ -145,10 +145,7 @@ function StarMapDemo({
           activeTransit={activeTransit ?? undefined}
           defaultMode={initialMode}
           defaultInspectedId={initialInspected}
-          pybot={pybotPillView(state)}
-          onPyBotAction={(control) =>
-            dispatch(control === 'pause' ? { type: 'PYBOT_PAUSE' } : { type: 'PYBOT_RESUME' })
-          }
+          autopylotFollowing={autopylotFollowsShip(autopylotHudView(state.pybot))}
           routeError={routeError}
           onEditModeNodeTap={(id) => {
             const plan = planEditModeTap(state, id);

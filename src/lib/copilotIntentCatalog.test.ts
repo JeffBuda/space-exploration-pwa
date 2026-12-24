@@ -61,6 +61,8 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   'pybot_reset_memory',
   'pybot_list_scripts',
   'pybot_log',
+  'pybot_help',
+  'pybot_open',
   // The whole-line commands (`time`, `route`, `clear`…) are matched by their own table, not a verb.
   ...EXACT_COMMANDS.map((entry) => entry.command.kind),
 ]);
@@ -116,6 +118,8 @@ const READ_ONLY_IDS = [
   'pybot_test',
   'pybot_list_scripts',
   'pybot_log',
+  'pybot_help',
+  'pybot_open',
 ] as const;
 
 const MUTATING_IDS = [

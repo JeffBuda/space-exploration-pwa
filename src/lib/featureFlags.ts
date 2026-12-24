@@ -80,7 +80,6 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'map.clear-route': { readiness: 'verified', label: 'Clear Route' },
     'map.begin-transit': { readiness: 'verified', label: 'Begin Transit' },
     'map.chart-frontier': { readiness: 'verified', label: 'Chart Sector Edge' },
-    'map.pybot-pill': { readiness: 'verified', label: 'PyBot Status Pill' },
     'star-system.enter-spaceport': { readiness: 'verified', label: 'Enter Spaceport' },
     'star-system.continue-route': { readiness: 'verified', label: 'Continue Route' },
     'star-system.select-body': { readiness: 'verified', label: 'Select Celestial Body' },

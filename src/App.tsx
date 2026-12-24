@@ -158,7 +158,9 @@ export const App = () => {
     // Contract expiry costs Credits, so it outranks the (informational) probe report.
     alert: helpAlert ?? toProbeAlert(probes),
   };
-  const copilot = useCopilotSession(state, dispatch);
+  const copilot = useCopilotSession(state, dispatch, {
+    onOpenPyBotTab: () => openPanel('pybot'),
+  });
   const drawer = buildDrawerControl({
     helpBar,
     drawerState,

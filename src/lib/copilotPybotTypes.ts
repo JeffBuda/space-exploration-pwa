@@ -19,4 +19,6 @@ export type PybotCommand =
   | { readonly kind: 'pybot_test' }
   | { readonly kind: 'pybot_reset_memory' }
   | { readonly kind: 'pybot_list_scripts' }
-  | { readonly kind: 'pybot_log' };
+  | { readonly kind: 'pybot_log' }
+  | { readonly kind: 'pybot_help' }
+  | { readonly kind: 'pybot_open' };

@@ -539,4 +539,37 @@ describe('Screen desktop deck (>=1280px)', () => {
     );
     expect(screen.queryByTestId('stage-rail-sheet')).not.toBeInTheDocument();
   });
+
+  it('shows the AutoPylot row under every chrome mode, minigame stages included', () => {
+    const autopylot = {
+      view: {
+        badge: 'RUNNING' as const,
+        tone: 'active' as const,
+        scriptName: 'Starter Miner',
+        progress: null,
+        step: null,
+        canPause: true,
+        canResume: false,
+      },
+      onPause: noop,
+      onResume: noop,
+      onQuit: noop,
+    };
+    render(
+      <Screen chrome="none" autopylot={autopylot}>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('autopylot-hud-row')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pause AutoPylot' })).toBeInTheDocument();
+  });
+
+  it('shows no AutoPylot row without a run', () => {
+    render(
+      <Screen>
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.queryByTestId('autopylot-hud-row')).not.toBeInTheDocument();
+  });
 });

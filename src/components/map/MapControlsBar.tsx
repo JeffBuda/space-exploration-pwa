@@ -3,30 +3,11 @@ import { cn } from '@/lib/utils';
 import { SHEET_GUTTER_CLASS } from '@/lib/sheetDock';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { FLOATING_SURFACE_CLASS } from '@/lib/floatingSurface';
-import type { PyBotPillControl, PyBotPillView } from '@/lib/pybotView';
 import type { MapInteractionMode } from '@/engine/mapTypes';
 import type { ReactNode } from 'react';
-import { PyBotStatusPill } from './PyBotStatusPill';
 import { MapModeSwitcher } from './MapModeSwitcher';
 import { RecenterButton } from './RecenterButton';
 import { ZoomControls } from './ZoomControls';
-
-/** The AutoPylot status pill floating over the viewport top, or nothing when idle. */
-export function PyBotOverlay({
-  pybot,
-  onPyBotAction,
-}: {
-  pybot?: PyBotPillView | null;
-  onPyBotAction?: (control: PyBotPillControl) => void;
-}) {
-  const showPy = pybot !== null && pybot !== undefined && onPyBotAction !== undefined;
-  if (!showPy) return null;
-  return (
-    <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-col gap-1.5">
-      <PyBotStatusPill view={pybot} onAction={onPyBotAction} />
-    </div>
-  );
-}
 
 export interface MapControlsBarProps {
   floating?: boolean;
