@@ -31,6 +31,7 @@ function CadenceClickerButton({
         variant="default"
         onClick={tap}
         disabled={disabled}
+        exemptFromDockSettle
         className={cn(
           'min-w-[140px] justify-center gap-2 text-center transition-transform active:scale-[0.98]',
           tall && 'min-h-[72px] w-full text-base'

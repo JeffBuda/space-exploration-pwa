@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DockSettleScope } from '@/components/layout/DockSettleScope';
 
 export interface FullscreenStageProps {
   /** The stage content, centered in the space above the dock. */
@@ -33,7 +34,7 @@ export function FullscreenStage({ children, dock }: FullscreenStageProps) {
       </div>
       {dock ? (
         <div data-testid="fullscreen-stage-dock" className={`${COLUMN} shrink-0 px-3 pt-2`}>
-          {dock}
+          <DockSettleScope>{dock}</DockSettleScope>
         </div>
       ) : null}
     </div>

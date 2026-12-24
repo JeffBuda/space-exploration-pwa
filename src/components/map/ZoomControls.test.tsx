@@ -6,6 +6,7 @@ import { GAME_CONSTANTS } from '@/engine/constants';
 
 // Mock GAME_CONSTANTS
 vi.mock('@/engine/constants', () => ({
+  TIME_SKIP_CONFIG: { comboBase: 1.35, decayMs: 800, maxTier: 20 },
   GAME_CONSTANTS: {
     MIN_MAP_ZOOM: 0.5,
     MAX_MAP_ZOOM: 3.0,

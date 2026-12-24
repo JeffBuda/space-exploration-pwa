@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TIME_SKIP_CONFIG } from '@/engine/constants';
 import { NO_COMBO, registerTap, skipSecondsForTier, type TapCombo } from '@/engine/tapCombo';
+import { useTapRhythm } from './TapRhythmContext';
 
 export interface TapComboView {
   /** Tier to show. It falls back to 0 once the streak has timed out. */
@@ -14,6 +15,7 @@ export function useTapCombo(onTap?: (skipSeconds: number, tier: number) => void)
   const comboRef = useRef<TapCombo>(NO_COMBO);
   const [tier, setTier] = useState(0);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rhythm = useTapRhythm();
 
   useEffect(
     () => () => {
@@ -23,7 +25,9 @@ export function useTapCombo(onTap?: (skipSeconds: number, tier: number) => void)
   );
 
   const tap = useCallback((): void => {
-    comboRef.current = registerTap(comboRef.current, Date.now());
+    const now = Date.now();
+    comboRef.current = registerTap(comboRef.current, now);
+    rhythm.recordClickerTap(now);
     const next = comboRef.current.tier;
     setTier(next);
     if (resetTimer.current !== null) clearTimeout(resetTimer.current);
@@ -32,7 +36,7 @@ export function useTapCombo(onTap?: (skipSeconds: number, tier: number) => void)
       resetTimer.current = null;
     }, TIME_SKIP_CONFIG.decayMs);
     onTap?.(skipSecondsForTier(next), next);
-  }, [onTap]);
+  }, [onTap, rhythm]);
 
   return { tier, secondsPerTap: skipSecondsForTier(tier), tap };
 }
