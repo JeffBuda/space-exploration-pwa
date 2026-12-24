@@ -20,6 +20,18 @@ export interface HackBotLane {
   readonly travelSeconds: number;
 }
 
+/**
+ * The trade loop a freighter's generated script is written from. The script buys `batchQty` of `symbol` at
+ * `buyAt`, sells all of it at `sellAt`, and otherwise flies to the next of `stops`, which is a loop.
+ */
+export interface HackBotLoop {
+  readonly stops: readonly string[];
+  readonly buyAt: string;
+  readonly sellAt: string;
+  readonly symbol: string;
+  readonly batchQty: number;
+}
+
 /** Everything one script run may see: its own port, its lanes and its hold. Never the player's state. */
 export interface HackBotTurnInput {
   readonly botId: string;
@@ -32,6 +44,11 @@ export interface HackBotTurnInput {
   readonly lanes: readonly HackBotLane[];
   /** The script text this run executes. */
   readonly source: string;
+  /**
+   * Set only while the freighter runs the script the engine generated for it, unedited. An evaluator may
+   * answer from the loop without running `source`, if the answer is the one `source` would give.
+   */
+  readonly loop?: HackBotLoop;
   readonly memory: PyBotJsonObject;
   /** Scopes this run's random stream: `${seed}:${botId}:turn:${turnIndex}`. */
   readonly rngScope: string;

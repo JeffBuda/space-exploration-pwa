@@ -12,6 +12,7 @@ import type {
   HackBotTurnInput,
   HackBotTurnResult,
 } from '@/engine/hackBotTurn.types';
+import { fastFreighterTurn } from '@/lib/pybotFreighterFastPath';
 import { seedPyBotRng } from '@/lib/pybotRng';
 import { runFreighterScript, type FreighterHostContext } from '@/pybot/host/freighterHost';
 
@@ -38,7 +39,7 @@ const RESULT_CACHE_LIMIT = 2048;
  */
 function situationKey(input: HackBotTurnInput): string | null {
   if (input.source.includes('random')) return null;
-  const { rngScope: _rngScope, turnIndex: _turnIndex, ...seen } = input;
+  const { rngScope: _rngScope, turnIndex: _turnIndex, loop: _loop, ...seen } = input;
   return JSON.stringify(seen);
 }
 
@@ -54,8 +55,9 @@ function runOnVm(input: HackBotTurnInput): HackBotTurnResult {
 }
 
 /**
- * A turn evaluator that runs each freighter script on the real PyBot VM under the freighter limits.
- * A run is a pure function of the script and what it can see, so a repeat of the same situation
+ * A turn evaluator that runs each freighter script on the real PyBot VM under the freighter limits,
+ * except a freighter on its unedited generated script, whose decision `fastFreighterTurn` gives when
+ * it is sure it matches the VM's. A run is a pure function of the script and what it can see, so a repeat of the same situation
  * (the same bot, port, hold, prices, lanes and notes) reuses the earlier answer. That keeps a
  * 24-hour catch-up to a few real runs per bot instead of one per turn.
  */
@@ -64,6 +66,8 @@ export function createPyBotFreighterTurnEvaluator(
 ): HackBotTurnEvaluator {
   const answers = new Map<string, HackBotTurnResult>();
   return (input) => {
+    const fast = input.loop === undefined ? null : fastFreighterTurn(input, input.loop);
+    if (fast !== null) return fast;
     const key = situationKey(input);
     const known = key === null ? undefined : answers.get(key);
     if (known !== undefined) return known;

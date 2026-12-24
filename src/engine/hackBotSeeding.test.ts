@@ -3,10 +3,16 @@ import { generateUniverseFromSeed } from './universeGenerator';
 import type { PortListings } from './portMarket.types';
 import type { RouteEdge, StarNode } from './mapTypes';
 import { FREIGHTERS_PER_PORT, bestSpreadSymbol, loopOfPath, seedHackBots } from './hackBotSeeding';
-import { HACK_BOT_FIRST_TURN_WINDOW_SECONDS, MIN_FREIGHTERS } from './hackBotConstants';
+import {
+  HACK_BOT_FIRST_TURN_WINDOW_SECONDS,
+  MAX_FREIGHTERS,
+  MAX_ROUTE_HOPS,
+  MIN_FREIGHTERS,
+} from './hackBotConstants';
 import { defaultScriptOf } from './hackBotTemplates';
 import { generatePortMarkets } from './portMarkets';
 import { lookup } from '@/lib/records';
+import { gridUniverse } from '@/test/gridUniverse';
 
 const UNIVERSE = generateUniverseFromSeed('hack-bot-seed');
 const PORT_IDS = Object.values(UNIVERSE.universeNodes)
@@ -212,5 +218,63 @@ describe('seedHackBots', () => {
       ),
     });
     expect(bots.some((bot) => bot.homePortId === lonely)).toBe(false);
+  });
+});
+
+/**
+ * Bytes of the pretty-printed save export (the form `SAVE_BUDGET_BYTES` measures) that a full fleet may
+ * use: `MAX_FREIGHTERS` freighters on trips of the longest length, about 1 KB each.
+ */
+const FLEET_BUDGET_BYTES = 26_000;
+
+describe('a map with far more Spaceports than the fleet can hold', () => {
+  const GRID = gridUniverse(20, 15);
+  const GRID_PORTS = Object.keys(GRID.universeNodes);
+  const seedGrid = (originalSeed: string) => seedHackBots({ originalSeed, ...GRID });
+  const FLEET = seedGrid('scale');
+
+  it('seeds exactly the cap, never one freighter per Spaceport', () => {
+    expect(GRID_PORTS).toHaveLength(300);
+    expect(FLEET).toHaveLength(MAX_FREIGHTERS);
+  });
+
+  it('spreads the fleet over the map instead of crowding the first nodes', () => {
+    const homes = FLEET.map((bot) => GRID_PORTS.indexOf(bot.homePortId));
+    expect(new Set(homes).size).toBeGreaterThanOrEqual(MAX_FREIGHTERS / FREIGHTERS_PER_PORT);
+    expect(Math.max(...homes) - Math.min(...homes)).toBeGreaterThan(GRID_PORTS.length / 2);
+  });
+
+  it('keeps the fleet in node order with unique ids and turn order', () => {
+    const seqIds = FLEET.map((bot) => bot.seqId);
+    expect(seqIds.every((id, index) => index === 0 || id > (seqIds[index - 1] ?? 0))).toBe(true);
+    expect(new Set(FLEET.map((bot) => bot.id)).size).toBe(FLEET.length);
+  });
+
+  it('picks other ports for another seed and the same ports for the same seed', () => {
+    const homesOf = (seed: string) => seedGrid(seed).map((bot) => bot.homePortId);
+    expect(homesOf('scale')).toEqual(homesOf('scale'));
+    expect(homesOf('another-scale')).not.toEqual(homesOf('scale'));
+  });
+
+  it('gives every freighter a real route over the grid lanes', () => {
+    FLEET.forEach((bot) => {
+      expect(bot.route[0]).toBe(bot.homePortId);
+      expect(bot.route).toContain(bot.awayPortId);
+    });
+  });
+
+  it('keeps every trip within the hop bound, so a freighter stays near home', () => {
+    FLEET.forEach((bot) => {
+      expect(bot.route.length).toBeLessThanOrEqual(2 * MAX_ROUTE_HOPS);
+    });
+  });
+
+  it.each([
+    ['300', gridUniverse(20, 15)],
+    ['1,024', gridUniverse(32, 32)],
+  ])('keeps the whole fleet of a %s-Spaceport map to a bounded save', (_ports, grid) => {
+    const fleet = seedHackBots({ originalSeed: 'scale', ...grid });
+    expect(fleet).toHaveLength(MAX_FREIGHTERS);
+    expect(JSON.stringify(fleet, null, 2).length).toBeLessThan(FLEET_BUDGET_BYTES);
   });
 });

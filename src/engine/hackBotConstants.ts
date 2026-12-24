@@ -23,3 +23,17 @@ export const HACK_BOT_MAX_EVENTS_PER_ADVANCE = 100_000;
 
 /** Every seed offers at least this many freighters, when its map has enough profitable routes. */
 export const MIN_FREIGHTERS = 6;
+
+/**
+ * Most freighters one universe seeds, however many Spaceports it has. A freighter costs about 760 bytes
+ * of the pretty-printed save export (`SAVE_BUDGET_BYTES`), and a universe with 54 systems already uses
+ * most of that budget, so the fleet cannot grow with the map. The largest stock universe seeds 22.
+ */
+export const MAX_FREIGHTERS = 24;
+
+/**
+ * Longest one-way trip a seeded freighter plans, in lane hops. Its saved loop lists every stop twice, so
+ * this bounds a freighter's save size however big the map is. 14 is the longest trip in any stock
+ * universe (checked over 300 seeds), so only a bigger map ever reaches it.
+ */
+export const MAX_ROUTE_HOPS = 14;

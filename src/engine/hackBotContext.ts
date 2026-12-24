@@ -8,7 +8,7 @@ import type { GameState } from './gameStateMachine.types';
 import type { HackBotRecord } from './hackBot.types';
 import { HACK_BOT_CAPACITY } from './hackBotConstants';
 import { armedScriptOf } from './hackBotExecutor';
-import type { HackBotLane, HackBotQuote, HackBotTurnInput } from './hackBotTurn.types';
+import type { HackBotLane, HackBotLoop, HackBotQuote, HackBotTurnInput } from './hackBotTurn.types';
 import { entityTurnRngScope } from './npcEngine';
 import type { PortQuote } from './portMarket.types';
 import { getEdgeTravelMetrics } from './starMapDiscovery';
@@ -43,7 +43,21 @@ export function lanesFrom(state: GameState, nodeId: string): readonly HackBotLan
   });
 }
 
-/** The input of one script run for a docked freighter. */
+function loopOf(bot: HackBotRecord): HackBotLoop {
+  return {
+    stops: bot.route,
+    buyAt: bot.homePortId,
+    sellAt: bot.awayPortId,
+    symbol: bot.symbol,
+    batchQty: bot.batchQty,
+  };
+}
+
+/**
+ * The input of one script run for a docked freighter. The quotes, the lanes and the script text are
+ * read from the whole map, so they are worked out when an evaluator first reads them: a freighter on
+ * its generated script is answered from its `loop` and never pays for them.
+ */
 export function buildTurnInput(state: GameState, bot: HackBotRecord): HackBotTurnInput {
   return {
     botId: bot.id,
@@ -52,9 +66,16 @@ export function buildTurnInput(state: GameState, bot: HackBotRecord): HackBotTur
     cargoSymbol: bot.cargo?.symbol ?? null,
     cargoQty: bot.cargo?.qty ?? 0,
     capacity: HACK_BOT_CAPACITY,
-    quotes: quotesAt(state, bot.nodeId),
-    lanes: lanesFrom(state, bot.nodeId),
-    source: armedScriptOf(bot, state),
+    get quotes() {
+      return quotesAt(state, bot.nodeId);
+    },
+    get lanes() {
+      return lanesFrom(state, bot.nodeId);
+    },
+    get source() {
+      return armedScriptOf(bot, state);
+    },
+    ...(bot.armedScriptSource === undefined ? { loop: loopOf(bot) } : {}),
     memory: bot.memory,
     rngScope: entityTurnRngScope(state.originalSeed, bot.id, bot.turnsRun),
     turnIndex: bot.turnsRun,
