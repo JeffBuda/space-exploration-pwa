@@ -25,7 +25,9 @@ export interface SystemExpansionLayerProps {
   zoom: number;
   tier: MapZoomTier;
   viewport: Viewport;
-  /** Touch-target edge in screen px (>= 44); bodies and ports are tappable at the deep tier. */
+  /** Body the player picked for details; its ring lights up and the rest dim. */
+  selectedBodyId?: string | null;
+  /** Touch-target edge in screen px (>= 44); planets and ports are tappable from the system tier, moons at the deep tier. */
   hitSize?: number;
   /** Inspect-first: a tapped body opens its card; nothing about the game changes. */
   onBodyTap?: (systemId: string, bodyId: string) => void;
@@ -40,6 +42,7 @@ export function SystemExpansionLayer({
   zoom,
   tier,
   viewport,
+  selectedBodyId,
   hitSize = 44,
   onBodyTap,
   onPortTap,
@@ -77,6 +80,7 @@ export function SystemExpansionLayer({
               originalSeed={detail.originalSeed}
               bodies={systemDetail.bodies}
               detailed={deep}
+              selectedBodyId={selectedBodyId}
             />
             {readouts.has(`port:${system.node.id}`) && systemDetail.port ? (
               <MapReadoutText
@@ -87,15 +91,14 @@ export function SystemExpansionLayer({
               />
             ) : null}
             <BodyReadouts system={system} detail={systemDetail} readouts={readouts} />
-            {deep ? (
-              <SystemHitTargets
-                system={system}
-                detail={systemDetail}
-                hitSize={hitSize}
-                onBodyTap={onBodyTap}
-                onPortTap={onPortTap}
-              />
-            ) : null}
+            <SystemHitTargets
+              system={system}
+              detail={systemDetail}
+              hitSize={hitSize}
+              includeMoons={deep}
+              onBodyTap={onBodyTap}
+              onPortTap={onPortTap}
+            />
           </g>
         );
       })}
@@ -138,6 +141,8 @@ interface SystemHitTargetsProps {
   system: PlannedSystem;
   detail: MapSystemDetail;
   hitSize: number;
+  /** Moons sit too close together to tap before the deep tier. */
+  includeMoons: boolean;
   onBodyTap?: (systemId: string, bodyId: string) => void;
   onPortTap?: (systemId: string) => void;
 }
@@ -183,12 +188,13 @@ function SystemHitTargets({
   system,
   detail,
   hitSize,
+  includeMoons,
   onBodyTap,
   onPortTap,
 }: SystemHitTargetsProps) {
-  const placements = [...system.layout.placements].sort(
-    (a, b) => Number(a.parentBodyId !== null) - Number(b.parentBodyId !== null)
-  );
+  const placements = system.layout.placements
+    .filter((placement) => includeMoons || placement.parentBodyId === null)
+    .sort((a, b) => Number(a.parentBodyId !== null) - Number(b.parentBodyId !== null));
   const systemId = system.node.id;
   return (
     <>

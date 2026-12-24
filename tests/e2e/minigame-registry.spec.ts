@@ -95,7 +95,7 @@ async function playJourney(page: Page, kind: string): Promise<void> {
 
   await acknowledgeHeldResult(page);
   await expect(page.getByRole('button', { name: /Flip a Quark/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Inspect System/ })).toBeVisible();
+  await expect(page.getByTestId('map-dock')).toBeVisible();
   expect(errors).toEqual([]);
 }
 
@@ -123,7 +123,7 @@ test.describe('Every registered minigame plays through the shared MINIGAME scree
       await expectNoChrome(page, 'results');
       await acknowledgeHeldResult(page);
       await expect(flip).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /Inspect System/ })).toBeVisible();
+      await expect(page.getByTestId('map-dock')).toBeVisible();
       await expect(page.getByText(/Probe lost\./)).toHaveCount(0);
       expect(errors).toEqual([]);
     });

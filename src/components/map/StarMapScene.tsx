@@ -27,6 +27,7 @@ export interface StarMapSceneProps {
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
   projection: MapProjection;
   tier: MapZoomTier;
+  selectedBodyId?: string | null;
   zoom: number;
   viewport: { width: number; height: number };
   showLabels: boolean;
@@ -64,6 +65,7 @@ export function StarMapScene(props: StarMapSceneProps) {
           projection={projection}
           zoom={props.zoom}
           tier={tier}
+          selectedBodyId={props.selectedBodyId}
           viewport={props.viewport}
           hitSize={props.hitSlopSize}
           onBodyTap={props.onBodyTap}

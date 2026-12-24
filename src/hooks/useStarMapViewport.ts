@@ -35,6 +35,8 @@ export interface UseStarMapViewportOptions {
   followShip?: boolean;
   /** A phase sheet covers the right edge: the visible map is the part left of it. */
   sheetDocked?: boolean;
+  /** While set, the view frames this system at the deep tier on mount and whenever the id changes. */
+  frameSystemId?: string | null;
 }
 
 /** API surface returned by the hook. */
@@ -136,6 +138,11 @@ function computeFitTransform(bounds: WorldBounds, size: ViewportSize): ViewportT
   };
 }
 
+function systemPoint(nodes: Record<string, StarNode>, id: string | null | undefined): Point | null {
+  const node = id ? lookup(nodes, id) : undefined;
+  return node ? { x: lyToCanvasPx(node.x), y: lyToCanvasPx(node.y) } : null;
+}
+
 /** Keep the zoom inside its limits. The pan is never limited: space has no edge. */
 function clampScale(next: ViewportTransform): ViewportTransform {
   const scale = Math.min(
@@ -165,6 +172,11 @@ function centerOnPoint(focus: Point, scale: number, size: ViewportSize): Viewpor
   return { x: size.width / 2 - focus.x * scale, y: size.height * 0.45 - focus.y * scale, scale };
 }
 
+/** Centres `focus` at least at the deep tier, where a system's bodies and moons are tappable. */
+function deepFraming(focus: Point, scale: number, size: ViewportSize): ViewportTransform {
+  return clampScale(centerOnPoint(focus, Math.max(scale, MAP_ZOOM_TIER_START.deep), size));
+}
+
 /**
  * Interactive Star Map viewport: pan / pinch-to-zoom (the pan is unbounded),
  * initial auto-centering on the ship, and a zoom-aware screen projection. Zoom moves
@@ -177,6 +189,7 @@ export function useStarMapViewport({
   shipFocus = null,
   followShip = false,
   sheetDocked = false,
+  frameSystemId = null,
 }: UseStarMapViewportOptions): StarMapViewportApi {
   const containerRef = useRef<HTMLDivElement>(null);
   const [viewportSize, setViewportSize] = useState(INITIAL_VIEWPORT_SIZE);
@@ -192,12 +205,11 @@ export function useStarMapViewport({
     [viewportSize, insetRight, insetBottom]
   );
 
-  const [transform, setTransform] = useState<ViewportTransform>(() =>
-    computeFitTransform(worldBounds, {
-      width: INITIAL_VIEWPORT_SIZE.width,
-      height: initialViewportHeight,
-    })
-  );
+  const [transform, setTransform] = useState<ViewportTransform>(() => {
+    const size = { width: INITIAL_VIEWPORT_SIZE.width, height: initialViewportHeight };
+    const framed = systemPoint(nodes, frameSystemId);
+    return framed ? deepFraming(framed, 0, size) : computeFitTransform(worldBounds, size);
+  });
 
   const hasInitializedCenter = useRef(false);
   // Once the player pans or zooms, a sheet opening or closing no longer reframes the map.
@@ -213,9 +225,11 @@ export function useStarMapViewport({
   }
   // Read inside the (rarely re-armed) ResizeObserver effect without re-subscribing every tick.
   const shipFocusRef = useRef(shipFocus);
+  const frameSystemIdRef = useRef(frameSystemId);
   useEffect(() => {
     shipFocusRef.current = shipFocus;
-  }, [shipFocus]);
+    frameSystemIdRef.current = frameSystemId;
+  }, [shipFocus, frameSystemId]);
   const activePointers = useRef(new Map<number, { x: number; y: number }>());
   const capturedPointers = useRef(new Set<number>());
   const lastPinchDist = useRef<number | null>(null);
@@ -240,14 +254,19 @@ export function useStarMapViewport({
 
   const focusSystem = useCallback(
     (nodeId: string) => {
-      const node = lookup(nodes, nodeId);
-      if (!node) return;
-      const focus = { x: lyToCanvasPx(node.x), y: lyToCanvasPx(node.y) };
-      const scale = Math.max(transform.scale, MAP_ZOOM_TIER_START.deep);
-      setTransform(clampScale(centerOnPoint(focus, scale, visibleSize)));
+      const focus = systemPoint(nodes, nodeId);
+      if (focus) setTransform(deepFraming(focus, transform.scale, visibleSize));
     },
     [nodes, transform.scale, visibleSize]
   );
+
+  // Arriving at (or returning to) a system frames it, in the render that shows the new place.
+  const [framedId, setFramedId] = useState(frameSystemId);
+  if (framedId !== frameSystemId) {
+    setFramedId(frameSystemId);
+    const focus = systemPoint(nodes, frameSystemId);
+    if (focus) setTransform(deepFraming(focus, transform.scale, visibleSize));
+  }
 
   const zoomBy = useCallback(
     (factor: number, anchor?: MapPoint) => {
@@ -294,16 +313,13 @@ export function useStarMapViewport({
           height: entry.contentRect.height - insetBottom,
         };
         const focus = shipFocusRef.current;
-        const shipNode = lookup(nodes, currentLocationId);
-        const shipAt = shipNode
-          ? { x: lyToCanvasPx(shipNode.x), y: lyToCanvasPx(shipNode.y) }
-          : null;
+        const shipAt = systemPoint(nodes, currentLocationId);
+        const framed = systemPoint(nodes, frameSystemIdRef.current);
         // Mid-lane: open framed on the moving ship rather than the whole cluster.
-        setTransform(
-          focus
-            ? centerOnPoint(focus, computeFitTransform(worldBounds, size).scale, size)
-            : defaultFraming(worldBounds, size, shipAt, sheetDocked)
-        );
+        if (framed) setTransform(deepFraming(framed, 0, size));
+        else if (focus) {
+          setTransform(centerOnPoint(focus, computeFitTransform(worldBounds, size).scale, size));
+        } else setTransform(defaultFraming(worldBounds, size, shipAt, sheetDocked));
       }
     });
     ro.observe(el);

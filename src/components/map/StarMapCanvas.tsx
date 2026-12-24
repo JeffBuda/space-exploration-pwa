@@ -1,6 +1,8 @@
 import { useCallback, useMemo, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { computeTransitPose } from '@/engine/routeEngine';
+import { useMapTapHandlers } from '@/hooks/useMapTapHandlers';
 import { useStarMapViewport } from '@/hooks/useStarMapViewport';
 import type {
   ActiveTransitVisual,
@@ -14,7 +16,13 @@ import { MapControlsBar } from './MapControlsBar';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
 import type { StarMapDetail } from '@/lib/mapDetail';
 import type { MapFocusPath } from '@/lib/contractFocus';
-import { mapZoomTier } from '@/lib/mapZoomTier';
+import { mapZoomTier, type MapZoomTier } from '@/lib/mapZoomTier';
+
+/** Content the canvas portals into a mount point outside the map, built from the live zoom tier. */
+export interface MapDockSlot {
+  readonly target: HTMLElement | null;
+  readonly render: (tier: MapZoomTier) => ReactNode;
+}
 
 export interface StarMapCanvasProps {
   nodes: Record<string, StarNode>;
@@ -41,7 +49,15 @@ export interface StarMapCanvasProps {
   onModeChange: (mode: MapInteractionMode) => void;
   onEditModeNodeTap: (nodeId: string) => void;
   onInfoModeNodeTap: (nodeId: string) => void;
-  /** Deep zoom: a body or moon was tapped (inspect-first; never changes the game). */
+  /** The ship's own system: framed at the deep tier on arrival and when its star is tapped. */
+  frameSystemId?: string | null;
+  /** Body the player picked for details; its ring lights up and the rest dim. */
+  selectedBodyId?: string | null;
+  /** A tap on empty space (not a star, body or control). */
+  onBackgroundTap?: () => void;
+  /** Mount point and builder for tier-dependent controls (the hub's actions). */
+  dock?: MapDockSlot;
+  /** A body or moon was tapped (inspect-first; never changes the game). */
   onBodyTap?: (systemId: string, bodyId: string) => void;
   /** Deep zoom: a Spaceport was tapped (inspect-first). */
   onPortTap?: (systemId: string) => void;
@@ -58,6 +74,10 @@ export interface StarMapCanvasProps {
   floatingControls?: boolean;
   /** Shown in the toolbar beside the mode switch. */
   toolbarInfo?: ReactNode;
+}
+
+function DockPortal({ dock, tier }: { dock?: MapDockSlot; tier: MapZoomTier }) {
+  return dock?.target ? createPortal(dock.render(tier), dock.target) : null;
 }
 
 /** Interactive Star Map: pan/pinch, wheel-zoom, auto-center, mode switcher, re-center button. */
@@ -81,6 +101,10 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     onInfoModeNodeTap,
     onBodyTap,
     onPortTap,
+    frameSystemId,
+    selectedBodyId,
+    onBackgroundTap,
+    dock,
     insetBottomPx = 0,
     readOnly,
     floatingControls,
@@ -114,32 +138,22 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     shipFocus,
     followShip: autopylotFollowing,
     sheetDocked,
+    frameSystemId,
   });
 
-  const handleNodeTap = useCallback(
-    (nodeId: string) => {
-      if (shouldIgnoreTap()) return;
-      if (mode === 'info') {
-        onInfoModeNodeTap(nodeId);
-      } else {
-        onEditModeNodeTap(nodeId);
-      }
-    },
-    [shouldIgnoreTap, mode, onInfoModeNodeTap, onEditModeNodeTap]
-  );
-
-  const handleBodyTap = useCallback(
-    (systemId: string, bodyId: string) => {
-      if (!shouldIgnoreTap()) onBodyTap?.(systemId, bodyId);
-    },
-    [shouldIgnoreTap, onBodyTap]
-  );
-  const handlePortTap = useCallback(
-    (systemId: string) => {
-      if (!shouldIgnoreTap()) onPortTap?.(systemId);
-    },
-    [shouldIgnoreTap, onPortTap]
-  );
+  const { handleNodeTap, handleBodyTap, handlePortTap, handleViewportPointerUp } =
+    useMapTapHandlers({
+      mode,
+      frameSystemId,
+      focusSystem,
+      shouldIgnoreTap,
+      handlePointerUp,
+      onInfoModeNodeTap,
+      onEditModeNodeTap,
+      onBodyTap,
+      onPortTap,
+      onBackgroundTap,
+    });
 
   // ── Wheel zoom ─────────────────────────────────────────────────────────
   // Wheel up (deltaY < 0) zooms in, wheel down zooms out.
@@ -179,7 +193,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         className="relative min-h-0 flex-1"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
+        onPointerUp={handleViewportPointerUp}
         onPointerCancel={handlePointerUp}
         onWheel={onWheel}
       >
@@ -200,6 +214,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             nodeTags={nodeTags}
             projection={projection}
             tier={tier}
+            selectedBodyId={selectedBodyId}
             zoom={transform.scale}
             viewport={viewportSize}
             showLabels={showLabels}
@@ -210,6 +225,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
           />
         </svg>
       </div>
+      <DockPortal dock={dock} tier={tier} />
     </div>
   );
 }

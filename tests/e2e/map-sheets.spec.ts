@@ -7,7 +7,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { minimizePhaseSheet, showStarMap } from './helpers/drawer';
-import { N1, PHASE_SCENARIOS, baseSeed, hubSeed } from './helpers/phaseScenarios';
+import { N1, PHASE_SCENARIOS, SAFE, baseSeed, hubSeed } from './helpers/phaseScenarios';
+import { panIntoView, zoomOutToSector } from './helpers/mapView';
 
 const routed = baseSeed({ ...hubSeed, activeRoute: [N1] });
 
@@ -20,30 +21,42 @@ function scenario(name: string) {
 }
 
 test.describe('Inspect-first selection at a star system hub', () => {
-  test('Inspect System opens a sheet over the live map and never changes the phase', async ({
+  test('the hub is the live map framed on the system, with no sheet, and never changes the phase', async ({
     page,
   }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
     await showStarMap(page);
     await expect(page.getByTestId('top-hud-bar')).toContainText('Star System Hub');
-
-    await page.getByRole('button', { name: /Inspect System/ }).click();
-    const sheet = page.getByTestId('phase-sheet');
-    await expect(sheet).toBeVisible();
-    await expect(page.getByTestId('star-map-canvas')).toBeAttached();
-    await expect(page.getByTestId('top-hud-bar')).toContainText('Star System Hub');
-
-    await page.getByRole('button', { name: /^Minimize / }).click();
-    await expect(sheet).toHaveCount(0);
-    await expect(page.getByTestId('top-hud-bar')).toContainText('Star System Hub');
+    await expect(page.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'deep');
+    await expect(page.getByTestId('phase-sheet')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Back to Spaceport/ })).toBeVisible();
   });
 
-  test('tapping the ship’s own star opens its system sheet instead of editing the route', async ({
+  test('picking a body shows its card and Scan CTA; empty space and the card clear it', async ({
     page,
   }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    await page.getByTestId('star-map-canvas').getByRole('button', { name: /^Sol/ }).click();
-    await expect(page.getByTestId('phase-sheet')).toBeVisible();
+    const dock = page.getByTestId('screen-action-dock');
+    const body = page.getByRole('button', { name: `Inspect ${SAFE.name}`, exact: true });
+    await panIntoView(page, body);
+    await body.click();
+    await expect(dock.getByTestId('body-info-card')).toBeVisible();
+    await expect(dock.getByRole('button', { name: /^(Scan|Go to) / })).toBeVisible();
+    await expect(page.getByTestId('top-hud-bar')).toContainText('Star System Hub');
+    await dock.getByRole('button', { name: /^Deselect / }).click();
+    await expect(dock.getByTestId('body-info-card')).toHaveCount(0);
+  });
+
+  test('zooming out hides the hub’s actions; tapping the ship’s own star frames it again', async ({
+    page,
+  }) => {
+    await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
+    const canvas = page.getByTestId('star-map-canvas');
+    await zoomOutToSector(page);
+    await expect(page.getByRole('button', { name: /Back to Spaceport/ })).toHaveCount(0);
+    await canvas.getByRole('button', { name: /^Sol/ }).click();
+    await expect(canvas).toHaveAttribute('data-zoom-tier', 'deep');
+    await expect(page.getByRole('button', { name: /Back to Spaceport/ })).toBeVisible();
     await expect(page.getByTestId('top-hud-bar')).toContainText('Star System Hub');
   });
 });

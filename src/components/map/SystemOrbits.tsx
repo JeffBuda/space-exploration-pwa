@@ -8,14 +8,29 @@ import { MapBodySphere } from './MapBodySphere';
 
 const RING_STROKE = 'hsl(var(--border))';
 
+const SELECTED_STROKE = 'hsl(var(--primary))';
+/** Everything but the selected body fades back so the pick reads at a glance. */
+const DIMMED_OPACITY = 0.45;
+
+function ringLook(selected: boolean, isMoonRing: boolean) {
+  if (selected) return { stroke: SELECTED_STROKE, strokeOpacity: 0.7, strokeWidth: 1.2 };
+  return {
+    stroke: RING_STROKE,
+    strokeOpacity: isMoonRing ? 0.7 : 1,
+    strokeWidth: isMoonRing ? 0.6 : 0.8,
+  };
+}
+
 function OrbitRing({
   placement,
   parent,
   unitPx,
+  selected,
 }: {
   placement: OrbitPlacement;
   parent: OrbitPlacement | undefined;
   unitPx: number;
+  selected: boolean;
 }) {
   const r = placement.ringRadius * unitPx;
   return (
@@ -25,10 +40,20 @@ function OrbitRing({
       rx={r}
       ry={r * placement.ringRatio}
       fill="none"
-      stroke={RING_STROKE}
-      strokeOpacity={parent ? 0.7 : 1}
-      strokeWidth={parent ? 0.6 : 0.8}
+      {...ringLook(selected, parent !== undefined)}
       strokeDasharray={parent ? '2 2' : undefined}
+    />
+  );
+}
+
+function SelectionHalo({ radiusPx }: { radiusPx: number }) {
+  return (
+    <circle
+      data-testid="map-body-selected"
+      r={radiusPx + 4}
+      fill="none"
+      stroke={SELECTED_STROKE}
+      strokeWidth={1.5}
     />
   );
 }
@@ -39,10 +64,18 @@ export interface SystemOrbitsProps {
   bodies: readonly MapBodyDetail[];
   /** Surface patterns are drawn only at the deep tier. */
   detailed: boolean;
+  /** Body the player picked: ringed and lit, while the others dim. */
+  selectedBodyId?: string | null;
 }
 
 /** A scanned system opened up: host star, planet and moon rings, and each body in its own art. */
-export function SystemOrbits({ planned, originalSeed, bodies, detailed }: SystemOrbitsProps) {
+export function SystemOrbits({
+  planned,
+  originalSeed,
+  bodies,
+  detailed,
+  selectedBodyId = null,
+}: SystemOrbitsProps) {
   const gradientId = useId();
   const { unitPx, layout, node, center } = planned;
   const byId = new Map(bodies.map((body) => [body.id, body]));
@@ -61,6 +94,7 @@ export function SystemOrbits({ planned, originalSeed, bodies, detailed }: System
           placement={p}
           parent={p.parentBodyId ? placed.get(p.parentBodyId) : undefined}
           unitPx={unitPx}
+          selected={p.bodyId === selectedBodyId}
         />
       ))}
       <g transform={`scale(${bodyScaleFor(unitPx)})`}>
@@ -70,16 +104,23 @@ export function SystemOrbits({ planned, originalSeed, bodies, detailed }: System
         const body = byId.get(p.bodyId);
         if (!body) return null;
         const isMoon = body.kind === 'moon';
+        const radiusPx = bodyRadiusPx(isMoon, unitPx);
+        const selected = body.id === selectedBodyId;
         return (
-          <g key={p.bodyId} transform={`translate(${p.x * unitPx}, ${p.y * unitPx})`}>
+          <g
+            key={p.bodyId}
+            transform={`translate(${p.x * unitPx}, ${p.y * unitPx})`}
+            opacity={selectedBodyId && !selected ? DIMMED_OPACITY : undefined}
+          >
             <MapBodySphere
               originalSeed={originalSeed}
               bodyId={body.id}
               isMoon={isMoon}
-              radiusPx={bodyRadiusPx(isMoon, unitPx)}
+              radiusPx={radiusPx}
               rim={body.unsafe ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
               detailed={detailed}
             />
+            {selected ? <SelectionHalo radiusPx={radiusPx} /> : null}
           </g>
         );
       })}

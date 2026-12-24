@@ -20,6 +20,8 @@ export interface RouteActionDockProps {
   onClearRoute: () => void;
   /** Begin Transit executes the chart's course (ENGAGE_WARP). */
   onEngageWarp: () => void;
+  /** Another CTA in the same dock is primary (a picked body's Scan / Go to), so Begin Transit steps back. */
+  engageSecondary?: boolean;
 }
 
 // Desktop: quiet outlines so Begin Transit stays the primary CTA. min-w-0 +
@@ -125,6 +127,7 @@ export function RouteActionDock({
   onSaveCourse,
   onClearRoute,
   onEngageWarp,
+  engageSecondary = false,
 }: RouteActionDockProps) {
   const hasLegs = summary.legs.length > 0;
   const scanCost = GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST;
@@ -148,7 +151,7 @@ export function RouteActionDock({
           summary={summary}
           hasCourse={hasCourse}
           warpAvailable={warpAvailable}
-          isPrimaryEngage={!needsScan}
+          isPrimaryEngage={!needsScan && !engageSecondary}
           onSaveCourse={onSaveCourse}
           onClearRoute={onClearRoute}
           onEngageWarp={onEngageWarp}

@@ -1,7 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { MapDock } from '@/components/map/MapDock';
 import { noop } from '@/lib/noop';
-import { STAGE_COURSE, STAGE_NO_COURSE } from '../01-Screens/mapStageData';
+import {
+  STAGE_BODY,
+  STAGE_COURSE,
+  STAGE_HUB_DOCK,
+  STAGE_NO_COURSE,
+} from '../01-Screens/mapStageData';
 
 const ROUTE = {
   summary: STAGE_COURSE,
@@ -26,11 +31,11 @@ const meta: Meta<typeof MapDock> = {
     docs: {
       description: {
         component:
-          'What the player can do from the map at a hub: look at the system, dock and run the course. The lateral actions are secondary; the one primary CTA belongs to the course (Scan System, else Begin Transit).',
+          'What the player can do from the map at a hub: run the course always, and once zoomed in to see orbits, dock, launch probes, hand in deliveries and scan or go to a picked body. The one primary CTA is the picked body’s, else Scan System, else Begin Transit.',
       },
     },
   },
-  args: { route: ROUTE, onInspectSystem: noop, onOpenSpaceport: noop },
+  args: { route: ROUTE, tier: 'deep', hub: STAGE_HUB_DOCK },
 };
 
 export default meta;
@@ -50,5 +55,15 @@ export const _03_NoCourse: Story = {
 
 export const _04_NoSpaceport: Story = {
   name: '04_NoSpaceport',
-  args: { onOpenSpaceport: undefined },
+  args: { hub: { ...STAGE_HUB_DOCK, onOpenSpaceport: undefined } },
+};
+
+export const _05_ZoomedOut: Story = {
+  name: '05_ZoomedOut',
+  args: { tier: 'nav' },
+};
+
+export const _06_BodyPicked: Story = {
+  name: '06_BodyPicked',
+  args: { hub: { ...STAGE_HUB_DOCK, selectedBody: STAGE_BODY } },
 };

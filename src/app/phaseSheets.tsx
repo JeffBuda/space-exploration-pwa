@@ -1,12 +1,10 @@
 import { lookup } from '@/lib/records';
 import { canEstablishColony } from '@/engine/colony';
 import { PhaseSheet } from '@/components/layout/PhaseSheet';
-import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import type { GameState } from '@/engine/gameStateMachine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { type CelestialBody } from '@/lib/game';
 import { PirateLossActionDock } from '@/components/screens/PirateLossScreen';
-import { StarSystemActionDock } from '@/components/screens/StarSystemActionDock';
 import { OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
 import { SpaceportMarketActionDock } from '@/components/screens/SpaceportMarketScreen';
@@ -17,7 +15,6 @@ import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
 import type { HubView } from '@/app/shellTypes';
 import {
   renderPirateLoss,
-  renderStarSystemHub,
   renderSpaceportWelcome,
   renderSpaceportWelcomeDock,
   renderSpaceportJobBoard,
@@ -48,8 +45,6 @@ export interface SheetSpec {
   /** Timers, mining and ambush loops: no minimizing, no backdrop dismissal, an inert map. */
   locked?: boolean;
   lockLabel?: string;
-  /** Hub system sheet: folding it away closes it instead of leaving a peek bar. */
-  closes?: () => void;
 }
 
 export function phaseSheet(view: HubView, spec: SheetSpec): React.ReactNode {
@@ -60,10 +55,8 @@ export function phaseSheet(view: HubView, spec: SheetSpec): React.ReactNode {
       caption={spec.caption}
       locked={spec.locked}
       lockLabel={spec.lockLabel}
-      minimized={spec.closes ? false : sheets.minimized}
-      onMinimizedChange={(next) =>
-        spec.closes && next ? spec.closes() : sheets.onMinimizedChange(next)
-      }
+      minimized={sheets.minimized}
+      onMinimizedChange={sheets.onMinimizedChange}
       dock={spec.dock}
     >
       {spec.body}
@@ -91,48 +84,6 @@ function orbitingBodyDock(env: ShellEnv): React.ReactNode {
 function bodyNameOf(env: ShellEnv): string {
   const bodyId = env.state.selectedBodyId ?? '';
   return lookup(env.bodyById, bodyId)?.name ?? bodyId;
-}
-
-/** Scan <body> is the player's yes and starts the scan at once; a scanned body is only orbited. */
-function goToBody(env: ShellEnv, body: CelestialBody): void {
-  const { state, view } = env;
-  view.onHubBodySelect(null);
-  view.dispatch(
-    state.scannedBodyIds.includes(body.id)
-      ? { type: 'SELECT_BODY', payload: { bodyId: body.id } }
-      : { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: body.id } }
-  );
-}
-
-export function systemSheet(env: ShellEnv): SheetSpec {
-  const { view } = env;
-  const { node } = view;
-  const selectedBody = view.bodies.find((body) => body.id === view.hubBodyId);
-  const closes = () => {
-    view.onHubBodySelect(null);
-    view.sheets.onSystemOpenChange(false);
-  };
-  return {
-    title: `${node.name} System`,
-    closes,
-    body: renderStarSystemHub(env.state, view),
-    dock: (
-      <>
-        <ProbeLaunchPanel {...view.probes.launch} />
-        <StarSystemActionDock
-          hasSpaceport={node.hasSpaceport}
-          selectedBody={selectedBody}
-          selectedBodyParentName={
-            view.bodies.find((body) => body.id === selectedBody?.parentBodyId)?.name
-          }
-          onGoToBody={(body) => goToBody(env, body)}
-          onOpenSpaceport={() =>
-            view.dispatch({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } })
-          }
-        />
-      </>
-    ),
-  };
 }
 
 export function welcomeSheet({ state, view }: ShellEnv): SheetSpec {

@@ -127,11 +127,7 @@ describe('INSTALL_GATE', () => {
 });
 
 describe('STAR_SYSTEM_HUB', () => {
-  /** The ship's own system opens its sheet from the dock; the phase never changes. */
-  async function openSystemSheet() {
-    await userEvent.click(dockButton(/Inspect System/));
-    return within(screen.getByTestId('phase-sheet'));
-  }
+  const SOL_BODY = need(SOL_BODIES.at(0), 'a body at Sol');
 
   it('titles the HUD over the live Star Map and docks the Spaceport CTA', async () => {
     renderPhase('STAR_SYSTEM_HUB');
@@ -148,24 +144,32 @@ describe('STAR_SYSTEM_HUB', () => {
     });
   });
 
-  it('Inspect System / Orbit opens the system sheet over the map without dispatching anything', async () => {
-    renderPhase('STAR_SYSTEM_HUB');
+  it('is the live map framed on the ship’s system, with no system sheet or screen of its own', () => {
+    renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
+    expect(screen.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'deep');
+    expect(screen.queryByTestId('phase-sheet')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('orbit-view')).not.toBeInTheDocument();
     expect(screen.getByTestId('screen-main')).not.toHaveAttribute('inert');
-    const sheet = await openSystemSheet();
-    expect(sheet.getByRole('heading', { name: 'Sol System' })).toBeInTheDocument();
-    expect(sheet.getByRole('heading', { name: 'Sol' })).toBeInTheDocument();
-    expect(screen.getByTestId('star-map-canvas')).toBeInTheDocument();
-    expect(hud()).toHaveTextContent('Star System Hub');
     expect(dispatch).not.toHaveBeenCalled();
   });
 
-  it('folding the system sheet away returns to the map and keeps the phase', async () => {
-    renderPhase('STAR_SYSTEM_HUB');
-    const sheet = await openSystemSheet();
-    await userEvent.click(sheet.getByRole('button', { name: 'Minimize Sol System' }));
-    expect(screen.queryByTestId('phase-sheet')).not.toBeInTheDocument();
-    expect(dockButton(/Inspect System/)).toBeInTheDocument();
-    expect(dispatch.mock.calls.filter(([action]) => action.type !== 'TICK')).toEqual([]);
+  it('keeps the hub’s actions out of the dock until the map is zoomed in to its orbits', async () => {
+    renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
+    expect(dockButton(/Spaceport/)).toBeInTheDocument();
+    for (let i = 0; i < 60; i++) {
+      if (screen.getByTestId('star-map-canvas').dataset.zoomTier === 'nav') break;
+      await userEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+    }
+    expect(screen.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'nav');
+    expect(within(dock()).queryByRole('button', { name: /Spaceport/ })).not.toBeInTheDocument();
+    expect(dockButton('Begin Transit')).toBeInTheDocument();
+  });
+
+  it('deselects the picked body from its card', async () => {
+    renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
+    await userEvent.click(screen.getByRole('button', { name: `Inspect ${SOL_BODY.name}` }));
+    await userEvent.click(dockButton(`Deselect ${SOL_BODY.name}`));
+    expect(within(dock()).queryByTestId('body-info-card')).not.toBeInTheDocument();
   });
 
   it('at an unscanned system the hub dock offers Scan System as primary and dispatches the scan', async () => {
@@ -184,7 +188,7 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'SCAN_CURRENT_SYSTEM' });
   });
 
-  it('Inspect System and Back to Spaceport are secondary, leaving Scan System the one primary', () => {
+  it('Back to Spaceport is secondary, leaving Scan System the one primary', () => {
     const neighbor = need(
       BASE.universeEdges.find((e) => e.sourceId === 'sol' && e.targetId !== 'sol'),
       'lane out of Sol'
@@ -194,7 +198,7 @@ describe('STAR_SYSTEM_HUB', () => {
       scannedSystemIds: ['sol'],
       revealedNodeIds: ['sol', neighbor.targetId],
     });
-    expect(dockButton(/Inspect System/).className).toContain('bg-secondary');
+    expect(dockButton(/Back to Spaceport/).className).toContain('bg-secondary');
     const primaries = within(dock())
       .getAllByRole('button')
       .filter((b) => b.className.includes('bg-primary'));
@@ -216,10 +220,9 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(primaries.map((b) => b.textContent)).toEqual(['Begin Transit']);
   });
 
-  it('tapping a body in the Orbit View only selects it; Scan <body> then starts the scan run', async () => {
-    renderPhase('STAR_SYSTEM_HUB');
-    await openSystemSheet();
-    await userEvent.click(await screen.findByTestId(`orbit-body-${safeBody.id}`));
+  it('tapping a body on the map only picks it; Scan <body> then starts the scan run', async () => {
+    renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
+    await userEvent.click(screen.getByRole('button', { name: `Inspect ${safeBody.name}` }));
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent(safeBody.name);
@@ -233,51 +236,42 @@ describe('STAR_SYSTEM_HUB', () => {
     });
   });
 
-  it('selecting a body card in List View selects it (no travel until Scan)', async () => {
-    renderPhase('STAR_SYSTEM_HUB');
-    const sheet = await openSystemSheet();
-    await userEvent.click(sheet.getByRole('radio', { name: 'List' }));
-    const card = sheet.getByText(safeBody.name, { exact: true }).closest('button') as HTMLElement;
-    await userEvent.click(card);
-    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
-    expect(card).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(dockButton(`Scan ${safeBody.name}`));
-    expect(dispatch).toHaveBeenCalledWith({
-      type: 'START_OR_ADVANCE_SCAN',
-      payload: { bodyId: safeBody.id },
-    });
-  });
-
   it('hides Safe/Unsafe tags until scanned, then reveals them and the minable resources', async () => {
-    const unscanned = renderPhase('STAR_SYSTEM_HUB', { scannedBodyIds: [], scannedSystemIds: [] });
-    expect(unscanned.scannedBodyIds).toEqual([]);
-    await openSystemSheet();
-    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
-    expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
-    expect(screen.queryByRole('img', { name: 'Unsafe' })).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByTestId(`orbit-body-${safeBody.id}`));
+    renderPhase('STAR_SYSTEM_HUB', {
+      scannedBodyIds: [],
+      scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
+    });
+    await userEvent.click(screen.getByRole('button', { name: `Inspect ${safeBody.name}` }));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent('Unscanned');
     expect(card).toHaveTextContent('Spectral hints');
+    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
   });
 
   it('shows the safety tag and full resource list for a scanned body', async () => {
-    renderPhase('STAR_SYSTEM_HUB', { scannedBodyIds: [safeBody.id] });
-    await openSystemSheet();
-    await userEvent.click(await screen.findByTestId(`orbit-body-${safeBody.id}`));
+    renderPhase('STAR_SYSTEM_HUB', {
+      scannedBodyIds: [safeBody.id],
+      scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
+    });
+    await userEvent.click(screen.getByRole('button', { name: `Inspect ${safeBody.name}` }));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent('Safe');
     expect(card).toHaveTextContent('Resources');
     for (const symbol of safeBody.minableElements) expect(card).toHaveTextContent(symbol);
   });
 
-  it('tapping the ship’s own system in Edit Route opens its sheet and plots nothing', async () => {
-    renderPhase('STAR_SYSTEM_HUB');
+  it('tapping the ship’s own system in Edit Route zooms to its orbits and plots nothing', async () => {
+    renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
+    for (let i = 0; i < 60; i++) {
+      if (screen.getByTestId('star-map-canvas').dataset.zoomTier === 'nav') break;
+      await userEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+    }
     await userEvent.click(
       within(screen.getByTestId('star-map-canvas')).getByLabelText('Sol (Current Location)')
     );
-    expect(screen.getByRole('heading', { name: 'Sol System' })).toBeInTheDocument();
-    expect(dispatch).not.toHaveBeenCalled();
+    expect(screen.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'deep');
+    expect(dispatch.mock.calls.filter(([action]) => action.type !== 'TICK')).toEqual([]);
   });
 });
 

@@ -8,6 +8,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { showStarMap } from './helpers/drawer';
 import { hubSeed } from './helpers/phaseScenarios';
+import { zoomOutToSector } from './helpers/mapView';
 
 /** Glyph scale is clamped to 0.9-1.2x (GAME_CONSTANTS), so type size varies <= 1.2/0.9 overall. */
 const MAX_GLYPH_RATIO = 1.2 / 0.9 + 0.001;
@@ -118,14 +119,16 @@ test.describe('Star Map zoom (iOS portrait 390x844)', () => {
     await expectCrispZoomRange(page);
   });
 
-  test('tapping the own star of the ship after zooming in opens its system sheet over the map', async ({
+  test('tapping the own star after zooming out frames its system at the deep tier, with no sheet', async ({
     page,
   }) => {
     await openMap(page);
-    await press(page, 'Zoom in', 4);
-    await page.getByTestId('star-map-canvas').getByRole('button', { name: /^Sol/ }).tap();
-    await expect(page.getByTestId('phase-sheet')).toBeVisible();
-    await expect(page.getByTestId('star-map-canvas')).toBeVisible();
+    await zoomOutToSector(page);
+    const canvas = page.getByTestId('star-map-canvas');
+    await canvas.getByRole('button', { name: /^Sol/ }).tap();
+    await expect(canvas).toHaveAttribute('data-zoom-tier', 'deep');
+    await expect(page.getByTestId('phase-sheet')).toBeHidden();
+    await expect(page.getByTestId('map-dock')).toBeVisible();
   });
 });
 

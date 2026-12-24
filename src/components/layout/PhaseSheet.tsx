@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Lock } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { ScrollRegion } from '@/components/ui/ScrollRegion';
+import { DockSettleScope } from '@/components/layout/DockSettleScope';
 import { SHEET_WIDTH_CLASS } from '@/lib/sheetDock';
 import { cn } from '@/lib/utils';
 
@@ -147,7 +148,7 @@ export function PhaseSheet({
             data-testid="screen-action-dock"
             className="flex shrink-0 flex-col gap-1 border-t border-border bg-card p-2 pt-1 [&_button]:min-h-[48px]"
           >
-            {dock}
+            <DockSettleScope>{dock}</DockSettleScope>
           </div>
         ) : null}
       </section>

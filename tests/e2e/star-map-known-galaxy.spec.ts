@@ -7,6 +7,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { settleLayout } from './helpers/settle';
 import { PHASE_SCENARIOS, hubSeed } from './helpers/phaseScenarios';
+import { zoomOutToSector } from './helpers/mapView';
 
 const orbiting = PHASE_SCENARIOS.find((s) => s.name === 'ORBITING_BODY')?.state;
 const mining = PHASE_SCENARIOS.find((s) => s.name === 'LANDED_MINING')?.state;
@@ -85,6 +86,8 @@ test.describe('phone: the sheet still covers the map', () => {
 test.describe('the backdrop draws only the known galaxy', () => {
   test('the outermost ring holds every revealed system', async ({ page }) => {
     await openMap(page, hubSeed);
+    await zoomOutToSector(page);
+    await settleLayout(page);
     const backdrop = page.getByTestId('sector-backdrop');
     await expect(backdrop).toBeAttached();
     const wheel = page.getByTestId('compass-wheel');

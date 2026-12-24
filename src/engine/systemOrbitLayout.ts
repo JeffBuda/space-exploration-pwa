@@ -1,5 +1,5 @@
 /**
- * Pure, deterministic layout helpers for the Star System Orbit View (US-023).
+ * Pure, deterministic layout helpers for the system orbit diagram on the Star Map (US-023).
  *
  * Everything here is purely cosmetic: spectral star colour, orbital ring radii
  * and per-body phase angles are derived from the world seed so the diagram is

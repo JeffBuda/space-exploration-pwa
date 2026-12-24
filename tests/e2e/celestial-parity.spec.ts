@@ -1,6 +1,6 @@
 /**
  * Cross-screen celestial parity: the same seeded body must carry the same
- * palette, ring count and style in the orbit view, the scan minigame, the
+ * palette, ring count and style on the Star Map, the scan minigame, the
  * Orbiting screen and the Mining screen — and no screen may show the old
  * "Combo: … · Per tap: …" subtext under the tap-to-accelerate button.
  */
@@ -33,15 +33,15 @@ test('the same body keeps its palette and rings across hub, orbiting, scan and m
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
 
-  // Star System Hub orbit view (Sol): star + the body's marker.
+  // Star System Hub (Sol on the zoomed-in Star Map): star + the body's marker.
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-  await page.getByRole('button', { name: /Inspect System/ }).click();
   const star = page.getByTestId('orbit-star');
   await expect(star).toHaveAttribute('data-spectral-class', STAR.spectralClass);
   await expect(star).toHaveAttribute('data-star-color', STAR.color);
-  await expect(
-    page.getByTestId(`orbit-body-${SAFE.id}`).locator('[data-testid="orbit-sphere"]')
-  ).toHaveAttribute('data-ring-count', String(SPEC.ringCount));
+  await expect(page.getByTestId(`map-body-${SAFE.id}`)).toHaveAttribute(
+    'data-ring-count',
+    String(SPEC.ringCount)
+  );
   await expectNoComboSubtext(page);
 
   // Orbiting screen: full-width picture above the minable elements.

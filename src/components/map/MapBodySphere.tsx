@@ -14,7 +14,7 @@ export interface MapBodySphereProps {
   detailed: boolean;
 }
 
-/** One body in the orbit view's own art (palette, rings, surface), at a clamped screen size. */
+/** One body in the shared orbit art (palette, rings, surface), at a clamped screen size. */
 export function MapBodySphere({
   originalSeed,
   bodyId,
@@ -30,7 +30,7 @@ export function MapBodySphere({
   const clipId = `map-body-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const r = radiusPx * visuals.radiusScale;
   return (
-    <g data-testid={`map-body-${bodyId}`} data-moon={isMoon}>
+    <g data-testid={`map-body-${bodyId}`} data-moon={isMoon} data-ring-count={visuals.ringCount}>
       <BodyRings visuals={visuals} radius={r} front={false} />
       <clipPath id={clipId}>
         <circle r={r} />
