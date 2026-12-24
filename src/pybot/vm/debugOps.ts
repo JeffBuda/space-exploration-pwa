@@ -9,8 +9,17 @@ import type { Frame } from './trace';
 import { NONE, typeName, type Value } from './values';
 import { arityFault } from './verbs';
 
+const MAX_REPR_CHARS = 200;
+const CODE_VALUE_TYPES: readonly Value['type'][] = Object.freeze([
+  'function',
+  'lambda',
+  'builtin',
+  'module',
+]);
+
 function safeRepr(value: Value): string {
-  return reprValue(value) ?? `<${typeName(value)}>`;
+  const text = reprValue(value) ?? `<${typeName(value)}>`;
+  return text.length > MAX_REPR_CHARS ? `${text.slice(0, MAX_REPR_CHARS)}...` : text;
 }
 
 function compareLocalNames(first: DebugLocal, second: DebugLocal): number {
@@ -27,6 +36,13 @@ function captureLocals(values: ReadonlyMap<string, Value>): readonly DebugLocal[
     repr: safeRepr(value),
   }));
   return sortedBy(locals, compareLocalNames);
+}
+
+function captureGlobals(module: ReadonlyMap<string, Value>): readonly DebugLocal[] {
+  const data = [...module].filter(
+    ([, value]: readonly [string, Value]) => !CODE_VALUE_TYPES.includes(value.type)
+  );
+  return captureLocals(new Map(data));
 }
 
 function frameSnapshot(
@@ -46,11 +62,7 @@ function frameSnapshot(
 }
 
 /** Captures the active call stack and locals for a PyBotIDE debugger pause. */
-export function capturePause(
-  state: VmState,
-  reason: 'breakpoint' | 'step',
-  span: Span
-): DebugPause {
+export function capturePause(state: VmState, reason: DebugPause['reason'], span: Span): DebugPause {
   const lastIndex = state.frames.length - 1;
   const frames = state.frames.map((frame, index) =>
     frameSnapshot(frame, index === lastIndex, span, state.scope.values)
@@ -60,7 +72,9 @@ export function capturePause(
     line: span.line,
     col: span.col,
     stepCount: state.stepsExecuted,
+    breakpointsHit: state.breakpointsHit,
     frames,
+    globals: captureGlobals(state.module),
   };
 }
 
@@ -78,6 +92,24 @@ export function shouldPauseBeforeStep(state: VmState): boolean {
     return false;
   }
   return stepMode === 'step_into' || state.frames.length <= (stepOverDepth ?? state.frames.length);
+}
+
+/** What reaching a statement does: the state with any line-breakpoint hit counted, and the pause if it must stop. */
+export interface StatementGate {
+  readonly state: VmState;
+  readonly pause: DebugPause | undefined;
+}
+
+/** Decides, before a user statement runs, whether a marked line or a debugger step stops the run here. */
+export function gateStatement(state: VmState, span: Span): StatementGate {
+  const marked = isSteppableUserFrame(state) && state.debugConfig.breakLines.includes(span.line);
+  const counted = marked ? { ...state, breakpointsHit: state.breakpointsHit + 1 } : state;
+  if (marked && counted.breakpointsHit > counted.debugConfig.skipBreakpoints) {
+    return { state: counted, pause: capturePause(counted, 'line', span) };
+  }
+  return shouldPauseBeforeStep(counted)
+    ? { state: counted, pause: capturePause(counted, 'step', span) }
+    : { state: counted, pause: undefined };
 }
 
 function appendEvent(state: VmState, event: DebugEvent): VmState {

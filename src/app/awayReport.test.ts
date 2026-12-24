@@ -38,7 +38,9 @@ const ready: ActiveContract = {
 describe('buildAwayReport: colony income', () => {
   const withColony: GameState = {
     ...base,
-    colonies: [{ bodyId: 'sol-earth', profitSharePct: 4, establishedAtElapsedSeconds: 0 }],
+    colonies: [
+      { bodyId: 'sol-earth', profitSharePct: 4, establishedAtElapsedSeconds: 0, totalProfitCr: 0 },
+    ],
   };
 
   it('shows the offline profit share as a summary row when a colony paid out', () => {

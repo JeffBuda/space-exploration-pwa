@@ -24,7 +24,7 @@ import {
   pendingMaintenanceFor,
 } from './financials';
 import { ageLoans, billDueLoans } from './loans';
-import { bodyNameOf, bodySystemId, colonyPayoutCreditsPerHour } from './colony';
+import { bodyNameOf, bodySystemId, colonyPayoutCreditsPerHour, creditColonyProfit } from './colony';
 import { HOURLY_MAINTENANCE_COST_CR, SECONDS_PER_HOUR } from './constants';
 import type { FinancialLedgerEntry, GameState } from './gameStateMachine.types';
 
@@ -102,7 +102,7 @@ function billHour(
   const payouts = aged.colonies
     .map((colony) => ({ colony, payout: colonyPayoutCreditsPerHour(colony, aged) }))
     .filter(({ payout }) => payout > 0);
-  const withIncome = payouts.reduce(
+  const paidOut = payouts.reduce(
     (current, { colony, payout }) =>
       applyCreditDelta(current, {
         kind: 'COLONY_PAYOUT',
@@ -113,6 +113,7 @@ function billHour(
       }),
     aged
   );
+  const withIncome = creditColonyProfit(paidOut, payouts);
   const incomeThisHour = payouts.reduce((sum, { payout }) => sum + payout, 0);
 
   // 2. Ship maintenance.

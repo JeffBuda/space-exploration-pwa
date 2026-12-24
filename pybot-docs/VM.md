@@ -101,6 +101,7 @@ PyBotVM runs are **transactional**:
 
 - **In the live game (`debugMode: 'noop'`):** `breakpoint()`, `watch(expr)`, and `dump_memory()` execute as **safe no-ops** that never freeze or fault your ship or probes. Every call appends a structured event to the **`PythonVM`** log category under **Comms → Log** so you can inspect live behaviour safely.
 - **In PyBot IDE (`debugMode: 'ide'`):** `breakpoint()` pauses VM execution and captures the call stack, line/column, and per-frame local variables (`DebugPause`), supporting step-by-step inspection.
+- **Line breakpoints (`breakLines`, IDE only):** the IDE can also mark source lines. The VM pauses before running a marked statement inside a `def`, with reason `line`. A `DebugPause` carries its `reason` (`breakpoint`, `line` or `step`), the `line` and `col`, the `stepCount`, the `breakpointsHit` so far, the call `frames` with their locals, and the script's module-level `globals`. Resuming means running again with `skipBreakpoints` set to `breakpointsHit`; a marked line in `'noop'` mode is ignored.
 
 ## 5. Runtime Error & Fault Reference
 

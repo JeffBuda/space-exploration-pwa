@@ -535,7 +535,13 @@ export const OrbitingBodyAndScanning: Story = {
         <OrbitingActionDock
           isScanned={true}
           bodyName="Earth"
-          establishing={false}
+          colony={{
+            action: 'establish',
+            criteria: [],
+            status: { kind: 'none' },
+            onEstablish: () => {},
+            onFinish: () => {},
+          }}
           onScanBody={() => {}}
           onApproachLanding={() => {}}
           onBackToSystem={() => {}}

@@ -16,8 +16,17 @@ function isSavedColony(value: unknown): boolean {
     isFiniteNumber(value.profitSharePct) &&
     value.profitSharePct >= MIN_SHARE_PCT &&
     value.profitSharePct <= MAX_SHARE_PCT &&
-    isFiniteNumber(value.establishedAtElapsedSeconds)
+    isFiniteNumber(value.establishedAtElapsedSeconds) &&
+    isFiniteNumber(value.totalProfitCr) &&
+    value.totalProfitCr >= 0
   );
+}
+
+/** Saves from before colony profit totals were tracked start every colony at 0 CR paid out. */
+function withProfitTotal(value: unknown): unknown {
+  return isRecord(value) && value.totalProfitCr === undefined
+    ? { ...value, totalProfitCr: 0 }
+    : value;
 }
 
 function isSavedEstablishment(value: unknown): boolean {
@@ -35,7 +44,7 @@ export function repairColonyFields(state: UnknownRecord): {
   readonly colonies: readonly unknown[];
   readonly colonyEstablishment: unknown;
 } {
-  const colonies = Array.isArray(state.colonies) ? state.colonies : [];
+  const colonies = Array.isArray(state.colonies) ? state.colonies.map(withProfitTotal) : [];
   return {
     colonies: colonies.filter(isSavedColony),
     colonyEstablishment: isSavedEstablishment(state.colonyEstablishment)

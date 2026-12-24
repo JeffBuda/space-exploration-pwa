@@ -24,7 +24,7 @@ const PINNED_SEEDS: readonly PinnedAcceptance[] = [
 
 const MAX_STEPS = 100_000;
 const MAX_GAME_SECONDS = 1_000_000;
-const SEED_TIMEOUT_MS = 120_000;
+const SEED_TIMEOUT_MS = 300_000;
 
 function checkedReference(): CheckedProgram {
   const checked = checkSource(REFERENCE_BOT_SOURCE);

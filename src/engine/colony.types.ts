@@ -5,6 +5,8 @@ export interface MiningColony {
   readonly profitSharePct: number;
   /** Game-clock moment the colony activated. */
   readonly establishedAtElapsedSeconds: number;
+  /** Profit-share income paid out so far, in whole credits. */
+  readonly totalProfitCr: number;
 }
 
 /** An in-progress establishment: `progressSeconds` counts up toward whole-percentage tiers. */
@@ -15,3 +17,33 @@ export interface ColonyEstablishment {
   /** Game-clock moment establishment began. */
   readonly establishedAtElapsedSeconds: number;
 }
+
+export type ColonyCriterionId =
+  'orbiting' | 'scanned' | 'safe' | 'minable' | 'no-colony' | 'no-other-build' | 'funds';
+
+/** One rule for building a colony on a body: whether it holds now, and why not when it does not. */
+export interface ColonyCriterion {
+  readonly id: ColonyCriterionId;
+  readonly label: string;
+  readonly met: boolean;
+  /** Why the rule does not hold yet; null once it is met. */
+  readonly reason: string | null;
+}
+
+/** What the Colony Status sheet shows for a body. */
+export type ColonyStatusView =
+  | { readonly kind: 'none' }
+  | {
+      readonly kind: 'establishing';
+      readonly tier: number;
+      readonly progressPct: number;
+      readonly secondsToNext: number;
+      readonly finishable: boolean;
+    }
+  | {
+      readonly kind: 'active';
+      readonly profitSharePct: number;
+      readonly totalProfitCr: number;
+      readonly hourlyPayoutCr: number;
+      readonly ageSeconds: number;
+    };
