@@ -5,7 +5,10 @@ import { gameReducer } from '@/game/gameReducer';
 import { COLONY_CONSTANTS } from './constants';
 import {
   advanceColonyBuild,
+  colonyCriteria,
+  colonyDockAction,
   colonyPayoutCreditsPerHour,
+  colonyStatusView,
   cumulativeTimeSeconds,
   earnedProfitSharePct,
   establishBlocker,
@@ -15,7 +18,7 @@ import {
   staticBaselineElementPrice,
   tierTimeSeconds,
 } from './colony';
-import type { GameState } from './gameStateMachine.types';
+import type { CelestialBody, GameState } from './gameStateMachine.types';
 
 /** Orbiting a scanned Safe body of Sol that has minables, with enough credits to establish. */
 function readyToEstablish(seed: string): { state: GameState; bodyId: string } {
@@ -111,7 +114,7 @@ describe('eligibility', () => {
     const { state, bodyId } = readyToEstablish('colony-eligibility-seed');
     const withColony: GameState = {
       ...state,
-      colonies: [{ bodyId, profitSharePct: 5, establishedAtElapsedSeconds: 100 }],
+      colonies: [{ bodyId, profitSharePct: 5, establishedAtElapsedSeconds: 100, totalProfitCr: 0 }],
     };
     expect(establishBlocker(withColony, bodyId)).toContain('already');
   });
@@ -194,7 +197,12 @@ describe('establish, advance and finish', () => {
     const finished = handleFinishColony(advanced, bodyId);
     expect(finished.colonyEstablishment).toBeNull();
     expect(finished.colonies).toEqual([
-      { bodyId, profitSharePct: 1, establishedAtElapsedSeconds: advanced.elapsedSeconds },
+      {
+        bodyId,
+        profitSharePct: 1,
+        establishedAtElapsedSeconds: advanced.elapsedSeconds,
+        totalProfitCr: 0,
+      },
     ]);
     const entry = finished.financialLedger.at(-1);
     expect(entry?.kind).toBe('COLONY_ESTABLISH');
@@ -257,5 +265,111 @@ describe('takeoff forfeits partial progress', () => {
     };
     const after = gameReducer(landed, { type: 'TAKE_OFF' });
     expect(after.colonyEstablishment).toBeNull();
+  });
+});
+
+describe('colony criteria', () => {
+  it('a moon is eligible exactly like a planet', () => {
+    const { state, bodyId } = readyToEstablish('colony-moon-seed');
+    const planet = state.universeBodies.sol.find((b) => b.id === bodyId);
+    if (!planet) throw new Error('fixture lacks the planet');
+    const moon: CelestialBody = {
+      ...planet,
+      id: `${planet.id}:m9`,
+      kind: 'moon',
+      parentBodyId: planet.id,
+      name: 'Test moon',
+    };
+    const withMoon: GameState = deepFreeze({
+      ...state,
+      universeBodies: {
+        ...state.universeBodies,
+        sol: [...state.universeBodies.sol, moon],
+      },
+      selectedBodyId: moon.id,
+      scannedBodyIds: [moon.id],
+    });
+    expect(establishBlocker(withMoon, moon.id)).toBeNull();
+  });
+
+  it('an unscanned body reveals neither its safety nor its minables', () => {
+    const { state, bodyId } = readyToEstablish('colony-disclosure-seed');
+    const rules = colonyCriteria({ ...state, scannedBodyIds: [] }, bodyId);
+    const safe = rules.find((rule) => rule.id === 'safe');
+    const minable = rules.find((rule) => rule.id === 'minable');
+    expect(safe?.reason).toContain('Scan');
+    expect(safe?.reason).not.toContain('unsafe');
+    expect(minable?.reason).toContain('Scan');
+    expect(minable?.reason).not.toContain('no minable');
+  });
+
+  it('lists all seven rules in order, each met once satisfied', () => {
+    const { state, bodyId } = readyToEstablish('colony-rules-seed');
+    const rules = colonyCriteria(state, bodyId);
+    expect(rules.map((rule) => rule.id)).toEqual([
+      'orbiting',
+      'scanned',
+      'safe',
+      'minable',
+      'no-colony',
+      'no-other-build',
+      'funds',
+    ]);
+    expect(rules.every((rule) => rule.met && rule.reason === null)).toBe(true);
+  });
+
+  it('names a build running in another system by its body name', () => {
+    const { state, bodyId } = readyToEstablish('colony-elsewhere-seed');
+    const other = Object.values(state.universeBodies)
+      .flat()
+      .find((b) => b.systemId !== state.currentLocationId);
+    if (!other) throw new Error('fixture lacks a body in another system');
+    const busy: GameState = deepFreeze({
+      ...state,
+      colonyEstablishment: { bodyId: other.id, progressSeconds: 0, establishedAtElapsedSeconds: 0 },
+    });
+    expect(establishBlocker(busy, bodyId)).toContain(other.name);
+    expect(establishBlocker(busy, bodyId)).not.toContain(other.id);
+  });
+
+  it('the dock offers Establish until a colony or build exists, then Colony Status', () => {
+    const { state, bodyId } = readyToEstablish('colony-dock-seed');
+    expect(colonyDockAction(state, bodyId)).toBe('establish');
+    const building = handleEstablishColony(state, bodyId);
+    expect(colonyDockAction(building, bodyId)).toBe('status');
+  });
+});
+
+describe('colony status view', () => {
+  it('reports none, an establishment, then an active colony with its profit to date', () => {
+    const { state, bodyId } = readyToEstablish('colony-status-seed');
+    expect(colonyStatusView(state, bodyId)).toEqual({ kind: 'none' });
+
+    const building = advanceColonyBuild(handleEstablishColony(state, bodyId), 600);
+    expect(colonyStatusView(building, bodyId)).toMatchObject({
+      kind: 'establishing',
+      tier: 1,
+      finishable: true,
+    });
+
+    const active: GameState = {
+      ...building,
+      elapsedSeconds: building.elapsedSeconds + 7200,
+      colonies: [
+        {
+          bodyId,
+          profitSharePct: 4,
+          establishedAtElapsedSeconds: building.elapsedSeconds,
+          totalProfitCr: 321,
+        },
+      ],
+      colonyEstablishment: null,
+    };
+    expect(colonyStatusView(active, bodyId)).toMatchObject({
+      kind: 'active',
+      profitSharePct: 4,
+      totalProfitCr: 321,
+      ageSeconds: 7200,
+    });
   });
 });

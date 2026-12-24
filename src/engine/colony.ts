@@ -21,6 +21,7 @@ import {
 } from './financials';
 import type { CelestialBody, FinancialLedgerEntry, GameState } from './gameStateMachine.types';
 import type { PortPrice } from './portMarket.types';
+import type { ColonyCriterion, ColonyCriterionId, ColonyStatusView } from './colony.types';
 
 export interface MiningColony {
   readonly bodyId: string;
@@ -28,6 +29,8 @@ export interface MiningColony {
   readonly profitSharePct: number;
   /** Game-clock moment the colony activated. */
   readonly establishedAtElapsedSeconds: number;
+  /** Profit-share income paid out so far, in whole credits. */
+  readonly totalProfitCr: number;
 }
 
 /** An in-progress establishment: `progressSeconds` counts up toward whole-percentage tiers. */
@@ -109,6 +112,15 @@ function bodyOfSystem(state: GameState, bodyId: string): CelestialBody | undefin
   return bodiesOfSystem(state).find((body) => body.id === bodyId);
 }
 
+/** A body anywhere in the universe: a running establishment may sit in another system. */
+export function bodyAnywhere(state: GameState, bodyId: string): CelestialBody | undefined {
+  for (const bodies of Object.values(state.universeBodies)) {
+    const body = bodies.find((candidate) => candidate.id === bodyId);
+    if (body) return body;
+  }
+  return undefined;
+}
+
 export function colonyOnBody(state: GameState, bodyId: string): MiningColony | undefined {
   return state.colonies.find((colony) => colony.bodyId === bodyId);
 }
@@ -117,32 +129,125 @@ export function establishmentOf(state: GameState, bodyId: string): ColonyEstabli
   return state.colonyEstablishment?.bodyId === bodyId ? state.colonyEstablishment : undefined;
 }
 
-/** Why a new establishment cannot begin on `bodyId`, or null when it can. */
-export function establishBlocker(state: GameState, bodyId: string): string | null {
-  if (state.gamePhase !== 'ORBITING_BODY') {
-    return 'Establish a colony from the orbit screen — select a body first.';
-  }
-  const body = bodyOfSystem(state, bodyId);
-  if (!body) return `That body isn't in this system.`;
-  if (body.safety !== 'Safe')
-    return `${body.name} is unsafe — colonies can only be built on Safe bodies.`;
-  if (body.minableElements.length === 0) return `${body.name} has no minable elements.`;
-  if (!state.scannedBodyIds.includes(bodyId)) {
-    return `Scan ${body.name} first — say "scan".`;
-  }
-  if (colonyOnBody(state, bodyId)) return `${body.name} already has a mining colony.`;
-  if (state.colonyEstablishment !== null) {
-    const other = bodyOfSystem(state, state.colonyEstablishment.bodyId);
-    return `An establishment is already in progress on ${other?.name ?? state.colonyEstablishment.bodyId}.`;
-  }
-  if (state.credits < COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR) {
-    return `Establishing a colony costs ${COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR} CR; you have ${Math.floor(state.credits)} CR.`;
-  }
-  return null;
+function criterion(
+  id: ColonyCriterionId,
+  label: string,
+  met: boolean,
+  reason: string
+): ColonyCriterion {
+  return { id, label, met, reason: met ? null : reason };
 }
 
-export function canEstablishColony(state: GameState, bodyId: string): boolean {
-  return establishBlocker(state, bodyId) === null;
+/**
+ * The rules for a colony on `bodyId`, in the order the player meets them. Safety and minables
+ * are only stated once the body is scanned, so an unscanned body reveals nothing.
+ */
+export function colonyCriteria(state: GameState, bodyId: string): readonly ColonyCriterion[] {
+  const body = bodyOfSystem(state, bodyId);
+  const name = body?.name ?? 'This body';
+  const scanned = state.scannedBodyIds.includes(bodyId);
+  const scannedBody = body !== undefined && scanned ? body : undefined;
+  const other = state.colonyEstablishment?.bodyId !== bodyId ? state.colonyEstablishment : null;
+  const cost = COLONY_CONSTANTS.BASE_ESTABLISH_COST_CR;
+  return [
+    criterion(
+      'orbiting',
+      'Orbiting this body',
+      body !== undefined && state.gamePhase === 'ORBITING_BODY' && state.selectedBodyId === bodyId,
+      body === undefined
+        ? `That body isn't in this system.`
+        : 'Establish a colony from the orbit screen — select a body first.'
+    ),
+    criterion('scanned', 'Scanned', scannedBody !== undefined, `Scan ${name} first — say "scan".`),
+    criterion(
+      'safe',
+      'Body is Safe',
+      scannedBody?.safety === 'Safe',
+      scannedBody === undefined
+        ? `Scan ${name} to learn whether it is Safe.`
+        : `${name} is unsafe — colonies can only be built on Safe bodies.`
+    ),
+    criterion(
+      'minable',
+      'Has minable elements',
+      (scannedBody?.minableElements.length ?? 0) > 0,
+      scannedBody === undefined
+        ? `Scan ${name} to see its minable elements.`
+        : `${name} has no minable elements.`
+    ),
+    criterion(
+      'no-colony',
+      'No colony on it yet',
+      colonyOnBody(state, bodyId) === undefined,
+      `${name} already has a mining colony.`
+    ),
+    criterion(
+      'no-other-build',
+      'No other colony being built',
+      other === null,
+      other === null
+        ? ''
+        : `An establishment is already in progress on ${bodyNameOf(state, other.bodyId)}.`
+    ),
+    criterion(
+      'funds',
+      `${cost} CR upfront`,
+      state.credits >= cost,
+      `Establishing a colony costs ${cost} CR; you have ${Math.floor(state.credits)} CR.`
+    ),
+  ];
+}
+
+/** Why a new establishment cannot begin on `bodyId`, or null when it can. */
+export function establishBlocker(state: GameState, bodyId: string): string | null {
+  return colonyCriteria(state, bodyId).find((rule) => rule.reason !== null)?.reason ?? null;
+}
+
+/** The orbit dock's colony button: Colony Status once a colony or build exists, else Establish. */
+export function colonyDockAction(state: GameState, bodyId: string): 'establish' | 'status' {
+  return colonyStatusView(state, bodyId).kind === 'none' ? 'establish' : 'status';
+}
+
+export function colonyStatusView(state: GameState, bodyId: string): ColonyStatusView {
+  const colony = colonyOnBody(state, bodyId);
+  if (colony) {
+    return {
+      kind: 'active',
+      profitSharePct: colony.profitSharePct,
+      totalProfitCr: colony.totalProfitCr,
+      hourlyPayoutCr: colonyPayoutCreditsPerHour(colony, state),
+      ageSeconds: Math.max(0, state.elapsedSeconds - colony.establishedAtElapsedSeconds),
+    };
+  }
+  const establishment = establishmentOf(state, bodyId);
+  if (establishment) {
+    const view = progressToNextTier(establishment);
+    return {
+      kind: 'establishing',
+      tier: view.tier,
+      progressPct: view.progressPct,
+      secondsToNext: view.secondsToNext,
+      finishable: view.tier >= COLONY_CONSTANTS.MIN_SHARE_PCT,
+    };
+  }
+  return { kind: 'none' };
+}
+
+/** Adds each colony's share of this hour's payouts to its running total. */
+export function creditColonyProfit(
+  state: GameState,
+  payouts: readonly { readonly colony: MiningColony; readonly payout: number }[]
+): GameState {
+  if (payouts.length === 0) return state;
+  return {
+    ...state,
+    colonies: state.colonies.map((colony) => {
+      const paid = payouts
+        .filter((entry) => entry.colony.bodyId === colony.bodyId)
+        .reduce((sum, entry) => sum + entry.payout, 0);
+      return paid === 0 ? colony : { ...colony, totalProfitCr: colony.totalProfitCr + paid };
+    }),
+  };
 }
 
 // ── Baseline price ─────────────────────────────────────────────────────────
@@ -189,16 +294,11 @@ export function colonyPayoutCreditsPerHour(colony: MiningColony, state: GameStat
 // ── Actions ────────────────────────────────────────────────────────────────
 
 export function bodyNameOf(state: GameState, bodyId: string): string {
-  const body = bodyOfSystem(state, bodyId);
-  return body?.name ?? bodyId;
+  return bodyAnywhere(state, bodyId)?.name ?? bodyId;
 }
 
 export function bodySystemId(state: GameState, bodyId: string): string | undefined {
-  for (const bodies of Object.values(state.universeBodies)) {
-    const body = bodies.find((b) => b.id === bodyId);
-    if (body) return body.systemId;
-  }
-  return undefined;
+  return bodyAnywhere(state, bodyId)?.systemId;
 }
 
 export function handleEstablishColony(state: GameState, bodyId: string): GameState {
@@ -247,7 +347,12 @@ export function handleFinishColony(state: GameState, bodyId: string): GameState 
     colonyEstablishment: null,
     colonies: [
       ...state.colonies,
-      { bodyId, profitSharePct, establishedAtElapsedSeconds: state.elapsedSeconds },
+      {
+        bodyId,
+        profitSharePct,
+        establishedAtElapsedSeconds: state.elapsedSeconds,
+        totalProfitCr: 0,
+      },
     ],
     financialLedger: [...state.financialLedger, entry].slice(-MAX_FINANCIAL_LEDGER_ENTRIES),
   };

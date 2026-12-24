@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { EMPTY_COPILOT_SESSION, submitCopilotInput } from './copilotSession';
 import { planCopilotCommand } from './copilotPlanner';
+import { parseCopilotCommand } from './shipCopilotParser';
 import type { CopilotSession } from './copilotTypes';
 import type { GameState } from '@/engine/gameStateMachine.types';
 
@@ -32,15 +33,25 @@ describe('colony commands', () => {
     const plan = planCopilotCommand({ kind: 'colonies' }, orbiting());
     expect(plan.blocked).toBeNull();
     expect(plan.actions).toEqual([]);
-    expect(plan.reply.text).toBe('No mining colonies yet.');
+    expect(plan.reply.text).toContain('No mining colonies yet.');
   });
 
   it('list colonies: names active colonies with their profit share', () => {
     const state = {
       ...orbiting(),
       colonies: [
-        { bodyId: 'sol-earth', profitSharePct: 12, establishedAtElapsedSeconds: 100 },
-        { bodyId: 'sol-luna', profitSharePct: 3, establishedAtElapsedSeconds: 200 },
+        {
+          bodyId: 'sol-earth',
+          profitSharePct: 12,
+          establishedAtElapsedSeconds: 100,
+          totalProfitCr: 0,
+        },
+        {
+          bodyId: 'sol-luna',
+          profitSharePct: 3,
+          establishedAtElapsedSeconds: 200,
+          totalProfitCr: 0,
+        },
       ],
     };
     const plan = planCopilotCommand({ kind: 'colonies' }, state);
@@ -76,7 +87,14 @@ describe('colony commands', () => {
   it('colony status: an active colony reports its locked-in share', () => {
     const state = {
       ...orbiting(),
-      colonies: [{ bodyId: 'sol-earth', profitSharePct: 7, establishedAtElapsedSeconds: 100 }],
+      colonies: [
+        {
+          bodyId: 'sol-earth',
+          profitSharePct: 7,
+          establishedAtElapsedSeconds: 100,
+          totalProfitCr: 0,
+        },
+      ],
     };
     const plan = planCopilotCommand({ kind: 'colony_status' }, state);
     expect(plan.reply.text).toContain('active mining colony');
@@ -107,7 +125,14 @@ describe('colony commands', () => {
   it('establish colony: refuses when a colony already exists', () => {
     const state = {
       ...orbiting(),
-      colonies: [{ bodyId: 'sol-earth', profitSharePct: 5, establishedAtElapsedSeconds: 100 }],
+      colonies: [
+        {
+          bodyId: 'sol-earth',
+          profitSharePct: 5,
+          establishedAtElapsedSeconds: 100,
+          totalProfitCr: 0,
+        },
+      ],
     };
     const plan = planCopilotCommand({ kind: 'colony_establish' }, state);
     expect(plan.blocked).toContain('already');
@@ -178,5 +203,67 @@ describe('colony orders through the chat session', () => {
     expect(step.actions).toEqual([]);
     expect(step.session.pending).toBeNull();
     expect(step.session.messages.at(-1)?.text).toContain('establish colony');
+  });
+});
+
+describe('colony phrases and replies', () => {
+  it('reads the short forms as the list and status commands', () => {
+    expect(parseCopilotCommand('colony', orbiting())?.command).toEqual({ kind: 'colony_status' });
+    expect(parseCopilotCommand('colony list', orbiting())?.command).toEqual({ kind: 'colonies' });
+    expect(parseCopilotCommand('colonies list', orbiting())?.command).toEqual({ kind: 'colonies' });
+  });
+
+  it('answers help colony and help colonies with the scanning and mining topic', () => {
+    for (const input of ['help colony', 'help colonies']) {
+      const proposal = parseCopilotCommand(input, orbiting());
+      const reply = planCopilotCommand(proposal?.command ?? { kind: 'help' }, orbiting()).reply
+        .text;
+      expect(reply, input).not.toContain("don't have");
+      expect(reply, input).toContain('colony status');
+      expect(reply, input).toContain('establish colony');
+    }
+  });
+
+  it('lists a build that has not been finished, and names it as unfinished', () => {
+    const state = {
+      ...orbiting(),
+      colonyEstablishment: {
+        bodyId: 'sol-luna',
+        progressSeconds: 900,
+        establishedAtElapsedSeconds: 100,
+      },
+    };
+    const plan = planCopilotCommand({ kind: 'colonies' }, state);
+    expect(plan.reply.text).toContain('Mining colonies:');
+    expect(plan.reply.text).toContain('Luna');
+    expect(plan.reply.text).toContain('not finished');
+  });
+
+  it('colony status of an active colony reports its profit to date', () => {
+    const state = {
+      ...orbiting(),
+      colonies: [
+        {
+          bodyId: 'sol-earth',
+          profitSharePct: 7,
+          establishedAtElapsedSeconds: 0,
+          totalProfitCr: 2500,
+        },
+      ],
+    };
+    const plan = planCopilotCommand({ kind: 'colony_status' }, state);
+    expect(plan.reply.text).toContain('7% profit share');
+    expect(plan.reply.text).toContain('2,500 CR so far');
+  });
+
+  it('colony status of a body that is not yet eligible says what is missing', () => {
+    const plan = planCopilotCommand({ kind: 'colony_status' }, orbiting({ scannedBodyIds: [] }));
+    expect(plan.reply.text).toContain('Not yet possible');
+    expect(plan.reply.text).toContain('Scan Earth');
+  });
+
+  it('bare colony outside orbit points to the colony list', () => {
+    const plan = planCopilotCommand({ kind: 'colony_status' }, buildCopilotState());
+    expect(plan.blocked).toContain('colonies');
   });
 });

@@ -77,6 +77,15 @@ describe('hourly settlement grid', () => {
 });
 
 describe('colony profit-share income', () => {
+  it('adds every settled payout to the running profit total of the colony', () => {
+    const { state, bodyId } = withColony('colony-total-seed');
+    const payout = colonyPayoutCreditsPerHour(state.colonies[0], state);
+    const result = advanceHourlyEconomy(state, MAINTENANCE_INTERVAL_SECONDS * 2);
+    expect(result.state.colonies.find((colony) => colony.bodyId === bodyId)?.totalProfitCr).toBe(
+      payout * 2
+    );
+  });
+
   it('credits every active colony once per settled hour', () => {
     const { state } = withColony('colony-income-seed');
     const colony = state.colonies[0];
