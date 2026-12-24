@@ -82,6 +82,15 @@ export const AUTOPYLOT_OBJECTIVE_LABELS: Readonly<Record<AutoPylotObjective, str
     ROUTE_AND_SCAN: 'Route & scan',
   });
 
+/** One-word objective names for the AutoPylot HUD row, where space is short. */
+export const AUTOPYLOT_OBJECTIVE_SHORT_LABELS: Readonly<Record<AutoPylotObjective, string>> =
+  Object.freeze({
+    SURVEY_SYSTEMS: 'Survey',
+    SCAN_CURRENT_SYSTEM: 'Scan',
+    SCAN_LOCAL_BODIES: 'Bodies',
+    ROUTE_AND_SCAN: 'Route',
+  });
+
 function clampWhole(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
   return Math.min(max, Math.max(min, Math.floor(value)));

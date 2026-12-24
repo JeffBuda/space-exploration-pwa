@@ -36,9 +36,8 @@ export interface PyBotTabProps {
     readonly initialMemory?: PyBotJsonObject;
   }) => void;
   readonly onPatchMemory?: (patch: PyBotJsonObject) => void;
+  /** Stops a running script when its built-in copy is reset; Pause, Resume and Quit are on the HUD. */
   readonly onDeactivate: () => void;
-  readonly onPause: () => void;
-  readonly onResume: () => void;
   readonly onResetMemory: () => void;
 }
 
@@ -65,8 +64,7 @@ function scriptPayload(script: PyBotLibraryScript, source: string) {
  * Zero `useEffect`.
  */
 export function PyBotTab(props: PyBotTabProps) {
-  const { state, onActivate, onPatchMemory, onDeactivate, onPause, onResume, onResetMemory } =
-    props;
+  const { state, onActivate, onPatchMemory, onDeactivate, onResetMemory } = props;
   const scripts = useSyncExternalStore(
     subscribePyBotLibrary,
     getPyBotLibrarySnapshot,
@@ -143,12 +141,8 @@ export function PyBotTab(props: PyBotTabProps) {
     <div data-testid="pybot-tab" className="space-y-4 p-2">
       <PyBotStatusPanel state={state} />
       <PyBotControls
-        mode={state.pybot.mode}
         canActivate={checkOutcome.ok}
         onActivate={handleActivate}
-        onPause={onPause}
-        onResume={onResume}
-        onDeactivate={onDeactivate}
         onTest={() => setTrial(runPyBotTrial(state, activeSource))}
         onResetMemory={onResetMemory}
       />

@@ -1,43 +1,26 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ConfirmAction } from '@/components/elements/ConfirmAction';
 import { StatusBadge } from '@/components/elements/StatusBadge';
-import type { PyBotMode } from '@/engine/gameStateMachine.types';
 import { isPyBotScriptModified, type PyBotLibraryScript } from '@/lib/pybotLibrary';
 import { SettingsGroup } from './SettingsGroup';
 
 export interface PyBotControlsProps {
-  readonly mode: PyBotMode;
   readonly canActivate: boolean;
   readonly onActivate: () => void;
-  readonly onPause: () => void;
-  readonly onResume: () => void;
-  readonly onDeactivate: () => void;
   readonly onTest: () => void;
   readonly onResetMemory: () => void;
 }
 
-/** Primary runtime controls for AutoPylot: Activate, Pause/Resume, Deactivate, Trial, Reset memory. */
-export function PyBotControls({ mode, canActivate, ...actions }: PyBotControlsProps) {
+/**
+ * Drawer controls for AutoPylot: Activate, Test now and Reset memory. Pause, Resume and Quit live
+ * on the HUD row, so they are not repeated here.
+ */
+export function PyBotControls({ canActivate, ...actions }: PyBotControlsProps) {
   return (
     <SettingsGroup label="Controls" cardClassName="flex flex-wrap items-center gap-2 space-y-0">
       <ActionButton type="button" onClick={actions.onActivate} disabled={!canActivate}>
         Activate
       </ActionButton>
-      {mode === 'ACTIVE' ? (
-        <ActionButton type="button" variant="secondary" onClick={actions.onPause}>
-          Pause
-        </ActionButton>
-      ) : null}
-      {mode === 'PAUSED' || mode === 'FAULT' ? (
-        <ActionButton type="button" variant="secondary" onClick={actions.onResume}>
-          Resume
-        </ActionButton>
-      ) : null}
-      {mode !== 'IDLE' && mode !== 'ENDED' ? (
-        <ActionButton type="button" variant="outline" onClick={actions.onDeactivate}>
-          Deactivate
-        </ActionButton>
-      ) : null}
       <ActionButton type="button" variant="outline" onClick={actions.onTest}>
         Test now
       </ActionButton>

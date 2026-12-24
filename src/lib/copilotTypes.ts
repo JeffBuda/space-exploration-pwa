@@ -273,7 +273,7 @@ export interface CopilotReply {
 }
 
 /** Side effects that only the chat session (not the engine) can perform. */
-export type CopilotEffect = 'copy_transcript' | 'download_transcript';
+export type CopilotEffect = 'copy_transcript' | 'download_transcript' | 'open_pybot_tab';
 
 /**
  * What a command would do against a given state. `summary` is the interpretation

@@ -15,6 +15,7 @@ import { checkPyBotScript, runPyBotTrial, seedPyBotRng } from './pybotRuntime';
 import { pybotModeLabel, pybotStatusRows } from './pybotView';
 import { actionPlan, blockedPlan, plural, readOnlyPlan } from './copilotPlanSupport';
 import { planLaunchCharter, planOrders } from './copilotPybotCharterPlanner';
+import { planHelp, planOpen } from './copilotPybotHelpPlanner';
 import type { PybotCommand } from './copilotPybotTypes';
 import type { CopilotCardRow, CopilotCommand, CopilotPlan } from './copilotTypes';
 
@@ -208,13 +209,14 @@ function planResume(state: GameState): CopilotPlan {
   }));
 }
 
+/** Quit stops the run and keeps the player's assets and the saved script; it always asks first. */
 function planDeactivate(state: GameState): CopilotPlan {
-  const summary = 'Deactivate AutoPylot';
+  const summary = 'Quit AutoPylot (your credits, cargo, contracts and location are kept)';
   if (state.pybot.mode === 'IDLE') {
     return blockedPlan(summary, 'AutoPylot is already idle.');
   }
   return actionPlan(state, summary, [{ type: 'PYBOT_DEACTIVATE' }], () => ({
-    text: 'AutoPylot deactivated.',
+    text: 'AutoPylot stopped. Your credits, cargo, contracts, location and map are kept. Activate it again from the PyBot tab.',
   }));
 }
 
@@ -340,6 +342,8 @@ const PYBOT_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'pybot_reset_memory',
   'pybot_list_scripts',
   'pybot_log',
+  'pybot_help',
+  'pybot_open',
 ]);
 
 export function isPybotCommand(command: CopilotCommand): command is PybotCommand {
@@ -373,5 +377,9 @@ export function planPybotCommand(command: PybotCommand, state: GameState): Copil
       return planListScripts();
     case 'pybot_log':
       return planLog();
+    case 'pybot_help':
+      return planHelp();
+    case 'pybot_open':
+      return planOpen();
   }
 }
