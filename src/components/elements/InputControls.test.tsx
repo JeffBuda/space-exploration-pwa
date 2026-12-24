@@ -7,6 +7,7 @@ import {
   PillGroup,
   SearchField,
   FileInput,
+  TextArea,
   type FileInputProps,
 } from './InputControls';
 import { Stepper } from './Stepper';
@@ -414,5 +415,42 @@ describe('FileInput', () => {
     renderFileInput({ onTriggerClick, onChange });
     await userEvent.click(screen.getByRole('button', { name: 'Import Save' }));
     expect(onTriggerClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('TextArea', () => {
+  it('is a read-only readout when no onChange is given', () => {
+    render(<TextArea value="transcript" ariaLabel="Transcript" />);
+    expect(screen.getByRole('textbox', { name: 'Transcript' })).toHaveAttribute('readonly');
+  });
+
+  it('is editable when onChange is given and reports each edit with the new text', async () => {
+    const onChange = vi.fn();
+    render(<TextArea value="ab" ariaLabel="Body" onChange={onChange} />);
+    const area = screen.getByRole('textbox', { name: 'Body' });
+    expect(area).not.toHaveAttribute('readonly');
+    await userEvent.type(area, 'c');
+    expect(onChange).toHaveBeenLastCalledWith('abc');
+  });
+
+  it('stays read-only when readOnly is set, even with onChange', async () => {
+    const onChange = vi.fn();
+    render(<TextArea value="ab" ariaLabel="Body" readOnly onChange={onChange} />);
+    await userEvent.type(screen.getByRole('textbox', { name: 'Body' }), 'c');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('passes extra native attributes through textareaProps', () => {
+    render(
+      <TextArea
+        value="code"
+        ariaLabel="Code"
+        onChange={vi.fn()}
+        textareaProps={{ spellCheck: false, autoCapitalize: 'none' }}
+      />
+    );
+    const area = screen.getByRole('textbox', { name: 'Code' });
+    expect(area).toHaveAttribute('spellcheck', 'false');
+    expect(area).toHaveAttribute('autocapitalize', 'none');
   });
 });

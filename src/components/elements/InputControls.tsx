@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
 
 export { SelectField, type SelectFieldProps } from './SelectField';
-import { useRef, type InputHTMLAttributes } from 'react';
+import { useRef, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 export interface ToggleSwitchProps {
   checked: boolean;
@@ -159,27 +159,39 @@ export function SearchField({
 
 export interface TextAreaProps {
   value: string;
+  /** Makes the text editable; called with the new text on every edit. Omit for a read-only readout. */
+  onChange?: (value: string) => void;
   /** Accessible name when there is no visible label. */
   ariaLabel?: string;
+  /** Overrides the default: an editable area (one with `onChange`) is read-only only when this is true. */
   readOnly?: boolean;
   rows?: number;
   className?: string;
   /** Extra classes merged onto the `<textarea>` itself. */
   textareaClassName?: string;
+  /** Extra native-textarea attributes (e.g. `spellCheck`, `autoCapitalize` for code). */
+  textareaProps?: Omit<
+    TextareaHTMLAttributes<HTMLTextAreaElement>,
+    'value' | 'onChange' | 'readOnly' | 'rows' | 'aria-label' | 'className'
+  >;
 }
 
-/** Multi-line text area; with `readOnly`, a selectable readout (e.g. a copy fallback). */
+/** Multi-line text: editable with `onChange`, otherwise a selectable read-only readout. */
 export function TextArea({
   value,
+  onChange,
   ariaLabel,
-  readOnly = false,
+  readOnly = onChange === undefined,
   rows = 6,
   className,
   textareaClassName,
+  textareaProps,
 }: TextAreaProps) {
   return (
     <Textarea
+      {...textareaProps}
       value={value}
+      onChange={onChange === undefined ? undefined : (event) => onChange(event.target.value)}
       readOnly={readOnly}
       rows={rows}
       aria-label={ariaLabel}
