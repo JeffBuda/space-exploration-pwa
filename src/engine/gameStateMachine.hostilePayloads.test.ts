@@ -7,7 +7,7 @@
  */
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { gameReducer } from '@/game/gameReducer';
+import { quickFleetReducer } from '@/test/quickFleetReducer';
 import { marketAt } from '@/engine/portMarkets';
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { MAX_TICK_SECONDS, TIME_SKIP_CONFIG } from '@/engine/constants';
@@ -250,7 +250,7 @@ function creditFloorAfter(after: GameState, type: ActionType): number {
 
 /** Runs one hostile step and asserts every rule that applies to any action. */
 function assertHostileStep(before: GameState, action: GameAction): void {
-  const after = gameReducer(deepFreeze(before), action);
+  const after = quickFleetReducer(deepFreeze(before), action);
   assertGameInvariants(after, action.type, creditFloorAfter(after, action.type));
   assertEconomyRules(before, after, action.type);
   expect(totalCargo(after) >= 0).toBe(true);
@@ -338,7 +338,7 @@ describe('phase legality: an action its phase does not allow changes nothing', (
     const state = PHASE_STATES[phase];
     fc.assert(
       fc.property(hostileActionArb(type), (action) => {
-        expect(gameReducer(deepFreeze(state), action)).toBe(state);
+        expect(quickFleetReducer(deepFreeze(state), action)).toBe(state);
       }),
       { numRuns: LEGAL_CHECK_RUNS }
     );
@@ -348,7 +348,7 @@ describe('phase legality: an action its phase does not allow changes nothing', (
 // ── Refused payloads: the reducer returns the same state object ─────────────
 
 const reduceAs = (state: GameState, action: GameAction): GameState =>
-  gameReducer(deepFreeze(state), action);
+  quickFleetReducer(deepFreeze(state), action);
 
 const market = PHASE_STATES.SPACEPORT_MARKET;
 const [LISTED_SYMBOL, LISTED_QUOTE] = Object.entries(
