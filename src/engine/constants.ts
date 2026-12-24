@@ -50,6 +50,11 @@ export const GAME_CONSTANTS = {
   /** One +/- tap or wheel notch multiplies (or divides) the zoom by this. */
   MAP_ZOOM_STEP: 1.25,
   PIXELS_PER_LY: 24,
+  /**
+   * Render only: how many times farther apart the map draws positions than their light-year
+   * coordinates. Travel distance, time and energy read the coordinates (`travelLyFromMapLy`), never this.
+   */
+  MAP_RENDER_SPACING_SCALE: 5,
   MIN_TOUCH_TARGET_PX: 44,
   /** Glyph (font / marker / ring) scale is clamped to this band: zoom spreads stars apart but
    *  never inflates text or strokes, so labels stay crisp from the widest to the closest zoom. */
@@ -61,7 +66,8 @@ export const GAME_CONSTANTS = {
 
 /**
  * Balance knobs for how far apart things sit on the star map. Distances here are map light-years
- * (what the map draws); what a trip costs is `travelLyFromMapLy(mapLy)`. A trip takes
+ * (the coordinates; the map draws them spread by `GAME_CONSTANTS.MAP_RENDER_SPACING_SCALE`); what a
+ * trip costs is `travelLyFromMapLy(mapLy)`. A trip takes
  * `SECONDS_PER_LY` per travel LY, so with the current values a median hop is about 25 minutes
  * before any speed-up taps. Hops are capped at `MAX_EDGE_DISTANCE_LY` (64 min), so the longest
  * lanes all take the same time. A full tank must cover the longest contract tour, so raising
@@ -142,9 +148,9 @@ export const PIRATE_EMPTY_HOLD_ENERGY_PENALTY = 5;
 /** Total number of Periodic Table elements required for Codex victory. */
 export const TOTAL_CODEX_ELEMENTS = 118;
 
-/** Convert light-years to canvas pixels at the canonical map scale. */
+/** Canvas px for a map light-year coordinate, with the render-only spacing applied. */
 export function lyToCanvasPx(lightYears: number): number {
-  return lightYears * GAME_CONSTANTS.PIXELS_PER_LY;
+  return lightYears * GAME_CONSTANTS.PIXELS_PER_LY * GAME_CONSTANTS.MAP_RENDER_SPACING_SCALE;
 }
 
 /** Trip distance, in LY, for a distance measured on the map. */

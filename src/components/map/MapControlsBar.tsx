@@ -11,7 +11,7 @@ import { ZoomControls } from './ZoomControls';
 
 export interface MapControlsBarProps {
   floating?: boolean;
-  /** The Edit Route / Inspect switch; omitted on read-only maps. */
+  /** The Edit / View switch; omitted on read-only maps. */
   mode?: MapInteractionMode;
   onModeChange?: (mode: MapInteractionMode) => void;
   locked?: boolean;
@@ -71,12 +71,12 @@ export function MapControlsBar({
         sheetDocked && SHEET_GUTTER_CLASS
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-nowrap items-center justify-between gap-1 sm:flex-wrap sm:gap-2">
         {mode && onModeChange ? (
           <MapModeSwitcher mode={mode} onModeChange={onModeChange} locked={locked} />
         ) : null}
         {toolbarInfo}
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
           <ZoomControls scale={scale} onZoom={onZoom} />
           <InspectSystemButton floating={false} onClick={onInspectSystem} />
           <RecenterButton onClick={onRecenter} />

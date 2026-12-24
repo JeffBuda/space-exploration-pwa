@@ -50,7 +50,7 @@ test.describe('desktop: the map stays live beside a docked sheet', () => {
 
     const tier = page.getByTestId('star-map-canvas');
     const before = await tier.getAttribute('data-zoom-tier');
-    for (let i = 0; i < 8; i++) await zoomIn.click();
+    for (let i = 0; i < 12; i++) await zoomIn.click();
     await expect(tier).not.toHaveAttribute('data-zoom-tier', before ?? '');
     await expect(sheet).toBeVisible();
   });
@@ -64,11 +64,11 @@ test.describe('desktop: the map stays live beside a docked sheet', () => {
     await expect(
       page.getByTestId('star-map-canvas').locator('xpath=ancestor-or-self::*[@inert]')
     ).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Inspect / Info' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'View', exact: true })).toBeEnabled();
     const zoomIn = page.getByRole('button', { name: 'Zoom in' });
     const tier = page.getByTestId('star-map-canvas');
     const before = await tier.getAttribute('data-zoom-tier');
-    for (let i = 0; i < 8; i++) await zoomIn.click();
+    for (let i = 0; i < 12; i++) await zoomIn.click();
     await expect(tier).not.toHaveAttribute('data-zoom-tier', before ?? '');
   });
 });

@@ -124,7 +124,7 @@ export const MiningMapStaysLive: Story = {
     docs: {
       description: {
         story:
-          'On the desktop deck a locked sheet (mining, ambush, colony build) no longer dims or inerts the map: zoom, Edit Route / Inspect, node peeks and pan all work beside it. Drag the map in any direction: the pan has no limit. Engage Warp stays locked until Take Off.',
+          'On the desktop deck a locked sheet (mining, ambush, colony build) no longer dims or inerts the map: zoom, Edit / View, node peeks and pan all work beside it. Drag the map in any direction: the pan has no limit. Engage Warp stays locked until Take Off.',
       },
     },
   },

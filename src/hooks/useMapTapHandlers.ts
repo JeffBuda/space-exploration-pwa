@@ -3,7 +3,7 @@ import type { MapInteractionMode } from '@/engine/mapTypes';
 
 export interface MapTapHandlersOptions {
   mode: MapInteractionMode;
-  /** The ship's own system: a tap on its star in Edit Route frames it instead of editing the route. */
+  /** The ship's own system: a tap on its star in Edit frames it instead of editing the route. */
   frameSystemId?: string | null;
   focusSystem: (nodeId: string) => void;
   /** True when the pointer travelled far enough to count as a pan, not a tap. */

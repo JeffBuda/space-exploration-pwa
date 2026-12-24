@@ -34,7 +34,8 @@ function input(zoom: number, extra: Partial<ExpansionInput> = {}): ExpansionInpu
   const layouts = Object.fromEntries(
     Object.values(systems).map((s) => [s.systemId, layoutSystemOrbits('tier-seed', s.bodies)])
   );
-  const nodes = [node('sol', 0), node('far', 6), node('unscanned', 2, 1)];
+  // 1.2 map LY is 288 screen px out at zoom 2 with the render spread: on screen, not past the margin.
+  const nodes = [node('sol', 0), node('far', 1.2), node('unscanned', 2, 1)];
   return {
     nodes,
     systems,
