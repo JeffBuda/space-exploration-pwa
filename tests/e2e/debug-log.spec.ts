@@ -36,6 +36,7 @@ test.describe('Debug log (390x844)', () => {
       'All logs',
       'Voice API',
       'StarBot',
+      'UI',
     ]);
 
     await debug.getByRole('button', { name: 'Clear' }).click();
