@@ -1,8 +1,9 @@
 /**
  * Subcategory of a Debug line, for the Debug view's filter select: `voice` is the
- * Web Speech API trace, `starbot` the StarBot audit lines, and `other` everything else.
+ * Web Speech API trace, `starbot` the StarBot audit lines, `ui` the tap-settle guard's
+ * decisions on action-dock CTAs, and `other` everything else.
  */
-export type DebugLogCategory = 'voice' | 'starbot' | 'other';
+export type DebugLogCategory = 'voice' | 'starbot' | 'ui' | 'other';
 
 /** A category filter value: one subcategory, or `all` for every line. */
 export type DebugLogFilter = DebugLogCategory | 'all';
@@ -12,6 +13,7 @@ export const DEBUG_LOG_FILTER_OPTIONS: readonly { value: DebugLogFilter; label: 
   { value: 'all', label: 'All logs' },
   { value: 'voice', label: 'Voice API' },
   { value: 'starbot', label: 'StarBot' },
+  { value: 'ui', label: 'UI' },
 ];
 
 /** One diagnostic line: what was observed (`text`) and which probe saw it (`label`). */

@@ -65,11 +65,12 @@ describe('debug log store', () => {
 });
 
 describe('debug log categories', () => {
-  it('exposes All logs, Voice API and StarBot filter options without Render', () => {
+  it('exposes All logs, Voice API, StarBot and UI filter options without Render', () => {
     expect(DEBUG_LOG_FILTER_OPTIONS).toEqual([
       { value: 'all', label: 'All logs' },
       { value: 'voice', label: 'Voice API' },
       { value: 'starbot', label: 'StarBot' },
+      { value: 'ui', label: 'UI' },
     ]);
   });
 

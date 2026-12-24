@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 import { type HelpSlotProps } from '@/components/layout/HelpSlot';
+import { DockSettleScope } from '@/components/layout/DockSettleScope';
 import type { HudStats } from '@/lib/hudStats';
 import type { AutoPylotHudModel } from '@/lib/autopylotHud';
 import { AutoPylotHudRow } from '@/components/game/AutoPylotHudRow';
@@ -239,7 +240,9 @@ export function Screen(props: ScreenProps) {
         covered={covered}
         nextStrip={props.nextStrip}
         helpAlert={props.helpAlert}
-        actionDock={props.actionDock}
+        actionDock={
+          props.actionDock ? <DockSettleScope>{props.actionDock}</DockSettleScope> : undefined
+        }
         drawerData={drawerData}
         renderPanel={renderPanel}
         tabs={props.tabs}

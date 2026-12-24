@@ -4,6 +4,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
+import { TapRhythmProvider } from './hooks/TapRhythmProvider';
 import { AppErrorBoundary } from './components/layout/AppErrorBoundary';
 import { installConsoleBuffer } from './lib/consoleBuffer';
 import { pwaUpdateStore } from './lib/pwaUpdateStore';
@@ -21,7 +22,9 @@ if (!rootEl) {
 ReactDOM.createRoot(rootEl).render(
   <React.StrictMode>
     <AppErrorBoundary>
-      <App />
+      <TapRhythmProvider>
+        <App />
+      </TapRhythmProvider>
     </AppErrorBoundary>
   </React.StrictMode>
 );

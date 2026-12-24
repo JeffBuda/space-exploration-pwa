@@ -41,6 +41,7 @@ function SpeedUpButton({
       variant="default"
       onClick={tap}
       disabled={disabled}
+      exemptFromDockSettle
       className={cn(
         'justify-center gap-2 text-center',
         tall ? 'min-h-[72px] w-full text-base' : 'min-w-[140px]',

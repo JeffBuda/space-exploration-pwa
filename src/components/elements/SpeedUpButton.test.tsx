@@ -3,7 +3,30 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { TIME_SKIP_CONFIG } from '@/engine/constants';
 import { skipSecondsForTier } from '@/engine/tapCombo';
+import { DockSettleScope } from '@/components/layout/DockSettleScope';
+import { TapRhythmContext } from '@/hooks/TapRhythmContext';
+import { createAppTapRhythm } from '@/hooks/rhythmTimers';
 import { SpeedUpButton } from './SpeedUpButton';
+
+describe('SpeedUpButton inside an action dock', () => {
+  it('keeps every tap of a rapid streak live, and feeds the shared rhythm', async () => {
+    const rhythm = createAppTapRhythm(TIME_SKIP_CONFIG.decayMs);
+    const onTap = vi.fn();
+    render(
+      <TapRhythmContext.Provider value={rhythm}>
+        <DockSettleScope>
+          <SpeedUpButton onTap={onTap} />
+        </DockSettleScope>
+      </TapRhythmContext.Provider>
+    );
+    const button = screen.getByRole('button', { name: /Tap to go faster/ });
+    await userEvent.click(button);
+    await userEvent.click(button);
+    await userEvent.click(button);
+    expect(onTap).toHaveBeenCalledTimes(3);
+    expect(rhythm.lastClickerTapMs()).not.toBeNull();
+  });
+});
 
 describe('SpeedUpButton', () => {
   it('renders the default warp label at the base multiplier', () => {

@@ -1,6 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GAME_CONSTANTS } from '@/engine/constants';
+import { createAppTapRhythm } from '@/hooks/rhythmTimers';
+import { TapRhythmContext } from './TapRhythmContext';
 import { useTapCombo } from './useTapCombo';
 
 const { CLICKER_DECAY_MS } = GAME_CONSTANTS;
@@ -54,6 +57,16 @@ describe('useTapCombo', () => {
     });
     expect(result.current.tier).toBe(0);
     expect(result.current.secondsPerTap).toBe(1);
+  });
+
+  it('records each tap on the shared rhythm so other screens can see it', () => {
+    const rhythm = createAppTapRhythm(CLICKER_DECAY_MS);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <TapRhythmContext.Provider value={rhythm}>{children}</TapRhythmContext.Provider>
+    );
+    const { result } = renderHook(() => useTapCombo(), { wrapper });
+    tapAfter(result.current.tap, 100);
+    expect(rhythm.lastClickerTapMs()).toBe(Date.now());
   });
 
   it('clears its timer on unmount', () => {
