@@ -190,7 +190,6 @@ export function Screen(props: ScreenProps) {
       onCollapse: collapse,
       keyboardOpen,
       showDeveloper: menuPanels.includes('debug'),
-      showPyBot: resolvedTabs.includes('pybot'),
     });
   const { deckShown, covered, tabHelp } = resolveDrawerChrome({
     isDeck,

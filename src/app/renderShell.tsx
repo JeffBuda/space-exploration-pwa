@@ -1,6 +1,6 @@
 import type { GameState } from '@/engine/gameStateMachine';
 import type { StarNode } from '@/engine/mapTypes';
-import type { GameDispatch, PyBotJsonObject } from '@/engine/gameStateMachine.types';
+import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { Screen } from '@/components/layout/Screen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import { createLogNames } from '@/components/layout/drawer/logFormat';
@@ -16,8 +16,8 @@ import { screenTutorial } from '@/app/tutorialView';
 import { resolveScreenHelp } from '@/lib/screenHelpContent';
 import { buildActiveLoanViews } from '@/app/bankView';
 import { buildFinancialsView } from '@/app/financialsView';
-import { isPyBotEnabled, type DrawerTabId } from '@/lib/featureFlags';
-import { seedPyBotRng } from '@/lib/pybotRuntime';
+import type { DrawerTabId } from '@/lib/featureFlags';
+import { buildPyBotTabProps } from './pybotTabProps';
 
 export function renderShell(
   state: GameState,
@@ -52,39 +52,18 @@ export function renderShell(
     tutorialEnabled: state.tutorial.enabled,
   };
 
-  const pybotEnabled = isPyBotEnabled(showWipFeatures);
-  const tabs: DrawerTabId[] = pybotEnabled
-    ? ['cargo', 'chat', 'pybot', 'log', 'financials', 'loans', 'game', 'achievements', 'debug']
-    : ['cargo', 'chat', 'log', 'financials', 'loans', 'game', 'achievements', 'debug'];
-  const pybotTabProps = pybotEnabled
-    ? {
-        state,
-        onActivate: (script: {
-          readonly id: string;
-          readonly name: string;
-          readonly source: string;
-          readonly languageVersion: number;
-          readonly initialMemory?: PyBotJsonObject;
-        }) =>
-          dispatch?.({
-            type: 'PYBOT_ACTIVATE',
-            payload: {
-              scriptId: script.id,
-              scriptName: script.name,
-              source: script.source,
-              languageVersion: script.languageVersion,
-              initialMemory: script.initialMemory,
-              rng: seedPyBotRng(state.originalSeed),
-            },
-          }),
-        onPatchMemory: (patch: PyBotJsonObject) =>
-          dispatch?.({ type: 'PYBOT_PATCH_MEMORY', payload: { patch } }),
-        onDeactivate: () => dispatch?.({ type: 'PYBOT_DEACTIVATE' }),
-        onPause: () => dispatch?.({ type: 'PYBOT_PAUSE' }),
-        onResume: () => dispatch?.({ type: 'PYBOT_RESUME' }),
-        onResetMemory: () => dispatch?.({ type: 'PYBOT_RESET_MEMORY' }),
-      }
-    : undefined;
+  const tabs: DrawerTabId[] = [
+    'cargo',
+    'chat',
+    'pybot',
+    'log',
+    'financials',
+    'loans',
+    'game',
+    'achievements',
+    'debug',
+  ];
+  const pybotTabProps = buildPyBotTabProps(state, dispatch);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
