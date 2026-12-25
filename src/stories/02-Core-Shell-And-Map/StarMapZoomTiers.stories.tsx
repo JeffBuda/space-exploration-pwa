@@ -124,7 +124,8 @@ async function openAtTier(canvasElement: HTMLElement, tier: MapZoomTier) {
   for (let i = 0; i < 40 && root.getAttribute('data-zoom-tier') !== tier; i++) {
     await userEvent.click(button);
   }
-  await userEvent.click(canvas.getByRole('button', { name: /Re-center Ship/ }));
+  const focus = canvas.getByTestId('ship-focus-button');
+  if (focus.getAttribute('data-step') === 'recenter') await userEvent.click(focus);
 }
 
 const story = (

@@ -6,7 +6,7 @@ import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import type { RouteSheetView } from '@/lib/routeSheetView';
 import { deepFreeze } from '@/test/deepFreeze';
 import { SHEET_GUTTER_CLASS } from '@/lib/sheetDock';
-import { stubPointerEvents } from '@/test/mapDom';
+import { recenterShip, stubPointerEvents } from '@/test/mapDom';
 import { richSystem, starMapDetail } from '@/test/mapDetailFixture';
 import { MapStage, type MapStageProps } from './MapStage';
 
@@ -537,7 +537,10 @@ describe('MapStage deep zoom', () => {
 
   it('zooms the map to the ship’s system from the toolbar', () => {
     renderStage({ detail: DETAIL });
-    fireEvent.click(screen.getByRole('button', { name: 'Zoom to system orbit' }));
+    recenterShip();
+    const focus = screen.getByRole('button', { name: 'Zoom to system orbit' });
+    fireEvent.click(focus);
     expect(screen.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'deep');
+    expect(focus).toBeDisabled();
   });
 });

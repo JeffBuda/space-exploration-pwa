@@ -143,7 +143,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     handleWheel,
     hitSlopSize,
     projection,
-    recenterOnShip,
+    shipFocusStep,
+    focusShip,
     fitChart,
     minZoom,
     focusSystem,
@@ -194,8 +195,8 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         scale={transform.scale}
         minScale={minZoom}
         onZoom={zoomBy}
-        onRecenter={recenterOnShip}
-        onInspectSystem={() => focusSystem(currentLocationId)}
+        shipFocusStep={shipFocusStep}
+        onFocusShip={focusShip}
         toolbarInfo={props.toolbarInfo}
       />
       <div className="relative min-h-0 flex-1">

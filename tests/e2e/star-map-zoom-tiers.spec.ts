@@ -8,6 +8,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { ELEMENTS } from '../../src/lib/elements';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { showStarMap } from './helpers/drawer';
+import { recenterShip } from './helpers/mapView';
 import { hubSeed } from './helpers/phaseScenarios';
 import { UAT_UNIVERSE, buildSeedState, firstListedAtSol } from './helpers/universe';
 
@@ -101,12 +102,6 @@ async function zoomToTier(page: Page, tier: Tier) {
   await expect(map(page)).toHaveAttribute('data-zoom-tier', tier);
 }
 
-async function recenter(page: Page) {
-  await map(page)
-    .getByRole('button', { name: /Re-center Ship/ })
-    .click();
-}
-
 async function texts(locator: Locator): Promise<string[]> {
   return locator.evaluateAll((els) =>
     els.map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
@@ -164,7 +159,7 @@ async function expectNavTier(page: Page) {
 
 async function expectSystemTier(page: Page) {
   await zoomToTier(page, 'system');
-  await recenter(page);
+  await recenterShip(page);
   await expect(map(page).getByTestId('system-expansion-sol')).toBeVisible();
   await expect(map(page).locator('[data-testid^="map-body-"]').first()).toBeVisible();
   await expect(map(page).locator('[data-testid^="body-readout-"]')).toHaveCount(0);
@@ -172,7 +167,7 @@ async function expectSystemTier(page: Page) {
 
 async function expectDeepTier(page: Page) {
   await zoomToTier(page, 'deep');
-  await recenter(page);
+  await recenterShip(page);
   await expect(map(page).getByTestId('sector-backdrop')).toHaveCount(0);
   await expect(map(page).getByTestId('port-readout-sol')).toContainText('PORT STOCK');
   await expect(map(page).getByTestId('port-readout-sol')).toContainText(`●${HELD_SYMBOL}`);
@@ -262,7 +257,7 @@ for (const [label, viewport] of [
     test('Tier 4 deep: planets and moons stay on the map up to maximum zoom', async ({ page }) => {
       await openMap(page);
       await zoomToTier(page, 'deep');
-      await recenter(page);
+      await recenterShip(page);
       await expectBodiesOnMapUpToMaxZoom(page);
     });
 

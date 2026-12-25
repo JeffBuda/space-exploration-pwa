@@ -1,3 +1,4 @@
+import { fireEvent, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
 /** Vitest-only helpers for reading projected Star Map geometry back out of the DOM. */
@@ -38,6 +39,12 @@ export function scaleOf(el: Element): number | null {
   if (at === -1) return null;
   const number = readNumber(transform, at + 'scale('.length);
   return number ? number.value : null;
+}
+
+/** Presses the ship-focus button only while it would re-centre: "the ship centred at the current zoom". */
+export function recenterShip(): void {
+  const button = screen.getByTestId('ship-focus-button');
+  if (button.getAttribute('data-step') === 'recenter') fireEvent.click(button);
 }
 
 /**

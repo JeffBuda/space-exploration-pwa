@@ -10,6 +10,12 @@ export async function zoomOutToSector(page: Page): Promise<void> {
   throw new Error('the map never zoomed out to the sector tier');
 }
 
+/** Centres the ship at the current zoom. A no-op when the ship button has nothing to re-centre. */
+export async function recenterShip(page: Page): Promise<void> {
+  const button = page.getByTestId('star-map-canvas').getByTestId('ship-focus-button');
+  if ((await button.getAttribute('data-step')) === 'recenter') await button.click();
+}
+
 /** Render spacing puts far systems dozens of screens away at the sector tier, so allow many drags. */
 const PAN_STEP_LIMIT = 80;
 
