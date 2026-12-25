@@ -269,7 +269,7 @@ test.describe('Spaceport Job Board', () => {
     await expect(page.getByTestId('transit-info')).toBeVisible();
 
     const goFaster = page.getByRole('button', { name: /Tap to go faster/ });
-    const complete = page.getByRole('button', { name: /^Deliver 1 · \+\d+ CR$/ });
+    const complete = page.getByRole('button', { name: /^Complete Delivery/ });
     for (let i = 0; i < 400 && !(await complete.isVisible()); i++) {
       try {
         await goFaster.click({ timeout: 1_000 });

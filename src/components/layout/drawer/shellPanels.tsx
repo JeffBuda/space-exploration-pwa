@@ -15,7 +15,11 @@ const missionsSection =
 
 /** The phone sub-tabs: Hold shows the cargo and the probes; every other panel is the drawer's own. */
 const SHELL_SECTIONS: Readonly<Record<DrawerTabId, SectionRenderer>> = {
-  cargo: (data) => <CargoTab cargoHold={data.cargoHold} probeLaunch={data.probeLaunch} />,
+  cargo: (data) => (
+    <div className="p-2">
+      <CargoTab cargoHold={data.cargoHold} probeLaunch={data.probeLaunch} />
+    </div>
+  ),
   chat: (data, onCollapse) => renderDrawerPanel('chat', data, onCollapse),
   pybot: (data, onCollapse) => renderDrawerPanel('pybot', data, onCollapse),
   log: (data, onCollapse) => renderDrawerPanel('log', data, onCollapse),
