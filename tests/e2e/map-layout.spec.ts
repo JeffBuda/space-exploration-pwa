@@ -6,6 +6,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { showStarMap } from './helpers/drawer';
 import { hubSeed } from './helpers/phaseScenarios';
+import { recenterShip, zoomOutToSector } from './helpers/mapView';
 
 const MIN_LABEL_PX = 12;
 const MIN_TOUCH_PX = 44;
@@ -48,6 +49,19 @@ test.describe('Star Map layout (iOS portrait 390x844)', () => {
       expect(box.height, `${name} height`).toBeGreaterThanOrEqual(MIN_TOUCH_PX - 0.5);
       expect(box.x + box.width, `${name} fits the screen`).toBeLessThanOrEqual(390);
     }
+  });
+
+  test('zooming to the system orbit leaves the ship button at rest, though the dock row resizes the map', async ({
+    page,
+  }) => {
+    await openMap(page);
+    const button = page.getByTestId('star-map-canvas').getByTestId('ship-focus-button');
+    await zoomOutToSector(page);
+    await recenterShip(page);
+    await expect(button).toHaveAttribute('data-step', 'orbit');
+    await button.click();
+    await expect(button).toHaveAttribute('data-step', 'locked');
+    await expect(button).toBeDisabled();
   });
 
   test('Edit, View, zoom and the ship button share one row', async ({ page }) => {

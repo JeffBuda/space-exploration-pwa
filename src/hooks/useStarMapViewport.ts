@@ -13,7 +13,8 @@ import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { StarNode, ViewportTransform } from '@/engine/mapTypes';
 import { useMapPointerGestures } from '@/hooks/useMapPointerGestures';
 import { MAP_ZOOM_TIER_START } from '@/lib/mapZoomTier';
-import { shipFocusStepFor, type ShipFocusStep } from '@/lib/shipFocus';
+import { centerOnPoint, shipFocusStepFor, type ShipFocusStep } from '@/lib/shipFocus';
+import { useKeepShipCentred } from '@/hooks/useKeepShipCentred';
 import { sheetWidthPx } from '@/lib/sheetDock';
 import {
   clampZoom,
@@ -189,11 +190,6 @@ function defaultFraming(
   return clampScale(framed);
 }
 
-/** Transform that puts canvas point `focus` at the horizontal centre / 45% height of the viewport. */
-function centerOnPoint(focus: Point, scale: number, size: ViewportSize): ViewportTransform {
-  return { x: size.width / 2 - focus.x * scale, y: size.height * 0.45 - focus.y * scale, scale };
-}
-
 /** Centres `focus` at least at the deep tier, where a system's bodies and moons are tappable. */
 function deepFraming(focus: Point, scale: number, size: ViewportSize): ViewportTransform {
   return clampScale(centerOnPoint(focus, Math.max(scale, MAP_ZOOM_TIER_START.deep), size));
@@ -242,6 +238,7 @@ export function useStarMapViewport({
     const node = lookup(nodes, currentLocationId);
     return shipFocus ?? (node ? { x: lyToCanvasPx(node.x), y: lyToCanvasPx(node.y) } : null);
   }, [nodes, currentLocationId, shipFocus]);
+  useKeepShipCentred(transform, shipPoint, visibleSize, setTransform);
   const [dockedSeen, setDockedSeen] = useState(sheetDocked);
   if (dockedSeen !== sheetDocked) {
     setDockedSeen(sheetDocked);

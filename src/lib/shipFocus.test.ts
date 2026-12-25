@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAP_ZOOM_TIER_START } from '@/lib/mapZoomTier';
-import { shipFocusStepFor } from './shipFocus';
+import { centerOnPoint, isCentred, shipFocusStepFor } from './shipFocus';
 
 const at = (x: number, y: number, scale: number) => ({ x, y, scale });
 const CENTRED = at(200, 300, 1);
@@ -32,5 +32,22 @@ describe('shipFocusStepFor', () => {
 
   it('rests when the ship has no position', () => {
     expect(shipFocusStepFor(CENTRED, null, true)).toBe('locked');
+  });
+});
+
+describe('centerOnPoint', () => {
+  it('puts the point at the middle of the width and 45% down the height', () => {
+    expect(centerOnPoint({ x: 10, y: -20 }, 2, { width: 400, height: 600 })).toEqual({
+      x: 180,
+      y: 310,
+      scale: 2,
+    });
+  });
+});
+
+describe('isCentred', () => {
+  it('allows a few px of drift and no more', () => {
+    expect(isCentred(at(205, 304, 1), CENTRED)).toBe(true);
+    expect(isCentred(at(200, 313, 1), CENTRED)).toBe(false);
   });
 });
