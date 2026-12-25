@@ -5,6 +5,7 @@ import type { MapSystemDetail, StarMapDetail } from '@/lib/mapDetail';
 import {
   BODY_LABEL_GAP_PX,
   PORT_BLOCK_TOP_PX,
+  bodyOffsetPx,
   bodyRadiusPx,
   planExpansions,
   planReadouts,
@@ -119,19 +120,14 @@ function BodyReadouts({
     const body = detail.bodies.find((b) => b.id === placement.bodyId);
     if (!body || !readouts.has(`body:${body.id}`)) return null;
     const radius = bodyRadiusPx(body.kind === 'moon', system.unitPx);
+    const offset = bodyOffsetPx(system, placement);
     return (
       <MapReadoutText
         key={body.id}
         block={bodyReadout(body)}
         testId={`body-readout-${body.id}`}
-        x={system.center.x + placement.x * system.unitPx}
-        y={
-          system.center.y +
-          placement.y * system.unitPx +
-          radius +
-          BODY_LABEL_GAP_PX +
-          READOUT_FONT_PX
-        }
+        x={system.center.x + offset.x}
+        y={system.center.y + offset.y + radius + BODY_LABEL_GAP_PX + READOUT_FONT_PX}
       />
     );
   });
@@ -202,11 +198,12 @@ function SystemHitTargets({
         ? placements.map((placement) => {
             const body = detail.bodies.find((b) => b.id === placement.bodyId);
             if (!body) return null;
+            const offset = bodyOffsetPx(system, placement);
             return (
               <HitRect
                 key={body.id}
-                x={system.center.x + placement.x * system.unitPx}
-                y={system.center.y + placement.y * system.unitPx}
+                x={system.center.x + offset.x}
+                y={system.center.y + offset.y}
                 size={hitSize}
                 label={`Inspect ${body.name}`}
                 onTap={() => onBodyTap(systemId, body.id)}

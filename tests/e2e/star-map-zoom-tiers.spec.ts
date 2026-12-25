@@ -188,6 +188,37 @@ async function expectDeepTier(page: Page) {
   expect(new Set(sizes).size).toBe(1);
 }
 
+/** A planet or moon of the framed system sits inside the visible map, not just in the DOM. */
+async function expectBodyOnMap(page: Page) {
+  const area = await page.getByTestId('star-map-viewport').boundingBox();
+  if (!area) throw new Error('the map viewport has no box');
+  const centres = await map(page)
+    .locator('[data-testid^="map-body-"]:not([data-testid="map-body-selected"])')
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      })
+    );
+  const onMap = centres.filter(
+    (c) =>
+      c.x >= area.x && c.x <= area.x + area.width && c.y >= area.y && c.y <= area.y + area.height
+  );
+  expect(onMap.length, `bodies on the map out of ${centres.length}`).toBeGreaterThan(0);
+}
+
+/** Taps Zoom in until the button disables (the maximum zoom), checking the bodies at every step. */
+async function expectBodiesOnMapUpToMaxZoom(page: Page) {
+  const zoomIn = map(page).getByRole('button', { name: 'Zoom in', exact: true });
+  for (let i = 0; i < 20; i++) {
+    await expectBodyOnMap(page);
+    if (await zoomIn.isDisabled()) return;
+    await zoomIn.click();
+    await page.waitForTimeout(100);
+  }
+  throw new Error('Zoom in never reached its maximum');
+}
+
 async function expectTouchTargets(page: Page) {
   const hits = await map(page)
     .locator('g[role="button"] rect')
@@ -226,6 +257,13 @@ for (const [label, viewport] of [
     test('Tier 4 deep: body and starport readouts never overlap', async ({ page }) => {
       await openMap(page);
       await expectDeepTier(page);
+    });
+
+    test('Tier 4 deep: planets and moons stay on the map up to maximum zoom', async ({ page }) => {
+      await openMap(page);
+      await zoomToTier(page, 'deep');
+      await recenter(page);
+      await expectBodiesOnMapUpToMaxZoom(page);
     });
 
     test('walking out and back keeps every touch target at 44px', async ({ page }) => {

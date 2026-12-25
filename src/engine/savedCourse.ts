@@ -33,9 +33,13 @@ export function loadSavedCourse(state: GameState): GameState {
 }
 
 /**
- * Arrival fills an empty chart with the saved course, so the map opens on it.
- * Clearing the chart leaves it empty until the next arrival.
+ * Arrival fills an empty chart with the saved course, so the map opens on it. Clearing the
+ * chart leaves it empty until the next arrival. A course the ship has just flown to its
+ * stops is never loaded: that would plot the lanes it travelled as a route back.
  */
 export function autoLoadSavedCourse(state: GameState): GameState {
-  return state.activeRoute.length === 0 ? loadSavedCourse(state) : state;
+  if (state.activeRoute.length > 0) return state;
+  const slot = lookup(state.routeSlots, SAVED_COURSE_SLOT_ID);
+  if (slot?.slice(1).includes(routeAnchorId(state))) return state;
+  return loadSavedCourse(state);
 }

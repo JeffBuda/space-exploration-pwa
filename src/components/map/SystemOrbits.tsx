@@ -3,7 +3,12 @@ import { getStarVisualSpec } from '@/engine/celestialAppearance';
 import type { OrbitPlacement } from '@/engine/systemOrbitLayout';
 import { StarCore } from '@/components/screens/OrbitViewBackdrop';
 import type { MapBodyDetail } from '@/lib/mapDetail';
-import { bodyRadiusPx, bodyScaleFor, type PlannedSystem } from '@/lib/mapExpansionPlan';
+import {
+  bodyOffsetPx,
+  bodyRadiusPx,
+  bodyScaleFor,
+  type PlannedSystem,
+} from '@/lib/mapExpansionPlan';
 import { MapBodySphere } from './MapBodySphere';
 import { MapColonyMarker } from './MapColonyMarker';
 
@@ -24,20 +29,20 @@ function ringLook(selected: boolean, isMoonRing: boolean) {
 
 function OrbitRing({
   placement,
-  parent,
-  unitPx,
+  planned,
   selected,
 }: {
   placement: OrbitPlacement;
-  parent: OrbitPlacement | undefined;
-  unitPx: number;
+  planned: PlannedSystem;
   selected: boolean;
 }) {
-  const r = placement.ringRadius * unitPx;
+  const parent = planned.layout.placements.find((p) => p.bodyId === placement.parentBodyId);
+  const centre = parent ? bodyOffsetPx(planned, parent) : { x: 0, y: 0 };
+  const r = placement.ringRadius * (parent ? planned.moonUnitPx : planned.unitPx);
   return (
     <ellipse
-      cx={(parent?.x ?? 0) * unitPx}
-      cy={(parent?.y ?? 0) * unitPx}
+      cx={centre.x}
+      cy={centre.y}
       rx={r}
       ry={r * placement.ringRatio}
       fill="none"
@@ -80,7 +85,6 @@ export function SystemOrbits({
   const gradientId = useId();
   const { unitPx, layout, node, center } = planned;
   const byId = new Map(bodies.map((body) => [body.id, body]));
-  const placed = new Map(layout.placements.map((p) => [p.bodyId, p]));
   const star = getStarVisualSpec(originalSeed, node.id);
   return (
     <g
@@ -93,8 +97,7 @@ export function SystemOrbits({
         <OrbitRing
           key={`ring-${p.bodyId}`}
           placement={p}
-          parent={p.parentBodyId ? placed.get(p.parentBodyId) : undefined}
-          unitPx={unitPx}
+          planned={planned}
           selected={p.bodyId === selectedBodyId}
         />
       ))}
@@ -107,10 +110,11 @@ export function SystemOrbits({
         const isMoon = body.kind === 'moon';
         const radiusPx = bodyRadiusPx(isMoon, unitPx);
         const selected = body.id === selectedBodyId;
+        const offset = bodyOffsetPx(planned, p);
         return (
           <g
             key={p.bodyId}
-            transform={`translate(${p.x * unitPx}, ${p.y * unitPx})`}
+            transform={`translate(${offset.x}, ${offset.y})`}
             opacity={selectedBodyId && !selected ? DIMMED_OPACITY : undefined}
           >
             <MapBodySphere

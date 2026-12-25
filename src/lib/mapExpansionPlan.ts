@@ -1,6 +1,6 @@
 import type { StarNode } from '@/engine/mapTypes';
 import { lookup } from '@/lib/records';
-import type { SystemOrbitLayout } from '@/engine/systemOrbitLayout';
+import type { OrbitPlacement, SystemOrbitLayout } from '@/engine/systemOrbitLayout';
 import type { MapSystemDetail } from '@/lib/mapDetail';
 import {
   canvasPointOf,
@@ -26,6 +26,12 @@ const MOON_RADIUS_PX = 5.5;
 /** Port stock block sits this far below its star, under the name and tag lines. */
 export const PORT_BLOCK_TOP_PX = 52;
 export const BODY_LABEL_GAP_PX = 3;
+/** Share of the map's half-width and half-height the innermost planet may reach from a centred star. */
+const VIEWPORT_FILL = 0.8;
+/** The innermost planet stays at least this far from its star, clear of the star's own tap target. */
+const MIN_INNER_RING_PX = 48;
+/** A moon rides at least this far from its planet, so its tap target never covers the planet's. */
+const MIN_MOON_RING_PX = 48;
 
 export interface Viewport {
   readonly width: number;
@@ -36,8 +42,10 @@ export interface Viewport {
 export interface PlannedSystem {
   readonly node: StarNode;
   readonly center: MapPoint;
-  /** Screen px per orbit-layout unit. */
+  /** Screen px per orbit-layout unit for planet rings. */
   readonly unitPx: number;
+  /** Screen px per layout unit for moon rings; at least `unitPx`, larger when moons would crowd their planet. */
+  readonly moonUnitPx: number;
   readonly layout: SystemOrbitLayout;
   /** The expanded system closest to the viewport centre; it gets the uncapped orbit size. */
   readonly isFocus: boolean;
@@ -61,6 +69,59 @@ export function bodyRadiusPx(isMoon: boolean, unitPx: number): number {
   return (isMoon ? MOON_RADIUS_PX : PLANET_RADIUS_PX) * bodyScaleFor(unitPx);
 }
 
+/** The innermost planet, which the hub frames the star around. */
+function innermostPlanet(layout: SystemOrbitLayout): OrbitPlacement | null {
+  return layout.placements
+    .filter((p) => p.parentBodyId === null)
+    .reduce<OrbitPlacement | null>(
+      (best, p) => (best === null || p.ringRadius < best.ringRadius ? p : best),
+      null
+    );
+}
+
+/**
+ * Largest orbit unit at which the innermost planet, with room left for its moon ring, is still on
+ * a map of this size with the star centred (how the hub frames it). Depends on the viewport only,
+ * so panning never resizes orbits, and a system that already fits keeps its full size.
+ */
+function viewportOrbitCap(layout: SystemOrbitLayout, viewport: Viewport): number {
+  const planet = innermostPlanet(layout);
+  if (planet === null) return Infinity;
+  const hasMoons = layout.placements.some((p) => p.parentBodyId === planet.bodyId);
+  const room = hasMoons ? MIN_MOON_RING_PX : 0;
+  const reach = (side: number) =>
+    Math.max((VIEWPORT_FILL * Math.max(side, 1)) / 2 - room, MIN_INNER_RING_PX);
+  return Math.min(
+    reach(viewport.width) / Math.abs(planet.x),
+    reach(viewport.height) / Math.abs(planet.y)
+  );
+}
+
+/** Moon rings are drawn to the planet scale unless that would put the innermost one under `MIN_MOON_RING_PX`. */
+function moonUnitFor(layout: SystemOrbitLayout, unitPx: number): number {
+  const rings = layout.placements.filter((p) => p.parentBodyId !== null).map((p) => p.ringRadius);
+  return rings.length === 0 ? unitPx : Math.max(unitPx, MIN_MOON_RING_PX / Math.min(...rings));
+}
+
+/** Screen offset of a body from its star: planets at the planet scale, moons around their planet at the moon scale. */
+export function bodyOffsetPx(
+  planned: Pick<PlannedSystem, 'layout' | 'unitPx' | 'moonUnitPx'>,
+  placement: OrbitPlacement
+): MapPoint {
+  const parent =
+    placement.parentBodyId === null
+      ? undefined
+      : planned.layout.placements.find((p) => p.bodyId === placement.parentBodyId);
+  if (parent === undefined) {
+    return { x: placement.x * planned.unitPx, y: placement.y * planned.unitPx };
+  }
+  const planet = bodyOffsetPx(planned, parent);
+  return {
+    x: planet.x + (placement.x - parent.x) * planned.moonUnitPx,
+    y: planet.y + (placement.y - parent.y) * planned.moonUnitPx,
+  };
+}
+
 function isNearScreen(center: MapPoint, reachPx: number, viewport: Viewport): boolean {
   const margin = reachPx + OFFSCREEN_MARGIN_PX;
   return (
@@ -73,7 +134,8 @@ function isNearScreen(center: MapPoint, reachPx: number, viewport: Viewport): bo
 
 /**
  * The scanned, on-screen systems to draw expanded. Each gets an orbit unit that grows with zoom
- * up to the deep tier and stays clear of its nearest neighbour. Past the deep breakpoint the
+ * up to the deep tier, stays clear of its nearest neighbour and keeps its innermost planet on the
+ * map (`viewportOrbitCap`). Past the deep breakpoint the
  * orbit art stops scaling, so zooming in only spreads systems apart: a body that is on screen at
  * the breakpoint stays on screen as the player zooms in.
  */
@@ -98,12 +160,14 @@ export function planExpansions(input: ExpansionInput): readonly PlannedSystem[] 
       : null;
   return candidates.map(({ node, center, layout }) => {
     const cap = neighbourOrbitCap(input.nearestLY[node.id] ?? Infinity, sizeZoom, layout.extent);
+    const unitPx = Math.min(baseUnit, cap, viewportOrbitCap(layout, viewport));
     return {
       node,
       center,
       layout,
       isFocus: node.id === focusId,
-      unitPx: Math.min(baseUnit, cap),
+      unitPx,
+      moonUnitPx: moonUnitFor(layout, unitPx),
     };
   });
 }
@@ -124,10 +188,8 @@ function bodyBoxes(planned: PlannedSystem, detail: MapSystemDetail): LabelBox[] 
   return planned.layout.placements.flatMap((placement) => {
     const body = bodies.get(placement.bodyId);
     if (!body) return [];
-    const at = {
-      x: planned.center.x + placement.x * planned.unitPx,
-      y: planned.center.y + placement.y * planned.unitPx,
-    };
+    const offset = bodyOffsetPx(planned, placement);
+    const at = { x: planned.center.x + offset.x, y: planned.center.y + offset.y };
     const block = bodyReadout(body);
     const top = at.y + bodyRadiusPx(body.kind === 'moon', planned.unitPx) + BODY_LABEL_GAP_PX;
     return [blockBox(`body:${body.id}`, at.x, top, block.widthChars, block.lineCount)];
