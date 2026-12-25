@@ -73,11 +73,19 @@ export function buildPwaManifest(base: string): PwaManifest {
   };
 }
 
+/** The other parts of a bundle, deployed beside the game (`scripts/bundle/`). */
+const BUNDLE_PART_SUBPATHS: readonly string[] = ['storybook', 'pybot-ide', 'pybot-docs'];
+
 /**
- * Subpaths under the base that are NOT the game and must hit the network: the deploy
- * workflows publish Storybook at `<base>storybook/`, the PyBot IDE at
- * `<base>pybot-ide/` and `<base>pybot-docs/` beside pybot-ide, so the offline app-shell
- * fallback must never answer for them (pybot-ide included).
+ * Sibling channels and the version switcher, deployed under the evergreen bundle's base:
+ * `dev/` (main), `prod/<version>/` (release snapshots) and `versions/` (the switcher page).
+ */
+const SITE_SUBPATHS: readonly string[] = ['dev', 'prod', 'versions'];
+
+/**
+ * Subpaths under the base that are NOT the game and must hit the network: the other parts
+ * of the bundle (`BUNDLE_PART_SUBPATHS`) and the sibling channels (`SITE_SUBPATHS`), so the
+ * offline app-shell fallback must never answer for them (pybot-ide included).
  * Without an entry here the service worker serves the game shell for those URLs
  * instead of the deployed static site.
  *
@@ -90,7 +98,7 @@ export function buildPwaManifest(base: string): PwaManifest {
  */
 export function navigateFallbackDenylist(base: string): RegExp[] {
   const escapedBase = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return ['storybook', 'pybot-ide', 'pybot-docs'].map(
+  return [...BUNDLE_PART_SUBPATHS, ...SITE_SUBPATHS].map(
     (subpath) => new RegExp(`^${escapedBase}${subpath}(/|$)`)
   );
 }

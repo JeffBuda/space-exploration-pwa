@@ -1,8 +1,8 @@
 import type { IdeProblem } from '../check/problems';
 import type { IdeElement } from './element';
+import { LANGUAGE_DOCS_URL } from '../reference/referenceData';
 
-const LANGUAGE_DOCS_URL = '/space-exploration-pwa/pybot-docs/LANGUAGE/';
-const LADDER_DOCS_URL = '/space-exploration-pwa/pybot-docs/LANGUAGE/#10-the-ladder-after-v1';
+const LADDER_DOCS_URL = `${LANGUAGE_DOCS_URL}#10-the-ladder-after-v1`;
 
 interface ProblemsPanelProps {
   readonly problems: readonly IdeProblem[];

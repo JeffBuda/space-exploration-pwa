@@ -2,12 +2,12 @@
 
 You can author and test PyBot scripts in two places:
 
-1. **[PyBot IDE](/space-exploration-pwa/pybot-ide/)** — a dedicated desktop web workbench with a CodeMirror 6 editor, live static checker, seeded simulator, dual fog/engine state viewer, and persistent script library.
+1. **[PyBot IDE](../../pybot-ide/)** — a dedicated desktop web workbench with a CodeMirror 6 editor, live static checker, seeded simulator, dual fog/engine state viewer, and persistent script library.
 2. **In-Game AutoPylot (`Comms → PyBot` & StarBot)** — run, pause, resume, test, and inspect scripts directly inside your live game session.
 
 ## 1. PyBot IDE Overview
 
-PyBot IDE is deployed alongside the game at `/space-exploration-pwa/pybot-ide/` in its own Vite bundle (`vite.pybot-ide.config.ts`) so desktop tooling adds zero bytes to the mobile PWA.
+PyBot IDE is deployed alongside the game at `pybot-ide/` in its own Vite bundle (`vite.pybot-ide.config.ts`) so desktop tooling adds zero bytes to the mobile PWA.
 
 ```text
 +----------------------------------------------------------------------------------+

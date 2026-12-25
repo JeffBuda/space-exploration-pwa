@@ -21,8 +21,9 @@ import {
 import { migrateSave } from '@/lib/saveMigrationChain';
 import { isValidLoanState } from '@/lib/saveLoanState';
 import { isValidColonyState } from '@/lib/saveColonyState';
+import { withStorageNamespace } from '@/lib/storageNamespace';
 
-const DB_NAME = 'space_idle_db';
+const DB_NAME = withStorageNamespace('space_idle_db');
 const STORE_NAME = 'gameState';
 const KEY = 'current_run';
 const VERSION = 1;

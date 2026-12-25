@@ -9,9 +9,10 @@ import {
 import type { OpenedLibrary, ScriptStore } from '../library/scriptStore';
 import { STARTER_SOURCE } from '../samples/starter';
 import { newScriptId } from './browser';
+import { ideDatabaseName } from './databaseName';
 import type { DbDatabase, DbFactory, DbOpenRequest, DbRequest, DbTransaction } from './libraryDb';
 
-export const LIBRARY_DATABASE = 'pybot-ide';
+export const LIBRARY_DATABASE = ideDatabaseName('pybot-ide');
 export const SCRIPTS_STORE = 'scripts';
 const ORDER_INDEX = 'byOrder';
 const STARTER_NAME = 'Starter script';

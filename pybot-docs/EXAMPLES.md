@@ -1,6 +1,6 @@
 # Example Scripts & Recipes
 
-Every script on this page uses **explicit imports** from **`pybot.v1`** (or **`pybot.v1.probe`** for Recon Probes and **`pybot.v1.freighter`** for Freighter Bots), obeys PyBot language and aliasing rules, and is **automatically verified** against the real PyBot static checker (`checkSource`) in the test suite. You can paste any of them directly into **[PyBot IDE](/space-exploration-pwa/pybot-ide/)** or **Comms → PyBot**.
+Every script on this page uses **explicit imports** from **`pybot.v1`** (or **`pybot.v1.probe`** for Recon Probes and **`pybot.v1.freighter`** for Freighter Bots), obeys PyBot language and aliasing rules, and is **automatically verified** against the real PyBot static checker (`checkSource`) in the test suite. You can paste any of them directly into **[PyBot IDE](../../pybot-ide/)** or **Comms → PyBot**.
 
 Active minigames are resolved automatically by the host via the seeded d100 roll while AutoPylot is active, so scripts never need minigame boilerplate.
 

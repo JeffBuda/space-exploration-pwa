@@ -116,10 +116,26 @@ describe('navigateFallbackDenylist', () => {
     expect(isDenied('/space-exploration-pwa/pybot-docs/index.html')).toBe(true);
   });
 
+  it('keeps the sibling channels and the version switcher out of the app-shell fallback', () => {
+    expect(isDenied('/space-exploration-pwa/dev')).toBe(true);
+    expect(isDenied('/space-exploration-pwa/dev/')).toBe(true);
+    expect(isDenied('/space-exploration-pwa/dev/storybook/')).toBe(true);
+    expect(isDenied('/space-exploration-pwa/prod/1.2.0/')).toBe(true);
+    expect(isDenied('/space-exploration-pwa/versions/')).toBe(true);
+  });
+
   it('still falls back to the game shell for every other in-scope path', () => {
     expect(isDenied('/space-exploration-pwa/')).toBe(false);
     expect(isDenied('/space-exploration-pwa/some/deep/link')).toBe(false);
     expect(isDenied('/space-exploration-pwa/storybook-not')).toBe(false);
     expect(isDenied('/space-exploration-pwa/pybot-not')).toBe(false);
+    expect(isDenied('/space-exploration-pwa/developer')).toBe(false);
+    expect(isDenied('/space-exploration-pwa/versions-not')).toBe(false);
+  });
+
+  it('follows a nested bundle base', () => {
+    const nested = navigateFallbackDenylist('/space-exploration-pwa/dev/');
+    expect(nested.some((re) => re.test('/space-exploration-pwa/dev/storybook/'))).toBe(true);
+    expect(nested.some((re) => re.test('/space-exploration-pwa/dev/'))).toBe(false);
   });
 });
