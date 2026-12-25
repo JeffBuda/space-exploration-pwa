@@ -155,7 +155,7 @@ export function handleCompleteInstall(state: GameState, action: GameAction): Gam
         elapsedSeconds: 0,
         ...INITIAL_FINANCIALS,
         colonies: [],
-        colonyEstablishment: null,
+        colonyEstablishments: [],
         milestones: INITIAL_MILESTONE_COUNTERS,
         unlockedAchievementIds: [],
         pybot: INITIAL_PYBOT_SLICE,

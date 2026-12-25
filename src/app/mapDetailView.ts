@@ -127,8 +127,9 @@ function detailKeys(state: GameState): readonly unknown[] {
     state.activeContracts,
     routeAnchorId(state),
     state.colonies,
-    state.colonyEstablishment?.bodyId,
-    state.colonyEstablishment && earnedProfitSharePct(state.colonyEstablishment.progressSeconds),
+    state.colonyEstablishments
+      .map((build) => `${build.bodyId}:${earnedProfitSharePct(build.progressSeconds)}`)
+      .join('|'),
   ];
 }
 

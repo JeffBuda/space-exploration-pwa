@@ -166,11 +166,10 @@ describe('colony establishment', () => {
 const CRITERION_LABELS: Record<ColonyCriterionId, string> = {
   orbiting: 'Orbiting this body',
   'no-colony': 'No colony on it yet',
-  'no-other-build': 'No other colony being built',
   funds: '500 CR upfront',
 };
 
-/** The four colony rules, each met unless it has a reason in `unmet`. */
+/** The three colony rules, each met unless it has a reason in `unmet`. */
 function criteriaWith(unmet: Partial<Record<ColonyCriterionId, string>> = {}): ColonyCriterion[] {
   return (Object.keys(CRITERION_LABELS) as ColonyCriterionId[]).map((id) => {
     const reason = unmet[id] ?? null;
@@ -245,7 +244,7 @@ describe('OrbitingActionDock', () => {
   it('a criterion not met: Establish Colony opens the criteria instead of building', async () => {
     const colony = colonyControls({
       criteria: criteriaWith({
-        'no-other-build': 'An establishment is already in progress on Drake e.',
+        funds: 'Establishing a colony costs 500 CR; you have 120 CR.',
       }),
     });
     render(
@@ -262,9 +261,9 @@ describe('OrbitingActionDock', () => {
     const dialog = screen.getByRole('dialog', { name: 'Mining colony' });
     expect(within(dialog).getByText(/profit share of the elements mined/)).toBeInTheDocument();
     expect(
-      within(dialog).getByText('An establishment is already in progress on Drake e.')
+      within(dialog).getByText('Establishing a colony costs 500 CR; you have 120 CR.')
     ).toBeInTheDocument();
-    expect(within(dialog).getAllByText('Met')).toHaveLength(3);
+    expect(within(dialog).getAllByText('Met')).toHaveLength(2);
     expect(within(dialog).getByText('Not yet')).toBeInTheDocument();
   });
 
@@ -319,7 +318,7 @@ describe('OrbitingActionDock', () => {
     expect(colony.onRemove).toHaveBeenCalledTimes(1);
   });
 
-  it('a build can be cancelled, and Keep it returns to the status without removing', async () => {
+  it('a build under way has no Cancel or Remove button, only Finish and Close', async () => {
     const status: ColonyStatusView = {
       kind: 'establishing',
       tier: 2,
@@ -338,11 +337,11 @@ describe('OrbitingActionDock', () => {
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Colony Status' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel build' }));
-    const confirm = screen.getByRole('dialog', { name: 'Cancel the colony on Earth?' });
-    await userEvent.click(within(confirm).getByRole('button', { name: 'Keep it' }));
+    const dialog = screen.getByRole('dialog', { name: 'Colony status: Earth' });
+    expect(within(dialog).getByRole('button', { name: 'Finish Colony' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /cancel/i })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Remove colony' })).not.toBeInTheDocument();
     expect(colony.onRemove).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog', { name: 'Colony status: Earth' })).toBeInTheDocument();
   });
 
   it('a build that is not finishable: Finish Colony in the status is disabled', async () => {

@@ -2501,27 +2501,28 @@ describe('colony actions', () => {
     const r = run(ready, SAMPLE_ACTIONS.ESTABLISH_COLONY);
     expect(r.gamePhase).toBe('ORBITING_BODY');
     expect(r.credits).toBe(ready.credits - cost);
-    expect(r.colonyEstablishment?.bodyId).toBe(SAFE.body.id);
-    expect(r.colonyEstablishment?.progressSeconds).toBe(0);
+    expect(r.colonyEstablishments).toEqual([
+      { bodyId: SAFE.body.id, progressSeconds: 0, establishedAtElapsedSeconds: r.elapsedSeconds },
+    ]);
     expect(r.colonies).toEqual([]);
     expect(r.financialLedger.at(-1)?.kind).toBe('COLONY_ESTABLISH');
   });
 
   it('ESTABLISH_COLONY needs no scan, but is refused when short on funds', () => {
     const unscanned = run(orbiting({ credits: cost }), SAMPLE_ACTIONS.ESTABLISH_COLONY);
-    expect(unscanned.colonyEstablishment?.bodyId).toBe(SAFE.body.id);
+    expect(unscanned.colonyEstablishments.map((b) => b.bodyId)).toEqual([SAFE.body.id]);
     const broke = run(
       orbiting({ scannedBodyIds: [SAFE.body.id], credits: 0 }),
       SAMPLE_ACTIONS.ESTABLISH_COLONY
     );
-    expect(broke.colonyEstablishment).toBeNull();
+    expect(broke.colonyEstablishments).toEqual([]);
     expect(broke.credits).toBe(0);
   });
 
   it('REMOVE_COLONY cancels a build and removes an active colony', () => {
     const building = run(ready, SAMPLE_ACTIONS.ESTABLISH_COLONY);
     const cancelled = run(building, SAMPLE_ACTIONS.REMOVE_COLONY);
-    expect(cancelled.colonyEstablishment).toBeNull();
+    expect(cancelled.colonyEstablishments).toEqual([]);
     expect(cancelled.financialLedger.at(-1)?.kind).toBe('COLONY_REMOVE');
     const done = run(run(building, tick(COLONY_CONSTANTS.FIRST_TIER_BUILD_SECONDS)), {
       type: 'FINISH_COLONY',
@@ -2537,7 +2538,7 @@ describe('colony actions', () => {
     const finished = run(state, SAMPLE_ACTIONS.FINISH_COLONY);
     expect(finished.colonies).toHaveLength(1);
     expect(finished.colonies[0].profitSharePct).toBe(COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT);
-    expect(finished.colonyEstablishment).toBeNull();
+    expect(finished.colonyEstablishments).toEqual([]);
     expect(finished.financialLedger.at(-1)?.kind).toBe('COLONY_ESTABLISH');
   });
 });

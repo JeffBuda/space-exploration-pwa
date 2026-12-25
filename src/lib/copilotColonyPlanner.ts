@@ -74,10 +74,9 @@ function buildLine(state: GameState, bodyId: string): string {
 
 /** "list colonies" / "ls colonies": every colony and build, read-only. */
 function planColoniesList(state: GameState): CopilotPlan {
-  const establishment = state.colonyEstablishment;
   const lines = [
     ...state.colonies.map((colony) => colonyLine(state, colony)),
-    ...(establishment ? [buildLine(state, establishment.bodyId)] : []),
+    ...state.colonyEstablishments.map((build) => buildLine(state, build.bodyId)),
   ];
   if (lines.length === 0) {
     return readOnlyPlan('List colonies', {

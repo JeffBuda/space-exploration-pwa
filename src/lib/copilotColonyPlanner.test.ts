@@ -72,11 +72,13 @@ describe('colony commands', () => {
   it('colony status: an in-progress establishment shows tier and time to next tier', () => {
     const state = {
       ...orbiting(),
-      colonyEstablishment: {
-        bodyId: 'sol-earth',
-        progressSeconds: 900,
-        establishedAtElapsedSeconds: 100,
-      },
+      colonyEstablishments: [
+        {
+          bodyId: 'sol-earth',
+          progressSeconds: 900,
+          establishedAtElapsedSeconds: 100,
+        },
+      ],
     };
     const plan = planCopilotCommand({ kind: 'colony_status' }, state);
     expect(plan.reply.text).toContain('Establishment in progress on Earth');
@@ -118,7 +120,7 @@ describe('colony commands', () => {
     const build = { bodyId: 'sol-earth', progressSeconds: 100, establishedAtElapsedSeconds: 0 };
     const plan = planCopilotCommand(
       { kind: 'colony_remove' },
-      orbiting({ colonyEstablishment: build })
+      orbiting({ colonyEstablishments: [build] })
     );
     expect(plan.actions).toEqual([{ type: 'REMOVE_COLONY', payload: { bodyId: 'sol-earth' } }]);
     expect(plan.summary).toContain('Cancel the colony build');
@@ -174,11 +176,13 @@ describe('colony commands', () => {
   it('finish colony: refuses below the 1% minimum', () => {
     const state = {
       ...orbiting(),
-      colonyEstablishment: {
-        bodyId: 'sol-earth',
-        progressSeconds: 300,
-        establishedAtElapsedSeconds: 100,
-      },
+      colonyEstablishments: [
+        {
+          bodyId: 'sol-earth',
+          progressSeconds: 300,
+          establishedAtElapsedSeconds: 100,
+        },
+      ],
     };
     const plan = planCopilotCommand({ kind: 'colony_finish' }, state);
     expect(plan.blocked).toContain('0%');
@@ -189,16 +193,32 @@ describe('colony commands', () => {
   it('finish colony: locks in at 1% after 600 seconds of establishment', () => {
     const state = {
       ...orbiting(),
-      colonyEstablishment: {
-        bodyId: 'sol-earth',
-        progressSeconds: 600,
-        establishedAtElapsedSeconds: 100,
-      },
+      colonyEstablishments: [
+        {
+          bodyId: 'sol-earth',
+          progressSeconds: 600,
+          establishedAtElapsedSeconds: 100,
+        },
+      ],
     };
     const plan = planCopilotCommand({ kind: 'colony_finish' }, state);
     expect(plan.blocked).toBeNull();
     expect(plan.actions).toEqual([{ type: 'FINISH_COLONY', payload: { bodyId: 'sol-earth' } }]);
     expect(plan.reply.text).toContain('1%');
+  });
+
+  it('list colonies: names every build under way, not only the first', () => {
+    const state = {
+      ...orbiting(),
+      colonyEstablishments: [
+        { bodyId: 'sol-earth', progressSeconds: 600, establishedAtElapsedSeconds: 0 },
+        { bodyId: 'sol-luna', progressSeconds: 0, establishedAtElapsedSeconds: 0 },
+      ],
+    };
+    const text = planCopilotCommand({ kind: 'colonies' }, state).reply.text;
+    expect(text).toContain('Earth');
+    expect(text).toContain('Luna');
+    expect(text.match(/building/g)).toHaveLength(2);
   });
 
   it('finish colony: refuses without an establishment', () => {
@@ -260,11 +280,13 @@ describe('colony phrases and replies', () => {
   it('lists a build that has not been finished, and names it as unfinished', () => {
     const state = {
       ...orbiting(),
-      colonyEstablishment: {
-        bodyId: 'sol-luna',
-        progressSeconds: 900,
-        establishedAtElapsedSeconds: 100,
-      },
+      colonyEstablishments: [
+        {
+          bodyId: 'sol-luna',
+          progressSeconds: 900,
+          establishedAtElapsedSeconds: 100,
+        },
+      ],
     };
     const plan = planCopilotCommand({ kind: 'colonies' }, state);
     expect(plan.reply.text).toContain('Mining colonies:');

@@ -64,11 +64,13 @@ describe('buildStarMapDetail', () => {
       colonies: [
         { bodyId: active.id, profitSharePct: 6, establishedAtElapsedSeconds: 0, totalProfitCr: 0 },
       ],
-      colonyEstablishment: {
-        bodyId: building.id,
-        progressSeconds: 1800,
-        establishedAtElapsedSeconds: 0,
-      },
+      colonyEstablishments: [
+        {
+          bodyId: building.id,
+          progressSeconds: 1800,
+          establishedAtElapsedSeconds: 0,
+        },
+      ],
     });
     const marks = Object.fromEntries(
       buildStarMapDetail(settled).systems.sol.bodies.map((b) => [b.id, b.colony])
@@ -78,14 +80,41 @@ describe('buildStarMapDetail', () => {
     expect(marks[bare.id]).toBeNull();
     const later = known({
       ...settled,
-      colonyEstablishment: {
-        bodyId: building.id,
-        progressSeconds: 4200,
-        establishedAtElapsedSeconds: 0,
-      },
+      colonyEstablishments: [
+        {
+          bodyId: building.id,
+          progressSeconds: 4200,
+          establishedAtElapsedSeconds: 0,
+        },
+      ],
     });
     const next = buildStarMapDetail(later).systems.sol.bodies.find((b) => b.id === building.id);
     expect(next?.colony).toEqual({ state: 'building', pct: 3 });
+  });
+
+  it('refreshes when a second build starts alongside the first', () => {
+    const [first, second] = jobBoard.universeBodies.sol;
+    const ids = Object.keys(jobBoard.universeNodes);
+    const one = known({
+      scannedSystemIds: ['sol'],
+      revealedNodeIds: ids,
+      colonyEstablishments: [
+        { bodyId: first.id, progressSeconds: 0, establishedAtElapsedSeconds: 0 },
+      ],
+    });
+    const marksOf = (state: ReturnType<typeof known>) =>
+      Object.fromEntries(
+        buildStarMapDetail(state).systems.sol.bodies.map((b) => [b.id, b.colony?.state ?? null])
+      );
+    expect(marksOf(one)[second.id]).toBeNull();
+    const two = known({
+      ...one,
+      colonyEstablishments: [
+        ...one.colonyEstablishments,
+        { bodyId: second.id, progressSeconds: 0, establishedAtElapsedSeconds: 0 },
+      ],
+    });
+    expect(marksOf(two)).toMatchObject({ [first.id]: 'building', [second.id]: 'building' });
   });
 
   it('expands only revealed systems that have been scanned', () => {

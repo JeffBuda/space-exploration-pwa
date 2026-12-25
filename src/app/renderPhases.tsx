@@ -23,7 +23,7 @@ import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScree
 import { SpaceportBankScreen } from '@/components/screens/SpaceportBankScreen';
 import { buildActiveLoanViews, buildBankView } from '@/app/bankView';
 import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
-import { progressToNextTier } from '@/engine/colony';
+import { establishmentOf, progressToNextTier } from '@/engine/colony';
 import { MiningScreen } from '@/components/screens/MiningScreen';
 import { SpaceportJobBoardScreen } from '@/components/contracts/SpaceportJobBoardScreen';
 import { type ProbesView } from '@/lib/probeView';
@@ -243,8 +243,8 @@ export function renderOrbitingBody(
   let establishmentTier = 0;
   let establishmentProgressPct = 0;
   let establishmentSecondsToNext = 0;
-  const establishment = state.colonyEstablishment;
-  if (establishment?.bodyId === bodyId) {
+  const establishment = establishmentOf(state, bodyId);
+  if (establishment) {
     const view = progressToNextTier(establishment);
     establishmentTier = view.tier;
     establishmentProgressPct = view.progressPct;
@@ -266,7 +266,7 @@ export function renderOrbitingBody(
       establishmentTier={establishmentTier}
       establishmentProgressPct={establishmentProgressPct}
       establishmentSecondsToNext={establishmentSecondsToNext}
-      establishing={establishment?.bodyId === bodyId}
+      establishing={establishment !== undefined}
       colony={colony ?? null}
       landerNotice={lostLandingNotice(state, bodyId)}
       scanNotice={lostScanNotice(state, bodyId)}

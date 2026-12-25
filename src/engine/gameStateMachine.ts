@@ -210,7 +210,7 @@ export function createInitialGameState(seed: string): GameState {
     debug: INITIAL_DEBUG,
     miningProgressSeconds: 0,
     colonies: [],
-    colonyEstablishment: null,
+    colonyEstablishments: [],
     pybot: INITIAL_PYBOT_SLICE,
     tutorial: INITIAL_TUTORIAL,
     hackBots: seedHackBots(universe),

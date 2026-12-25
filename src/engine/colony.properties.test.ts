@@ -67,8 +67,8 @@ describe('mining colony properties', () => {
               COLONY_CONSTANTS.MAX_PROFIT_SHARE_PCT
             );
           }
-          if (state.colonyEstablishment) {
-            expect(Number.isFinite(state.colonyEstablishment.progressSeconds)).toBe(true);
+          for (const build of state.colonyEstablishments) {
+            expect(Number.isFinite(build.progressSeconds)).toBe(true);
           }
         }
       }),
@@ -102,6 +102,6 @@ describe('colony establishment through the reducer', () => {
       type: 'TICK',
       payload: { deltaMs: 900_000, deltaSeconds: 900 },
     });
-    expect(ticked.colonyEstablishment?.progressSeconds).toBe(900);
+    expect(ticked.colonyEstablishments[0]?.progressSeconds).toBe(900);
   });
 });

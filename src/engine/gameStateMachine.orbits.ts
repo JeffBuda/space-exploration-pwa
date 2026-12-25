@@ -15,7 +15,7 @@ import { isValidAnchoredRoute, routeAnchorId, selectNodeInEditMode } from './rou
 import { bumpMilestone } from './milestoneTracker';
 import { recordDiscovery } from './discovery';
 import { codexVictoryOutcome, enterEndGame, recordLanding } from './financials';
-import { cumulativeTimeSeconds, earnedProfitSharePct, type ColonyEstablishment } from './colony';
+import { forfeitPartialBuildProgress } from './colony';
 
 // ── Orbiting body ────────────────────────────────────────────────────────────
 
@@ -90,32 +90,11 @@ export function handleAdvanceMining(state: GameState, mined: MinedUnits): GameSt
 
 export function handleTakeOff(state: GameState): GameState {
   if (state.gamePhase !== 'LANDED_MINING') return state;
-  const establishment = state.colonyEstablishment;
   const next =
-    establishment !== null && state.selectedBodyId === establishment.bodyId
-      ? forfeitPartialEstablishmentProgress(state, establishment)
-      : state;
+    state.selectedBodyId === null
+      ? state
+      : forfeitPartialBuildProgress(state, state.selectedBodyId);
   return { ...next, miningElement: null, miningProgressSeconds: 0, gamePhase: 'ORBITING_BODY' };
-}
-
-/**
- * Takeoff forfeits partial progress toward the next profit-share tier: completed tiers are
- * kept, anything below 1% cancels cleanly.
- */
-function forfeitPartialEstablishmentProgress(
-  state: GameState,
-  establishment: ColonyEstablishment
-): GameState {
-  const tier = earnedProfitSharePct(establishment.progressSeconds);
-  if (tier === 0) {
-    // Less than 1% earned: cancelling cleanly leaves no establishment behind.
-    return { ...state, colonyEstablishment: null };
-  }
-  // Forfeit partial progress toward the next tier; only completed tiers survive takeoff.
-  return {
-    ...state,
-    colonyEstablishment: { ...establishment, progressSeconds: cumulativeTimeSeconds(tier) },
-  };
 }
 
 // ── Codex victory ────────────────────────────────────────────────────────────

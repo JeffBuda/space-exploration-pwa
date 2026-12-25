@@ -1,7 +1,8 @@
 /**
  * Save shape for mining colonies: the migration that backfills `colonies` and
- * `colonyEstablishment` on older saves, and the check that a loaded save carries
- * them in a usable form. Pure, like the other save modules.
+ * `colonyEstablishments` on older saves (turning the retired single `colonyEstablishment` into a
+ * list), and the check that a loaded save carries them in a usable form. Pure, like the other
+ * save modules.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { isFiniteNumber, isRecord, type UnknownRecord } from './saveGuards';
@@ -39,23 +40,33 @@ function isSavedEstablishment(value: unknown): boolean {
   );
 }
 
-/** Colony fields for a save: unusable colonies are dropped, an unusable establishment becomes none. */
+/**
+ * Every build in a save: the `colonyEstablishments` list, or the one build a save from before
+ * builds could run side by side kept in `colonyEstablishment`.
+ */
+function savedBuilds(state: UnknownRecord): readonly unknown[] {
+  if (Array.isArray(state.colonyEstablishments)) return state.colonyEstablishments;
+  return state.colonyEstablishment === undefined ? [] : [state.colonyEstablishment];
+}
+
+/** Colony fields for a save: unusable colonies and unusable builds are dropped. */
 export function repairColonyFields(state: UnknownRecord): {
   readonly colonies: readonly unknown[];
-  readonly colonyEstablishment: unknown;
+  readonly colonyEstablishments: readonly unknown[];
 } {
   const colonies = Array.isArray(state.colonies) ? state.colonies.map(withProfitTotal) : [];
   return {
     colonies: colonies.filter(isSavedColony),
-    colonyEstablishment: isSavedEstablishment(state.colonyEstablishment)
-      ? state.colonyEstablishment
-      : null,
+    colonyEstablishments: savedBuilds(state).filter(isSavedEstablishment),
   };
 }
 
 /** A loaded save's colony fields are present and well formed (the migration has already run). */
 export function isValidColonyState(state: Partial<GameState>): boolean {
-  const establishmentOk =
-    state.colonyEstablishment === null || isSavedEstablishment(state.colonyEstablishment);
-  return Array.isArray(state.colonies) && state.colonies.every(isSavedColony) && establishmentOk;
+  return (
+    Array.isArray(state.colonies) &&
+    state.colonies.every(isSavedColony) &&
+    Array.isArray(state.colonyEstablishments) &&
+    state.colonyEstablishments.every(isSavedEstablishment)
+  );
 }

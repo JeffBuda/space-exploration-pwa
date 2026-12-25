@@ -166,16 +166,30 @@ describe('debug colonies', () => {
           totalProfitCr: 0,
         },
       ],
-      colonyEstablishment: {
-        bodyId: 'sol-earth',
-        progressSeconds: 10,
-        establishedAtElapsedSeconds: 0,
-      },
+      colonyEstablishments: [
+        {
+          bodyId: 'sol-earth',
+          progressSeconds: 10,
+          establishedAtElapsedSeconds: 0,
+        },
+      ],
     });
     const text = replyOf('debug colonies', state);
     expect(text).toContain('2 systems with a colony:');
     expect(text).toContain('- Ghost (ghost): Ghost Prime (ghost-1, 7% profit share)');
     expect(text).toContain('- Sol (sol): Earth (sol-earth, being established)');
+  });
+
+  it('lists every build under way as being established', () => {
+    const state = sector({
+      colonyEstablishments: [
+        { bodyId: 'sol-earth', progressSeconds: 10, establishedAtElapsedSeconds: 0 },
+        { bodyId: 'ghost-1', progressSeconds: 0, establishedAtElapsedSeconds: 0 },
+      ],
+    });
+    const text = replyOf('debug colonies', state);
+    expect(text).toContain('Earth (sol-earth, being established)');
+    expect(text).toContain('Ghost Prime (ghost-1, being established)');
   });
 
   it('says so when no system has one', () => {

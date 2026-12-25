@@ -98,12 +98,14 @@ function colonyItems(state: GameState): readonly BadgeItem[] {
     const line = `${bodyNameOf(state, colony.bodyId)} · ${colony.profitSharePct}% share · ${earned}`;
     return [{ nodeId, kind: 'colony', tone: 'success', line }];
   });
-  const building = state.colonyEstablishment;
-  const nodeId = building ? bodySystemId(state, building.bodyId) : undefined;
-  if (!building || nodeId === undefined) return active;
-  const share = earnedProfitSharePct(building.progressSeconds);
-  const line = `${bodyNameOf(state, building.bodyId)} · building · ${share}% share so far`;
-  return [...active, { nodeId, kind: 'colony', tone: 'warning', line }];
+  const building = state.colonyEstablishments.flatMap((build): BadgeItem[] => {
+    const nodeId = bodySystemId(state, build.bodyId);
+    if (nodeId === undefined) return [];
+    const share = earnedProfitSharePct(build.progressSeconds);
+    const line = `${bodyNameOf(state, build.bodyId)} · building · ${share}% share so far`;
+    return [{ nodeId, kind: 'colony', tone: 'warning', line }];
+  });
+  return [...active, ...building];
 }
 
 const BOT_TONE: Readonly<Record<HackBotStatus, MapBadgeTone>> = {

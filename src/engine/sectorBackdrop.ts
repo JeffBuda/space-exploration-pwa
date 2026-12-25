@@ -1,11 +1,13 @@
 /**
  * Distant-sky backdrop for the far Star Map, drawn over the revealed galaxy only. Every revealed
  * system and every charted lane between two revealed systems is a region: a disc of
- * `BACKDROP_HALO_LY` around the system, or a capsule of that radius along the lane. Each region
- * gets an even scatter of dim specks and a few galaxies; the rest of the sky is plain black, and
- * unknown space stays empty. Rings and spokes reach out to the first ring that holds the farthest
- * revealed point. Pure function of `originalSeed` and the revealed galaxy, so the sky is fixed for
- * the whole save. Coordinates are map light-years from Sol.
+ * `BACKDROP_HALO_LY` around the system, or a capsule of that radius along the lane. The union of
+ * the regions is a thin, irregular band that hugs the revealed systems. Each region gets an even
+ * scatter of dim specks and a few galaxies at a fixed density per square light-year; the rest of
+ * the sky is plain black, and unknown space stays empty. Rings and spokes reach out to the first
+ * ring that holds the farthest revealed point plus `BACKDROP_REACH_MARGIN_LY`. Pure function of
+ * `originalSeed` and the revealed galaxy, so the sky is fixed for the whole save. Coordinates are
+ * map light-years from Sol.
  */
 import { UNIVERSE_LAYOUT } from './constants';
 import { createScopedRng } from './codexNaming';
@@ -63,12 +65,15 @@ export const BACKDROP_MAX_RINGS = 24;
 /** One radial line every 10 degrees. */
 export const BACKDROP_SPOKE_COUNT = 36;
 const SPOKE_STEP = (Math.PI * 2) / BACKDROP_SPOKE_COUNT;
-/** How far a revealed system's sky reaches: 20 travel LY, in map LY. */
-export const BACKDROP_HALO_LY = 20 * UNIVERSE_LAYOUT.MAP_LY_PER_TRAVEL_LY;
-const HALO_AREA = Math.PI * BACKDROP_HALO_LY * BACKDROP_HALO_LY;
-/** Expected counts per halo-sized disc of area. */
-const SPECKS_PER_DISC = 20;
-const GALAXIES_PER_DISC = 0.4;
+/** How far a revealed system's sky reaches: 8 travel LY, in map LY. */
+export const BACKDROP_HALO_LY = 8 * UNIVERSE_LAYOUT.MAP_LY_PER_TRAVEL_LY;
+/** The compass rings run this far past the farthest revealed system, in map LY. */
+export const BACKDROP_REACH_MARGIN_LY = 20 * UNIVERSE_LAYOUT.MAP_LY_PER_TRAVEL_LY;
+/** Area of the 20-travel-LY disc the sky was first tuned on, in square map LY. */
+const TUNING_DISC_AREA = Math.PI * BACKDROP_REACH_MARGIN_LY * BACKDROP_REACH_MARGIN_LY;
+/** Expected specks per square map LY: twice the first tuning's 20 per tuning disc. */
+const SPECKS_PER_SQ_LY = 40 / TUNING_DISC_AREA;
+const GALAXIES_PER_SQ_LY = 0.4 / TUNING_DISC_AREA;
 
 const between = (rng: () => number, min: number, max: number): number => min + rng() * (max - min);
 
@@ -105,15 +110,14 @@ interface Scenery {
 function regionScenery(originalSeed: string, region: Region): Scenery {
   const rng = createScopedRng(`${originalSeed}::sky::${region.key}`);
   const length = Math.hypot(region.to.x - region.from.x, region.to.y - region.from.y);
-  const discs =
-    (Math.PI * BACKDROP_HALO_LY * BACKDROP_HALO_LY + 2 * BACKDROP_HALO_LY * length) / HALO_AREA;
-  const specks = Array.from({ length: countNear(rng, SPECKS_PER_DISC * discs) }, () => ({
+  const area = Math.PI * BACKDROP_HALO_LY * BACKDROP_HALO_LY + 2 * BACKDROP_HALO_LY * length;
+  const specks = Array.from({ length: countNear(rng, SPECKS_PER_SQ_LY * area) }, () => ({
     ...regionPoint(rng, region),
     radiusPx: between(rng, 0.3, 0.9),
     opacity: 0.08 + 0.4 * Math.pow(rng(), 3),
     tint: pickTint(rng),
   }));
-  const galaxies = Array.from({ length: countNear(rng, GALAXIES_PER_DISC * discs) }, () => ({
+  const galaxies = Array.from({ length: countNear(rng, GALAXIES_PER_SQ_LY * area) }, () => ({
     ...regionPoint(rng, region),
     radiusPx: between(rng, 1.2, 2.4),
     axisRatio: between(rng, 0.3, 0.7),
@@ -145,7 +149,10 @@ export function buildSectorBackdrop(
     ...lanes.map((lane) => ({ key: lane.id, from: lane.from, to: lane.to })),
   ];
   const scenery = regions.map((region) => regionScenery(originalSeed, region));
-  const farthest = Math.max(0, ...anchors.map((a) => Math.hypot(a.x, a.y) + BACKDROP_HALO_LY));
+  const farthest = Math.max(
+    0,
+    ...anchors.map((a) => Math.hypot(a.x, a.y) + BACKDROP_REACH_MARGIN_LY)
+  );
   const rings = backdropRings(farthest);
   const spokeOffset = createScopedRng(`${originalSeed}::sky-spokes`)() * SPOKE_STEP;
   return {
