@@ -11,6 +11,7 @@ import { planFlightCommand } from './copilotFlightPlanner';
 import { planEnergyLog, planInfoCommand } from './copilotInfoPlanner';
 import { planFinanceCommand } from './copilotFinancePlanner';
 import { planColonyCommand, isColonyCommand } from './copilotColonyPlanner';
+import { isDebugCommand, planDebugCommand } from './copilotDebugPlanner';
 import { isHackCommand, planHackCommand } from './copilotHackPlanner';
 import { planLoanCommand } from './copilotLoanPlanner';
 import { planInspectCommand } from './copilotInspectPlanner';
@@ -143,6 +144,7 @@ export function planCopilotCommand(
     return planFinanceCommand(command, state);
   if (isColonyCommand(command)) return planColonyCommand(command, state);
   if (isHackCommand(command)) return planHackCommand(command, state);
+  if (isDebugCommand(command)) return planDebugCommand(command, state);
   if (command.kind === 'element_price') return planElementPrice(command, state);
   if (command.kind === 'exits') return planExits(state);
   if (command.kind === 'energy_log') return planEnergyLog(state);

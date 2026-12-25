@@ -15,4 +15,5 @@ export const REFERENCE_GROUPS: readonly ReferenceGroup[] = [
   'Inspection',
   'Questions and advice',
   'Conversation',
+  'Debug',
 ];

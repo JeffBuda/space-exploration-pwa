@@ -146,6 +146,7 @@ const PAYLOAD_ARBS: Readonly<Record<ActionType, fc.Arbitrary<unknown>>> = {
   DEBUG_SET_BANKRUPTCY_LIMIT: fc.record({ limitCredits: hostileNumber }),
   DEBUG_SET_CREDITS: fc.record({ credits: hostileNumber }),
   DEBUG_SET_ENERGY: fc.record({ energy: hostileNumber }),
+  DEBUG_MOVE_PLAYER: fc.record({ placeId: hostileText }),
   DEBUG_SET_MINIGAME_PARAM: hostileAny,
   DEBUG_RESET_MINIGAME_PARAMS: fc.oneof(noPayload, fc.record({ kind: knownOr(MINIGAME_KINDS) })),
   START_MINIGAME: fc.record({ kind: knownOr(MINIGAME_KINDS) }),

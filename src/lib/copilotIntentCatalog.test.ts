@@ -63,11 +63,21 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   'pybot_log',
   'pybot_help',
   'pybot_open',
+  // Tester kinds are built by `copilotDebugParser`, which claims a line that opens with "debug".
+  'debug_help',
+  'debug_freighters',
+  'debug_colonies',
+  'debug_find_element',
+  'debug_move',
   // The whole-line commands (`time`, `route`, `clear`…) are matched by their own table, not a verb.
   ...EXACT_COMMANDS.map((entry) => entry.command.kind),
 ]);
 
 const READ_ONLY_IDS = [
+  'debug_help',
+  'debug_list_freighters',
+  'debug_list_colonies',
+  'debug_find_element',
   'read_bot_script',
   'list_hacked_bots',
   'read_bot_status',
@@ -128,6 +138,7 @@ const READ_ONLY_IDS = [
 ] as const;
 
 const MUTATING_IDS = [
+  'debug_move_player',
   'new_course',
   'navigate_to',
   'deselect_route',

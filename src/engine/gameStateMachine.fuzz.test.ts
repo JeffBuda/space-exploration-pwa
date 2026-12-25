@@ -423,6 +423,12 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
     type: 'DEBUG_SET_ENERGY',
     payload: { energy: i.junk ? -i.b : i.b % (s.maxEnergy + 1) },
   }),
+  DEBUG_MOVE_PLAYER: ({ i, s }) => ({
+    type: 'DEBUG_MOVE_PLAYER',
+    payload: {
+      placeId: i.junk ? 'no-such-place' : pick(Object.keys(s.universeNodes), i.a, 'sol'),
+    },
+  }),
   DEBUG_SET_MINIGAME_PARAM: ({ i }) => ({
     type: 'DEBUG_SET_MINIGAME_PARAM',
     payload: {

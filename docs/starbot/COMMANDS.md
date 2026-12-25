@@ -249,6 +249,16 @@ same thing; the first is the canonical form.
 | **picture**<br>chat | Sends an emoji "picture". | — | Not a game order. | `give me a picture` · `make a picture of a cat` · `generate a picture` |
 | **bad robot**<br>chat | A rude reply. | — | Not a game order. | `bad` · `bad robot` |
 
+## Debug
+
+| Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
+| --- | --- | --- | --- | --- |
+| **debug help**<br>`debug_help` | Lists the debug commands. | — | No. Answers at once. | `debug` · `debug help` |
+| **debug freighters**<br>`debug_freighters` | Lists every freighter in the sector, hacked or not, with the id of the system it is docked at or flying between. | — | No. Answers at once. | `debug freighters` · `debug list freighters` · `debug bots` |
+| **debug colonies**<br>`debug_colonies` | Lists the systems that have a colony, or are building one, with the body in each. | — | No. Answers at once. | `debug colonies` · `debug list colonies` · `debug which systems have colonies` |
+| **debug find element**<br>`debug_find_element` | Lists every system, revealed or not, that has the element on a body, with the bodies that hold it. | — | No. Answers at once. | `debug find iron` · `debug systems with iron` · `debug where is Fe` |
+| **debug move**<br>`debug_move` | Puts the ship at any system, or in orbit of any planet or moon, revealed or not, at no cost. It marks the run as having used debug commands. Name a body alone, or with its system ("debug move luna in sol"). | `DEBUG_MOVE_PLAYER` | No. Runs at once. | `debug move kepler-186` · `debug move to Kepler-186` · `debug teleport kepler-186` · `debug move player to kepler-186` |
+
 ## Not understood yet
 
 These look like commands, and some are listed as examples in the intent catalog, but StarBot does not

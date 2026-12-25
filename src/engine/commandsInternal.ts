@@ -10,6 +10,7 @@ export const INTERNAL_COMMANDS = {
     args: ['isStandalone', 'existingRun'],
   },
   CONTINUE_ENDLESS_MODE: { callers: ['ui', 'starbot'], risk: 'navigate', args: [] },
+  DEBUG_MOVE_PLAYER: { callers: ['starbot'], risk: 'internal', args: ['placeId'] },
   DEBUG_RESET_MINIGAME_PARAMS: { callers: ['ui'], risk: 'internal', args: ['kind', 'paramId'] },
   DEBUG_SET_BANKRUPTCY_LIMIT: { callers: ['ui'], risk: 'internal', args: ['limitCredits'] },
   DEBUG_SET_CREDITS: { callers: ['ui'], risk: 'internal', args: ['credits'] },

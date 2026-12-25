@@ -41,6 +41,7 @@ import {
 } from './copilotConversation';
 import type { ContractListOrder } from './copilotContractIntents';
 import { openElementAnswer } from './copilotElementAnswer';
+import { isDebugLine } from './copilotDebugParser';
 import { planCompoundRequest } from './copilotCompound';
 import { compoundStep } from './copilotCompoundStep';
 import { adviceStep, NO_ADVISOR } from './copilotAdviceStep';
@@ -203,7 +204,7 @@ function referenceStep(
   nowMs: number,
   advisor: CopilotAdvisor
 ): CopilotStep {
-  if (matchExactCommand(input) !== null) {
+  if (matchExactCommand(input) !== null || isDebugLine(input)) {
     return runText(withoutOptions(session), input, input, state, nowMs, advisor);
   }
   const element = openElementAnswer(input, session.context, state);
@@ -257,10 +258,11 @@ function runText(
   nowMs: number,
   advisor: CopilotAdvisor
 ): CopilotStep {
-  const compound = planCompoundRequest(text, state, nowMs);
+  const debug = isDebugLine(text);
+  const compound = debug ? null : planCompoundRequest(text, state, nowMs);
   if (compound) return compoundStep(session, input, text, compound, state, nowMs);
   const normalized = normalizeCopilotInput(text);
-  const onboarding = detectOnboardingCommand(text) !== null;
+  const onboarding = debug || detectOnboardingCommand(text) !== null;
 
   // Questions, suggestions, negations and conditionals are unsafe speech acts:
   // they are answered or clarified, never turned into a mutation proposal.

@@ -38,6 +38,7 @@ export type ReferenceGroup =
   | 'Flight'
   | 'Surface and mining'
   | 'Hacked bots'
+  | 'Debug'
   | 'Port and trading'
   | 'Probes'
   | 'AutoPylot'

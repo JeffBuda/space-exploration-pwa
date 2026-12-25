@@ -41,6 +41,7 @@ const DIRECT_CHANGE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'pybot_orders',
   'pybot_pause',
   'pybot_resume',
+  'debug_move',
 ]);
 
 /**

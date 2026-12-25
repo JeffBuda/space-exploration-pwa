@@ -85,6 +85,7 @@ import {
   createDebugHandlers,
   markDebugCommandUsed,
 } from './gameStateMachine.minigameDebug';
+import { handleDebugMovePlayer } from './gameStateMachine.debugMove';
 import type { EngineEnv } from './engineEnv';
 import {
   handleAcknowledgePirateLoss,
@@ -250,6 +251,10 @@ const envFreeHandlers: HandlerTable = {
   ...COMMS_HANDLERS,
   DEBUG_SET_CREDITS: (state, action) => handleDebugSetCredits(state, action),
   DEBUG_SET_ENERGY: (state, action) => handleDebugSetEnergy(state, action),
+  DEBUG_MOVE_PLAYER: (state, action) =>
+    action.type === 'DEBUG_MOVE_PLAYER'
+      ? handleDebugMovePlayer(state, action.payload.placeId)
+      : state,
   DEBUG_SET_BANKRUPTCY_LIMIT: (state, action) => handleDebugSetBankruptcyLimit(state, action),
   COMPLETE_INSTALL: (state, action) => handleCompleteInstall(state, action),
   SELECT_BODY: (state, action) => handleSelectBody(state, action),

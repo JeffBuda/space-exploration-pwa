@@ -22,6 +22,7 @@ export const INTENT_LEDGER: Record<GameAction['type'], LedgerEntry> = {
   DEBUG_SET_BANKRUPTCY_LIMIT: 'internal',
   DISMISS_FINANCIAL_ALERT: 'internal',
   DEBUG_SET_ENERGY: 'internal',
+  DEBUG_MOVE_PLAYER: 'internal',
   DEBUG_SET_MINIGAME_PARAM: 'internal',
   DEBUG_RESET_MINIGAME_PARAMS: 'internal',
   DEBUG_START_MINIGAME: 'internal',
