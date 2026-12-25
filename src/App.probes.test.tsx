@@ -254,13 +254,13 @@ describe('probe retirement report in the help slot', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'DISMISS_PROBE_NOTICE' });
   });
 
-  it('dismissing restores the Next strip', async () => {
+  it('keeps the Next? pill in the HUD while the report is up, and dismissing clears the report', async () => {
     renderLiveApp({ latestRetiredProbeNotice: NOTICE });
     expect(screen.getByTestId('help-bar')).toHaveTextContent(REPORT);
-    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
+    expect(screen.getByTestId('hud-next-button')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss probe report' }));
-    expect(screen.getByTestId('objective-strip')).toHaveTextContent('NEXT');
-    expect(screen.queryByRole('button', { name: 'Dismiss probe report' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('help-bar')).not.toBeInTheDocument();
+    expect(screen.getByTestId('hud-next-button')).toBeInTheDocument();
   });
 
   it('a contract expiry warning outranks the probe report', () => {

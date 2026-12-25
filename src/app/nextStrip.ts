@@ -1,6 +1,6 @@
 import { lookup } from '@/lib/records';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
-import type { ObjectiveStripProps } from '@/components/elements/ObjectiveStrip';
+import type { NextStepProps } from '@/components/layout/NextStepModal';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { knownMapOf } from '@/playkit/autopilot/advisor';
 import { pathTo } from '@/playkit/autopilot/graph';
@@ -114,7 +114,7 @@ function pressFor(tap: StripTap, handlers: StripHandlers): () => void {
 export function resolveNextStrip(
   state: GameState,
   handlers: StripHandlers
-): ObjectiveStripProps | undefined {
+): NextStepProps | undefined {
   if (state.gamePhase === 'INSTALL_GATE') return undefined;
   if (state.minigames.pendingResult) {
     return {
@@ -154,7 +154,7 @@ export function resolveNextStrip(
 export function resolveAwayNextStrip(
   state: GameState,
   handlers: StripHandlers
-): ObjectiveStripProps | undefined {
+): NextStepProps | undefined {
   const kind = nextObjective(state).kind;
   if (kind === 'TRAVEL_TO' || kind === 'END_GAME') return undefined;
   return resolveNextStrip(state, handlers);

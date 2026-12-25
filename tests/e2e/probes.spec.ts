@@ -145,6 +145,6 @@ test.describe('Unmanned probes', () => {
 
     await tap(close);
     await expect(close).toHaveCount(0);
-    await expect(page.getByTestId('objective-strip')).toBeVisible();
+    await expect(page.getByTestId('hud-next-button')).toBeVisible();
   });
 });

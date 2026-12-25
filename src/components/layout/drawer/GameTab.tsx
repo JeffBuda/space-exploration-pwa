@@ -37,7 +37,7 @@ interface HelpBarToggleProps {
   onToggleShowHelpBar: () => void;
 }
 
-/** Shows or hides the read-only help bar above every screen's action dock. */
+/** Shows or hides the HUD `Next?` pill on every screen. */
 function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps) {
   if (!isControlEnabled('game.show-help-bar', false)) return null;
   return (
@@ -50,7 +50,7 @@ function HelpBarToggle({ showHelpBar, onToggleShowHelpBar }: HelpBarToggleProps)
         ariaChecked={showHelpBar}
       />
       <p data-ux-critical className="text-label text-muted-foreground">
-        Shows the next suggested step above the action bar.
+        Shows the Next? pill in the top bar: the next suggested step and why it matters.
       </p>
     </>
   );

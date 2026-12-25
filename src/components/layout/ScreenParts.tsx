@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { TopHudBar } from '@/components/game/TopHudBar';
 import { HelpSlot, type HelpSlotProps } from '@/components/layout/HelpSlot';
+import { NextStepPill, type NextStepProps } from '@/components/layout/NextStepPill';
 import type { HudStats } from '@/lib/hudStats';
 import {
   BottomDrawer,
@@ -106,7 +107,6 @@ export function ScreenColumn({
   chromeless,
   hideDrawer,
   keyboardOpen,
-  nextStrip,
   helpAlert,
   actionDock,
   drawer,
@@ -116,7 +116,7 @@ export function ScreenColumn({
       <ScreenMain covered={chromeless ? false : covered}>{children}</ScreenMain>
       {chromeless ? null : (
         <>
-          <HelpSlot nextStrip={nextStrip} helpAlert={helpAlert} covered={covered} />
+          <HelpSlot helpAlert={helpAlert} />
           {actionDock ? (
             <div
               data-testid="screen-action-dock"
@@ -155,6 +155,8 @@ interface StatusSlotProps {
   tutorial?: ScreenTutorial;
   /** Expanded drawer tab guidance overriding `screenHelp`; omitted when collapsed. */
   tabHelp?: ScreenHelpContent;
+  /** The next step behind the `Next?` pill; omitted hides the pill. */
+  nextStrip?: NextStepProps;
 }
 
 /**
@@ -180,14 +182,17 @@ export function StatusSlot(props: StatusSlotProps) {
   const { open, setOpen } = useScreenHelpOpen(screenHelp.id, dueId);
   if (props.chromeless) return null;
   const help = (
-    <ScreenHelpButton
-      content={screenHelp}
-      title={props.hudTitle ?? props.displaySystemName}
-      tabHelp={props.tabHelp}
-      open={open}
-      onOpenChange={setOpen}
-      tutorial={tutorial}
-    />
+    <span className="flex shrink-0 items-center gap-1">
+      {props.nextStrip ? <NextStepPill step={props.nextStrip} /> : null}
+      <ScreenHelpButton
+        content={screenHelp}
+        title={props.hudTitle ?? props.displaySystemName}
+        tabHelp={props.tabHelp}
+        open={open}
+        onOpenChange={setOpen}
+        tutorial={tutorial}
+      />
+    </span>
   );
   return (
     <ScreenStatusBarSlot

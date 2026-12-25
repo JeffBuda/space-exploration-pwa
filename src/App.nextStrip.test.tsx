@@ -1,7 +1,7 @@
 /**
- * Next strip end to end through the App shell (jsdom): shown above the action dock by
- * default, driven by game state, hidden on the install gate, and hidden/shown by the
- * Game tab's 'Show Next Step' toggle.
+ * The Next? pill end to end through the App shell (jsdom): in the HUD by default, driven by
+ * game state, hidden on the install gate, and hidden/shown by the Game tab's 'Show Next Step'
+ * toggle. Tapping it opens the modal that names the step.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
@@ -34,26 +34,38 @@ function renderPhase(gamePhase: GamePhase) {
   render(<App />);
 }
 
-describe('Next strip', () => {
-  it('shows a state-derived step above the action dock by default', () => {
+describe('Next? pill', () => {
+  it('sits in the HUD by default and opens a modal naming the state-derived step', async () => {
     renderPhase('STAR_SYSTEM_HUB');
-    const strip = screen.getByTestId('objective-strip');
-    expect(strip).toHaveTextContent('NEXT');
-    expect(strip.nextElementSibling).toBe(screen.getByTestId('screen-action-dock'));
+    const pill = screen.getByTestId('hud-next-button');
+    expect(screen.getByTestId('top-hud-bar')).toContainElement(pill);
+    expect(pill).toHaveTextContent('Next?');
+    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
+    const title = (pill.getAttribute('aria-label') ?? '').replace(/^Next step: /, '');
+    expect(title).not.toBe('');
+    await userEvent.click(pill);
+    expect(screen.getByRole('dialog', { name: title })).toBeInTheDocument();
   });
 
-  it('Game tab: hides and re-shows the strip', async () => {
+  it('takes no row between the screen and the action dock', () => {
+    renderPhase('STAR_SYSTEM_HUB');
+    expect(screen.getByTestId('screen-main').nextElementSibling).toBe(
+      screen.getByTestId('screen-action-dock')
+    );
+  });
+
+  it('Game tab: hides and re-shows the pill', async () => {
     renderPhase('STAR_SYSTEM_HUB');
     const sheet = await openGameTabPanel('Game');
     const toggle = await within(sheet).findByRole('switch', { name: 'Show Next Step' });
     await userEvent.click(toggle);
-    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('hud-next-button')).not.toBeInTheDocument();
     await userEvent.click(toggle);
-    expect(screen.getByTestId('objective-strip')).toBeInTheDocument();
+    expect(screen.getByTestId('hud-next-button')).toBeInTheDocument();
   });
 
   it('is not shown on the install gate', () => {
     renderPhase('INSTALL_GATE');
-    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('hud-next-button')).not.toBeInTheDocument();
   });
 });
