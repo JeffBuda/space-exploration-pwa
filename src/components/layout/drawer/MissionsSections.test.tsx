@@ -75,6 +75,23 @@ describe('NextSection', () => {
     expect(onGo).toHaveBeenCalledWith('kep');
   });
 
+  it('completes a due delivery from the Next sub-tab, and only where it can be handed in', async () => {
+    const onComplete = vi.fn();
+    const ready = deliveryItem({ atDestination: true });
+    render(<NextSection viewModel={VIEW} contracts={[ready]} onComplete={onComplete} />);
+    await userEvent.click(screen.getByRole('button', { name: /^Complete Delivery/ }));
+    expect(onComplete).toHaveBeenCalledWith(ready.contract.id);
+  });
+
+  it('leaves a contract bound elsewhere, or a Next sub-tab without a handler, with no button', () => {
+    const { rerender } = render(
+      <NextSection viewModel={VIEW} contracts={[deliveryItem()]} onComplete={vi.fn()} />
+    );
+    expect(screen.queryByRole('button', { name: /^Complete Delivery/ })).not.toBeInTheDocument();
+    rerender(<NextSection viewModel={VIEW} contracts={[deliveryItem({ atDestination: true })]} />);
+    expect(screen.queryByRole('button', { name: /^Complete Delivery/ })).not.toBeInTheDocument();
+  });
+
   it('shows Where next? only when the shell can plot a route', () => {
     const { rerender } = render(<NextSection viewModel={VIEW} whereNext={[PICK]} />);
     expect(screen.queryByRole('region', { name: 'Where next?' })).not.toBeInTheDocument();

@@ -6,6 +6,7 @@ import { renderDrawerPanel, type BottomDrawerTabData } from './drawerPanels';
 import { noop } from '@/lib/noop';
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
 import { selectAchievementsViewModel } from '@/lib/achievements';
+import { deliveryItem } from '@/test/deliveryItem';
 
 const debugData = (onStart: (kind: MinigameKind) => void): BottomDrawerTabData => ({
   minigameDebug: {
@@ -65,5 +66,38 @@ describe('the Missions panels in the flat drawer', () => {
     render(<>{renderDrawerPanel('elements', MISSIONS, noop)}</>);
     expect(screen.getByRole('region', { name: 'Discovery Codex' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Where next?' })).not.toBeInTheDocument();
+  });
+});
+
+describe('delivery and probes in the drawer panels', () => {
+  const ready = deliveryItem({ atDestination: true });
+  const dataWith = (onCompleteContract = vi.fn()): BottomDrawerTabData => ({
+    contracts: [ready],
+    onCompleteContract,
+    probeLaunch: {
+      owned: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
+      activeCount: 0,
+      getLaunchError: () => null,
+      onLaunch: vi.fn(),
+    },
+  });
+
+  it('hands a due delivery in from Missions ▸ Next', async () => {
+    const onComplete = vi.fn();
+    render(<>{renderDrawerPanel('next', dataWith(onComplete), noop)}</>);
+    await userEvent.click(screen.getByRole('button', { name: /^Complete Delivery/ }));
+    expect(onComplete).toHaveBeenCalledWith(ready.contract.id);
+  });
+
+  it('hands a due delivery in from the desktop Goals panel, where Next has no tab of its own', async () => {
+    const onComplete = vi.fn();
+    render(<>{renderDrawerPanel('achievements', dataWith(onComplete), noop)}</>);
+    await userEvent.click(screen.getByRole('button', { name: /^Complete Delivery/ }));
+    expect(onComplete).toHaveBeenCalledWith(ready.contract.id);
+  });
+
+  it('shows the probes in the Hold panel', () => {
+    render(<>{renderDrawerPanel('cargo', dataWith(), noop)}</>);
+    expect(screen.getByRole('region', { name: 'Probes' })).toBeInTheDocument();
   });
 });

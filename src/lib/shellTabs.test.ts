@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   SHELL_SUBTABS,
+  deckPanelFor,
   SHELL_TABS,
   panelForShellTab,
   shellTabFor,
@@ -64,5 +65,19 @@ describe('shell tabs', () => {
       'hold',
       'comms',
     ]);
+  });
+});
+
+describe('the desktop rail', () => {
+  it('shows the one Goals panel where the phone has Milestones, Next and Elements', () => {
+    expect(deckPanelFor('next')).toBe('achievements');
+    expect(deckPanelFor('elements')).toBe('achievements');
+    expect(deckPanelFor('achievements')).toBe('achievements');
+  });
+
+  it('leaves every other panel as it is', () => {
+    expect(deckPanelFor('cargo')).toBe('cargo');
+    expect(deckPanelFor('game')).toBe('game');
+    expect(deckPanelFor('hackedBots')).toBe('hackedBots');
   });
 });

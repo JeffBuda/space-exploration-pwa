@@ -1,6 +1,7 @@
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import type { RouteSheetView } from '@/lib/routeSheetView';
 import type { HubDockActionsProps } from '@/components/map/HubDockActions';
+import type { DueDeliveries } from '@/lib/contractView';
 import type { CelestialBody } from '@/lib/game';
 import { noop } from '@/lib/noop';
 
@@ -90,18 +91,16 @@ export const STAGE_BODY: CelestialBody = {
   parentBodyId: null,
 };
 
-/** The hub dock's actions with nothing picked; spread `selectedBody` in to pick one. */
+/** The hub dock's actions with nothing picked or due; spread `selectedBody` or `dueDeliveries` in. */
 export const STAGE_HUB_DOCK: HubDockActionsProps = {
   onGoToBody: noop,
   onClearSelection: noop,
   onOpenSpaceport: noop,
-  probeLaunch: {
-    owned: { recon_mk1: 2, recon_mk2: 0, recon_mk3: 0 },
-    activeCount: 0,
-    getLaunchError: () => null,
-    onLaunch: noop,
-  },
-  deliveries: [],
-  nameOf: (id) => id,
-  onCompleteContract: noop,
+};
+
+/** Two contracts that can be handed in where the ship is: the dock's "Deliver 2" cue. */
+export const STAGE_DUE_DELIVERIES: DueDeliveries = {
+  count: 2,
+  payoutCredits: 340,
+  onDeliver: noop,
 };

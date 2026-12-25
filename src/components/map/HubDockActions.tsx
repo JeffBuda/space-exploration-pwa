@@ -1,21 +1,8 @@
-import { useState } from 'react';
-import {
-  ArrowLeft,
-  ChevronDown,
-  ChevronUp,
-  Navigation,
-  ScanSearch,
-  Store,
-  Wrench,
-} from 'lucide-react';
+import { ArrowLeft, Navigation, PackageCheck, ScanSearch, Store } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
-import { StatusBadge } from '@/components/elements/StatusBadge';
-import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
-import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
 import { BodyInfoCard } from '@/components/screens/BodyInfoCard';
-import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
-import type { CelestialBody } from '@/lib/game';
-import type { ProbeLaunchView } from '@/lib/probeView';
+import type { DueDeliveries } from '@/lib/contractView';
+import { formatCredits, type CelestialBody } from '@/lib/game';
 
 export interface HubDockActionsProps {
   /** Body picked on the map; its card and Scan / Go to CTA show while it is set. */
@@ -27,10 +14,8 @@ export interface HubDockActionsProps {
   onClearSelection: () => void;
   /** Back to Spaceport (docks the ship); offered only where the system has a port. */
   onOpenSpaceport?: () => void;
-  probeLaunch: ProbeLaunchView;
-  deliveries: readonly DeliveryItem[];
-  nameOf: SystemNameResolver;
-  onCompleteContract: (contractId: string) => void;
+  /** Present only while a delivery can be handed in at this system. */
+  dueDeliveries?: DueDeliveries;
 }
 
 /** Scan <body> while the body is unscanned; once scanned there is nothing to scan, so Go to. */
@@ -43,64 +28,38 @@ function GoToBodyButton({ body, onGo }: { body: CelestialBody; onGo: (b: Celesti
   );
 }
 
-function TrayToggle({
-  open,
-  dueCount,
-  onToggle,
-}: {
-  open: boolean;
-  dueCount: number;
-  onToggle: () => void;
-}) {
-  const Chevron = open ? ChevronUp : ChevronDown;
+/** "Deliver 2 · +340 CR": hands in every delivery that is due here in one tap. */
+function DeliverCue({ due }: { due: DueDeliveries }) {
   return (
-    <ActionButton variant="secondary" aria-expanded={open} onClick={onToggle}>
-      <Wrench className="mr-2 h-4 w-4" /> Probes &amp; deliveries
-      {dueCount > 0 ? (
-        <StatusBadge tone="success" compact className="ml-1">
-          {dueCount}
-        </StatusBadge>
-      ) : null}
-      <Chevron className="ml-1 h-4 w-4" />
+    <ActionButton variant="secondary" onClick={due.onDeliver}>
+      <PackageCheck className="mr-2 h-4 w-4" />
+      {`Deliver ${String(due.count)} · +${formatCredits(due.payoutCredits)} CR`}
     </ActionButton>
-  );
-}
-
-function ToolsTray({ props }: { props: HubDockActionsProps }) {
-  return (
-    <div data-testid="hub-tools-tray" className="flex flex-col gap-1">
-      <ProbeLaunchPanel {...props.probeLaunch} />
-      <ReadyDeliveryList
-        items={props.deliveries}
-        nameOf={props.nameOf}
-        onComplete={props.onCompleteContract}
-      />
-    </div>
   );
 }
 
 /**
  * HubDockActions — what the ship can do at its own system once the map shows orbits: back to the
- * Spaceport, launch probes, hand in deliveries, and Scan / Go to the picked body. The picked body's
- * CTA is the dock's one primary; probes and deliveries tuck into a tray that opens by itself when a
- * delivery is due here.
+ * Spaceport, hand in deliveries that are due, and Scan / Go to the picked body. The picked body's
+ * CTA is the dock's one primary; the delivery cue exists only while something is due, so the
+ * dock takes no height for it otherwise. Probes launch from the Hold tab.
  */
 export function HubDockActions(props: HubDockActionsProps) {
-  const { selectedBody, onOpenSpaceport } = props;
-  const dueCount = props.deliveries.filter((item) => item.atDestination).length;
-  const [open, setOpen] = useState(dueCount > 0);
+  const { selectedBody, onOpenSpaceport, dueDeliveries } = props;
+  if (!onOpenSpaceport && !dueDeliveries && !selectedBody) return null;
   return (
     <div data-testid="hub-dock-actions" className="flex flex-col gap-1">
-      <div className="grid grid-cols-2 gap-1 [&>*:last-child:nth-child(odd)]:col-span-2">
-        {onOpenSpaceport ? (
-          <ActionButton variant="secondary" onClick={onOpenSpaceport}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            <Store className="mr-2 h-4 w-4" /> Back to Spaceport
-          </ActionButton>
-        ) : null}
-        <TrayToggle open={open} dueCount={dueCount} onToggle={() => setOpen((o) => !o)} />
-      </div>
-      {open ? <ToolsTray props={props} /> : null}
+      {onOpenSpaceport || dueDeliveries ? (
+        <div className="grid grid-cols-2 gap-1 [&>*:last-child:nth-child(odd)]:col-span-2">
+          {onOpenSpaceport ? (
+            <ActionButton variant="secondary" onClick={onOpenSpaceport}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              <Store className="mr-2 h-4 w-4" /> Back to Spaceport
+            </ActionButton>
+          ) : null}
+          {dueDeliveries ? <DeliverCue due={dueDeliveries} /> : null}
+        </div>
+      ) : null}
       {selectedBody ? (
         <>
           <BodyInfoCard

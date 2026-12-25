@@ -166,10 +166,11 @@ describe('Launch Probe', () => {
     if (toggle.getAttribute('aria-expanded') !== 'true') await userEvent.click(toggle);
   }
 
-  /** At the hub the probe launch lives in the map dock's tray, one tap behind Probes & deliveries. */
-  async function hubProbePanel(): Promise<HTMLElement> {
-    await userEvent.click(screen.getByRole('button', { name: /Probes & deliveries/ }));
-    return screen.getByRole('region', { name: 'Launch Probe' });
+  /** Probes live in the Hold tab, wherever the ship is. */
+  async function holdProbePanel(): Promise<HTMLElement> {
+    const drawer = screen.getByTestId('bottom-drawer');
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Hold' }));
+    return within(drawer).getByRole('region', { name: 'Launch Probe' });
   }
 
   async function launchFrom(panel: HTMLElement) {
@@ -178,16 +179,25 @@ describe('Launch Probe', () => {
     await userEvent.click(within(panel).getByRole('button', { name: `Launch ${HEADING}` }));
   }
 
-  it('launches from the system hub', async () => {
+  it('launches from the Hold tab at the system hub', async () => {
     const dispatch = renderApp({
       gamePhase: 'STAR_SYSTEM_HUB',
       probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
     });
-    await launchFrom(await hubProbePanel());
+    await launchFrom(await holdProbePanel());
     expect(dispatch).toHaveBeenCalledWith({
       type: 'LAUNCH_PROBE',
       payload: { tierId: 'recon_mk1', direction: HEADING },
     });
+  });
+
+  it('keeps the hub dock free of any probe control', () => {
+    renderApp({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
+    });
+    expect(within(screen.getByTestId('map-dock')).queryByText(/Probe/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
   });
 
   it('launches from the Spaceport welcome screen', async () => {
@@ -208,7 +218,7 @@ describe('Launch Probe', () => {
       gamePhase: 'STAR_SYSTEM_HUB',
       probes: { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 },
     });
-    const panel = await hubProbePanel();
+    const panel = await holdProbePanel();
     await openPanel(panel);
     expect(within(panel).getByText('None on board. Buy at Spaceport.')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: /^Launch N/ })).toBeDisabled();
@@ -223,7 +233,7 @@ describe('Launch Probe', () => {
       probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
       universeEdges,
     });
-    const panel = await hubProbePanel();
+    const panel = await holdProbePanel();
     await openPanel(panel);
     await userEvent.click(within(panel).getByRole('radio', { name: 'W' }));
     expect(within(panel).getByRole('button', { name: 'Launch W' })).toBeDisabled();

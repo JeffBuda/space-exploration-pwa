@@ -211,7 +211,53 @@ describe('Job Board screen', () => {
 });
 
 describe('Hub delivery', () => {
-  it('offers Complete Delivery on the system hub of a Spaceport-less destination', async () => {
+  const PAYOUT = NEIGHBOR.bidCredits + NEIGHBOR.depositCredits;
+  const atDestination = (over: Partial<GameState> = {}) => ({
+    gamePhase: 'STAR_SYSTEM_HUB' as const,
+    currentLocationId: NEIGHBOR.destinationSystemId,
+    activeContracts: [held()],
+    ...over,
+  });
+
+  it('offers one Deliver cue on the system hub of a Spaceport-less destination', async () => {
+    const dispatch = renderApp({ overrides: atDestination() });
+    expect(screen.queryByRole('button', { name: /Complete Delivery/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: `Deliver 1 · +${PAYOUT} CR` }));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'COMPLETE_CONTRACT',
+      payload: { contractId: NEIGHBOR.id },
+    });
+  });
+
+  it('shows no cue, tray or toggle while nothing is due here', () => {
+    renderApp({ overrides: atDestination({ currentLocationId: 'sol' }) });
+    expect(screen.queryByRole('button', { name: /^Deliver / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Probes/ })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('hub-tools-tray')).not.toBeInTheDocument();
+  });
+
+  it('shows no cue for a supply order the hold cannot fill', () => {
+    const supply: ActiveContract = {
+      ...held(),
+      kind: 'element_supply',
+      passengerName: undefined,
+      elementSymbol: 'Fe',
+      elementQuantity: 5,
+    };
+    renderApp({ overrides: atDestination({ activeContracts: [supply], cargo: { Fe: 2 } }) });
+    expect(screen.queryByRole('button', { name: /^Deliver / })).not.toBeInTheDocument();
+  });
+});
+
+describe('Missions ▸ Next delivery', () => {
+  async function openNext() {
+    const drawer = screen.getByTestId('bottom-drawer');
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Missions' }));
+    await userEvent.click(within(drawer).getByRole('radio', { name: 'Next' }));
+    return drawer;
+  }
+
+  it('completes a due delivery from the Next sub-tab', async () => {
     const dispatch = renderApp({
       overrides: {
         gamePhase: 'STAR_SYSTEM_HUB',
@@ -219,11 +265,35 @@ describe('Hub delivery', () => {
         activeContracts: [held()],
       },
     });
-    await userEvent.click(screen.getByRole('button', { name: /Complete Delivery/ }));
+    const drawer = await openNext();
+    await userEvent.click(within(drawer).getByRole('button', { name: /^Complete Delivery/ }));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'COMPLETE_CONTRACT',
       payload: { contractId: NEIGHBOR.id },
     });
+  });
+
+  it('offers no Complete Delivery for a contract bound elsewhere', async () => {
+    renderApp({ overrides: { activeContracts: [held()] } });
+    const drawer = await openNext();
+    expect(within(drawer).queryByRole('button', { name: /^Complete Delivery/ })).toBeNull();
+  });
+
+  it('opens at Next, not Milestones, when the NEXT bar asks to deliver', async () => {
+    renderApp({
+      overrides: {
+        gamePhase: 'STAR_SYSTEM_HUB',
+        currentLocationId: NEIGHBOR.destinationSystemId,
+        activeContracts: [held()],
+      },
+    });
+    await userEvent.click(screen.getByRole('button', { name: /^Next: Deliver your contract/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Deliver your contract' });
+    expect(sheet).toHaveTextContent('Open Missions, then Next');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Open Missions' }));
+    const drawer = screen.getByTestId('bottom-drawer');
+    expect(within(drawer).getByRole('radio', { name: 'Next' })).toBeChecked();
+    expect(within(drawer).getByRole('button', { name: /^Complete Delivery/ })).toBeEnabled();
   });
 });
 

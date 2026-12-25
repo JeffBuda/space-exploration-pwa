@@ -162,3 +162,35 @@ export function buildDeliveryItems(state: GameState): readonly DeliveryItem[] {
 export function readyDeliveries(items: readonly DeliveryItem[]): readonly DeliveryItem[] {
   return items.filter((item) => item.atDestination && item.blockReason === undefined);
 }
+
+/** What a completed contract pays: the bid plus the returned deposit. */
+export function contractPayout(contract: Pick<ActiveContract, 'bidCredits' | 'depositCredits'>) {
+  return contract.bidCredits + contract.depositCredits;
+}
+
+/** The deliveries due where the ship is, as one call to action. */
+export interface DueDeliveries {
+  readonly count: number;
+  /** Everything the due contracts pay together. */
+  readonly payoutCredits: number;
+  /** Completes every due contract through the engine's own complete-contract action. */
+  readonly onDeliver: () => void;
+}
+
+/** The one delivery cue for `items`, or undefined when nothing can be handed in right now. */
+export function buildDueDeliveries(
+  items: readonly DeliveryItem[],
+  onComplete: (contractId: string) => void
+): DueDeliveries | undefined {
+  const due = readyDeliveries(items);
+  if (due.length === 0) return undefined;
+  return {
+    count: due.length,
+    payoutCredits: due.reduce((sum, { contract }) => sum + contractPayout(contract), 0),
+    onDeliver: () => {
+      due.forEach(({ contract }) => {
+        onComplete(contract.id);
+      });
+    },
+  };
+}

@@ -107,6 +107,8 @@ export function renderShell(
             state.gamePhase === 'SPACEPORT_JOB_BOARD' ? undefined : view.contracts.deliveries,
           systemNameOf: view.contracts.nameOf,
           contractFocus: view.contracts.focus,
+          onCompleteContract: view.contracts.onComplete,
+          probeLaunch: view.probes.launch,
           contractAlerts: view.drawer.contractAlerts,
           onDismissContractAlert: view.drawer.onDismissContractAlert,
           unreadLogAlerts: view.drawer.unreadLogAlerts,

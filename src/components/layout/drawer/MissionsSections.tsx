@@ -160,6 +160,8 @@ export interface NextSectionProps {
   contracts?: readonly DeliveryItem[];
   nameOf?: SystemNameResolver;
   focus?: ContractFocus;
+  /** Hands in a contract that is due here; without it a due contract's card has no Complete Delivery. */
+  onComplete?: (contractId: string) => void;
   /** The advisor's picks; the card shows only when the shell can plot a route. */
   whereNext?: readonly WhereNextView[];
   onGoToDestination?: (nodeId: string) => void;
@@ -171,13 +173,19 @@ export function NextSection({
   contracts,
   nameOf,
   focus,
+  onComplete,
   whereNext,
   onGoToDestination,
 }: NextSectionProps) {
   return (
     <div className="space-y-3">
       {contracts ? (
-        <ActiveContractsPanel items={contracts} nameOf={nameOf ?? SAME_NAME} focus={focus} />
+        <ActiveContractsPanel
+          items={contracts}
+          nameOf={nameOf ?? SAME_NAME}
+          focus={focus}
+          onComplete={onComplete}
+        />
       ) : null}
       <NextGoalCard nextGoal={viewModel.nextGoal} />
       {onGoToDestination ? (

@@ -61,6 +61,7 @@ const PANEL_RENDERERS: Readonly<Record<DrawerTabId, PanelRenderer>> = {
       contracts={data.contracts}
       nameOf={data.systemNameOf}
       focus={data.contractFocus}
+      probeLaunch={data.probeLaunch}
     />
   ),
   chat: (data) => <ChatTab {...data.chat} />,
