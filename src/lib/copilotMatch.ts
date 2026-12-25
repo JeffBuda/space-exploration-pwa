@@ -33,22 +33,44 @@ export type MatchResult<T> =
 /** A prefix names a target on its own only from this many letters ("Te" is not enough). */
 const MIN_PREFIX_LETTERS = 3;
 
-/** Lower-case, drop a possessive "'s", then keep only letters and digits (`Kepler-186` → `kepler186`, `Earth’s` → `earth`). */
-export function normalizeKey(text: string): string {
+/** A normalized key with the set of character classes it uses, so most typo candidates can be ruled out without measuring them. */
+interface KeyInfo {
+  readonly key: string;
+  readonly classes: number;
+}
+
+/** Candidate names repeat on every chat turn, so their normalized keys are kept; the cap bounds typed text. */
+const KEY_CACHE = new Map<string, KeyInfo>();
+const KEY_CACHE_LIMIT = 5000;
+const LETTER_CLASSES = 26;
+const DIGIT_CLASSES = 6;
+
+/** One bit per letter, and one per digit modulo 6; merging digits only makes the test more forgiving. */
+function classesOf(key: string): number {
+  return Array.from(key).reduce((mask, char) => {
+    const code = char.charCodeAt(0);
+    const bit = code >= 97 ? code - 97 : LETTER_CLASSES + ((code - 48) % DIGIT_CLASSES);
+    return mask | (1 << bit);
+  }, 0);
+}
+
+function keyInfoOf(text: string): KeyInfo {
   const cached = KEY_CACHE.get(text);
   if (cached !== undefined) return cached;
   const key = text
     .toLowerCase()
     .replace(/['’]s\b/g, '')
     .replace(/[^a-z0-9]/g, '');
+  const info: KeyInfo = { key, classes: classesOf(key) };
   if (KEY_CACHE.size >= KEY_CACHE_LIMIT) KEY_CACHE.clear();
-  KEY_CACHE.set(text, key);
-  return key;
+  KEY_CACHE.set(text, info);
+  return info;
 }
 
-/** Candidate names repeat on every chat turn, so their normalized keys are kept; the cap bounds typed text. */
-const KEY_CACHE = new Map<string, string>();
-const KEY_CACHE_LIMIT = 5000;
+/** Lower-case, drop a possessive "'s", then keep only letters and digits (`Kepler-186` → `kepler186`, `Earth’s` → `earth`). */
+export function normalizeKey(text: string): string {
+  return keyInfoOf(text).key;
+}
 
 /**
  * Edit distance between two short strings. An adjacent swap costs one edit, so "iorn" is one
@@ -69,6 +91,63 @@ export function editDistance(a: string, b: string): number {
     previous = row;
   }
   return previous[b.length];
+}
+
+function popcount(bits: number): number {
+  const pairs = bits - ((bits >>> 1) & 0x55555555);
+  const nibbles = (pairs & 0x33333333) + ((pairs >>> 2) & 0x33333333);
+  return (((nibbles + (nibbles >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
+}
+
+/**
+ * A lower bound on the edit distance of two keys from the character classes only: every character
+ * of one key whose class the other lacks needs an edit of its own, and a swap moves characters
+ * without changing a class.
+ */
+function classGap(a: number, b: number): number {
+  return Math.max(popcount(a & ~b), popcount(b & ~a));
+}
+
+const OUT_OF_BAND = 1 << 20;
+
+/**
+ * `editDistance(a, b)` when it is at most `limit`, else `limit + 1`. Only the diagonals within
+ * `limit` of the main one are filled, because any edit script that cheap never leaves them, and
+ * the rows stop as soon as every cell in the band is over the limit.
+ */
+export function boundedEditDistance(a: string, b: string, limit: number): number {
+  const over = limit + 1;
+  if (Math.abs(a.length - b.length) > limit) return over;
+  const width = b.length + 2;
+  let beforePrevious = new Int32Array(width);
+  let previous = new Int32Array(width).fill(OUT_OF_BAND);
+  let current = new Int32Array(width);
+  for (let j = 0; j <= Math.min(b.length, limit); j++) previous[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    const low = Math.max(0, i - limit);
+    const high = Math.min(b.length, i + limit);
+    if (low > 0) current[low - 1] = OUT_OF_BAND;
+    let rowBest = OUT_OF_BAND;
+    for (let j = low; j <= high; j++) {
+      if (j === 0) {
+        current[0] = i;
+        rowBest = Math.min(rowBest, i);
+        continue;
+      }
+      const substitution = previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1);
+      const best = Math.min(previous[j] + 1, current[j - 1] + 1, substitution);
+      const swapped = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1];
+      current[j] = swapped ? Math.min(best, beforePrevious[j - 2] + 1) : best;
+      rowBest = Math.min(rowBest, current[j]);
+    }
+    if (rowBest > limit) return over;
+    if (high < b.length) current[high + 1] = OUT_OF_BAND;
+    const recycled = beforePrevious;
+    beforePrevious = previous;
+    previous = current;
+    current = recycled;
+  }
+  return Math.min(previous[b.length], over);
 }
 
 /** Typos tolerated for a typed word of this length: none below 4 letters, 1 up to 5, else 2. */
@@ -97,24 +176,38 @@ function matchingValues<T>(
     .map((candidate) => candidate.value);
 }
 
+/** The smallest distance from `query` to any of `keys`, or `limit + 1` when none is within `limit`. */
+function nearestKeyDistance(
+  query: string,
+  queryClasses: number,
+  limit: number,
+  keys: readonly string[]
+): number {
+  let nearest = limit + 1;
+  for (const raw of keys) {
+    const { key, classes } = keyInfoOf(raw);
+    if (Math.abs(key.length - query.length) > limit || classGap(queryClasses, classes) > limit) {
+      continue;
+    }
+    nearest = Math.min(nearest, boundedEditDistance(query, key, limit));
+  }
+  return nearest;
+}
+
 function bestFuzzy<T>(query: string, candidates: readonly MatchCandidate<T>[]): T[] {
   const limit = typoLimit(query.length);
   if (limit === 0) return [];
-  const scored = candidates
-    .map((candidate) => ({
-      value: candidate.value,
-      distance: Math.min(
-        ...candidate.keys.map((key) => {
-          const target = normalizeKey(key);
-          return Math.abs(target.length - query.length) > limit
-            ? Infinity
-            : editDistance(query, target);
-        })
-      ),
-    }))
-    .filter((entry) => entry.distance <= limit);
-  const best = Math.min(...scored.map((entry) => entry.distance));
-  return scored.filter((entry) => entry.distance === best).map((entry) => entry.value);
+  const queryClasses = classesOf(query);
+  let best = limit + 1;
+  let values: T[] = [];
+  for (const candidate of candidates) {
+    const distance = nearestKeyDistance(query, queryClasses, limit, candidate.keys);
+    if (distance > best) continue;
+    if (distance < best) values = [];
+    best = distance;
+    values.push(candidate.value);
+  }
+  return best > limit ? [] : values;
 }
 
 /**
@@ -160,9 +253,10 @@ function wordMatch(typed: string, canonical: string): WordMatch {
   // that merely contains the phrase word ("export" for "port") never fuzzy-matches it.
   if (!typed.startsWith(canonical.charAt(0)) || Math.abs(typed.length - canonical.length) > 1)
     return null;
-  const distance = editDistance(typed, canonical);
-  if (distance <= typoLimit(typed.length)) return 'fuzzy';
-  if (distance === 1 && typoLimit(typed.length) === 0) return 'short-fuzzy';
+  const allowed = typoLimit(typed.length);
+  const distance = boundedEditDistance(typed, canonical, Math.max(allowed, 1));
+  if (distance <= allowed) return 'fuzzy';
+  if (distance === 1 && allowed === 0) return 'short-fuzzy';
   return null;
 }
 

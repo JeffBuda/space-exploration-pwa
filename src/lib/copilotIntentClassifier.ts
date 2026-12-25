@@ -126,8 +126,28 @@ function exampleMatches(example: string, words: readonly string[]): boolean {
   return matchesPhrase(pattern, words) || matchesWordsFuzzy(pattern, words);
 }
 
+const EXAMPLE_WORDS = new Map<string, readonly string[]>();
+const ALIAS_WORDS = new Map<string, readonly string[]>();
+
+/** Examples and aliases are a fixed set of strings, so their words are worked out once. */
+function wordsCachedIn(
+  cache: Map<string, readonly string[]>,
+  text: string,
+  compute: (text: string) => readonly string[]
+): readonly string[] {
+  const known = cache.get(text);
+  if (known) return known;
+  const words = compute(text);
+  cache.set(text, words);
+  return words;
+}
+
 function examplePatternWords(example: string): readonly string[] {
-  return wordsOf(example.replace(SLOT, ''));
+  return wordsCachedIn(EXAMPLE_WORDS, example, (text) => wordsOf(text.replace(SLOT, '')));
+}
+
+function aliasWords(alias: string): readonly string[] {
+  return wordsCachedIn(ALIAS_WORDS, alias, wordsOf);
 }
 
 function isReadOnlyIntent(id: SemanticIntentId): boolean {
@@ -164,9 +184,9 @@ function signalsFor(
   ) {
     signals.push({ reason: 'example_pattern_fuzzy', points: SCORE.fuzzyPhrase });
   }
-  if (intent.aliases.some((alias) => matchesPhrase(wordsOf(alias), words))) {
+  if (intent.aliases.some((alias) => matchesPhrase(aliasWords(alias), words))) {
     signals.push({ reason: 'known_alias', points: SCORE.knownAlias });
-  } else if (intent.aliases.some((alias) => matchesPhraseFuzzy(wordsOf(alias), words))) {
+  } else if (intent.aliases.some((alias) => matchesPhraseFuzzy(aliasWords(alias), words))) {
     signals.push({ reason: 'known_alias_fuzzy', points: SCORE.fuzzyPhrase });
   }
   if ((intent.requiredSlots ?? []).length > 0 && requiredEntitiesPresent(intent, extracted)) {
