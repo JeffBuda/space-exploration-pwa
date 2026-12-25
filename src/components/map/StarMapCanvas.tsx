@@ -1,6 +1,5 @@
-import { useCallback, useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { GAME_CONSTANTS } from '@/engine/constants';
 import { computeTransitPose } from '@/engine/routeEngine';
 import { useMapTapHandlers } from '@/hooks/useMapTapHandlers';
 import { useStarMapViewport } from '@/hooks/useStarMapViewport';
@@ -141,11 +140,12 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
+    handleWheel,
     hitSlopSize,
-    localPoint,
     projection,
     recenterOnShip,
     fitChart,
+    minZoom,
     focusSystem,
     shouldIgnoreTap,
     showLabels,
@@ -176,17 +176,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
       onBackgroundTap,
     });
 
-  // ── Wheel zoom ─────────────────────────────────────────────────────────
-  // Wheel up (deltaY < 0) zooms in, wheel down zooms out.
-  const onWheel = useCallback(
-    (e: React.WheelEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      const factor = e.deltaY > 0 ? 1 / GAME_CONSTANTS.MAP_ZOOM_STEP : GAME_CONSTANTS.MAP_ZOOM_STEP;
-      zoomBy(factor, localPoint(e.clientX, e.clientY));
-    },
-    [zoomBy, localPoint]
-  );
-
   const tier = mapZoomTier(transform.scale);
 
   return (
@@ -203,6 +192,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         locked={props.locked}
         sheetDocked={sheetDocked}
         scale={transform.scale}
+        minScale={minZoom}
         onZoom={zoomBy}
         onRecenter={recenterOnShip}
         onInspectSystem={() => focusSystem(currentLocationId)}
@@ -217,7 +207,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
           onPointerMove={handlePointerMove}
           onPointerUp={handleViewportPointerUp}
           onPointerCancel={handlePointerUp}
-          onWheel={onWheel}
+          onWheel={handleWheel}
         >
           <svg className="h-full w-full">
             {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}
