@@ -77,17 +77,19 @@ Measured over eight seeded universes with the seeding rule "positive spread only
 
 ### Measured on the real runtime (HB-20)
 
-Sixteen seeded universes, every freighter hacked on the skim settlement, real reducer and PyBot VM, one 18,360-second span (5.1 game hours, the median loop):
+Sixteen seeded universes (`sol`, `x2`, `hack-bot-seed`, `a` to `e`, `andromeda`, `x1`, `x3`, `alpha`, `beta`, `gamma`, `delta`, `budget-seed`), every freighter hacked on the skim settlement, the real stepper and evaluator, one 18,360-second span (5.1 game hours, the median loop). Measured on 2026-12-24, after the fleet cap and the fast path (PR #438); the fast path and the VM alone give the same fleet in every universe.
 
 | Measure                             | Result                                                   |
 | ----------------------------------- | -------------------------------------------------------- |
 | Freighters per universe             | 6 to 20 (14 of 16 seeds); seeds `sol` and `x2` seed none |
-| Credits earned per bot, median      | 191                                                      |
-| Credits earned per bot, mean        | 598                                                      |
-| Credits earned per bot, 10th / 90th | 0 / 1,495                                                |
-| Bots that earned nothing in 5.1 h   | 20 of 160 (12%): long loops that have not sold yet       |
+| Credits earned per bot, median      | 130                                                      |
+| Credits earned per bot, mean        | 357                                                      |
+| Credits earned per bot, 10th / 90th | 0 / 968                                                  |
+| Bots that earned nothing in 5.1 h   | 22 of 148 (15%): long loops that have not sold yet       |
 
-The expected cost to hack a bot is 60 credits (30 at 50%), so a median bot repays a breach inside its first loop and the best bots inside minutes. The earlier estimate of 132 per loop was measured before the 120-second dwell and before the 40-unit hold.
+The expected cost to hack a bot is 60 credits (30 at 50%), so a median bot repays a breach inside its first loop, and about one bot in seven has not sold anything by then. An earlier run on another seed list, which was not kept, gave a median of 191 and a mean of 598, so read the spread between seeds rather than the difference between the two runs. The estimate of 132 per loop before that was measured before the 120-second dwell and before the 40-unit hold.
+
+To repeat the measurement, for each seed take `createInitialGameState(seed).hackBots`, mark every bot hijacked with settlement `skim`, call `advanceHackBots` with `createPyBotFreighterTurnEvaluator()` for 18,360 seconds and read each bot's `earnedCredits`. Run it again at the new size once the universe grows.
 
 Cost of running the fleet: one real VM run takes about 5 ms (2.9 ms of it is the Check that runs on every run), so a cold 24-game-hour catch-up on the VM alone took about 1.5 s for 14 freighters and about 6 s for 24 freighters on a 300-Spaceport map. A freighter on its generated script now skips the VM: the same catch-up takes 38 ms for 14 stock freighters and about 120 ms for 24 on the 300-Spaceport map. Only a hacked freighter on an edited script pays for the VM. The turn input also works out its quotes, lanes and script text only when an evaluator reads them, because rebuilding them from the whole map was 80% of the remaining time.
 
