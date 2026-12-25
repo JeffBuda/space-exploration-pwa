@@ -217,6 +217,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   },
   DEBUG_SET_CREDITS: { type: 'DEBUG_SET_CREDITS', payload: { credits: 12345 } },
   DEBUG_SET_ENERGY: { type: 'DEBUG_SET_ENERGY', payload: { energy: 50 } },
+  DEBUG_MOVE_PLAYER: { type: 'DEBUG_MOVE_PLAYER', payload: { placeId: 'sol' } },
   DEBUG_SET_MINIGAME_PARAM: {
     type: 'DEBUG_SET_MINIGAME_PARAM',
     payload: { kind: 'SIGNAL_JAMMER', paramId: 'tolerancePercent', value: 20 },
@@ -307,9 +308,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (80 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(80);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(80);
+  it('the action table covers the whole GameAction union (81 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(81);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(81);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2416,6 +2417,18 @@ describe('debug actions', () => {
       payload: { energy: 'xyz' as unknown as number },
     });
     expect(r5.currentEnergy).toBe(0);
+  });
+
+  it('DEBUG_MOVE_PLAYER lands on a known system and ignores anything else', () => {
+    const hub: GameState = { ...base, gamePhase: 'STAR_SYSTEM_HUB' };
+    const target = Object.keys(hub.universeNodes).find((id) => id !== hub.currentLocationId) ?? '';
+    const moved = run(hub, { type: 'DEBUG_MOVE_PLAYER', payload: { placeId: target } });
+    expect(moved.currentLocationId).toBe(target);
+    expect(moved.gamePhase).toBe('STAR_SYSTEM_HUB');
+    const refused = run(hub, { type: 'DEBUG_MOVE_PLAYER', payload: { placeId: 'nowhere' } });
+    expect(refused.currentLocationId).toBe(hub.currentLocationId);
+    const gated = run(base, { type: 'DEBUG_MOVE_PLAYER', payload: { placeId: target } });
+    expect(gated.currentLocationId).toBe(base.currentLocationId);
   });
 
   it('DEBUG_SET_MINIGAME_PARAM and DEBUG_RESET_MINIGAME_PARAMS keep the overrides valid', () => {

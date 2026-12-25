@@ -8,7 +8,7 @@ import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import type { LoanCommand } from './copilotLoanTypes';
 import type { RouteCommand } from './copilotRouteTypes';
-import type { HackCommand } from './copilotHackTypes';
+import type { ToolCommand } from './copilotDebugTypes';
 
 export type { LoanCommand, RouteCommand };
 
@@ -252,7 +252,7 @@ export type CopilotCommand =
   | LoanCommand
   | { readonly kind: 'colony_establish'; readonly bodyId?: string }
   | { readonly kind: 'colony_finish'; readonly bodyId?: string }
-  | HackCommand
+  | ToolCommand
   | { readonly kind: 'colony_remove'; readonly bodyId?: string };
 
 /** A labelled row of a telemetry card. */

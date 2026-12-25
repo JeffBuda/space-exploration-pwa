@@ -9,6 +9,7 @@ const BASE = createInitialGameState('debug-command-flag-seed');
 const DEBUG_ACTIONS: readonly GameAction[] = [
   { type: 'DEBUG_SET_CREDITS', payload: { credits: 500 } },
   { type: 'DEBUG_SET_ENERGY', payload: { energy: 10 } },
+  { type: 'DEBUG_MOVE_PLAYER', payload: { placeId: 'sol' } },
   { type: 'DEBUG_SET_BANKRUPTCY_LIMIT', payload: { limitCredits: 0 } },
   {
     type: 'DEBUG_SET_MINIGAME_PARAM',

@@ -1,5 +1,6 @@
 import { AUTOPYLOT_ENTRIES } from './referenceAutopylot';
 import { FLIGHT_ENTRIES } from './referenceGame';
+import { DEBUG_ENTRIES } from './referenceDebug';
 import { HACK_ENTRIES } from './referenceHacks';
 import { INFO_ENTRIES } from './referenceInfo';
 import { SHIP_ENTRIES } from './referenceShip';
@@ -15,6 +16,7 @@ export const REFERENCE_ENTRIES: readonly ReferenceEntry[] = [
   ...INFO_ENTRIES,
   ...AUTOPYLOT_ENTRIES,
   ...TALK_ENTRIES,
+  ...DEBUG_ENTRIES,
 ];
 
 /** The test fails once one of these works, so it moves into an entry. */

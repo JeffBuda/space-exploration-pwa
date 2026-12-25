@@ -31,6 +31,7 @@ import type {
   ParsedCopilotProposal,
   ProposalAudit,
 } from './copilotTypes';
+import { resolveDebugLine } from './copilotDebugParser';
 import { resolvePybotLine } from './copilotPybotParser';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { resolveInspectionQuestion } from './copilotInspectionParser';
@@ -269,6 +270,11 @@ function preParserProposal(
   state: GameState,
   contractOrder: ContractListOrder | null
 ): ParsedCopilotProposal | null {
+  const debug = resolveDebugLine(clause, state);
+  if (debug) {
+    const audit = preParserAudit(intentIdOf(debug));
+    return proposalFromResolution(clause.trim(), debug, state, undefined, undefined, audit);
+  }
   const pybot = resolvePybotLine(clause, state);
   if (pybot) {
     const audit = preParserAudit(intentIdOf(pybot));

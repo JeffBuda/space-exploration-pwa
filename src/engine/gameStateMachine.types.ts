@@ -415,6 +415,7 @@ export type GameAction =
   | { type: 'DEBUG_SET_BANKRUPTCY_LIMIT'; payload: { limitCredits: number } }
   | { type: 'DEBUG_SET_CREDITS'; payload: { credits: number } }
   | { type: 'DEBUG_SET_ENERGY'; payload: { energy: number } }
+  | { type: 'DEBUG_MOVE_PLAYER'; payload: { placeId: string } }
   | { type: 'DEBUG_SET_MINIGAME_PARAM'; payload: DebugSetMinigameParam }
   | { type: 'DEBUG_RESET_MINIGAME_PARAMS'; payload: { kind?: MinigameKind; paramId?: string } }
   | { type: 'START_MINIGAME'; payload: { kind: MinigameKind } }
