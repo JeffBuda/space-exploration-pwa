@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type WheelEvent as ReactWheelEvent,
   type RefObject,
 } from 'react';
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
@@ -13,6 +14,7 @@ import type { StarNode, ViewportTransform } from '@/engine/mapTypes';
 import { MAP_ZOOM_TIER_START } from '@/lib/mapZoomTier';
 import { sheetWidthPx } from '@/lib/sheetDock';
 import {
+  clampZoom,
   createProjection,
   zoomAround,
   type MapPoint,
@@ -57,17 +59,19 @@ export interface StarMapViewportApi {
   recenterOnShip: () => void;
   /** Zoom out until every known star is on screen, however far apart the map draws them. */
   fitChart: () => void;
+  /** Lowest zoom the player can reach: never above `MIN_MAP_ZOOM`, and low enough to fit the whole known chart. */
+  minZoom: number;
   /** Centre a system and zoom to the deep tier, where its bodies and moons are tappable. */
   focusSystem: (nodeId: string) => void;
   /** Multiply the zoom by `factor` (clamped to min/max) around `anchor` (container px);
    *  defaults to the centre of the visible map area. */
   zoomBy: (factor: number, anchor?: MapPoint) => void;
-  /** Container-local point under a pointer / wheel event (for cursor-anchored zoom). */
-  localPoint: (clientX: number, clientY: number) => MapPoint;
   /** Pointer down handler — start panning / pinch. */
   handlePointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void;
   /** Pointer move handler — pan or pinch. */
   handlePointerMove: (e: ReactPointerEvent<HTMLDivElement>) => void;
+  /** Wheel handler: up zooms in and down zooms out, anchored on the cursor. */
+  handleWheel: (e: ReactWheelEvent<HTMLDivElement>) => void;
   /** Pointer up / cancel handler. */
   handlePointerUp: (e: ReactPointerEvent<HTMLDivElement>) => void;
   /** True when the pointer moved more than the tap threshold (pan gesture). */
@@ -116,6 +120,24 @@ interface ViewportSize {
   height: number;
 }
 
+/** The zoom at which the whole cluster just fits inside the viewport, label margins included. */
+function fitScaleFor(bounds: WorldBounds, size: ViewportSize): number {
+  const pad = GAME_CONSTANTS.FIT_VIEWPORT_PADDING_PX;
+  const availW = Math.max(1, size.width - (pad + FIT_LABEL_ALLOWANCE_PX.x) * 2);
+  const availH = Math.max(1, size.height - (pad + FIT_LABEL_ALLOWANCE_PX.y) * 2);
+  const spanX = Math.max(1, bounds.maxX - bounds.minX);
+  const spanY = Math.max(1, bounds.maxY - bounds.minY);
+  return Math.min(availW / spanX, availH / spanY);
+}
+
+/**
+ * The widest view the player can zoom out to. A fixed floor cannot know how far apart the
+ * systems are drawn, so it yields to the zoom that fits every known system.
+ */
+function zoomFloorFor(bounds: WorldBounds, size: ViewportSize): number {
+  return Math.min(GAME_CONSTANTS.MIN_MAP_ZOOM, fitScaleFor(bounds, size));
+}
+
 /**
  * Compute a transform that fits the whole cluster inside the viewport,
  * centered on the cluster's bounding-box center, with uniform padding.
@@ -125,12 +147,7 @@ function computeFitTransform(
   size: ViewportSize,
   minZoom: number = GAME_CONSTANTS.MAP_FIT_MIN_ZOOM
 ): ViewportTransform {
-  const pad = GAME_CONSTANTS.FIT_VIEWPORT_PADDING_PX;
-  const availW = Math.max(1, size.width - (pad + FIT_LABEL_ALLOWANCE_PX.x) * 2);
-  const availH = Math.max(1, size.height - (pad + FIT_LABEL_ALLOWANCE_PX.y) * 2);
-  const spanX = Math.max(1, bounds.maxX - bounds.minX);
-  const spanY = Math.max(1, bounds.maxY - bounds.minY);
-  const fitScale = Math.min(availW / spanX, availH / spanY);
+  const fitScale = fitScaleFor(bounds, size);
   const scale = Math.min(Math.max(fitScale, minZoom), GAME_CONSTANTS.MAP_FIT_MAX_ZOOM);
   const centerX = (bounds.minX + bounds.maxX) / 2;
   const centerY = (bounds.minY + bounds.maxY) / 2;
@@ -147,12 +164,11 @@ function systemPoint(nodes: Record<string, StarNode>, id: string | null | undefi
 }
 
 /** Keep the zoom inside its limits. The pan is never limited: space has no edge. */
-function clampScale(next: ViewportTransform): ViewportTransform {
-  const scale = Math.min(
-    Math.max(next.scale, GAME_CONSTANTS.MIN_MAP_ZOOM),
-    GAME_CONSTANTS.MAX_MAP_ZOOM
-  );
-  return { x: next.x, y: next.y, scale };
+function clampScale(
+  next: ViewportTransform,
+  minZoom: number = GAME_CONSTANTS.MIN_MAP_ZOOM
+): ViewportTransform {
+  return { x: next.x, y: next.y, scale: clampZoom(next.scale, minZoom) };
 }
 
 /**
@@ -208,6 +224,8 @@ export function useStarMapViewport({
     [viewportSize, insetRight, insetBottom]
   );
 
+  const minZoom = useMemo(() => zoomFloorFor(worldBounds, visibleSize), [worldBounds, visibleSize]);
+
   const [transform, setTransform] = useState<ViewportTransform>(() => {
     const size = { width: INITIAL_VIEWPORT_SIZE.width, height: initialViewportHeight };
     const framed = systemPoint(nodes, frameSystemId);
@@ -241,15 +259,13 @@ export function useStarMapViewport({
   // ── Re-center on ship ──────────────────────────────────────────────────
   const recenterOnShip = useCallback(() => {
     if (!shipPoint) return;
-    setTransform(clampScale(centerOnPoint(shipPoint, transform.scale, visibleSize)));
-  }, [shipPoint, visibleSize, transform]);
+    setTransform(clampScale(centerOnPoint(shipPoint, transform.scale, visibleSize), minZoom));
+  }, [shipPoint, visibleSize, transform, minZoom]);
 
   const fitChart = useCallback(() => {
     setUserMoved(true);
-    setTransform(
-      clampScale(computeFitTransform(worldBounds, visibleSize, GAME_CONSTANTS.MIN_MAP_ZOOM))
-    );
-  }, [worldBounds, visibleSize]);
+    setTransform(clampScale(computeFitTransform(worldBounds, visibleSize, minZoom), minZoom));
+  }, [worldBounds, visibleSize, minZoom]);
 
   // Re-centers when the ship arrives somewhere or AutoPylot starts following, never on a pan/zoom.
   // Adjusted during render (no effect) so the view moves with the same render that shows the arrival.
@@ -282,15 +298,24 @@ export function useStarMapViewport({
     (factor: number, anchor?: MapPoint) => {
       const center = { x: visibleSize.width / 2, y: visibleSize.height / 2 };
       setUserMoved(true);
-      setTransform((t) => clampScale(zoomAround(t, t.scale * factor, anchor ?? center)));
+      setTransform((t) => zoomAround(t, t.scale * factor, anchor ?? center, minZoom));
     },
-    [visibleSize]
+    [visibleSize, minZoom]
   );
 
   const localPoint = useCallback((clientX: number, clientY: number): MapPoint => {
     const rect = containerRef.current?.getBoundingClientRect();
     return { x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0) };
   }, []);
+
+  const handleWheel = useCallback(
+    (e: ReactWheelEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const factor = e.deltaY > 0 ? 1 / GAME_CONSTANTS.MAP_ZOOM_STEP : GAME_CONSTANTS.MAP_ZOOM_STEP;
+      zoomBy(factor, localPoint(e.clientX, e.clientY));
+    },
+    [zoomBy, localPoint]
+  );
 
   // ── Re-fit when scanning reveals new systems ────────────────────────────
   // Fog of war grows the known cluster (e.g. after a System Scan); re-arm the
@@ -372,19 +397,19 @@ export function useStarMapViewport({
 
       if (pointerMovedDistance.current > TAP_TOLERANCE_PX) setUserMoved(true);
       if (activePointers.current.size === 1) {
-        setTransform((t) => clampScale({ ...t, x: t.x + dx, y: t.y + dy }));
+        setTransform((t) => clampScale({ ...t, x: t.x + dx, y: t.y + dy }, minZoom));
       } else if (activePointers.current.size === 2) {
         const pts = Array.from(activePointers.current.values());
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (lastPinchDist.current !== null && lastPinchDist.current > 0) {
           const factor = dist / lastPinchDist.current;
           const mid = localPoint((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
-          setTransform((t) => clampScale(zoomAround(t, t.scale * factor, mid)));
+          setTransform((t) => zoomAround(t, t.scale * factor, mid, minZoom));
         }
         lastPinchDist.current = dist;
       }
     },
-    [localPoint]
+    [localPoint, minZoom]
   );
 
   const handlePointerUp = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
@@ -406,9 +431,10 @@ export function useStarMapViewport({
     hitSlopSize,
     recenterOnShip,
     fitChart,
+    minZoom,
     focusSystem,
     zoomBy,
-    localPoint,
+    handleWheel,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,

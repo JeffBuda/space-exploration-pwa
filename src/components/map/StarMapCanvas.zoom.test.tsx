@@ -263,3 +263,95 @@ describe.each([
     expect(starX('SOL')).toBeCloseTo(viewport.width / 2, 0);
   });
 });
+
+/** A far star so distant that no fixed zoom floor could show it beside Sol on either screen. */
+const VAST_FAR_LY = 3000;
+
+function renderVastMap() {
+  const nodes = {
+    sol: node('sol', 0),
+    near: node('near', NEAR_LY),
+    far: node('far', VAST_FAR_LY, { hasSpaceport: true }),
+  };
+  const edges: RouteEdge[] = [
+    { id: 'sol-near', sourceId: 'sol', targetId: 'near', distanceLY: 3, hasPirates: false },
+    { id: 'sol-far', sourceId: 'sol', targetId: 'far', distanceLY: 9, hasPirates: false },
+  ];
+  render(
+    <StarMapCanvas
+      nodes={nodes}
+      edges={edges}
+      currentLocationId="sol"
+      routeAnchorId="sol"
+      activeRoute={['far']}
+      mode="edit_route"
+      inspectedNodeId={null}
+      unifiedInteraction
+      onModeChange={() => {}}
+      onEditModeNodeTap={() => {}}
+      onInfoModeNodeTap={() => {}}
+    />
+  );
+}
+
+const farSpanPx = () => starX('FAR') - starX('SOL');
+const allStarsOnScreen = (width: number) =>
+  ['SOL', 'NEAR', 'FAR'].every((name) => starX(name) >= 0 && starX(name) <= width);
+
+describe.each([
+  ['iOS portrait 390x844', IOS],
+  ['desktop 1280x800', DESKTOP],
+])('Star Map zoom floor on a vast chart (%s)', (_label, viewport) => {
+  beforeEach(() => {
+    stubMeasuredCanvas(viewport);
+    stubPointerEvents();
+    renderVastMap();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('zooms out past the fixed floor until every star is on screen, then stops', () => {
+    expect(allStarsOnScreen(viewport.width)).toBe(false);
+    for (let i = 0; i < 60; i++) {
+      if (screen.getByRole('button', { name: 'Zoom out' }).hasAttribute('disabled')) break;
+      zoomOut();
+    }
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+    expect(allStarsOnScreen(viewport.width)).toBe(true);
+    expect(farSpanPx() / (VAST_FAR_LY * PX_PER_LY)).toBeLessThan(GAME_CONSTANTS.MIN_MAP_ZOOM);
+  });
+
+  it('Show whole chart lands on the same widest view and keeps zoom-out disabled', () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Show whole chart' }));
+    expect(allStarsOnScreen(viewport.width)).toBe(true);
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeEnabled();
+  });
+
+  it('panning and re-centering keep the widest zoom instead of snapping back to the old floor', () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Show whole chart' }));
+    const span = farSpanPx();
+    fireEvent.pointerDown(viewportEl(), { pointerId: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(viewportEl(), { pointerId: 1, clientX: 60, clientY: 100 });
+    fireEvent.pointerUp(viewportEl(), { pointerId: 1 });
+    expect(farSpanPx()).toBeCloseTo(span, 3);
+    fireEvent.click(screen.getByRole('button', { name: /Re-center Ship/ }));
+    expect(farSpanPx()).toBeCloseTo(span, 3);
+  });
+
+  it('pinching the fingers together reaches the widest view too', () => {
+    const pointer = (type: 'Down' | 'Move' | 'Up', id: number, x: number) =>
+      fireEvent[`pointer${type}`](viewportEl(), { pointerId: id, clientX: x, clientY: 200 });
+    const pinchTogether = () => {
+      pointer('Down', 1, 100);
+      pointer('Down', 2, 300);
+      pointer('Move', 2, 300);
+      pointer('Move', 2, 110);
+      pointer('Up', 1, 100);
+      pointer('Up', 2, 110);
+    };
+    pinchTogether();
+    pinchTogether();
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+    expect(Math.abs(farSpanPx())).toBeLessThan(viewport.width);
+  });
+});

@@ -39,7 +39,7 @@ export const GAME_CONSTANTS = {
   CLICKER_MAX_TIER: TIME_SKIP_CONFIG.maxTier,
 
   // ── Map viewport ─────────────────────────────────────────────────────
-  /** Manual zoom-out floor; low enough to see a sector that is `UNIVERSE_LAYOUT.SYSTEM_SPACING_SCALE` times wider. */
+  /** Default manual zoom-out floor. The map lowers it when the known chart is too wide to fit at this zoom, so the player can always see every known system. */
   MIN_MAP_ZOOM: 0.01,
   /** Auto-fit never opens shallower than this, so a vast known region overflows the screen instead of crowding it. */
   MAP_FIT_MIN_ZOOM: 0.1,

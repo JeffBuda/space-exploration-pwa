@@ -20,9 +20,9 @@ export interface MapProjection {
   readonly glyphScale: number;
 }
 
-/** Clamp a zoom factor to the supported map zoom range. */
-export function clampZoom(zoom: number): number {
-  return Math.min(Math.max(zoom, GAME_CONSTANTS.MIN_MAP_ZOOM), GAME_CONSTANTS.MAX_MAP_ZOOM);
+/** Clamp a zoom factor to the supported map zoom range; `minZoom` lowers the floor for a vast chart. */
+export function clampZoom(zoom: number, minZoom: number = GAME_CONSTANTS.MIN_MAP_ZOOM): number {
+  return Math.min(Math.max(zoom, minZoom), GAME_CONSTANTS.MAX_MAP_ZOOM);
 }
 
 /** Glyph size multiplier for a zoom: tracks zoom only inside a narrow, legible band. */
@@ -47,16 +47,17 @@ export function createProjection(transform: ViewportTransform): MapProjection {
 export const IDENTITY_PROJECTION: MapProjection = createProjection({ x: 0, y: 0, scale: 1 });
 
 /**
- * Zoom to `nextScale` (clamped) keeping the screen point `anchor` fixed, so the stars
- * under a cursor, pinch midpoint or viewport centre spread apart around it instead of
+ * Zoom to `nextScale` (clamped to `minZoom`..max) keeping the screen point `anchor` fixed, so the
+ * stars under a cursor, pinch midpoint or viewport centre spread apart around it instead of
  * drifting off-screen.
  */
 export function zoomAround(
   transform: ViewportTransform,
   nextScale: number,
-  anchor: MapPoint
+  anchor: MapPoint,
+  minZoom: number = GAME_CONSTANTS.MIN_MAP_ZOOM
 ): ViewportTransform {
-  const scale = clampZoom(nextScale);
+  const scale = clampZoom(nextScale, minZoom);
   const ratio = scale / transform.scale;
   return {
     scale,

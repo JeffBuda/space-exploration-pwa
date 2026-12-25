@@ -34,6 +34,20 @@ describe('ZoomControls', () => {
     expect(screen.getByText('0.01x')).toBeInTheDocument();
   });
 
+  it('shows four decimals below 0.01x so a vast chart never reads as 0.00x', () => {
+    render(<ZoomControls scale={0.0006} minScale={0.0005} onZoom={mockOnZoom} />);
+    expect(screen.getByText('0.0006x')).toBeInTheDocument();
+  });
+
+  it('keeps zoom out enabled below the default floor until the supplied minimum', () => {
+    const { rerender } = render(
+      <ZoomControls scale={0.002} minScale={0.0005} onZoom={mockOnZoom} />
+    );
+    expect(screen.getByRole('button', { name: 'Zoom out' })).not.toBeDisabled();
+    rerender(<ZoomControls scale={0.0005} minScale={0.0005} onZoom={mockOnZoom} />);
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+  });
+
   it('renders zoom in button with plus icon', () => {
     render(<ZoomControls scale={1.0} onZoom={mockOnZoom} />);
     expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();

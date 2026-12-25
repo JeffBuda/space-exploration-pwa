@@ -64,6 +64,17 @@ describe('clampZoom / zoomAround', () => {
     expect(after.y + canvasUnderAnchor.y * after.scale).toBeCloseTo(anchor.y);
   });
 
+  it('lets a vast chart lower the floor, and still caps at the maximum', () => {
+    expect(clampZoom(0.0005, 0.0004)).toBe(0.0005);
+    expect(clampZoom(0.0001, 0.0004)).toBe(0.0004);
+    expect(clampZoom(99, 0.0004)).toBe(MAX_MAP_ZOOM);
+    const out = zoomAround({ x: 0, y: 0, scale: 0.01 }, 0.0006, { x: 0, y: 0 }, 0.0005);
+    expect(out.scale).toBe(0.0006);
+    expect(zoomAround({ x: 0, y: 0, scale: 0.01 }, 0.0001, { x: 0, y: 0 }, 0.0005).scale).toBe(
+      0.0005
+    );
+  });
+
   it('clamps the requested scale before anchoring', () => {
     expect(zoomAround({ x: 0, y: 0, scale: 1 }, 50, { x: 0, y: 0 }).scale).toBe(MAX_MAP_ZOOM);
   });

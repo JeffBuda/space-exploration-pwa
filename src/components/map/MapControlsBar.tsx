@@ -18,6 +18,8 @@ export interface MapControlsBarProps {
   /** A sheet is docked over the right edge: keep the controls to its left. */
   sheetDocked?: boolean;
   scale: number;
+  /** Lowest zoom the map allows; the zoom-out button disables there. */
+  minScale?: number;
   onZoom: (factor: number) => void;
   onRecenter: () => void;
   onInspectSystem: () => void;
@@ -58,6 +60,7 @@ export function MapControlsBar({
   locked = false,
   sheetDocked = false,
   scale,
+  minScale,
   onZoom,
   onRecenter,
   onInspectSystem,
@@ -68,7 +71,7 @@ export function MapControlsBar({
     return (
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-end p-2">
         <div className="pointer-events-auto flex items-center gap-1.5">
-          <ZoomControls floating scale={scale} onZoom={onZoom} />
+          <ZoomControls floating scale={scale} minScale={minScale} onZoom={onZoom} />
           <InspectSystemButton floating onClick={onInspectSystem} />
           <RecenterButton floating onClick={onRecenter} />
         </div>
@@ -88,7 +91,7 @@ export function MapControlsBar({
         ) : null}
         {toolbarInfo}
         <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
-          <ZoomControls scale={scale} onZoom={onZoom} />
+          <ZoomControls scale={scale} minScale={minScale} onZoom={onZoom} />
           {onFitChart ? <FitChartButton onClick={onFitChart} /> : null}
           <InspectSystemButton floating={false} onClick={onInspectSystem} />
           <RecenterButton onClick={onRecenter} />
