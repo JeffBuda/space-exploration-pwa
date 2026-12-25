@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ObjectiveStripProps } from '@/components/elements/ObjectiveStrip';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
+import { deliveryItem } from '@/test/deliveryItem';
 import { nextObjective } from '@/playkit/autopilot/objective';
 import { suggestedAction } from './suggestedAction';
 
@@ -53,5 +54,26 @@ describe('suggestedAction', () => {
     suggestion?.onPress();
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(suggestedAction(scannedAll, strip({ onPress: undefined }), vi.fn())).toBeUndefined();
+  });
+
+  it('leaves a due delivery to the dock’s Deliver cue instead of a second button', () => {
+    const state = hub();
+    const objective = nextObjective(state);
+    expect(objective.kind).toBe('SCAN_BODY');
+    const delivering = {
+      ...state,
+      activeContracts: [
+        {
+          ...deliveryItem().contract,
+          kind: 'passenger' as const,
+          destinationSystemId: state.currentLocationId,
+          remainingSeconds: null,
+        },
+      ],
+    };
+    expect(nextObjective(delivering).kind).toBe('COMPLETE_CONTRACT');
+    expect(
+      suggestedAction(delivering, strip({ title: 'Deliver your contract' }), vi.fn())
+    ).toBeUndefined();
   });
 });

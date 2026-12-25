@@ -13,9 +13,13 @@ const missionsSection =
   (panel: MissionsPanelId): SectionRenderer =>
   (data) => <div className="p-2">{renderMissionsPanel(panel, data)}</div>;
 
-/** The phone sub-tabs: Hold shows the cargo alone; every other panel is the drawer's own. */
+/** The phone sub-tabs: Hold shows the cargo and the probes; every other panel is the drawer's own. */
 const SHELL_SECTIONS: Readonly<Record<DrawerTabId, SectionRenderer>> = {
-  cargo: (data) => <CargoTab cargoHold={data.cargoHold} />,
+  cargo: (data) => (
+    <div className="p-2">
+      <CargoTab cargoHold={data.cargoHold} probeLaunch={data.probeLaunch} />
+    </div>
+  ),
   chat: (data, onCollapse) => renderDrawerPanel('chat', data, onCollapse),
   pybot: (data, onCollapse) => renderDrawerPanel('pybot', data, onCollapse),
   log: (data, onCollapse) => renderDrawerPanel('log', data, onCollapse),
@@ -32,7 +36,7 @@ const SHELL_SECTIONS: Readonly<Record<DrawerTabId, SectionRenderer>> = {
 
 /**
  * The phone drawer's panels. Every phone tab shows its sub-tabs through one frame: Hold has
- * the cargo alone, Missions shows Milestones, Next and Elements, Comms shows StarBot, the Log
+ * the cargo and the probes, Missions shows Milestones, Next and Elements, Comms shows StarBot, the Log
  * and Financials, and Game shows Game beside the Developer panel.
  */
 export function renderShellPanel(

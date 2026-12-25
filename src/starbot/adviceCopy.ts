@@ -307,7 +307,7 @@ export function draftFor(objective: Objective, scene: AdviceScene): Draft | null
         topic: 'complete-contract',
         gentle: 'You have something to hand in here.',
         specific: 'A contract you hold can be delivered at this port.',
-        explicit: 'Open the Contracts tab and turn it in.',
+        explicit: 'Open the Missions tab, then Next, and press Complete Delivery.',
         rationale: 'Delivering a contract pays out credits.',
       };
     case 'ARRIVING': {

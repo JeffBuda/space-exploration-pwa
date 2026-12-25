@@ -530,6 +530,17 @@ describe('Screen desktop deck (>=1280px)', () => {
     expect(screen.queryByTestId('stage-rail-sheet')).not.toBeInTheDocument();
   });
 
+  it('opens the Goals sheet when the shell asks for Missions ▸ Next, which the rail has no tab for', () => {
+    stubWide(true);
+    render(
+      <Screen drawerState="fullscreen" activeTab="next">
+        <p>content</p>
+      </Screen>
+    );
+    expect(screen.getByTestId('stage-rail-sheet')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Goals' })).toHaveAttribute('data-state', 'active');
+  });
+
   it('keeps the sheet closed when the shell holds a side-pane tab as active', () => {
     stubWide(true);
     render(

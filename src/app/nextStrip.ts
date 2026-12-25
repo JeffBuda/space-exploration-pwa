@@ -55,7 +55,7 @@ function travelTap(state: GameState, nodeId: string): StripTap {
 export function resolveStripTap(state: GameState, objective: Objective): StripTap | null {
   switch (objective.kind) {
     case 'COMPLETE_CONTRACT':
-      return { kind: 'OPEN_PANEL', panel: 'achievements' };
+      return { kind: 'OPEN_PANEL', panel: 'next' };
     case 'SELL_CARGO':
     case 'TAKE_LOAN':
       return null;

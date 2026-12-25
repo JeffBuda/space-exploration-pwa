@@ -179,10 +179,10 @@ describe('Next strip taps', () => {
     expect(resolveStripTap(selected, objective)).toBeNull();
   });
 
-  it('a deliverable contract opens Missions and a system scan shows the Map', () => {
+  it('a deliverable contract opens Missions ▸ Next, where it is handed in, and a system scan shows the Map', () => {
     const state = findState('53', () => true);
     const contract = resolveStripTap(state, { kind: 'COMPLETE_CONTRACT', contractId: 'c1' });
-    expect(contract).toEqual({ kind: 'OPEN_PANEL', panel: 'achievements' });
+    expect(contract).toEqual({ kind: 'OPEN_PANEL', panel: 'next' });
     expect(resolveStripTap(state, { kind: 'SCAN_SYSTEM' })).toEqual({ kind: 'SHOW_MAP' });
   });
 
@@ -205,6 +205,7 @@ describe('Next strip taps', () => {
     const handlers = spyHandlers();
     resolveNextStrip(state, handlers)?.onPress?.();
     expect(handlers.openPanel).toHaveBeenCalledTimes(1);
+    expect(handlers.openPanel).toHaveBeenCalledWith('next');
     expect(handlers.dispatched).toEqual([]);
   });
 

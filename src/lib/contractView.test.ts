@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { ActiveContract, ExpiredContractNotice } from '@/engine/gameStateMachine.types';
 import {
   acceptBlockReason,
   buildDeliveryItems,
+  buildDueDeliveries,
   contractOrderLabel,
+  contractPayout,
   deliveryBlockerReason,
   formatContractTime,
   formatDeadlineLabel,
@@ -102,5 +104,52 @@ describe('contractView', () => {
     expect(readyDeliveries([ready])).toEqual([ready]);
     const [away] = buildDeliveryItems({ ...base, activeContracts: [supply] });
     expect(away.atDestination).toBe(false);
+  });
+});
+
+describe('the due-delivery cue', () => {
+  const base = createInitialGameState('contract-view-seed');
+  const here = { ...base, gamePhase: 'STAR_SYSTEM_HUB' as const, currentLocationId: 'kepler' };
+  const second: ActiveContract = {
+    ...supply,
+    id: 'job-sol-2',
+    bidCredits: 100,
+    depositCredits: 10,
+  };
+
+  it('pays the bid plus the returned deposit', () => {
+    expect(contractPayout(supply)).toBe(220);
+  });
+
+  it('is absent when nothing can be handed in: nothing held, bound elsewhere, or short of cargo', () => {
+    const none = vi.fn();
+    expect(buildDueDeliveries(buildDeliveryItems(here), none)).toBeUndefined();
+    expect(
+      buildDueDeliveries(buildDeliveryItems({ ...base, activeContracts: [supply] }), none)
+    ).toBeUndefined();
+    const short = { ...here, activeContracts: [supply], cargo: { Fe: 1 } };
+    expect(buildDueDeliveries(buildDeliveryItems(short), none)).toBeUndefined();
+    expect(none).not.toHaveBeenCalled();
+  });
+
+  it('counts only the contracts that can be handed in and sums what they pay', () => {
+    const items = buildDeliveryItems({
+      ...here,
+      activeContracts: [supply, second, { ...supply, id: 'job-away', destinationSystemId: 'sol' }],
+      cargo: { Fe: 12 },
+    });
+    const due = buildDueDeliveries(items, vi.fn());
+    expect(due).toMatchObject({ count: 2, payoutCredits: 220 + 110 });
+  });
+
+  it('completes every due contract, in order, and no other', () => {
+    const complete = vi.fn();
+    const items = buildDeliveryItems({
+      ...here,
+      activeContracts: [supply, { ...supply, id: 'job-away', destinationSystemId: 'sol' }, second],
+      cargo: { Fe: 12 },
+    });
+    buildDueDeliveries(items, complete)?.onDeliver();
+    expect(complete.mock.calls).toEqual([['job-sol-1'], ['job-sol-2']]);
   });
 });

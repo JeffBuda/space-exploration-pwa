@@ -1,5 +1,6 @@
 import type { GameState } from '@/engine/gameStateMachine';
 import type { HubDockActionsProps } from '@/components/map/HubDockActions';
+import { buildDueDeliveries } from '@/lib/contractView';
 import type { CelestialBody } from '@/lib/game';
 import type { HubView } from '@/app/shellTypes';
 
@@ -24,9 +25,6 @@ export function buildHubDockActions(state: GameState, view: HubView): HubDockAct
     onOpenSpaceport: view.node.hasSpaceport
       ? () => view.dispatch({ type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } })
       : undefined,
-    probeLaunch: view.probes.launch,
-    deliveries: view.contracts.deliveries,
-    nameOf: view.contracts.nameOf,
-    onCompleteContract: view.contracts.onComplete,
+    dueDeliveries: buildDueDeliveries(view.contracts.deliveries, view.contracts.onComplete),
   };
 }

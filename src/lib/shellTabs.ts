@@ -58,6 +58,11 @@ export function shellTabFor(panel: DrawerTabId): ShellTabId {
   return PANEL_TO_TAB[panel];
 }
 
+/** The desktop rail's one Goals panel stands in for the phone's Milestones, Next and Elements sub-tabs. */
+export function deckPanelFor(panel: DrawerTabId): DrawerTabId {
+  return shellTabFor(panel) === 'missions' ? 'achievements' : panel;
+}
+
 /** The sub-tabs a phone tab shows; Developer appears only when enabled. */
 export function subTabsFor(tab: ShellTabId, showDeveloper: boolean): readonly ShellSubTab[] {
   return SHELL_SUBTABS[tab].filter((sub) => showDeveloper || sub.developerOnly !== true);
