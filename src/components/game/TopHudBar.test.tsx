@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ActionButton } from '@/components/elements/ActionButton';
 import { TopHudBar } from './TopHudBar';
 
 describe('TopHudBar', () => {
@@ -371,5 +372,23 @@ describe('TopHudBar', () => {
       />
     );
     expect(screen.getByLabelText('1 active contracts')).toHaveTextContent('1 job');
+  });
+
+  it('puts the help pill in the title row and the next pill on the wallet row', () => {
+    render(
+      <TopHudBar
+        systemName="Hub"
+        credits={1}
+        energy={1}
+        help={<ActionButton>Help pill</ActionButton>}
+        next={<ActionButton>Next pill</ActionButton>}
+      />
+    );
+    const help = screen.getByRole('button', { name: 'Help pill' });
+    const next = screen.getByRole('button', { name: 'Next pill' });
+    const titleRow = screen.getByRole('heading', { level: 1 }).parentElement;
+    expect(titleRow).toContainElement(help);
+    expect(titleRow).not.toContainElement(next);
+    expect(next.closest('div.h-7')).toContainElement(screen.getByTestId('hud-credits'));
   });
 });

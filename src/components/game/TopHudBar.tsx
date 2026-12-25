@@ -26,6 +26,8 @@ export interface TopHudBarProps {
   stats?: HudStats;
   /** The `Help` pill, shown at the end of the title row. */
   help?: React.ReactNode;
+  /** The `Next?` pill, shown beside the counters on the wallet row. */
+  next?: React.ReactNode;
   className?: string;
 }
 
@@ -126,11 +128,12 @@ interface HudWalletRowProps {
   credits: number;
   energy: number;
   stats?: HudStats;
+  next?: React.ReactNode;
   onInfo?: HudInfoHandler;
 }
 
 /** Row 2 (one fixed-height line, never wraps): Credits, Energy with refill time, then counters. */
-function HudWalletRow({ credits, energy, stats, onInfo }: HudWalletRowProps) {
+function HudWalletRow({ credits, energy, stats, next, onInfo }: HudWalletRowProps) {
   return (
     <div className="flex h-7 w-full items-center justify-between gap-2 xl:contents">
       <div className="flex shrink-0 items-center gap-1 xl:order-2">
@@ -142,7 +145,10 @@ function HudWalletRow({ credits, energy, stats, onInfo }: HudWalletRowProps) {
           onInfo={onInfo}
         />
       </div>
-      {stats ? <HudStatChips stats={stats} onInfo={onInfo} /> : null}
+      <div className="flex min-w-0 items-center justify-end gap-1 xl:contents">
+        {next ? <span className="shrink-0 xl:order-2">{next}</span> : null}
+        {stats ? <HudStatChips stats={stats} onInfo={onInfo} /> : null}
+      </div>
     </div>
   );
 }
@@ -166,6 +172,7 @@ export function TopHudBar({
   transitTargetName,
   stats,
   help,
+  next,
   className,
 }: TopHudBarProps) {
   const title = resolveHudSystemName(inTransit, transitTargetName, systemName);
@@ -194,7 +201,13 @@ export function TopHudBar({
             help={help}
             onInfo={openInfo}
           />
-          <HudWalletRow credits={credits} energy={energy} stats={stats} onInfo={openInfo} />
+          <HudWalletRow
+            credits={credits}
+            energy={energy}
+            stats={stats}
+            next={next}
+            onInfo={openInfo}
+          />
         </div>
       </header>
       <HudInfoPopover info={info} onClose={() => setSelectedInfo(null)} />

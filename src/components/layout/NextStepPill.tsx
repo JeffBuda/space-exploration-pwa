@@ -16,6 +16,7 @@ export function NextStepPill({ step }: { step: NextStepProps }) {
       <HudPillButton
         icon={Compass}
         label="Next?"
+        labelClassName="max-[359px]:sr-only"
         data-testid="hud-next-button"
         aria-label={`Next step: ${step.title}`}
         aria-haspopup="dialog"
