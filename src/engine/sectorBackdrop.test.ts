@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BACKDROP_HALO_LY,
   BACKDROP_MAX_RINGS,
+  BACKDROP_REACH_MARGIN_LY,
   backdropRingStep,
   backdropRings,
   buildSectorBackdrop,
@@ -64,6 +65,23 @@ describe('buildSectorBackdrop', () => {
     }
   });
 
+  it('scatters twice the specks per square light-year that the first, wider sky had', () => {
+    const apart = Array.from({ length: 100 }, (_, i) => ({ id: `s${i}`, x: i * 1000, y: 0 }));
+    const firstTuning = 20 / (Math.PI * BACKDROP_REACH_MARGIN_LY ** 2);
+    const expected = 2 * firstTuning * Math.PI * BACKDROP_HALO_LY ** 2 * apart.length;
+    const { specks } = buildSectorBackdrop('seed-a', apart);
+    expect(specks.length / expected).toBeGreaterThan(0.95);
+    expect(specks.length / expected).toBeLessThan(1.05);
+  });
+
+  it('keeps the halo tight: well under the radius of the first, wider sky', () => {
+    expect(BACKDROP_HALO_LY).toBeLessThan(BACKDROP_REACH_MARGIN_LY / 2);
+    const lone = buildSectorBackdrop('seed-a', [FAR]);
+    for (const speck of lone.specks) {
+      expect(Math.hypot(speck.x - FAR.x, speck.y - FAR.y)).toBeLessThanOrEqual(BACKDROP_HALO_LY);
+    }
+  });
+
   it('fills the sky along a long lane, between systems too far apart for their halos to meet', () => {
     const west: BackdropAnchor = { id: 'west', x: 0, y: 0 };
     const east: BackdropAnchor = { id: 'east', x: 300, y: 0 };
@@ -104,10 +122,10 @@ describe('buildSectorBackdrop', () => {
     expect(buildSectorBackdrop('seed-a', many).galaxies.length).toBeGreaterThan(0);
   });
 
-  it('reaches the first ring beyond the far edge of the revealed halo, with a spoke every 10 degrees', () => {
+  it('reaches the first ring beyond the farthest revealed system, with a spoke every 10 degrees', () => {
     const anchors = [SOL, NEAR, FAR];
     const backdrop = buildSectorBackdrop('seed-a', anchors, [SOL_NEAR]);
-    const farthestEdge = Math.hypot(FAR.x, FAR.y) + BACKDROP_HALO_LY;
+    const farthestEdge = Math.hypot(FAR.x, FAR.y) + BACKDROP_REACH_MARGIN_LY;
     expect(backdrop.reachLY).toBeGreaterThanOrEqual(farthestEdge);
     expect(backdrop.reachLY).toBe(Math.max(...backdrop.ringsLY));
     expect(backdrop.ringsLY.length).toBeLessThanOrEqual(BACKDROP_MAX_RINGS);
@@ -116,7 +134,7 @@ describe('buildSectorBackdrop', () => {
     for (const step of steps) expect(step).toBeCloseTo(Math.PI / 18, 6);
   });
 
-  it('stops at the first ring that holds the far edge of the farthest halo', () => {
+  it('stops at the first ring that holds the farthest revealed system and its margin', () => {
     const backdrop = buildSectorBackdrop('seed-a', [SOL, { id: 'edge', x: 0, y: 47 }]);
     expect(backdrop.reachLY).toBe(150);
     expect(backdrop.ringsLY).toEqual([

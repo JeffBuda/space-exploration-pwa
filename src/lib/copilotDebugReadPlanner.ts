@@ -36,8 +36,10 @@ function colonyBodies(state: GameState): readonly { body: CelestialBody; note: s
     bodyId: colony.bodyId,
     note: `${colony.profitSharePct}% profit share`,
   }));
-  const building = state.colonyEstablishment;
-  const pending = building === null ? [] : [{ bodyId: building.bodyId, note: 'being established' }];
+  const pending = state.colonyEstablishments.map((build) => ({
+    bodyId: build.bodyId,
+    note: 'being established',
+  }));
   return [...active, ...pending].flatMap(({ bodyId, note }) => {
     const body = findBodyById(state, bodyId);
     return body === undefined ? [] : [{ body, note }];

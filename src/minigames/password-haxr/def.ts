@@ -16,7 +16,7 @@ export const PASSWORD_HAXR_BINDING = bindMinigame({
   assistThreshold: PASSWORD_HAXR.D100_SUCCESS_THRESHOLD,
   archetype: 'GATE',
   simRevision: 1,
-  triggers: ['SPACEPORT_UNDOCK'],
+  triggers: ['SPACEPORT_UNDOCK', 'FREIGHTER_BREACH'],
   traits: { cadence: 'IDLE', onBody: false, routeLocked: true, inTransitFamily: false },
   startable: haxrStartable,
   sim: PASSWORD_HAXR_SIM,
@@ -39,6 +39,14 @@ export const PASSWORD_HAXR_BINDING = bindMinigame({
       lost: 'Password Haxr failed: the cipher expired and you stay docked',
       assistWon: 'the terminal accepted the roll and let you undock',
       assistLost: 'the terminal rejected the roll: you stay docked',
+      breach: {
+        entered:
+          "A freighter's transponder is locked: Password Haxr began, a six-letter cipher counting down",
+        won: 'Password Haxr cracked the transponder: the freighter is hacked',
+        lost: 'Password Haxr failed: the cipher expired and the transponder held',
+        assistWon: 'the terminal accepted the roll and the freighter is hacked',
+        assistLost: 'the terminal rejected the roll: the transponder held',
+      },
     },
   },
 });

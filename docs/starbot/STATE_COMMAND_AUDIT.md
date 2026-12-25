@@ -139,15 +139,16 @@ A run finishes in exactly one way: play and `MINIGAME_SUBMIT`, take the d100
 (`pendingResult` set, phase unchanged) until the player dispatches
 `MINIGAME_ACKNOWLEDGE_RESULT`, which applies the binding's ending once:
 
-| Kind                 | Trigger / entry                          | Win →                                | Lose →                             |
-| -------------------- | ---------------------------------------- | ------------------------------------ | ---------------------------------- |
-| ORBITAL_PLANET_SCANR | `BODY_SCAN` (scan an unscanned body)     | `ORBITING_BODY`, body marked scanned | `ORBITING_BODY`                    |
-| MINING_PROBE_LANDER  | `BODY_LANDING` (land on a scanned body)  | `LANDED_MINING`                      | `ORBITING_BODY` (+ energy penalty) |
-| SIGNAL_JAMMER        | `LANE_AMBUSH` (pirates mid-hop)          | `IN_TRANSIT` (hop resumed)           | `PIRATE_LOSS`                      |
-| PASSWORD_HAXR        | `SPACEPORT_UNDOCK` gate (leaving a port) | `STAR_SYSTEM_HUB` (undocked)         | `SPACEPORT_WELCOME` (stays docked) |
-| CARGO_SNAG           | `START_MINIGAME` at the concourse        | `SPACEPORT_WELCOME` (+ cargo grant)  | `SPACEPORT_WELCOME`                |
-| CORE_IGNITION        | debug/practice start                     | `STAR_SYSTEM_HUB`                    | `STAR_SYSTEM_HUB`                  |
-| SOLDIERING_CIRCUIT   | debug/practice start                     | `STAR_SYSTEM_HUB`                    | `STAR_SYSTEM_HUB`                  |
+| Kind                 | Trigger / entry                          | Win →                                | Lose →                               |
+| -------------------- | ---------------------------------------- | ------------------------------------ | ------------------------------------ |
+| ORBITAL_PLANET_SCANR | `BODY_SCAN` (scan an unscanned body)     | `ORBITING_BODY`, body marked scanned | `ORBITING_BODY`                      |
+| MINING_PROBE_LANDER  | `BODY_LANDING` (land on a scanned body)  | `LANDED_MINING`                      | `ORBITING_BODY` (+ energy penalty)   |
+| SIGNAL_JAMMER        | `LANE_AMBUSH` (pirates mid-hop)          | `IN_TRANSIT` (hop resumed)           | `PIRATE_LOSS`                        |
+| PASSWORD_HAXR        | `SPACEPORT_UNDOCK` gate (leaving a port) | `STAR_SYSTEM_HUB` (undocked)         | `SPACEPORT_WELCOME` (stays docked)   |
+| PASSWORD_HAXR        | `FREIGHTER_BREACH` (`HACK_BOT_BREACH`)   | origin phase, freighter hacked       | origin phase, freighter still locked |
+| CARGO_SNAG           | `START_MINIGAME` at the concourse        | `SPACEPORT_WELCOME` (+ cargo grant)  | `SPACEPORT_WELCOME`                  |
+| CORE_IGNITION        | debug/practice start                     | `STAR_SYSTEM_HUB`                    | `STAR_SYSTEM_HUB`                    |
+| SOLDIERING_CIRCUIT   | debug/practice start                     | `STAR_SYSTEM_HUB`                    | `STAR_SYSTEM_HUB`                    |
 
 Practice runs (`DEBUG_START_MINIGAME`) apply nothing and return to their
 origin phase on acknowledgement.

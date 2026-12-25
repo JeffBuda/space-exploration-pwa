@@ -1,16 +1,16 @@
-import { useRef, useState, type SyntheticEvent } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { HackBotStatusBadge } from '@/components/layout/drawer/HackBotStatusBadge';
+import type { CodeEditorHandle } from '@/components/layout/drawer/PyBotCodeEditor';
 import type { LocatedHackBot } from '@/engine/hackBot.types';
 import type { HackBotPreset } from '@/lib/hackBotPresets';
 import type { HackBotScriptChecker } from '@/lib/pybotFreighterCheck';
 import { HackBotGuidePanel } from './HackBotGuidePanel';
 
-interface CaretRange {
-  readonly start: number;
-  readonly end: number;
-}
+const LazyPyBotCodeEditor = lazy(() => import('@/components/layout/drawer/PyBotCodeEditor'));
+
+const SCRIPT_LABEL = 'Bot script';
 
 export interface HackBotEditorScreenProps {
   bot: LocatedHackBot;
@@ -34,10 +34,8 @@ export function HackBotEditorScreen({
   const [buffer, setBuffer] = useState(bot.armedScriptSource);
   const [isRestoredDefault, setIsRestoredDefault] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const caret = useRef<CaretRange>({
-    start: bot.armedScriptSource.length,
-    end: bot.armedScriptSource.length,
-  });
+  const [editorKey, setEditorKey] = useState(0);
+  const editor = useRef<CodeEditorHandle | null>(null);
 
   const edit = (source: string) => {
     setBuffer(source);
@@ -45,20 +43,15 @@ export function HackBotEditorScreen({
     setError(null);
   };
 
-  const rememberCaret = (event: SyntheticEvent<HTMLTextAreaElement>) => {
-    const { selectionStart, selectionEnd } = event.currentTarget;
-    caret.current = { start: selectionStart, end: selectionEnd };
-  };
-
-  /** Inserts after the caret or selection, deleting nothing, then moves the caret past the snippet. */
+  /** Inserts after the caret or selection; while the editor is still loading, at the end of the script. */
   const injectPreset = (preset: HackBotPreset) => {
-    const at = Math.min(caret.current.end, buffer.length);
-    caret.current = { start: at + preset.code.length, end: at + preset.code.length };
-    edit(buffer.slice(0, at) + preset.code + buffer.slice(at));
+    if (editor.current) editor.current.insertAtCaret(preset.code);
+    else edit(buffer + preset.code);
   };
 
   const restoreDefault = () => {
     setBuffer(bot.defaultScriptSource);
+    setEditorKey((key) => key + 1);
     setIsRestoredDefault(true);
     setError(null);
   };
@@ -87,19 +80,29 @@ export function HackBotEditorScreen({
           </ActionButton>
         </div>
       </header>
-      <InputControls.TextArea
-        ariaLabel="Bot script"
-        textareaClassName="font-mono text-xs"
-        rows={16}
-        textareaProps={{
-          spellCheck: false,
-          autoCapitalize: 'none',
-          autoCorrect: 'off',
-          onSelect: rememberCaret,
-        }}
-        value={buffer}
-        onChange={edit}
-      />
+      <Suspense
+        fallback={
+          <InputControls.TextArea
+            ariaLabel={SCRIPT_LABEL}
+            textareaClassName="font-mono text-xs"
+            rows={16}
+            textareaProps={{ spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' }}
+            value={buffer}
+            onChange={edit}
+          />
+        }
+      >
+        <LazyPyBotCodeEditor
+          key={editorKey}
+          initialSource={buffer}
+          ariaLabel={SCRIPT_LABEL}
+          target="freighter"
+          onChange={edit}
+          onHandle={(handle) => {
+            editor.current = handle;
+          }}
+        />
+      </Suspense>
       <HackBotGuidePanel onInject={injectPreset} />
       <div className="flex flex-wrap gap-2">
         <ActionButton onClick={arm}>Arm / Commit</ActionButton>

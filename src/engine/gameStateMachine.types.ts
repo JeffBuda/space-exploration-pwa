@@ -245,8 +245,8 @@ export interface GameState {
   // ── Mining colonies ────────────────────────────────────────────────────────
   /** Active colonies, one per body, earning hourly profit-share income. Default `[]`. */
   colonies: readonly MiningColony[];
-  /** In-progress colony establishment on one body (null when none is being built). */
-  colonyEstablishment: ColonyEstablishment | null;
+  /** Colony builds under way, one per body, in the order they began. Default `[]`. */
+  colonyEstablishments: readonly ColonyEstablishment[];
 
   // ── Arcade minigames ───────────────────────────────────────────────────────
   /** Arcade minigames: attempt counters, the active run's seeded key, the latest assist roll. */

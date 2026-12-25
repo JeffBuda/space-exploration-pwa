@@ -4,11 +4,7 @@ import { getDeliveryBlocker } from '@/engine/gameStateMachine.contracts';
 import type { ActiveContract, GameState } from '@/engine/gameStateMachine.types';
 import type { HackBotRecord, HackBotStatus } from '@/engine/hackBot.types';
 import { hackBotsOf } from '@/engine/hackBotFleet';
-import {
-  HACK_BREACH_CHANCE_PERCENT,
-  HACK_BREACH_COST_CREDITS,
-  freightersHere,
-} from '@/engine/hackBreach';
+import { HACK_BREACH_COST_CREDITS, freightersHere } from '@/engine/hackBreach';
 import { formatCredits, formatDuration } from '@/lib/game';
 import { lookup } from '@/lib/records';
 
@@ -98,12 +94,14 @@ function colonyItems(state: GameState): readonly BadgeItem[] {
     const line = `${bodyNameOf(state, colony.bodyId)} · ${colony.profitSharePct}% share · ${earned}`;
     return [{ nodeId, kind: 'colony', tone: 'success', line }];
   });
-  const building = state.colonyEstablishment;
-  const nodeId = building ? bodySystemId(state, building.bodyId) : undefined;
-  if (!building || nodeId === undefined) return active;
-  const share = earnedProfitSharePct(building.progressSeconds);
-  const line = `${bodyNameOf(state, building.bodyId)} · building · ${share}% share so far`;
-  return [...active, { nodeId, kind: 'colony', tone: 'warning', line }];
+  const building = state.colonyEstablishments.flatMap((build): BadgeItem[] => {
+    const nodeId = bodySystemId(state, build.bodyId);
+    if (nodeId === undefined) return [];
+    const share = earnedProfitSharePct(build.progressSeconds);
+    const line = `${bodyNameOf(state, build.bodyId)} · building · ${share}% share so far`;
+    return [{ nodeId, kind: 'colony', tone: 'warning', line }];
+  });
+  return [...active, ...building];
 }
 
 const BOT_TONE: Readonly<Record<HackBotStatus, MapBadgeTone>> = {
@@ -144,7 +142,7 @@ function freighterItems(state: GameState): readonly BadgeItem[] {
       nodeId: state.currentLocationId,
       kind: 'freighter',
       tone: 'warning',
-      line: `${(bot.breachAttempts ?? 0) > 0 ? 'The breach failed; a' : 'A'} freighter is drifting here · breach ${formatCredits(HACK_BREACH_COST_CREDITS)} CR, ${HACK_BREACH_CHANCE_PERCENT}% to succeed`,
+      line: `${(bot.breachAttempts ?? 0) > 0 ? 'The breach failed; a' : 'A'} freighter is drifting here · breach it from the spaceport for ${formatCredits(HACK_BREACH_COST_CREDITS)} CR`,
     }));
 }
 

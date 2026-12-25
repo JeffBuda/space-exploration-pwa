@@ -18,7 +18,7 @@ export interface ColonyEstablishment {
   readonly establishedAtElapsedSeconds: number;
 }
 
-export type ColonyCriterionId = 'orbiting' | 'no-colony' | 'no-other-build' | 'funds';
+export type ColonyCriterionId = 'orbiting' | 'no-colony' | 'funds';
 
 /** One rule for building a colony on a body: whether it holds now, and why not when it does not. */
 export interface ColonyCriterion {

@@ -16,7 +16,8 @@ export type MinigameKind =
  * The situations the turn-based game interrupts itself for. The engine names a trigger, never a game:
  * the registry says which game answers it. A new trigger is an engine change with a design review.
  */
-export type MinigameTrigger = 'LANE_AMBUSH' | 'BODY_LANDING' | 'BODY_SCAN' | 'SPACEPORT_UNDOCK';
+export type MinigameTrigger =
+  'LANE_AMBUSH' | 'BODY_LANDING' | 'BODY_SCAN' | 'SPACEPORT_UNDOCK' | 'FREIGHTER_BREACH';
 
 /** The games the Co-Pilot's d100 assist names: the body landing run and the lane ambush run. */
 export const LANDING_MINIGAME: MinigameKind = 'MINING_PROBE_LANDER';
@@ -99,6 +100,13 @@ export interface PracticeRun {
   readonly origin: string;
 }
 
+/** A run that breaches a docked freighter: the engine, not the game's own ending, settles it. */
+export interface BreachRun {
+  readonly botId: string;
+  /** The game phase the breach started from (a `GamePhase` id); the ship returns here when it ends. */
+  readonly origin: string;
+}
+
 /** The minigame the player is in right now. `key` seeds its config; `attempt` salts it. */
 export interface ActiveMinigame extends RunSetup {
   readonly kind: MinigameKind;
@@ -112,6 +120,8 @@ export interface ActiveMinigame extends RunSetup {
   readonly traits?: PhaseTraits;
   /** Present on a practice run: no attempt was burned and no outcome is applied when it ends. */
   readonly practice?: PracticeRun;
+  /** Present on a freighter breach: acknowledging the result hacks (or not) that bot instead of running the game's ending. */
+  readonly breach?: BreachRun;
 }
 
 /** A deterministic d100 assist roll (1..100). */

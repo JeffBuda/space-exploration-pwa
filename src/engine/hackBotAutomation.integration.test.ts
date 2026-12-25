@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { gameHackBotTurns, gameReducer } from '@/game/gameReducer';
+import { MINIGAME_DEFS } from '@/minigames';
 import { fleetWorld, seededTestBot } from '@/test/hackBotFixtures';
 import { HACK_BOT_CATCH_UP_CAP_SECONDS } from './hackBotConstants';
 import type { GameAction, GameState } from './gameStateMachine.types';
@@ -55,6 +56,16 @@ function botOf(state: GameState, id = 'bot-1'): HackBotRecord {
   return found;
 }
 
+/** Breaches `botId` by playing the Password Haxr run it opens to a win, then acknowledging the result. */
+function hack(state: GameState, botId: string): GameState {
+  const started = dispatch(state, { type: 'HACK_BOT_BREACH', payload: { botId } });
+  const active = started.minigames.active;
+  if (!active) throw new Error('the breach opened no run');
+  const log = MINIGAME_DEFS.PASSWORD_HAXR.solve(active.key, active);
+  const held = dispatch(started, { type: 'MINIGAME_SUBMIT', payload: { log } });
+  return dispatch(held, { type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+}
+
 /** A bot whose breach roll succeeds at its first attempt, found by trying the run's seeded rolls. */
 function breachableBot(): HackBotRecord {
   const base = fleetWorld([seededTestBot()]);
@@ -87,7 +98,7 @@ describe('hack, edit, arm: the freighter follows the edited script', () => {
   const lucky = breachableBot();
   const world = start([{ ...lucky, nextTurnAtSeconds: 0 }]);
 
-  const breached = dispatch(world, { type: 'HACK_BOT_BREACH', payload: { botId: lucky.id } });
+  const breached = hack(world, lucky.id);
   const edited = dispatch(breached, {
     type: 'HACK_BOT_ARM',
     payload: { botId: lucky.id, source: SHUTTLE, isRestoredDefault: false },

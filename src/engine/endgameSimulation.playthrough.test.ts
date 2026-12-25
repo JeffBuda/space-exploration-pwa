@@ -121,7 +121,7 @@ function decideColony(state: GameState, rolls: ColonyRolls): Decision | null {
   if (!bodyId) return null;
   const body = lookup(state.universeBodies, state.currentLocationId)?.find((b) => b.id === bodyId);
   if (!body) return null;
-  const establishment = state.colonyEstablishment;
+  const establishment = state.colonyEstablishments.find((build) => build.bodyId === bodyId);
 
   // Finish an establishment in progress on this body once it reaches the target tier.
   if (establishment?.bodyId === bodyId) {
@@ -150,7 +150,7 @@ function decideColony(state: GameState, rolls: ColonyRolls): Decision | null {
   }
 
   // No establishment under way: optionally start one on this body.
-  if (state.colonyEstablishment !== null) return null; // one establishment at a time
+  if (state.colonyEstablishments.length > 0) return null; // the bot builds one colony at a time
   if (state.credits < COLONY_CONSTANTS.ESTABLISH_COST_CR + COLONY_FOUNDING_CUSHION_CR) return null; // founding must not strand the ship
   if (establishBlocker(state, bodyId) !== null) return null; // unsafe, unscanned, barren, or too costly
   if (rolls.establish() >= COLONY_ESTABLISH_CHANCE) return null; // skip this time

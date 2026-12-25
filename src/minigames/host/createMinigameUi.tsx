@@ -19,7 +19,12 @@ export function createMinigameUi<C, S extends SimState, I, K>(
   const Dock = (props: MinigameDockProps) => <AssistDock text={dockText} {...props} />;
   const useInstructionsFor = (input: MinigameInstructionsInput) => {
     const config = view.configFor(input.runKey, input.setup?.params ?? {}, input.setup?.course);
-    const ctx = { bodyName: input.bodyName, safety: input.safety, stakes: input.stakes };
+    const ctx = {
+      bodyName: input.bodyName,
+      safety: input.safety,
+      stakes: input.stakes,
+      freighter: input.freighter,
+    };
     return typeof view.instructions === 'function'
       ? view.instructions(config, ctx)
       : view.instructions;

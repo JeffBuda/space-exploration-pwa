@@ -7,6 +7,8 @@ import { evaluateFinancialAlerts, applyCreditDelta } from './financials';
 import { armHackBotScript, armRefusal, commitRestoredDefault } from './hackBotExecutor';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import type { HackBotRecord, HackBotSettlement } from './hackBot.types';
+import type { BreachRun } from './minigames/minigame.types';
+import { roomPhaseOfId } from './phaseTraits';
 import { hackBotsOf } from './hackBotFleet';
 import { isPlainRecord } from './plainRecord';
 import type { NoteDoc } from './notes.types';
@@ -146,29 +148,63 @@ export function handleHackBotCopyToNote(state: GameState, payload: unknown): Gam
   });
 }
 
-/**
- * Breach: a freighter docked here is hacked when its d100 roll succeeds. Every attempt costs credits
- * and counts toward the next roll; a miss leaves the bot as it was. Without the credits, or with no
- * such freighter here, the action is a no-op.
- */
-export function handleHackBotBreach(state: GameState, payload: unknown): GameState {
+/** The unhacked freighter docked here that a breach payload names, when the ship can pay for the attempt. */
+export function breachTarget(state: GameState, payload: unknown): HackBotRecord | undefined {
   const botId = textOf(payload, 'botId');
-  if (botId === undefined || !canAffordBreach(state)) return state;
+  if (botId === undefined || !canAffordBreach(state)) return undefined;
   const target = freightersHere(state).find((bot) => bot.id === botId);
-  if (target === undefined || target.hijacked) return state;
-  const { succeeded } = rollHackBreach(state, target);
-  const breached = replaceHackBot(state, botId, (bot) => ({
-    ...bot,
-    hijacked: bot.hijacked || succeeded,
-    settlement: succeeded && !bot.hijacked ? 'skim' : bot.settlement,
-    breachAttempts: (bot.breachAttempts ?? 0) + 1,
-  }));
-  const paid = applyCreditDelta(breached, {
+  return target === undefined || target.hijacked ? undefined : target;
+}
+
+const withBreachAttempt = (bot: HackBotRecord): HackBotRecord => ({
+  ...bot,
+  breachAttempts: (bot.breachAttempts ?? 0) + 1,
+});
+
+const hijacked = (bot: HackBotRecord): HackBotRecord =>
+  bot.hijacked ? bot : { ...bot, hijacked: true, settlement: 'skim' };
+
+/** Charges the attempt and counts it against the bot's next roll, hit or miss. */
+export function chargeBreachAttempt(
+  state: GameState,
+  target: HackBotRecord,
+  verdict?: 'hacked' | 'missed'
+): GameState {
+  const counted = replaceHackBot(state, target.id, withBreachAttempt);
+  const note = verdict === undefined ? '' : `: ${verdict}`;
+  const paid = applyCreditDelta(counted, {
     kind: 'HACK_BREACH',
     deltaCredits: -HACK_BREACH_COST_CREDITS,
-    description: `Breach attempt on ${target.name}: ${succeeded ? 'hacked' : 'missed'} (-${String(HACK_BREACH_COST_CREDITS)} CR)`,
+    description: `Breach attempt on ${target.name}${note} (-${String(HACK_BREACH_COST_CREDITS)} CR)`,
   });
   return evaluateFinancialAlerts(paid);
+}
+
+/**
+ * Breach without a game to play (a reducer built with no Password Haxr): a freighter docked here is
+ * hacked when its seeded d100 roll succeeds. Every attempt costs credits and counts toward the next
+ * roll; a miss leaves the bot as it was. Without the credits, or with no such freighter here, the
+ * action is a no-op.
+ */
+export function handleHackBotBreach(state: GameState, payload: unknown): GameState {
+  const target = breachTarget(state, payload);
+  if (target === undefined) return state;
+  const { succeeded } = rollHackBreach(state, target);
+  const rolled = succeeded ? replaceHackBot(state, target.id, hijacked) : state;
+  return chargeBreachAttempt(rolled, target, succeeded ? 'hacked' : 'missed');
+}
+
+/** A breach run ended: the ship goes back where it started, and the bot is hacked on a win. */
+export function settleFreighterBreach(
+  state: GameState,
+  breach: BreachRun,
+  won: boolean
+): GameState {
+  const back: GameState = {
+    ...state,
+    gamePhase: roomPhaseOfId(breach.origin) ?? 'STAR_SYSTEM_HUB',
+  };
+  return won ? replaceHackBot(back, breach.botId, hijacked) : back;
 }
 
 function replaceHackBot(
@@ -200,8 +236,6 @@ export const COMMS_HANDLERS: Readonly<Record<string, ActionHandler>> = {
     action.type === 'HACK_BOT_COPY_TO_NOTE'
       ? handleHackBotCopyToNote(state, action.payload)
       : state,
-  HACK_BOT_BREACH: (state, action) =>
-    action.type === 'HACK_BOT_BREACH' ? handleHackBotBreach(state, action.payload) : state,
   HACK_BOT_SET_SETTLEMENT: (state, action) =>
     action.type === 'HACK_BOT_SET_SETTLEMENT'
       ? handleHackBotSetSettlement(state, action.payload)

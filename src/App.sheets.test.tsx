@@ -167,11 +167,13 @@ describe('locked loop sheets (mining, ambush loss)', () => {
 
   it('building a colony in orbit leaves the orbit sheet free to minimize, so the map shows the build', () => {
     renderPhase('ORBITING_BODY', {
-      colonyEstablishment: {
-        bodyId: BODY?.id ?? '',
-        progressSeconds: 0,
-        establishedAtElapsedSeconds: 0,
-      },
+      colonyEstablishments: [
+        {
+          bodyId: BODY?.id ?? '',
+          progressSeconds: 0,
+          establishedAtElapsedSeconds: 0,
+        },
+      ],
     });
     expect(screen.getByTestId('phase-sheet')).not.toHaveAttribute('data-locked');
     expect(screen.getByRole('button', { name: /^Minimize Orbiting/ })).toBeInTheDocument();

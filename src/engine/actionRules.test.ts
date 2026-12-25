@@ -24,8 +24,8 @@ describe('actionRules', () => {
   });
 
   it('leaves warp-ready places with no steps and every other leavable place with the steps out', () => {
-    const steps = (gamePhase: GamePhase, colonyEstablishment = null) =>
-      departureActions({ gamePhase, colonyEstablishment })?.map((action) => action.type);
+    const steps = (gamePhase: GamePhase, colonyEstablishments = []) =>
+      departureActions({ gamePhase, colonyEstablishments })?.map((action) => action.type);
     expect(steps('STAR_SYSTEM_HUB')).toEqual([]);
     expect(steps('SPACEPORT_WELCOME')).toEqual([]);
     expect(steps('SPACEPORT_MARKET')).toEqual(['LEAVE_MARKET']);
@@ -43,13 +43,13 @@ describe('actionRules', () => {
       'INSTALL_GATE',
       'END_GAME',
     ] as const) {
-      expect(canDepart({ gamePhase, colonyEstablishment: null })).toBe(false);
+      expect(canDepart({ gamePhase, colonyEstablishments: [] })).toBe(false);
     }
   });
 
   it('will not take off from a landing while a colony build would forfeit its progress', () => {
     const building = { bodyId: 'b', progressSeconds: 10, establishedAtElapsedSeconds: 0 };
-    expect(canDepart({ gamePhase: 'LANDED_MINING', colonyEstablishment: building })).toBe(false);
-    expect(canDepart({ gamePhase: 'ORBITING_BODY', colonyEstablishment: building })).toBe(true);
+    expect(canDepart({ gamePhase: 'LANDED_MINING', colonyEstablishments: [building] })).toBe(false);
+    expect(canDepart({ gamePhase: 'ORBITING_BODY', colonyEstablishments: [building] })).toBe(true);
   });
 });

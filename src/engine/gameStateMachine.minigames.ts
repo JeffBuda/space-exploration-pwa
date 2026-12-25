@@ -17,6 +17,7 @@ import type {
 import { resolveParams } from './minigames/params';
 import { createScopedRng, randomIntInclusive } from './codexNaming';
 import { MINIGAME, UNDOCK_GATE_TRIGGER_PERCENT } from './constants';
+import { settleFreighterBreach } from './gameStateMachine.hackBots';
 import { roomPhaseOfId, traitsOf } from './phaseTraits';
 import { lookup, omitKey } from '@/lib/records';
 
@@ -273,6 +274,8 @@ export function handleMinigameAcknowledgeResult(env: EngineEnv, state: GameState
     return { ...settled, gamePhase: roomPhaseOfId(practice.origin) ?? 'STAR_SYSTEM_HUB' };
   }
   if (!binding) return state;
+  const breach = state.minigames.active?.breach;
+  if (breach) return settleFreighterBreach(settled, breach, result.won);
   return result.won ? binding.onWin(settled, outcome) : binding.onLose(settled, outcome);
 }
 

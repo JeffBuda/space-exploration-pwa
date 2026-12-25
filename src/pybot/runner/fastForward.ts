@@ -37,7 +37,7 @@ function nextProbeDelta(state: RunnerGameState): number {
 }
 
 function canFastForwardPhase(state: RunnerGameState): boolean {
-  if (state.colonyEstablishment !== null) return false;
+  if (state.colonyEstablishments.length > 0) return false;
   if (state.currentEnergy < state.maxEnergy) return false;
   if (state.gamePhase === 'LANDED_MINING') return false;
   if (state.gamePhase === 'MINIGAME' || state.gamePhase === 'PIRATE_LOSS') return false;

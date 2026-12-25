@@ -92,17 +92,18 @@ export function progressToNextTier(establishment: ColonyEstablishment): {
 
 // ── Establishment advancement ──────────────────────────────────────────────
 
-/** Advance the in-progress establishment by `seconds`, capped at the final tier. */
+/** Advance every build under way by `seconds`, each capped at the final tier. */
 export function advanceColonyBuild(state: GameState, seconds: number): GameState {
-  const establishment = state.colonyEstablishment;
-  if (!establishment || seconds <= 0) return state;
+  const builds = state.colonyEstablishments;
+  if (builds.length === 0 || seconds <= 0) return state;
   const cap = cumulativeTimeSeconds(COLONY_CONSTANTS.MAX_PROFIT_SHARE_PCT);
-  const progressSeconds = Math.min(cap, establishment.progressSeconds + seconds);
-  if (progressSeconds === establishment.progressSeconds) return state;
-  return {
-    ...state,
-    colonyEstablishment: { ...establishment, progressSeconds },
-  };
+  const advanced = builds.map((build) => {
+    const progressSeconds = Math.min(cap, build.progressSeconds + seconds);
+    return progressSeconds === build.progressSeconds ? build : { ...build, progressSeconds };
+  });
+  return advanced.every((build, index) => build === builds[index])
+    ? state
+    : { ...state, colonyEstablishments: advanced };
 }
 
 // ── Eligibility ────────────────────────────────────────────────────────────
@@ -128,8 +129,13 @@ export function colonyOnBody(state: GameState, bodyId: string): MiningColony | u
   return state.colonies.find((colony) => colony.bodyId === bodyId);
 }
 
+/** The build under way on `bodyId`: any number of bodies may be built at the same time. */
 export function establishmentOf(state: GameState, bodyId: string): ColonyEstablishment | undefined {
-  return state.colonyEstablishment?.bodyId === bodyId ? state.colonyEstablishment : undefined;
+  return state.colonyEstablishments.find((build) => build.bodyId === bodyId);
+}
+
+function establishmentsWithout(state: GameState, bodyId: string): readonly ColonyEstablishment[] {
+  return state.colonyEstablishments.filter((build) => build.bodyId !== bodyId);
 }
 
 function criterion(
@@ -143,12 +149,12 @@ function criterion(
 
 /**
  * The rules for a colony on `bodyId`, in the order the player meets them. Any planet or moon
- * qualifies: scanning, safety and minable elements are not required.
+ * qualifies: scanning, safety and minable elements are not required, and builds on other
+ * bodies never get in the way.
  */
 export function colonyCriteria(state: GameState, bodyId: string): readonly ColonyCriterion[] {
   const body = bodyOfSystem(state, bodyId);
   const name = body?.name ?? 'This body';
-  const other = state.colonyEstablishment?.bodyId !== bodyId ? state.colonyEstablishment : null;
   const cost = COLONY_CONSTANTS.ESTABLISH_COST_CR;
   return [
     criterion(
@@ -162,16 +168,10 @@ export function colonyCriteria(state: GameState, bodyId: string): readonly Colon
     criterion(
       'no-colony',
       'No colony on it yet',
-      colonyOnBody(state, bodyId) === undefined,
-      `${name} already has a mining colony.`
-    ),
-    criterion(
-      'no-other-build',
-      'No other colony being built',
-      other === null,
-      other === null
-        ? ''
-        : `An establishment is already in progress on ${bodyNameOf(state, other.bodyId)}.`
+      colonyOnBody(state, bodyId) === undefined && establishmentOf(state, bodyId) === undefined,
+      colonyOnBody(state, bodyId) === undefined
+        ? `A mining colony is already being built on ${name}.`
+        : `${name} already has a mining colony.`
     ),
     criterion(
       'funds',
@@ -284,11 +284,10 @@ export function handleEstablishColony(state: GameState, bodyId: string): GameSta
   const afterBankruptcy = checkBankruptcy(warned);
   return {
     ...afterBankruptcy,
-    colonyEstablishment: {
-      bodyId,
-      progressSeconds: 0,
-      establishedAtElapsedSeconds: afterBankruptcy.elapsedSeconds,
-    },
+    colonyEstablishments: [
+      ...afterBankruptcy.colonyEstablishments,
+      { bodyId, progressSeconds: 0, establishedAtElapsedSeconds: afterBankruptcy.elapsedSeconds },
+    ],
   };
 }
 
@@ -312,7 +311,7 @@ export function handleFinishColony(state: GameState, bodyId: string): GameState 
   };
   return {
     ...state,
-    colonyEstablishment: null,
+    colonyEstablishments: establishmentsWithout(state, bodyId),
     colonies: [
       ...state.colonies,
       {
@@ -355,7 +354,25 @@ export function handleRemoveColony(state: GameState, bodyId: string): GameState 
   return {
     ...state,
     colonies: state.colonies.filter((candidate) => candidate.bodyId !== bodyId),
-    colonyEstablishment: establishment === undefined ? state.colonyEstablishment : null,
+    colonyEstablishments: establishmentsWithout(state, bodyId),
     financialLedger: [...state.financialLedger, entry].slice(-MAX_FINANCIAL_LEDGER_ENTRIES),
+  };
+}
+
+/**
+ * Takeoff forfeits partial progress toward the next profit-share tier on the landed body:
+ * completed tiers are kept, and a build still below 1% is cancelled cleanly.
+ */
+export function forfeitPartialBuildProgress(state: GameState, bodyId: string): GameState {
+  const build = establishmentOf(state, bodyId);
+  if (build === undefined) return state;
+  const tier = earnedProfitSharePct(build.progressSeconds);
+  if (tier === 0) return { ...state, colonyEstablishments: establishmentsWithout(state, bodyId) };
+  const kept = { ...build, progressSeconds: cumulativeTimeSeconds(tier) };
+  return {
+    ...state,
+    colonyEstablishments: state.colonyEstablishments.map((candidate) =>
+      candidate === build ? kept : candidate
+    ),
   };
 }

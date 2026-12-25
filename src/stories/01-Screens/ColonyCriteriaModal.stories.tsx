@@ -5,7 +5,6 @@ import type { ColonyCriterion, ColonyCriterionId } from '@/engine/colony.types';
 const LABELS: Record<ColonyCriterionId, string> = {
   orbiting: 'Orbiting this body',
   'no-colony': 'No colony on it yet',
-  'no-other-build': 'No other colony being built',
   funds: '500 CR upfront',
 };
 
@@ -48,10 +47,10 @@ export const NotEnoughCredits: Story = {
   },
 };
 
-export const AnotherBuildRunning: Story = {
+export const BuildAlreadyRunningHere: Story = {
   args: {
     criteria: criteria({
-      'no-other-build': 'An establishment is already in progress on Drake e.',
+      'no-colony': 'A mining colony is already being built on Planck-4 c.',
     }),
   },
 };

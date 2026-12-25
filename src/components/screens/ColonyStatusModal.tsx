@@ -10,11 +10,14 @@ export interface ColonyStatusModalProps {
   bodyName: string;
   status: ColonyStatusView;
   onFinish: () => void;
-  /** Opens the confirmation to remove the colony or cancel its build. */
+  /** Opens the confirmation to remove an active colony. */
   onRemove: () => void;
 }
 
-/** The Colony Status sheet: a build's progress with Finish, or an active colony's profit. */
+/**
+ * The Colony Status sheet: a build's progress with Finish, or an active colony's profit with
+ * Remove. A build under way cannot be cancelled from here.
+ */
 export function ColonyStatusModal({
   open,
   onOpenChange,
@@ -43,9 +46,11 @@ export function ColonyStatusModal({
       onSecondaryAction={close}
     >
       <FactList facts={colonyStatusFacts(status)} ariaLabel="Colony status" className="w-full" />
-      <ActionButton variant="destructive" className="min-h-[44px] w-full" onClick={onRemove}>
-        {building ? 'Cancel build' : 'Remove colony'}
-      </ActionButton>
+      {building ? null : (
+        <ActionButton variant="destructive" className="min-h-[44px] w-full" onClick={onRemove}>
+          Remove colony
+        </ActionButton>
+      )}
     </ModalSheet>
   );
 }

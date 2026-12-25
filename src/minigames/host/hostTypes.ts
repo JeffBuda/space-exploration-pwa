@@ -58,6 +58,15 @@ export interface MinigameInstructionsContext {
   readonly safety: 'Safe' | 'Unsafe';
   /** What losing costs in the current situation (shell-computed); empty when the game has no stakes line. */
   readonly stakes: string;
+  /** The freighter the run breaches, when it is a breach run; a game worded for one reads it. */
+  readonly freighter?: string;
+}
+
+/** The run breaches a docked freighter: the screens name it, and a win can open its code. */
+export interface FreighterBreachFraming {
+  readonly botName: string;
+  /** Settles the won run and shows the bot's source in the Hacked Bots editor. */
+  readonly onOpenCode: () => void;
 }
 
 /** What resolving a game's instructions needs of the run. */

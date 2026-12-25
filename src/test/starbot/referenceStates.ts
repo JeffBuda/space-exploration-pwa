@@ -113,11 +113,13 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
     buildCopilotState({
       gamePhase: 'ORBITING_BODY',
       ...SCANNED_EARTH,
-      colonyEstablishment: {
-        bodyId: 'sol-earth',
-        progressSeconds: 900,
-        establishedAtElapsedSeconds: 0,
-      },
+      colonyEstablishments: [
+        {
+          bodyId: 'sol-earth',
+          progressSeconds: 900,
+          establishedAtElapsedSeconds: 0,
+        },
+      ],
     }),
   hackBot: () => buildCopilotState({ hackBots: [freighterAtSol(false)] }),
   hackedBot: () => buildCopilotState({ hackBots: [freighterAtSol(true)] }),

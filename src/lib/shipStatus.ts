@@ -24,7 +24,7 @@ type ShipStatusSource = Pick<
   | 'currentLocationId'
   | 'selectedBodyId'
   | 'activeHop'
-  | 'colonyEstablishment'
+  | 'colonyEstablishments'
   | 'universeNodes'
   | 'universeBodies'
   | 'scannedSystemIds'

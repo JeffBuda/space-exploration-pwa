@@ -63,7 +63,6 @@ export function OrbitingColonyButton({
         open={open === 'remove'}
         onOpenChange={(next) => setOpen(next ? 'remove' : 'status')}
         bodyName={bodyName}
-        status={controls.status}
         onConfirm={() => {
           controls.onRemove();
           setOpen(null);

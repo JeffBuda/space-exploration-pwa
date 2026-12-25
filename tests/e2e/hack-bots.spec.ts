@@ -3,7 +3,7 @@
  * hacked freighter with its settlement control, pause and resume; a faulted bot surfaces as a count on
  * the tab, the script line and the reason (no banner); and a hacked freighter really runs its script
  * in the built app. Mobile-only smoke tests keep Comms touch targets at 44px, notes surviving a
- * sub-tab trip, and the 30-credit breach offer.
+ * sub-tab trip, and the 30-credit breach offer that opens Password Haxr.
  */
 import { test, expect, type Page } from '@playwright/test';
 import { createInitialGameState, createSeededHackBot } from '../../src/lib/universe';
@@ -130,13 +130,13 @@ test('a note written under Notes survives a trip through another Comms sub-tab',
   await expect(page.getByRole('button', { name: /Route scan/ })).toBeVisible();
 });
 
-test('a freighter docked at the hub offers a 30-credit breach', async ({ page }) => {
-  await seedGameRun(page, { state: hubWith([freighter()]), lastTimestampMs: Date.now() });
+test('a freighter docked at the spaceport offers a 30-credit breach tile', async ({ page }) => {
+  const state = { ...welcomeAtSol(), hackBots: [freighter()] };
+  await seedGameRun(page, { state, lastTimestampMs: Date.now() });
   await page.goto('./');
 
-  await expect(page.getByTestId('hack-bot-encounter')).toBeVisible();
-  await page.getByRole('button', { name: 'Hack Bot (30 cr)' }).click();
-  await expect(page.getByText(/Edit it in Comms|The breach failed/)).toBeVisible();
+  await page.getByRole('button', { name: /^Hack Bot\. Breach Freighter Bot 1/ }).click();
+  await expect(page.getByRole('button', { name: 'Start Breach' })).toBeVisible();
 });
 
 for (const [label, viewport, desktop] of [

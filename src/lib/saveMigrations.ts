@@ -66,6 +66,8 @@ const OPTIONAL_ACTIVE_FIELDS: Readonly<Record<string, (value: unknown) => boolea
   traits: isTraits,
   subject: (value) => typeof value === 'string',
   practice: (value) => isRecord(value) && typeof value.origin === 'string',
+  breach: (value) =>
+    isRecord(value) && typeof value.botId === 'string' && typeof value.origin === 'string',
 };
 
 const fieldIsUsable = (active: UnknownRecord, field: string, usable: (v: unknown) => boolean) =>
@@ -382,7 +384,7 @@ export function withFinancialDefaults(state: unknown): unknown {
   const wasVictory = state.gamePhase === 'END_GAME' || state.gamePhase === 'CODEX_VICTORY';
   const visited = arrayOrEmpty(state.visitedSystemIds);
   return {
-    ...state,
+    ...omitKey(state, 'colonyEstablishment'),
     universeNodes: withDockingFees(state),
     gamePhase: wasVictory ? 'END_GAME' : state.gamePhase,
     endGameOutcome: state.endGameOutcome ?? (wasVictory ? LEGACY_VICTORY_OUTCOME : null),

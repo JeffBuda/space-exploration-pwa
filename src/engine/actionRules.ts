@@ -6,7 +6,7 @@ export function canEngageWarp(phase: GamePhase): boolean {
 }
 
 /** The state a departure reads: where the ship is and whether a colony build is under way. */
-export type DepartureState = Pick<GameState, 'gamePhase' | 'colonyEstablishment'>;
+export type DepartureState = Pick<GameState, 'gamePhase' | 'colonyEstablishments'>;
 
 /**
  * The actions that carry the ship to a place warp can start from, so a charted course can be
@@ -28,7 +28,7 @@ export function departureActions(state: DepartureState): readonly GameAction[] |
     case 'ORBITING_BODY':
       return [{ type: 'BACK_TO_SYSTEM' }];
     case 'LANDED_MINING':
-      return state.colonyEstablishment === null
+      return state.colonyEstablishments.length === 0
         ? [{ type: 'TAKE_OFF' }, { type: 'BACK_TO_SYSTEM' }]
         : null;
     case 'IN_TRANSIT':

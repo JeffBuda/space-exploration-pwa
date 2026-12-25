@@ -65,11 +65,13 @@ describe('describeShipStatus', () => {
       at({
         gamePhase: 'LANDED_MINING',
         selectedBodyId: solBody.id,
-        colonyEstablishment: {
-          bodyId: solBody.id,
-          progressSeconds: 5,
-          establishedAtElapsedSeconds: 0,
-        },
+        colonyEstablishments: [
+          {
+            bodyId: solBody.id,
+            progressSeconds: 5,
+            establishedAtElapsedSeconds: 0,
+          },
+        ],
       })
     );
     expect(building?.canDo).not.toContain('Begin Transit');

@@ -9,6 +9,9 @@ import { getElementBySymbol, type CelestialBody } from '@/lib/game';
 import type { PeriodicElement } from '@/lib/elements';
 import { MINIGAME_UIS, describeLostLanding } from '@/minigames/ui.index';
 import { MinigameStageShell, type StageRenderer } from '@/minigames/host/MinigameStageShell';
+import type { FreighterBreachFraming } from '@/minigames/host/hostTypes';
+import { hackBotsOf } from '@/engine/hackBotFleet';
+import { buildHackBotTile } from '@/app/hackEncounterView';
 import { ambushStakes, lossTeaching } from '@/app/pirateView';
 import { MINIGAME_LOG_SINKS } from '@/game/minigameLogs';
 import { PirateLossScreen } from '@/components/screens/PirateLossScreen';
@@ -23,7 +26,7 @@ import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScree
 import { SpaceportBankScreen } from '@/components/screens/SpaceportBankScreen';
 import { buildActiveLoanViews, buildBankView } from '@/app/bankView';
 import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
-import { progressToNextTier } from '@/engine/colony';
+import { establishmentOf, progressToNextTier } from '@/engine/colony';
 import { MiningScreen } from '@/components/screens/MiningScreen';
 import { SpaceportJobBoardScreen } from '@/components/contracts/SpaceportJobBoardScreen';
 import { type ProbesView } from '@/lib/probeView';
@@ -41,7 +44,8 @@ export function renderMinigameStageShell(
   state: GameState,
   dispatch: GameDispatch,
   bodyById: Record<string, CelestialBody>,
-  renderStage: StageRenderer
+  renderStage: StageRenderer,
+  onOpenBotCode: (botId: string) => void
 ) {
   const { active } = state.minigames;
   const ui = active ? lookup(MINIGAME_UIS, active.kind) : undefined;
@@ -65,8 +69,27 @@ export function renderMinigameStageShell(
       lastAssist={state.minigames.lastAssist}
       renderStage={renderStage}
       tutorial={minigameTutorial(state, dispatch, active.kind)}
+      breach={freighterBreach(state, dispatch, onOpenBotCode)}
     />
   );
+}
+
+/** The freighter a breach run is after: its name for the screens, and the way into its code once hacked. */
+function freighterBreach(
+  state: GameState,
+  dispatch: GameDispatch,
+  onOpenBotCode: (botId: string) => void
+): FreighterBreachFraming | undefined {
+  const run = state.minigames.active?.breach;
+  if (!run) return undefined;
+  const bot = hackBotsOf(state).find((candidate) => candidate.id === run.botId);
+  return {
+    botName: bot?.name ?? 'The freighter',
+    onOpenCode: () => {
+      dispatch({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' });
+      onOpenBotCode(run.botId);
+    },
+  };
 }
 
 export function renderPirateLoss(state: GameState) {
@@ -109,6 +132,7 @@ export function renderSpaceportWelcome(state: GameState, view: HubView) {
       onCompleteContract={view.contracts.onComplete}
       badges={resolvePortHubBadges(state)}
       probeLaunch={view.probes.launch}
+      hackBot={buildHackBotTile(state, dispatch)}
       onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
       onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}
       onOpenBank={() => dispatch({ type: 'ENTER_BANK' })}
@@ -243,8 +267,8 @@ export function renderOrbitingBody(
   let establishmentTier = 0;
   let establishmentProgressPct = 0;
   let establishmentSecondsToNext = 0;
-  const establishment = state.colonyEstablishment;
-  if (establishment?.bodyId === bodyId) {
+  const establishment = establishmentOf(state, bodyId);
+  if (establishment) {
     const view = progressToNextTier(establishment);
     establishmentTier = view.tier;
     establishmentProgressPct = view.progressPct;
@@ -266,7 +290,7 @@ export function renderOrbitingBody(
       establishmentTier={establishmentTier}
       establishmentProgressPct={establishmentProgressPct}
       establishmentSecondsToNext={establishmentSecondsToNext}
-      establishing={establishment?.bodyId === bodyId}
+      establishing={establishment !== undefined}
       colony={colony ?? null}
       landerNotice={lostLandingNotice(state, bodyId)}
       scanNotice={lostScanNotice(state, bodyId)}

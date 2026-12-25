@@ -45,7 +45,7 @@ function emptyEconomyAndWorld(seed: string) {
     activeLoans: [],
     totalLoanBorrowedCredits: 0,
     colonies: [],
-    colonyEstablishment: null,
+    colonyEstablishments: [],
   };
 }
 

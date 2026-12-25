@@ -10,6 +10,7 @@ import {
   Radar,
   Package,
   Landmark,
+  Bot,
 } from 'lucide-react';
 import type { RouteSummary } from '@/engine/mapTypes';
 import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
@@ -98,8 +99,36 @@ function marketLabel(count: number | undefined): string {
   return positive(count) ? `Enter Spaceport Market, ${count} for Codex` : 'Enter Spaceport Market';
 }
 
+/** The freighter docked at this port that a breach can take over. */
+export interface HackBotTileProps {
+  readonly botName: string;
+  readonly costCredits: number;
+  readonly affordable: boolean;
+  /** A breach of this freighter has already failed. */
+  readonly retry: boolean;
+  readonly onBreach: () => void;
+}
+
+function HackBotTile({ tile }: { readonly tile?: HackBotTileProps }) {
+  if (tile === undefined) return null;
+  const { botName, costCredits, affordable, retry, onBreach } = tile;
+  const cost = `${String(costCredits)} cr`;
+  return (
+    <HubTile
+      icon={<Bot className="h-4 w-4" />}
+      label="Hack Bot"
+      badge={retry ? `Retry · ${cost}` : cost}
+      ariaLabel={`Hack Bot. Breach ${botName} with Password Haxr for ${String(costCredits)} credits.`}
+      disabled={!affordable}
+      onPress={onBreach}
+    />
+  );
+}
+
 export interface SpaceportHubTilesProps {
   badges?: PortHubBadges;
+  /** Present while an unhacked freighter is docked here: the tile starts its breach. */
+  hackBot?: HackBotTileProps;
   probeLaunch?: ProbeLaunchView;
   onEnterMarket?: () => void;
   onOpenJobBoard?: () => void;
@@ -112,6 +141,7 @@ export interface SpaceportHubTilesProps {
 export function SpaceportHubTiles({
   badges,
   probeLaunch,
+  hackBot,
   onEnterMarket,
   onOpenJobBoard,
   onOpenBank,
@@ -156,6 +186,7 @@ export function SpaceportHubTiles({
           critical
           onPress={onPlayCargoSnag}
         />
+        <HackBotTile tile={hackBot} />
         {probeLaunch ? (
           <HubTile
             icon={<Radar className="h-4 w-4" />}

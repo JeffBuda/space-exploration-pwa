@@ -103,11 +103,30 @@ describe('buildMapBadges: colonies', () => {
 
   it('marks a colony still being built as a warning with the share earned so far', () => {
     const state = at({
-      colonyEstablishment: { bodyId: body.id, progressSeconds: 0, establishedAtElapsedSeconds: 0 },
+      colonyEstablishments: [
+        { bodyId: body.id, progressSeconds: 0, establishedAtElapsedSeconds: 0 },
+      ],
     });
     const [badge] = badgesAt(state, body.systemId);
     expect(badge?.tone).toBe('warning');
     expect(badge?.lines[0]).toContain('building');
+  });
+
+  it('badges every build under way, one line each', () => {
+    const others = Object.values(base.universeBodies)
+      .flat()
+      .filter((candidate) => candidate.systemId === body.systemId && candidate.id !== body.id);
+    if (others.length === 0) throw new Error('fixture lacks a second body in the system');
+    const state = at({
+      colonyEstablishments: [
+        { bodyId: body.id, progressSeconds: 0, establishedAtElapsedSeconds: 0 },
+        { bodyId: others[0].id, progressSeconds: 0, establishedAtElapsedSeconds: 0 },
+      ],
+    });
+    const [badge] = badgesAt(state, body.systemId);
+    expect(badge?.count).toBe(2);
+    expect(badge?.lines.join('\n')).toContain(body.name);
+    expect(badge?.lines.join('\n')).toContain(others[0].name);
   });
 
   it('counts an active colony and a build on the same star together, worst tone first', () => {
@@ -117,7 +136,9 @@ describe('buildMapBadges: colonies', () => {
     if (!other) return;
     const state = at({
       colonies: [colony],
-      colonyEstablishment: { bodyId: other.id, progressSeconds: 0, establishedAtElapsedSeconds: 0 },
+      colonyEstablishments: [
+        { bodyId: other.id, progressSeconds: 0, establishedAtElapsedSeconds: 0 },
+      ],
     });
     const [badge] = badgesAt(state, body.systemId);
     expect(badge?.count).toBe(2);
@@ -156,7 +177,9 @@ describe('buildMapBadges: freighters', () => {
     const here = at({ currentLocationId: FAR, activeHop: null, hackBots: [drifting] });
     const [badge] = badgesAt(here, FAR);
     expect(badge?.kind).toBe('freighter');
-    expect(badge?.lines[0]).toBe('A freighter is drifting here · breach 30 CR, 50% to succeed');
+    expect(badge?.lines[0]).toBe(
+      'A freighter is drifting here · breach it from the spaceport for 30 CR'
+    );
     const missed = at({
       currentLocationId: FAR,
       activeHop: null,

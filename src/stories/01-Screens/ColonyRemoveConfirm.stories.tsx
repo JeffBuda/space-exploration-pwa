@@ -9,8 +9,7 @@ const meta: Meta<typeof ColonyRemoveConfirm> = {
     layout: 'centered',
     docs: {
       description: {
-        component:
-          'Asks before an active colony is removed or a build is cancelled. Nothing is refunded either way.',
+        component: 'Asks before an active colony is removed. The upfront cost is not refunded.',
       },
     },
   },
@@ -25,26 +24,4 @@ const meta: Meta<typeof ColonyRemoveConfirm> = {
 export default meta;
 type Story = StoryObj<typeof ColonyRemoveConfirm>;
 
-export const RemoveActiveColony: Story = {
-  args: {
-    status: {
-      kind: 'active',
-      profitSharePct: 8,
-      totalProfitCr: 12450,
-      hourlyPayoutCr: 96,
-      ageSeconds: 93600,
-    },
-  },
-};
-
-export const CancelBuild: Story = {
-  args: {
-    status: {
-      kind: 'establishing',
-      tier: 3,
-      progressPct: 60,
-      secondsToNext: 1680,
-      finishable: true,
-    },
-  },
-};
+export const RemoveActiveColony: Story = {};

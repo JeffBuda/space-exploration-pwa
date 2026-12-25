@@ -66,6 +66,9 @@ export interface BottomDrawerTabData {
     onSetSettlement: (botId: string, settlement: HackBotSettlement) => void;
     onPause: (botId: string) => void;
     onResume: (botId: string) => void;
+    /** The open editor, lifted out of the tab so another screen can open one; absent: the tab keeps its own. */
+    editingId?: string | null;
+    onEditingIdChange?: (botId: string | null) => void;
   };
   bankruptcyCreditLimit?: number;
   onSetBankruptcyCreditLimit?: (limitCredits: number) => void;

@@ -3,11 +3,7 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import type { HackBotRecord } from '@/engine/hackBot.types';
 import { armedScriptOf } from '@/engine/hackBotExecutor';
 import { createSeededHackBot, disabledHackBotScript } from '@/engine/hackBotTemplates';
-import {
-  HACK_BREACH_CHANCE_PERCENT,
-  HACK_BREACH_COST_CREDITS,
-  rollHackBreach,
-} from '@/engine/hackBreach';
+import { HACK_BREACH_COST_CREDITS } from '@/engine/hackBreach';
 import { buildCopilotState } from '@/test/copilotFixture';
 import { expectNoNpcWord } from '@/test/noNpcCopy';
 import { checkFreighterScript } from './pybotFreighterCheck';
@@ -61,15 +57,12 @@ describe('hack breach command', () => {
     expect(planCopilotCommand({ kind: 'hack_breach' }, state).blocked).not.toBeNull();
   });
 
-  it('plans a breach of the freighter here, with the roll it will make', () => {
+  it('plans a breach of the freighter here, which opens Password Haxr', () => {
     const state = buildCopilotState({ hackBots: [freighter()], credits: 5000 });
     const plan = planCopilotCommand({ kind: 'hack_breach' }, state);
     expect(plan.blocked).toBeNull();
     expect(plan.actions).toEqual([{ type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } }]);
-    const { roll } = rollHackBreach(state, freighter());
-    expect(plan.reply.text).toContain(
-      `Rolled d100: ${roll} (needed ${HACK_BREACH_CHANCE_PERCENT} or less).`
-    );
+    expect(plan.reply.text).toContain('Password Haxr is open');
   });
 
   it('refuses to breach a freighter that is already hacked', () => {

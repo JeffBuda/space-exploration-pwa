@@ -51,6 +51,8 @@ export interface MinigameLogText {
   /** What the d100 alternative means: the end of "Rolled d100: 80 (needed 50+), ...". */
   readonly assistWon: string;
   readonly assistLost: string;
+  /** The same lines for a run that breaches a freighter, which the engine settles itself. */
+  readonly breach?: Pick<MinigameLogText, 'entered' | 'won' | 'lost' | 'assistWon' | 'assistLost'>;
 }
 
 /** What the player reads about a game. */
