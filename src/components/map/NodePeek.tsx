@@ -3,6 +3,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import type { MapInteractionMode, StarNode } from '@/engine/mapTypes';
 import { formatWholeNumber } from '@/lib/formatNumber';
+import type { MapBadge } from '@/lib/mapBadges';
 import { SystemInfoPeekCard } from './SystemInfoPeekCard';
 
 /** What the telemetry peek of the ship's own system can do; absent actions are not offered. */
@@ -17,6 +18,7 @@ export interface NodePeekProps {
   node: StarNode;
   mode: MapInteractionMode;
   isCurrent: boolean;
+  badges?: readonly MapBadge[];
   actions?: NodePeekActions;
   onClose: () => void;
 }
@@ -40,12 +42,13 @@ function CurrentSystemActions({ actions }: { actions: NodePeekActions }) {
  * state is shown, never an action); the ship's own system also offers Scan System while it is
  * unscanned. Nothing here reads or writes the route.
  */
-export function NodePeek({ node, mode, isCurrent, actions, onClose }: NodePeekProps) {
+export function NodePeek({ node, mode, isCurrent, badges, actions, onClose }: NodePeekProps) {
   return (
     <SystemInfoPeekCard
       node={node}
       mode={mode}
       isCurrent={isCurrent}
+      badges={badges}
       onClose={onClose}
       actions={isCurrent && actions ? <CurrentSystemActions actions={actions} /> : undefined}
     />

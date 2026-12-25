@@ -183,7 +183,7 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     await expect(input).toHaveAttribute('placeholder', 'Type a command… try "help"');
 
     // Empty draft: one-tap starters in the single row above the input.
-    const chip = page.getByRole('button', { name: 'status' });
+    const chip = page.getByRole('button', { name: 'status', exact: true });
     await expect(chip).toBeVisible();
     const box = await chip.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);
@@ -194,7 +194,7 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     await input.fill('sel');
     const completion = page.getByRole('button', { name: 'select <system>' });
     await expect(completion).toBeVisible();
-    await expect(page.getByRole('button', { name: 'status' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'status', exact: true })).toHaveCount(0);
 
     // Tapping a completion inserts it, keeps the keyboard up, selects the placeholder.
     await completion.click();

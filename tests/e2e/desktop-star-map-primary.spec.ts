@@ -11,6 +11,7 @@ import { settleLayout } from './helpers/settle';
 import { N1, PHASE_SCENARIOS, SAFE, baseSeed, bodyFocus, hubSeed } from './helpers/phaseScenarios';
 import { cycleDurationForRarity, getElementBySymbol } from '../../src/lib/game';
 import { INITIAL_KNOWN_IDS, getKnownIdsAfterScan, nodeName } from './helpers/universe';
+import { badgeSeed } from './helpers/badgeScenario';
 
 test.use({
   viewport: { width: 1440, height: 900 },
@@ -175,6 +176,37 @@ test.describe('the map tells you about a star and charts to it', () => {
       expect(box.y).toBeGreaterThanOrEqual(area.y - 1);
       expect(box.y + box.height).toBeLessThanOrEqual(area.y + area.height + 1);
     }
+  });
+});
+
+test.describe('the map carries the game state', () => {
+  test('stars wear badges for deliveries, colonies, hacked bots and a freighter to breach', async ({
+    page,
+  }) => {
+    await open(page, badgeSeed());
+    await showWholeChart(page);
+    await expect(star(page, 'Sol')).toHaveAccessibleDescription('1 colony, 1 freighter to breach');
+    await expect(star(page, nodeName(N1))).toHaveAccessibleDescription(
+      '2 deliveries due, 1 hacked bot'
+    );
+    const scene = page.getByTestId('star-map-scene');
+    for (const kind of ['delivery', 'colony', 'bot', 'freighter']) {
+      await expect(scene.getByTestId(`map-badge-${kind}`)).toBeVisible();
+    }
+    await expect(scene.getByTestId('map-badge-delivery')).toHaveAttribute('data-tone', 'warning');
+    await expect(scene.getByTestId('map-badge-count-delivery')).toHaveText('2');
+    await expect(page.getByTestId('map-badge-key')).toContainText('Freighter to breach');
+  });
+
+  test('hovering a badged star lists what it carries without charting', async ({ page }) => {
+    await open(page, badgeSeed());
+    await showWholeChart(page);
+    await star(page, nodeName(N1)).hover();
+    const lines = page.getByTestId('map-inspector').getByTestId('map-badge-lines');
+    await expect(lines).toContainText('Deliver Ada Okafor');
+    await expect(lines).toContainText('Deliver Bo Lindqvist');
+    await expect(lines).toContainText('Freighter mine · running · docked · empty hold');
+    await expect(page.getByTestId('map-stage-footer')).not.toContainText(/Route to/);
   });
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { StarNode } from '@/engine/mapTypes';
-import type { ShipStatusView } from '@/lib/shipStatus';
+import type { MapBadges } from '@/lib/mapBadges';
 import { DesktopMapOverlays, type DesktopMapOverlaysProps } from './DesktopMapOverlays';
 
 const node = (id: string): StarNode => ({
@@ -16,20 +16,22 @@ const node = (id: string): StarNode => ({
   bodyCount: 1,
   resourceHints: [],
 });
-const STATUS: ShipStatusView = {
-  label: 'In star system',
-  tone: 'neutral',
-  place: 'Sol',
-  canDo: [],
-  notFromHere: [],
-  chartNote: 'Chart freely.',
+const BADGES: MapBadges = {
+  aaa: [
+    {
+      kind: 'delivery',
+      tone: 'warning',
+      count: 1,
+      summary: '1 delivery due',
+      lines: ['Deliver Ada Okafor · 5m left'],
+    },
+  ],
 };
 
 function renderOverlays(over: Partial<DesktopMapOverlaysProps> = {}) {
   const onClosePeek = vi.fn();
   render(
     <DesktopMapOverlays
-      status={STATUS}
       currentLocationId="sol"
       hoveredNode={null}
       pinnedNode={null}
@@ -41,15 +43,20 @@ function renderOverlays(over: Partial<DesktopMapOverlaysProps> = {}) {
 }
 
 describe('DesktopMapOverlays', () => {
-  it('shows the ship status and no inspector until a star is pinned or hovered', () => {
+  it('shows no inspector until a star is pinned or hovered', () => {
     renderOverlays();
-    expect(screen.getByTestId('ship-status')).toBeInTheDocument();
     expect(screen.queryByTestId('map-inspector')).not.toBeInTheDocument();
   });
 
-  it('omits the status card when there is no status', () => {
-    renderOverlays({ status: null });
-    expect(screen.queryByTestId('ship-status')).not.toBeInTheDocument();
+  it('lists what the pinned or hovered star carries', () => {
+    renderOverlays({ pinnedNode: node('aaa'), nodeBadges: BADGES });
+    expect(screen.getByTestId('map-badge-lines')).toHaveTextContent('Deliver Ada Okafor · 5m left');
+  });
+
+  it('lists nothing for a star that carries nothing', () => {
+    renderOverlays({ pinnedNode: node('bbb'), nodeBadges: BADGES });
+    expect(screen.getByTestId('map-inspector')).toBeInTheDocument();
+    expect(screen.queryByTestId('map-badge-lines')).not.toBeInTheDocument();
   });
 
   it('reads the pinned star, closable', () => {

@@ -1,6 +1,7 @@
 import type { GameState } from '@/engine/gameStateMachine';
 import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import { deriveActiveTransitVisual, routeAnchorId } from '@/engine/routeEngine';
+import { buildMapBadges } from '@/lib/mapBadges';
 import { lookup } from '@/lib/records';
 import type { MapStageProps } from '@/components/map/MapStage';
 import { piratedLaneIds } from './laneIntelView';
@@ -38,6 +39,7 @@ export type MapStageData = Pick<
   | 'activeTransit'
   | 'piratedEdgeIds'
   | 'nodeTags'
+  | 'nodeBadges'
   | 'detail'
   | 'routeSheet'
   | 'summary'
@@ -59,6 +61,7 @@ export function buildMapStageData(
     activeTransit: deriveActiveTransitVisual(state),
     piratedEdgeIds: piratedLaneIds(state, edges),
     nodeTags: buildMapNodeTags(state, nodes),
+    nodeBadges: buildMapBadges(state, nodes),
     detail: buildStarMapDetail(state),
     routeSheet: buildRouteSheetView(state, summary),
     summary,

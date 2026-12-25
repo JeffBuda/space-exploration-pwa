@@ -40,4 +40,13 @@ describe('ShipStatusCard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Show ship status details' }));
     expect(screen.getByText(STATUS.chartNote)).toBeInTheDocument();
   });
+
+  it('can open collapsed, and then explains the badges on the map once expanded', async () => {
+    render(<ShipStatusCard {...STATUS} defaultOpen={false} badgeKinds={['colony', 'bot']} />);
+    expect(screen.queryByText(STATUS.chartNote)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('map-badge-key')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show ship status details' }));
+    expect(screen.getByTestId('map-badge-key')).toHaveTextContent('Mining colony');
+    expect(screen.getByTestId('map-badge-key')).toHaveTextContent('Hacked bot');
+  });
 });

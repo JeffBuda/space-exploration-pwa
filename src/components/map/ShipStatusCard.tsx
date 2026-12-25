@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { cn } from '@/lib/utils';
+import type { MapBadgeKind } from '@/lib/mapBadges';
 import type { ShipStatusView } from '@/lib/shipStatus';
+import { MapBadgeKey } from './MapBadgeKey';
 
 function StatusLine({
   heading,
@@ -28,7 +31,7 @@ function CollapseToggle({ open, onToggle }: { open: boolean; onToggle: () => voi
     <ActionButton
       variant="ghost"
       iconOnly
-      className="ml-auto size-8 min-h-0 min-w-0"
+      className="pointer-events-auto ml-auto size-11 min-h-0 min-w-0 xl:size-8"
       aria-expanded={open}
       aria-label={open ? 'Hide ship status details' : 'Show ship status details'}
       onClick={onToggle}
@@ -36,6 +39,13 @@ function CollapseToggle({ open, onToggle }: { open: boolean; onToggle: () => voi
       <Chevron aria-hidden className="size-4" />
     </ActionButton>
   );
+}
+
+export interface ShipStatusCardProps extends ShipStatusView {
+  /** The badge kinds on the map right now: the card explains each one. */
+  badgeKinds?: readonly MapBadgeKind[];
+  /** Phones open it collapsed to the state and place; desktop opens it in full. */
+  defaultOpen?: boolean;
 }
 
 /**
@@ -50,13 +60,18 @@ export function ShipStatusCard({
   canDo,
   notFromHere,
   chartNote,
-}: ShipStatusView) {
-  const [open, setOpen] = useState(true);
+  badgeKinds = [],
+  defaultOpen = true,
+}: ShipStatusCardProps) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <section
       data-testid="ship-status"
       aria-label="Ship status"
-      className="w-80 max-w-full space-y-1 rounded-xl border border-border bg-popover/95 p-2 text-popover-foreground shadow-md backdrop-blur-sm"
+      className={cn(
+        'max-w-full space-y-1 rounded-xl border border-border bg-popover/95 p-2 text-popover-foreground shadow-md backdrop-blur-sm',
+        open ? 'w-72' : 'w-fit'
+      )}
     >
       <div className="flex items-center gap-2">
         <StatusBadge tone={tone} compact>
@@ -70,6 +85,7 @@ export function ShipStatusCard({
           <StatusLine heading="Here" items={canDo} />
           <StatusLine heading="Not from here" items={notFromHere} muted />
           <p className="text-label text-muted-foreground">{chartNote}</p>
+          <MapBadgeKey kinds={badgeKinds} />
         </>
       ) : null}
     </section>

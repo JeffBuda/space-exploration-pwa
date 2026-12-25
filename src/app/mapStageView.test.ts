@@ -57,6 +57,7 @@ describe('buildMapStageData', () => {
     const view = buildMapStageData(inTransit(), nodes, edges, NO_COURSE);
     expect(Array.isArray(view.piratedEdgeIds)).toBe(true);
     expect(view.nodeTags).toBeDefined();
+    expect(view.nodeBadges).toBeDefined();
     expect(view.detail?.backdrop).toBeDefined();
   });
 

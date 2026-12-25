@@ -12,7 +12,7 @@ const meta: Meta<typeof ShipStatusCard> = {
     docs: {
       description: {
         component:
-          'The desktop map’s answer to “where is my ship and what can it do from here?”: the game state in plain words, the commands on offer, the ones that wait until the ship is somewhere else, and what charting a course does. Information only: the screen’s one call to action lives in the dock. Collapses to the state and place.',
+          'The map’s answer to “where is my ship and what can it do from here?”: the game state in plain words, the commands on offer, the ones that wait until the ship is somewhere else, and what charting a course does. Information only: the screen’s one call to action lives in the dock. Collapses to the state and place (a phone opens it collapsed), and explains the badges on the map when there are any.',
       },
     },
   },
@@ -62,4 +62,15 @@ export const _04_Ambushed: Story = {
     canDo: ['Continue'],
     notFromHere: [],
   },
+};
+
+export const _05_CollapsedOnAPhone: Story = {
+  name: '05_CollapsedOnAPhone',
+  args: { defaultOpen: false },
+  parameters: { viewport: { defaultViewport: 'iphone15' } },
+};
+
+export const _06_WithBadgeKey: Story = {
+  name: '06_WithBadgeKey',
+  args: { badgeKinds: ['delivery', 'colony', 'bot', 'freighter'] },
 };

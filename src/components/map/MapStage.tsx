@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { DesktopMapOverlays } from '@/components/map/DesktopMapOverlays';
-import { PhoneNodePeek, StageFooter } from '@/components/map/MapStageParts';
+import { PhoneNodePeek, StageFooter, StageStatusCard } from '@/components/map/MapStageParts';
 import { StarMapCanvas, type StarMapCanvasProps } from '@/components/map/StarMapCanvas';
 import type { NodePeekActions } from '@/components/map/NodePeek';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
@@ -48,7 +48,7 @@ export interface MapStageProps extends MapStageCanvasProps {
   canvasOverlay?: ReactNode;
   /** Replaces `canvasOverlay` on desktop: shown in the toolbar beside Edit / View. */
   toolbarInfo?: ReactNode;
-  /** Desktop: where the ship is and what it can do from there, floated over the map. */
+  /** Where the ship is and what it can do from there, floated over the map (a line on a phone). */
   shipStatus?: ShipStatusView | null;
   /** Desktop: the course controls under the map for phases that have no dock of their own. */
   courseDock?: ReactNode;
@@ -132,6 +132,7 @@ export function MapStage(props: MapStageProps) {
               piratedEdgeIds={props.piratedEdgeIds}
               probeMarkers={props.probeMarkers}
               nodeTags={props.nodeTags}
+              nodeBadges={props.nodeBadges}
               detail={props.detail}
               focusPath={props.focusPath}
               autopylotFollowing={props.autopylotFollowing}
@@ -146,6 +147,14 @@ export function MapStage(props: MapStageProps) {
               frameSystemId={props.frameSystemId}
               selectedBodyId={props.selectedBodyId}
               dock={props.dock}
+              overlay={
+                <StageStatusCard
+                  status={props.shipStatus}
+                  nodeBadges={props.nodeBadges}
+                  desktop={desktop}
+                  mapHasOverlay={canvasOverlay !== undefined}
+                />
+              }
               onEditModeNodeTap={handleEditTap}
               onInfoModeNodeTap={setInspectedId}
               onBodyTap={handleBodyTap}
@@ -155,11 +164,11 @@ export function MapStage(props: MapStageProps) {
             {inlineInfo ? null : canvasOverlay}
             {desktop ? (
               <DesktopMapOverlays
-                status={props.shipStatus}
                 currentLocationId={props.currentLocationId}
                 hoveredNode={inspection.hoveredNode}
                 pinnedNode={inspectedNode}
                 nodePeek={nodePeek}
+                nodeBadges={props.nodeBadges}
                 onClosePeek={closePeek}
               />
             ) : null}
@@ -168,6 +177,7 @@ export function MapStage(props: MapStageProps) {
             node={inspectedNode}
             desktop={desktop}
             sheetDocked={sheetDocked}
+            nodeBadges={props.nodeBadges}
             peek={{
               mode,
               isCurrent: inspectedNode?.id === props.currentLocationId,

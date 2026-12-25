@@ -358,15 +358,16 @@ describe('MapStage with a dismissible sheet open', () => {
   });
 });
 
+const STATUS = {
+  label: 'In orbit',
+  tone: 'neutral' as const,
+  place: 'Aster · SOL',
+  canDo: ['Land'],
+  notFromHere: ['Trade: dock at a Spaceport'],
+  chartNote: 'Click any known star to chart a course.',
+};
+
 describe('MapStage on the desktop deck', () => {
-  const STATUS = {
-    label: 'In orbit',
-    tone: 'neutral' as const,
-    place: 'Aster · SOL',
-    canDo: ['Land'],
-    notFromHere: ['Trade: dock at a Spaceport'],
-    chartNote: 'Click any known star to chart a course.',
-  };
   beforeEach(() =>
     vi.stubGlobal(
       'matchMedia',
@@ -396,13 +397,14 @@ describe('MapStage on the desktop deck', () => {
     expect(screen.queryByTestId('map-inspector')).not.toBeInTheDocument();
   });
 
-  it('floats the ship status over the map and the course controls under it', () => {
+  it('floats the ship status, open, over the map and the course controls under it', () => {
     renderStage({
       shipStatus: STATUS,
       courseDock: <ActionButton>Begin Transit</ActionButton>,
       locked: true,
     });
     expect(screen.getByTestId('ship-status')).toHaveTextContent('In orbit');
+    expect(screen.getByTestId('ship-status')).toHaveTextContent(STATUS.chartNote);
     const dock = screen.getByRole('button', { name: 'Begin Transit' });
     expect(dock.closest('[inert]')).toBeNull();
   });
@@ -415,23 +417,68 @@ describe('MapStage on the desktop deck', () => {
 });
 
 describe('MapStage on a phone', () => {
-  it('keeps the status card, the course dock and the fit control off the map', () => {
+  it('shows the status card collapsed, with the badge key once it opens', async () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     );
     renderStage({
-      shipStatus: {
-        label: 'In orbit',
-        tone: 'neutral',
-        place: 'x',
-        canDo: [],
-        notFromHere: [],
-        chartNote: '',
+      shipStatus: { ...STATUS, label: 'In orbit', place: 'Aster · SOL' },
+      nodeBadges: {
+        aaa: [{ kind: 'colony', tone: 'success', count: 1, summary: '1 colony', lines: ['x'] }],
       },
+    });
+    const card = screen.getByTestId('ship-status');
+    expect(card).toHaveTextContent('Aster · SOL');
+    expect(card).not.toHaveTextContent(STATUS.chartNote);
+    expect(screen.queryByTestId('map-badge-key')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show ship status details' }));
+    expect(screen.getByTestId('map-badge-key')).toHaveTextContent('Mining colony');
+  });
+
+  it('gives way to the countdown the map already carries', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    );
+    renderStage({ shipStatus: STATUS, canvasOverlay: <p>countdown</p> });
+    expect(screen.getByText('countdown')).toBeInTheDocument();
+    expect(screen.queryByTestId('ship-status')).not.toBeInTheDocument();
+  });
+
+  it('draws badges on a star and describes them on it', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    );
+    renderStage({
+      nodeBadges: {
+        aaa: [
+          {
+            kind: 'delivery',
+            tone: 'info',
+            count: 2,
+            summary: '2 deliveries due',
+            lines: ['a', 'b'],
+          },
+        ],
+      },
+    });
+    expect(screen.getByRole('button', { name: 'AAA' })).toHaveAccessibleDescription(
+      '2 deliveries due'
+    );
+    expect(screen.getByTestId('map-badge-delivery')).toBeInTheDocument();
+    expect(screen.getByTestId('map-badge-count-delivery')).toHaveTextContent('2');
+  });
+
+  it('keeps the course dock and the fit control off the map', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    );
+    renderStage({
       courseDock: <ActionButton>Begin Transit</ActionButton>,
     });
-    expect(screen.queryByTestId('ship-status')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Show whole chart' })).not.toBeInTheDocument();
     expect(modeButton('Edit')).toBeInTheDocument();

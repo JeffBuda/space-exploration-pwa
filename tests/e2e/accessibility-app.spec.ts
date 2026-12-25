@@ -213,7 +213,7 @@ test.describe('Real-Screen Accessibility (axe-core) — SPACEPORT_WELCOME', () =
     });
     await seedGameRun(page, { state: seed, lastTimestampMs: Date.now() });
 
-    await expect(page.getByText('Sol Spaceport')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sol Spaceport' })).toBeVisible();
     await settleLayout(page);
 
     // Disable aria-valid-attr-value: Radix UI tabs generate dynamic IDs with colons
