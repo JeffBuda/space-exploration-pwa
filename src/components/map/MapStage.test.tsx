@@ -363,7 +363,6 @@ const STATUS = {
   tone: 'neutral' as const,
   place: 'Aster · SOL',
   canDo: ['Land'],
-  notFromHere: ['Trade: dock at a Spaceport'],
   chartNote: 'Click any known star to chart a course.',
 };
 
