@@ -76,7 +76,10 @@ function upgrade(database: DbDatabase, fromVersion: number): void {
 }
 
 function openDatabase(factory: DbFactory): Promise<DbDatabase> {
-  const request: DbOpenRequest = factory.open(ideDatabaseName(LIBRARY_DATABASE), LIBRARY_SCHEMA_VERSION);
+  const request: DbOpenRequest = factory.open(
+    ideDatabaseName(LIBRARY_DATABASE),
+    LIBRARY_SCHEMA_VERSION
+  );
   request.addEventListener('upgradeneeded', (event) => {
     upgrade(request.result, event.oldVersion);
   });
