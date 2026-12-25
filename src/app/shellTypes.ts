@@ -52,6 +52,16 @@ export interface DrawerControl {
   unreadLogAlerts: number;
   /** Co-Pilot chat session (ephemeral; lifted here so it survives tab switches). */
   chat: ChatTabProps;
+  /** Which hacked bot's script editor is open in Comms ▸ Hacked Bots; lifted so a result screen can open one. */
+  botEditor: BotEditorControl;
+}
+
+export interface BotEditorControl {
+  /** The bot whose editor is open; null shows the list. */
+  readonly botId: string | null;
+  readonly onChange: (botId: string | null) => void;
+  /** Opens the Hacked Bots tab fullscreen on this bot's editor. */
+  readonly open: (botId: string) => void;
 }
 
 /** The element the map portals the hub's dock into, once the shell has drawn it. */

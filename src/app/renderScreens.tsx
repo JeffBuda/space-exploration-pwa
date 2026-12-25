@@ -42,8 +42,6 @@ import {
 } from '@/app/phaseSheets';
 import { minigameDebugProps } from '@/app/minigameDebug';
 import { buildAutopylotHud } from '@/app/autopylotHud';
-import { buildHackEncounterProps } from '@/app/hackEncounterView';
-import { HackBotEncounterBanner } from '@/components/screens/HackBotEncounterBanner';
 
 export function renderInstallGate(
   state: GameState,
@@ -140,14 +138,7 @@ function overMap(env: ShellEnv, options: OverMapOptions = {}): React.ReactNode {
 }
 
 function renderHub(env: ShellEnv): React.ReactNode {
-  const { state, view } = env;
-  const actionDock = (
-    <>
-      <HackBotEncounterBanner {...buildHackEncounterProps(state, view.dispatch)} />
-      {renderMapDock(view)}
-    </>
-  );
-  return overMap(env, { hub: true, actionDock });
+  return overMap(env, { hub: true, actionDock: renderMapDock(env.view) });
 }
 
 function renderEndGameScreen(env: ShellEnv): React.ReactNode {
@@ -178,13 +169,19 @@ function renderEndGameScreen(env: ShellEnv): React.ReactNode {
 
 function renderMinigameStage(env: ShellEnv): React.ReactNode {
   const { state, view, bodyById } = env;
-  return renderMinigameStageShell(state, view.dispatch, bodyById, (content, dock) => (
-    <div className="relative h-full w-full overflow-hidden bg-background">
-      <Screen chrome="none" autopylot={buildAutopylotHud(state, view.dispatch)}>
-        <FullscreenStage dock={dock}>{content}</FullscreenStage>
-      </Screen>
-    </div>
-  ));
+  return renderMinigameStageShell(
+    state,
+    view.dispatch,
+    bodyById,
+    (content, dock) => (
+      <div className="relative h-full w-full overflow-hidden bg-background">
+        <Screen chrome="none" autopylot={buildAutopylotHud(state, view.dispatch)}>
+          <FullscreenStage dock={dock}>{content}</FullscreenStage>
+        </Screen>
+      </div>
+    ),
+    view.drawer.botEditor.open
+  );
 }
 
 export function renderStarTravel(

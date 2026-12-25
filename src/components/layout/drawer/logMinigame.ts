@@ -4,7 +4,7 @@ import type { LogNames, RawLogEntry } from './logTypes';
 import type { MinigameLogText } from '@/engine/minigames/outcome.types';
 
 interface DiffSide {
-  active?: { kind?: unknown } | null;
+  active?: { kind?: unknown; breach?: unknown } | null;
   lastResult?: { won?: unknown } | null;
   lastAssist?: { roll: number; threshold: number; succeeded: boolean } | null;
 }
@@ -22,7 +22,9 @@ function kindOf(entry: RawLogEntry, side: 'prev' | 'next'): string | undefined {
 
 function textOf(entry: RawLogEntry, names: LogNames, side: 'prev' | 'next') {
   const kind = kindOf(entry, side);
-  return kind === undefined ? undefined : names.minigameLog?.(kind);
+  const text = kind === undefined ? undefined : names.minigameLog?.(kind);
+  const breached = sideOf(entry, side)?.active?.breach !== undefined;
+  return text?.breach && breached ? { ...text, ...text.breach } : text;
 }
 
 function fill(template: string, entry: RawLogEntry, names: LogNames, dest = ''): string {

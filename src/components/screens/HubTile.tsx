@@ -22,6 +22,7 @@ export interface HubTileProps {
   expanded?: boolean;
   /** Marks the tile's label as UX-critical content for the browser layout audit (BT-3). */
   critical?: boolean;
+  disabled?: boolean;
   onPress?: () => void;
 }
 
@@ -33,6 +34,7 @@ export function HubTile({
   ariaLabel,
   expanded,
   critical,
+  disabled,
   onPress,
 }: HubTileProps) {
   return (
@@ -41,6 +43,7 @@ export function HubTile({
       className="h-auto min-h-[72px] w-full flex-col gap-1 py-2 lg:max-w-none"
       aria-label={ariaLabel ?? (badge ? `${label}, ${badge}` : label)}
       aria-expanded={expanded}
+      disabled={disabled}
       data-row
       data-ux-critical={critical ? true : undefined}
       onClick={onPress}

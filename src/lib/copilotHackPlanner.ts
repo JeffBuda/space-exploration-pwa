@@ -1,5 +1,5 @@
 /**
- * Ship Co-Pilot plans for hacked freighters: the d100 breach, the script orders, the settlement
+ * Ship Co-Pilot plans for hacked freighters: the Password Haxr breach, the script orders, the settlement
  * setting, and pause and resume. Breach and script orders act on the freighter at the ship's node;
  * pause and resume act on every hacked bot. All run through the normal confirmation policy. Pure:
  * plans against `state`, and the reducer does the work. Reads live in `copilotHackReadPlanner`.
@@ -7,12 +7,8 @@
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { HackBotSettlement, LocatedHackBot } from '@/engine/hackBot.types';
 import { disabledHackBotScript } from '@/engine/hackBotTemplates';
-import {
-  HACK_BREACH_COST_CREDITS,
-  canAffordBreach,
-  freightersHere,
-  rollHackBreach,
-} from '@/engine/hackBreach';
+import { hackBotsOf } from '@/engine/hackBotFleet';
+import { HACK_BREACH_COST_CREDITS, canAffordBreach, freightersHere } from '@/engine/hackBreach';
 import { actionPlan, blockedPlan, readOnlyPlan } from './copilotPlanSupport';
 import {
   hackedBots,
@@ -67,19 +63,26 @@ function planBreach(state: GameState): CopilotPlan {
       `A breach costs ${HACK_BREACH_COST_CREDITS} credits. You have ${state.credits}.`
     );
   }
-  const breach = rollHackBreach(state, bot);
   const action = { type: 'HACK_BOT_BREACH', payload: { botId: bot.id } } as const;
-  const outcome = breach.succeeded
-    ? `${bot.name} is hacked. Say "show bot script" to read its code.`
-    : 'The breach failed and the transponder held. You can try again.';
   return actionPlan(
     state,
     `Hack ${bot.name} for ${HACK_BREACH_COST_CREDITS} credits`,
     [action],
-    () => ({
-      text: `Rolled d100: ${breach.roll} (needed ${breach.threshold} or less). ${outcome}`,
-    })
+    (next) => ({ text: breachReply(next, bot) })
   );
+}
+
+/** What the breach did: it opens Password Haxr, or, with no game to play, it was settled on the spot. */
+function breachReply(next: GameState, bot: LocatedHackBot): string {
+  if (next.minigames.active?.breach) {
+    return `Password Haxr is open: crack ${bot.name}'s transponder on screen, or flip a Quark. A win hacks it.`;
+  }
+  const hacked = hackBotsOf(next).some(
+    (candidate) => candidate.id === bot.id && candidate.hijacked
+  );
+  return hacked
+    ? `${bot.name} is hacked. Say "show bot script" to read its code.`
+    : 'The breach failed and the transponder held. You can try again.';
 }
 
 function planScriptRead(state: GameState): CopilotPlan {

@@ -13,6 +13,9 @@ export interface HackedBotsPanelProps {
   onSetSettlement: (botId: string, settlement: HackBotSettlement) => void;
   onPause: (botId: string) => void;
   onResume: (botId: string) => void;
+  /** The open editor when the caller owns it (so another screen can open one); absent: the panel keeps its own. */
+  editingId?: string | null;
+  onEditingIdChange?: (botId: string | null) => void;
 }
 
 /** Comms ▸ Hacked Bots: the list of bots, with the editor open for the one the player picked. */
@@ -25,8 +28,12 @@ export function HackedBotsPanel({
   onSetSettlement,
   onPause,
   onResume,
+  editingId: controlledId,
+  onEditingIdChange,
 }: HackedBotsPanelProps) {
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [ownId, setOwnId] = useState<string | null>(null);
+  const editingId = controlledId === undefined ? ownId : controlledId;
+  const setEditingId = onEditingIdChange ?? setOwnId;
   const editing = bots.find((bot) => bot.id === editingId);
 
   if (editing !== undefined) {

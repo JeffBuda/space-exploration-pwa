@@ -10,12 +10,17 @@ import { usePasswordHaxrControls, type HaxrControls } from './usePasswordHaxrCon
 
 const VIEW: MinigameView<HaxrConfig, HaxrSimState, HaxrInput, HaxrControls> = {
   sim: PASSWORD_HAXR_SIM,
-  instructions: (config) => ({
+  instructions: (config, ctx) => ({
     title: 'Password Haxr',
     startLabel: 'Start Breach',
-    stakes: 'Fail, and you stay docked.',
+    stakes:
+      ctx.freighter === undefined
+        ? 'Fail, and you stay docked.'
+        : 'Fail, and the transponder stays locked. The breach fee is spent either way.',
     body: [
-      "You forgot your ship's power-up password, so the launch hatch is locked. Hack your own password to get going.",
+      ctx.freighter === undefined
+        ? "You forgot your ship's power-up password, so the launch hatch is locked. Hack your own password to get going."
+        : `${ctx.freighter}'s transponder is locked. Crack its password to take over the freighter.`,
       `Crack the ${String(config.code.length)}-letter cipher one slot at a time, left to right, in ${String(config.timeLimitSeconds)} s. A hit locks the slot. A miss rules that letter out for the slot.`,
     ],
     controls: 'Keyboard: type A to Z. Touch: tap a key.',

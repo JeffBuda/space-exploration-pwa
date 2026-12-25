@@ -1,5 +1,5 @@
 import { Suspense, useState, type ReactNode } from 'react';
-import { Dices } from 'lucide-react';
+import { Code, Dices } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import {
   ASSIST_THRESHOLD_PARAM_ID,
@@ -14,7 +14,7 @@ import { LoadingGame } from './LoadingGame';
 import { MinigameInstructions } from './MinigameInstructions';
 import { MinigameResults } from './MinigameResults';
 import { MinigameTutorialDialog } from './MinigameTutorialDialog';
-import type { MinigameContainerProps, MinigameUi } from './hostTypes';
+import type { FreighterBreachFraming, MinigameContainerProps, MinigameUi } from './hostTypes';
 
 /**
  * Renders one stage fullscreen and chromeless (no HUD, drawer or help bar in any stage): the
@@ -32,6 +32,8 @@ export interface MinigameStageShellProps {
   readonly renderStage: StageRenderer;
   /** Tutorial mode's check for this game's briefing; absent when tutorial mode is off. */
   readonly tutorial?: HelpTutorialAck;
+  /** Present while the run breaches a freighter: the briefing and the result name it. */
+  readonly breach?: FreighterBreachFraming;
 }
 
 /** The played run's step count from a held final state, when it carries one. */
@@ -73,19 +75,45 @@ function InstructionsDock({
  * applies its outcome (claimed on acknowledgement), while a loss or a practice run has
  * nothing to claim — the ship simply continues (a practice run back to its origin).
  */
-function resultsAckLabel(pending: PendingMinigameResult): string {
-  return pending.result.won && pending.practice === undefined ? 'Claim and continue' : 'Continue';
+function resultsAckLabel(pending: PendingMinigameResult, breach?: FreighterBreachFraming): string {
+  const claims = pending.result.won && pending.practice === undefined && breach === undefined;
+  return claims ? 'Claim and continue' : 'Continue';
+}
+
+/** The result's headline for a breach run, ahead of the game's own lines. */
+function breachNarrative(won: boolean, botName: string): string {
+  return won
+    ? `${botName} is hacked. Its script is now yours to edit.`
+    : `The transponder held. ${botName} is still locked.`;
 }
 
 /**
- * The single acknowledge button sits in the content column, right under the result, rather than
- * pinned to the screen's bottom edge: a player tapping fast near a game's controls must not
- * land on it by accident when the Results screen replaces the game.
+ * The acknowledge button sits in the content column, right under the result, rather than pinned to
+ * the screen's bottom edge: a player tapping fast near a game's controls must not land on it by
+ * accident when the Results screen replaces the game. A won breach adds a button for the bot's code.
  */
-function ResultsAction({ label, onOk }: { readonly label: string; readonly onOk: () => void }) {
+function ResultsAction({
+  label,
+  onOk,
+  openCode,
+}: {
+  readonly label: string;
+  readonly onOk: () => void;
+  readonly openCode?: () => void;
+}) {
   return (
-    <div className="flex flex-col items-center px-4 pb-4">
-      <ActionButton variant="default" className="min-h-[48px] w-full" onClick={onOk}>
+    <div className="flex flex-col items-center gap-2 px-4 pb-4">
+      {openCode ? (
+        <ActionButton variant="default" className="min-h-[48px] w-full" onClick={openCode}>
+          <Code className="mr-2 h-4 w-4 shrink-0" />
+          Open bot code
+        </ActionButton>
+      ) : null}
+      <ActionButton
+        variant={openCode ? 'secondary' : 'default'}
+        className="min-h-[48px] w-full"
+        onClick={onOk}
+      >
         {label}
       </ActionButton>
     </div>
@@ -121,6 +149,34 @@ export function MinigameStageShell(props: MinigameStageShellProps) {
   );
 }
 
+function ResultsStage({
+  ui,
+  container,
+  pendingResult,
+  lastAssist,
+  breach,
+}: Pick<MinigameStageShellProps, 'ui' | 'container' | 'lastAssist' | 'breach'> & {
+  readonly pendingResult: PendingMinigameResult;
+}) {
+  const lines = ui.summarizeHeld(pendingResult, container.stakes ?? '');
+  const won = pendingResult.result.won;
+  return (
+    <>
+      <MinigameResults
+        result={pendingResult.result}
+        lastAssist={lastAssist}
+        lines={breach ? [breachNarrative(won, breach.botName), ...lines] : lines}
+        steps={heldSteps(pendingResult)}
+      />
+      <ResultsAction
+        label={resultsAckLabel(pendingResult, breach)}
+        onOk={() => container.dispatch({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' })}
+        openCode={won ? breach?.onOpenCode : undefined}
+      />
+    </>
+  );
+}
+
 function StageInner({
   ui,
   container,
@@ -128,6 +184,7 @@ function StageInner({
   lastAssist,
   renderStage,
   tutorial,
+  breach,
 }: MinigameStageShellProps) {
   const descriptor = ui.useInstructionsFor({
     runKey: container.runKey,
@@ -135,23 +192,19 @@ function StageInner({
     bodyName: container.bodyName,
     safety: container.safety,
     stakes: container.stakes ?? '',
+    freighter: breach?.botName,
   });
   const [started, setStarted] = useState(false);
   const { dispatch } = container;
   if (pendingResult) {
     return renderStage(
-      <>
-        <MinigameResults
-          result={pendingResult.result}
-          lastAssist={lastAssist}
-          lines={ui.summarizeHeld(pendingResult, container.stakes ?? '')}
-          steps={heldSteps(pendingResult)}
-        />
-        <ResultsAction
-          label={resultsAckLabel(pendingResult)}
-          onOk={() => dispatch({ type: 'MINIGAME_ACKNOWLEDGE_RESULT' })}
-        />
-      </>
+      <ResultsStage
+        ui={ui}
+        container={container}
+        pendingResult={pendingResult}
+        lastAssist={lastAssist}
+        breach={breach}
+      />
     );
   }
   if (!started) {

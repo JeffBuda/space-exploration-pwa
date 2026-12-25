@@ -177,7 +177,9 @@ describe('buildMapBadges: freighters', () => {
     const here = at({ currentLocationId: FAR, activeHop: null, hackBots: [drifting] });
     const [badge] = badgesAt(here, FAR);
     expect(badge?.kind).toBe('freighter');
-    expect(badge?.lines[0]).toBe('A freighter is drifting here · breach 30 CR, 50% to succeed');
+    expect(badge?.lines[0]).toBe(
+      'A freighter is drifting here · breach it from the spaceport for 30 CR'
+    );
     const missed = at({
       currentLocationId: FAR,
       activeHop: null,

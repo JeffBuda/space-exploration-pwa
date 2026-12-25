@@ -133,6 +133,8 @@ export function renderShell(
               dispatch?.({ type: 'HACK_BOT_SET_SETTLEMENT', payload: { botId, settlement } }),
             onPause: (botId) => dispatch?.({ type: 'HACK_BOT_PAUSE', payload: { botId } }),
             onResume: (botId) => dispatch?.({ type: 'HACK_BOT_RESUME', payload: { botId } }),
+            editingId: view.drawer.botEditor.botId,
+            onEditingIdChange: view.drawer.botEditor.onChange,
             onArmScript: (botId, source, isRestoredDefault) =>
               dispatch?.({ type: 'HACK_BOT_ARM', payload: { botId, source, isRestoredDefault } }),
             onCopyToNote: (botId, currentEditorSource) =>

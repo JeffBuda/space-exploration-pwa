@@ -1,104 +1,31 @@
 import { defaultKeymap, indentLess, indentMore } from '@codemirror/commands';
 import { python } from '@codemirror/lang-python';
-import {
-  bracketMatching,
-  defaultHighlightStyle,
-  HighlightStyle,
-  indentUnit,
-  syntaxHighlighting,
-} from '@codemirror/language';
+import { bracketMatching, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { linter, type Diagnostic as CmDiagnostic } from '@codemirror/lint';
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view';
 import { useState } from 'react';
 import { checkPyBotScript } from '@/lib/pybotRuntime';
+import { DARK_PYTHON_HIGHLIGHT, darkEditorTheme } from './pyBotEditorTheme';
 import type { ScriptTarget } from '@/pybot/check/check';
 import type { Diagnostic as PyBotDiagnostic } from '@/pybot/check/diagnostic';
 
 const INDENT = '    ';
 const CHECK_DELAY_MS = 250;
 
+/** What a caller may do to the mounted editor besides typing in it. */
+export interface CodeEditorHandle {
+  /** Inserts after the caret or selection, deleting nothing, and moves the caret past the text. */
+  readonly insertAtCaret: (text: string) => void;
+}
+
 export interface PyBotCodeEditorProps {
   readonly initialSource: string;
   readonly ariaLabel: string;
   readonly target?: ScriptTarget;
   readonly onChange: (next: string) => void;
-}
-
-const DARK_COLOR_MAP: Readonly<Record<string, string>> = Object.freeze({
-  '#404740': '#94a3b8', // meta / punctuation
-  '#708': '#c084fc', // keywords (from, import, def, if, return)
-  '#219': '#fb923c', // atoms / booleans / None
-  '#164': '#fbbf24', // numbers
-  '#a11': '#6ee7b7', // strings
-  '#e40': '#34d399', // special strings / escapes
-  '#00f': '#38bdf8', // variable definitions / functions
-  '#30a': '#f472b6', // local variables / types
-  '#085': '#2dd4bf', // class / type names
-  '#167': '#67e8f9', // properties / attributes
-  '#256': '#93c5fd', // standard names
-  '#00c': '#60a5fa', // builtins / operators
-  '#940': '#64748b', // comments
-  '#f00': '#f87171', // invalid tokens
-});
-
-const DARK_PYTHON_HIGHLIGHT = HighlightStyle.define(
-  defaultHighlightStyle.specs.map((spec) => {
-    const rawColor = typeof spec.color === 'string' ? spec.color : undefined;
-    const mappedColor = rawColor !== undefined ? DARK_COLOR_MAP[rawColor] : undefined;
-    if (rawColor === '#708') {
-      return { ...spec, color: mappedColor ?? '#c084fc', fontWeight: '600' };
-    }
-    if (rawColor === '#940') {
-      return { ...spec, color: mappedColor ?? '#64748b', fontStyle: 'italic' };
-    }
-    return mappedColor !== undefined ? { ...spec, color: mappedColor } : spec;
-  })
-);
-
-function darkEditorTheme(): Extension {
-  return EditorView.theme(
-    {
-      '&': {
-        color: '#e2e8f0',
-        backgroundColor: 'rgba(2, 6, 23, 0.72)',
-        fontSize: '12px',
-        lineHeight: '1.6',
-      },
-      '.cm-scroller': {
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-        maxHeight: '18rem',
-        overflow: 'auto',
-      },
-      '.cm-content': {
-        caretColor: '#38bdf8',
-        padding: '8px 0',
-      },
-      '.cm-cursor, .cm-dropCursor': {
-        borderLeftColor: '#38bdf8',
-      },
-      '.cm-activeLine': {
-        backgroundColor: 'rgba(148, 163, 184, 0.08)',
-      },
-      '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {
-        backgroundColor: 'rgba(56, 189, 248, 0.24)',
-      },
-      '.cm-gutters': {
-        backgroundColor: 'rgba(15, 23, 42, 0.85)',
-        color: '#64748b',
-        borderRight: '1px solid rgba(148, 163, 184, 0.16)',
-      },
-      '.cm-activeLineGutter': {
-        backgroundColor: 'rgba(148, 163, 184, 0.14)',
-        color: '#cbd5e1',
-      },
-      '.cm-matchingBracket': {
-        backgroundColor: 'rgba(56, 189, 248, 0.22)',
-        outline: '1px solid rgba(56, 189, 248, 0.5)',
-      },
-    },
-    { dark: true }
-  );
+  /** Called with the editor's handle once it is mounted, and with null when it unmounts. */
+  readonly onHandle?: (handle: CodeEditorHandle | null) => void;
 }
 
 function toCmDiagnostics(
@@ -184,12 +111,26 @@ function buildExtensions(
   ];
 }
 
+function handleOf(view: EditorView): CodeEditorHandle {
+  return {
+    insertAtCaret: (text) => {
+      const at = view.state.selection.main.to;
+      view.dispatch({
+        changes: { from: at, insert: text },
+        selection: { anchor: at + text.length },
+        scrollIntoView: true,
+      });
+    },
+  };
+}
+
 function createEditorMount(
-  initialSource: string,
-  ariaLabel: string,
-  target: ScriptTarget | undefined,
-  onChange: (next: string) => void
+  props: Pick<
+    PyBotCodeEditorProps,
+    'initialSource' | 'ariaLabel' | 'target' | 'onChange' | 'onHandle'
+  >
 ): (element: HTMLDivElement) => () => void {
+  const { initialSource, ariaLabel, target, onChange, onHandle } = props;
   return (element) => {
     const view = new EditorView({
       parent: element,
@@ -198,7 +139,9 @@ function createEditorMount(
         extensions: buildExtensions(ariaLabel, target, onChange),
       }),
     });
+    onHandle?.(handleOf(view));
     return () => {
+      onHandle?.(null);
       view.destroy();
     };
   };
@@ -209,8 +152,7 @@ function createEditorMount(
  * Uses a React 19 ref callback (zero `useEffect`) and remounts cleanly via `key` on script switches.
  */
 export default function PyBotCodeEditor(props: PyBotCodeEditorProps) {
-  const { initialSource, ariaLabel, target, onChange } = props;
-  const [mountView] = useState(() => createEditorMount(initialSource, ariaLabel, target, onChange));
+  const [mountView] = useState(() => createEditorMount(props));
   return (
     <div
       ref={mountView}

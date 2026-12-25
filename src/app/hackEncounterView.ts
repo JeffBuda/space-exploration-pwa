@@ -1,15 +1,19 @@
 import type { GameDispatch, GameState } from '@/engine/gameStateMachine.types';
 import { HACK_BREACH_COST_CREDITS, canAffordBreach, freightersHere } from '@/engine/hackBreach';
-import type { HackBotEncounterBannerProps } from '@/components/screens/HackBotEncounterBanner';
+import type { HackBotTileProps } from '@/components/screens/SpaceportWelcomeScreen';
 
-/** The freighters docked at the ship's node, with the breach the player can make on each. */
-export function buildHackEncounterProps(
+/** The Hack Bot tile of the spaceport hub: the first unhacked freighter docked at the ship's node, if any. */
+export function buildHackBotTile(
   state: GameState,
   dispatch: GameDispatch
-): HackBotEncounterBannerProps {
+): HackBotTileProps | undefined {
+  const target = freightersHere(state).find((bot) => !bot.hijacked);
+  if (target === undefined) return undefined;
   return {
-    bots: freightersHere(state),
-    breach: { costCredits: HACK_BREACH_COST_CREDITS, affordable: canAffordBreach(state) },
-    onBreach: (botId) => dispatch({ type: 'HACK_BOT_BREACH', payload: { botId } }),
+    botName: target.name,
+    costCredits: HACK_BREACH_COST_CREDITS,
+    affordable: canAffordBreach(state),
+    retry: (target.breachAttempts ?? 0) > 0,
+    onBreach: () => dispatch({ type: 'HACK_BOT_BREACH', payload: { botId: target.id } }),
   };
 }

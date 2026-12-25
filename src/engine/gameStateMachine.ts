@@ -41,6 +41,7 @@ import {
   handlePyBotResume,
   handlePyBotStep,
 } from './gameStateMachine.pybot';
+import { handleHackBotBreachRun } from './gameStateMachine.breach';
 import { COMMS_HANDLERS } from './gameStateMachine.hackBots';
 import { seedHackBots } from './hackBotSeeding';
 import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
@@ -240,6 +241,7 @@ function createHandlers(env: EngineEnv): HandlerTable {
     MINIGAME_ABORT: (state) => failActiveMinigame(env, state),
     PIRATE_BREACH: (state) => handlePirateBreach(env, state),
     UNDOCK_TO_ORBIT: (state) => handleUndockToOrbit(env, state),
+    HACK_BOT_BREACH: (state, action) => handleHackBotBreachRun(env, state, action),
     START_OR_ADVANCE_SCAN: (state, action) => handleStartOrAdvanceScan(env, state, action),
     APPROACH_LANDING: (state) => handleApproachLanding(env, state),
     ABORT_LANDING: (state) => handleAbortLanding(env, state),

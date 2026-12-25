@@ -199,7 +199,7 @@ describe('HACK_BOT_BREACH', () => {
       currentLocationId: HERE,
       hackBots: [target],
     };
-    const next = gameReducer(state, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } });
+    const next = handleHackBotBreach(state, { botId: 'bot-1' });
     const [after] = botsOf(next);
     expect(after?.hijacked).toBe(rollHackBreach(state, target).succeeded);
     expect(after?.breachAttempts).toBe(1);
@@ -214,14 +214,14 @@ describe('HACK_BOT_BREACH', () => {
     const miss = attempts.find((candidate) => !rollHackBreach(seedState(), candidate).succeeded);
     const breach = (target: HackBotRecord | undefined): HackBotRecord | undefined =>
       botsOf(
-        gameReducer(
+        handleHackBotBreach(
           {
             ...seedState(),
             credits: 5000,
             currentLocationId: HERE,
             hackBots: target ? [target] : [],
           },
-          { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } }
+          { botId: 'bot-1' }
         )
       )[0];
     expect(breach(hit)).toMatchObject({ hijacked: true, settlement: 'skim' });
@@ -296,7 +296,7 @@ describe('HACK_BOT_BREACH', () => {
       currentLocationId: HERE,
       hackBots: missed ? [missed] : [],
     };
-    const next = gameReducer(state, { type: 'HACK_BOT_BREACH', payload: { botId: 'bot-1' } });
+    const next = handleHackBotBreach(state, { botId: 'bot-1' });
     expect(botsOf(next)[0]?.hijacked).toBe(false);
     expect(next.credits).toBe(0);
     expect(next.financialLedger.at(-1)?.description).toContain('missed');

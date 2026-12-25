@@ -50,6 +50,7 @@ interface DrawerArgs {
   readonly setDrawerState: Dispatch<SetStateAction<DrawerState>>;
   readonly setDrawerTab: Dispatch<SetStateAction<DrawerTabId>>;
   readonly showMap: () => void;
+  readonly botEditor: DrawerControl['botEditor'];
 }
 
 /** The drawer control the shell hands to the screens: tabs, help bar, chat and contract alerts. */
@@ -72,6 +73,7 @@ function buildDrawerControl(args: DrawerArgs): DrawerControl {
     onDismissContractAlert: args.onDismissContractAlert,
     unreadLogAlerts: args.unreadLogAlerts,
     chat: copilot,
+    botEditor: args.botEditor,
   };
 }
 
@@ -149,6 +151,15 @@ export const App = () => {
     setDrawerTab(panel);
     setDrawerState('fullscreen');
   };
+  const [editingBotId, setEditingBotId] = useState<string | null>(null);
+  const botEditor: DrawerControl['botEditor'] = {
+    botId: editingBotId,
+    onChange: setEditingBotId,
+    open: (botId) => {
+      setEditingBotId(botId);
+      openPanel('hackedBots');
+    },
+  };
   const sheets = useMapSheets(state.gamePhase);
   const showMap = () => {
     setDrawerState('collapsed');
@@ -177,6 +188,7 @@ export const App = () => {
     setDrawerState,
     setDrawerTab,
     showMap,
+    botEditor,
   });
 
   const summary = computeRouteSummary(
