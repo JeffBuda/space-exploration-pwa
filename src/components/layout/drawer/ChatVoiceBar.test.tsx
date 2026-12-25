@@ -49,3 +49,30 @@ describe('VoiceBar mic tap diagnostics', () => {
     expect(speech.toggleListening).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('VoiceBar on the desktop deck', () => {
+  const bar = (listening: boolean) => (
+    <VoiceBar
+      speech={{ ...speech, isListening: listening }}
+      statusNode={null}
+      keyboardOpen={false}
+      copyDisabled={false}
+      onCopyChatLog={vi.fn()}
+      onOpenKeyboard={vi.fn()}
+    />
+  );
+
+  it('is quiet while idle so the map keeps the one primary call to action', () => {
+    render(bar(false));
+    expect(screen.getByRole('button', { name: 'Tap to speak to StarBot' }).className).toContain(
+      'xl:bg-secondary'
+    );
+  });
+
+  it('turns primary only while listening', () => {
+    render(bar(true));
+    expect(screen.getByRole('button', { name: 'Stop listening' }).className).not.toContain(
+      'xl:bg-secondary'
+    );
+  });
+});

@@ -2,6 +2,7 @@ import { lookup } from '@/lib/records';
 import { useCallback } from 'react';
 import type { GameState, GameAction } from '@/engine/gameStateMachine';
 import { planEditModeTap } from '@/lib/knownMap';
+import { departureActions } from '@/engine/actionRules';
 import { buildAnchoredChain, removeRouteStopAtIndex, routeAnchorId } from '@/engine/routeEngine';
 import type { RouteSummary, StarNode } from '@/engine/mapTypes';
 
@@ -12,6 +13,8 @@ interface UseRouteHandlersParams {
   _mapEdges: unknown[];
   setRouteError: (error: string | null) => void;
   summary: RouteSummary;
+  /** Desktop: a tap on a distant known star charts the whole lane path to it. */
+  autoRoute?: boolean;
 }
 
 function resolveMapNode(currentLocationId: string, nodes: Record<string, StarNode>): StarNode {
@@ -38,14 +41,15 @@ export function useRouteHandlers({
   _mapEdges,
   setRouteError,
   summary,
+  autoRoute = false,
 }: UseRouteHandlersParams) {
   const handleEditModeNodeTap = useCallback(
     (nodeId: string) => {
-      const plan = planEditModeTap(state, nodeId);
+      const plan = planEditModeTap(state, nodeId, { autoRoute });
       setRouteError(plan.error);
       plan.actions.forEach((action) => dispatch(action));
     },
-    [state, dispatch, setRouteError]
+    [state, dispatch, setRouteError, autoRoute]
   );
 
   const handleRemoveStopAtIndex = useCallback(
@@ -71,7 +75,9 @@ export function useRouteHandlers({
 
   const handleEngageWarp = useCallback(() => {
     const firstLeg = summary.legs.at(0);
-    if (!firstLeg || !summary.canAfford) return;
+    const departure = departureActions(state);
+    if (!firstLeg || !summary.canAfford || departure === null) return;
+    departure.forEach((action) => dispatch(action));
     dispatch({
       type: 'ENGAGE_WARP',
       payload: {
@@ -79,7 +85,7 @@ export function useRouteHandlers({
         firstLegSeconds: firstLeg.durationSeconds,
       },
     });
-  }, [dispatch, summary]);
+  }, [dispatch, summary, state]);
 
   const handleScanSystem = useCallback(() => dispatch({ type: 'SCAN_CURRENT_SYSTEM' }), [dispatch]);
 

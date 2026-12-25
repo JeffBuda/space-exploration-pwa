@@ -1,13 +1,15 @@
 import { lyToCanvasPx } from '@/engine/constants';
 import { cn } from '@/lib/utils';
 import { lookup } from '@/lib/records';
+import { badgeSummaryOf, type MapBadge, type MapBadges } from '@/lib/mapBadges';
 import { nodeTag, type MapNodeTag } from '@/lib/mapNodeTags';
 import type { StarMapDetail } from '@/lib/mapDetail';
 import { IDENTITY_PROJECTION, type MapProjection } from '@/lib/mapProjection';
-import type { MouseEvent as ReactMouseEvent } from 'react';
+import { useId, type MouseEvent as ReactMouseEvent } from 'react';
 import type { ActiveTransitVisual, StarNode } from '@/engine/mapTypes';
 import { MapGlyph } from './MapGlyph';
 import { StarCoreCircle } from './StarCoreCircle';
+import { StarNodeBadges } from './StarNodeBadges';
 import { StarNodeLabel } from './StarNodeLabel';
 import { StarStatusRings, type FocusRole } from './StarStatusRings';
 
@@ -20,6 +22,8 @@ export interface StarNodeLayerProps {
   /** Touch-target edge length in screen px (>= 44). It is never zoom-scaled. */
   hitSlopSize: number;
   onNodeTap: (nodeId: string) => void;
+  /** Pointer or keyboard focus entered (id) or left (null) a star: a desktop preview of its telemetry. */
+  onNodeHover?: (nodeId: string | null) => void;
   /** Ship mid-lane (moving), or null when parked at `currentLocationId`. */
   activeTransit: ActiveTransitVisual | null;
   /** Zoom-aware screen projection; defaults to the 1:1 identity. */
@@ -30,6 +34,8 @@ export interface StarNodeLayerProps {
   detail?: StarMapDetail;
   /** Stars on the picked contract's route, ship first and destination last. */
   focusNodeIds?: readonly string[];
+  /** Per-star badges: deliveries due, colonies, hacked bots and a freighter to breach. */
+  nodeBadges?: MapBadges;
 }
 
 interface StarNodeMarkerProps {
@@ -44,8 +50,10 @@ interface StarNodeMarkerProps {
   hitSlopSize: number;
   projection: MapProjection;
   nodeTags: Readonly<Record<string, MapNodeTag>> | undefined;
+  badges: readonly MapBadge[] | undefined;
   isDimmed: boolean;
   onNodeTap: (nodeId: string) => void;
+  onNodeHover?: (nodeId: string | null) => void;
 }
 
 function ariaLabelFor(props: StarNodeMarkerProps): string {
@@ -60,7 +68,11 @@ function ariaLabelFor(props: StarNodeMarkerProps): string {
 /** Barren systems fade back, but the ship, planned stops and the inspected star never do. */
 function markerClass(props: StarNodeMarkerProps): string {
   const essential =
-    props.isCurrent || props.isSelected || props.isInspected || props.focus !== null;
+    props.isCurrent ||
+    props.isSelected ||
+    props.isInspected ||
+    props.focus !== null ||
+    props.badges !== undefined;
   return cn(
     'cursor-pointer touch-none transition-opacity',
     props.isDimmed && !essential && 'opacity-40',
@@ -84,6 +96,8 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
   const tag = props.nodeTags
     ? (lookup(props.nodeTags, node.id) ?? null)
     : nodeTag(node, [], isCurrent);
+  const descriptionId = useId();
+  const summary = badgeSummaryOf(props.badges);
   const handleClick = (event: ReactMouseEvent<SVGGElement>) => {
     event.stopPropagation();
     props.onNodeTap(node.id);
@@ -92,11 +106,17 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
     <g
       transform={`translate(${at.x}, ${at.y})`}
       onClick={handleClick}
+      onPointerEnter={() => props.onNodeHover?.(node.id)}
+      onPointerLeave={() => props.onNodeHover?.(null)}
+      onFocus={() => props.onNodeHover?.(node.id)}
+      onBlur={() => props.onNodeHover?.(null)}
       data-spaceport={node.hasSpaceport}
       className={markerClass(props)}
       role="button"
       aria-label={ariaLabelFor(props)}
+      aria-describedby={summary ? descriptionId : undefined}
     >
+      {summary ? <desc id={descriptionId}>{summary}</desc> : null}
       {/* Screen-px >=44x44 invisible iOS thumb hitbox: zoom never shrinks or grows it. */}
       <rect
         x={-hitSlopSize / 2}
@@ -115,6 +135,7 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
           focus={props.focus}
         />
         <StarCoreCircle node={node} isCurrent={isCurrent} isSelected={isSelected} />
+        {props.badges ? <StarNodeBadges badges={props.badges} /> : null}
         {props.showLabels ? (
           <StarNodeLabel
             node={node}
@@ -154,11 +175,13 @@ export function StarNodeLayer({
   showLabels,
   hitSlopSize,
   onNodeTap,
+  onNodeHover,
   activeTransit,
   projection = IDENTITY_PROJECTION,
   nodeTags,
   detail,
   focusNodeIds = [],
+  nodeBadges,
 }: StarNodeLayerProps) {
   return (
     <>
@@ -177,8 +200,10 @@ export function StarNodeLayer({
           hitSlopSize={hitSlopSize}
           projection={projection}
           nodeTags={nodeTags}
+          badges={nodeBadges ? lookup(nodeBadges, node.id) : undefined}
           isDimmed={isBarren(node, detail)}
           onNodeTap={onNodeTap}
+          onNodeHover={onNodeHover}
         />
       ))}
     </>

@@ -55,6 +55,8 @@ export interface StarMapViewportApi {
   hitSlopSize: number;
   /** Re-center the viewport on the ship. */
   recenterOnShip: () => void;
+  /** Zoom out until every known star is on screen, however far apart the map draws them. */
+  fitChart: () => void;
   /** Centre a system and zoom to the deep tier, where its bodies and moons are tappable. */
   focusSystem: (nodeId: string) => void;
   /** Multiply the zoom by `factor` (clamped to min/max) around `anchor` (container px);
@@ -118,17 +120,18 @@ interface ViewportSize {
  * Compute a transform that fits the whole cluster inside the viewport,
  * centered on the cluster's bounding-box center, with uniform padding.
  */
-function computeFitTransform(bounds: WorldBounds, size: ViewportSize): ViewportTransform {
+function computeFitTransform(
+  bounds: WorldBounds,
+  size: ViewportSize,
+  minZoom: number = GAME_CONSTANTS.MAP_FIT_MIN_ZOOM
+): ViewportTransform {
   const pad = GAME_CONSTANTS.FIT_VIEWPORT_PADDING_PX;
   const availW = Math.max(1, size.width - (pad + FIT_LABEL_ALLOWANCE_PX.x) * 2);
   const availH = Math.max(1, size.height - (pad + FIT_LABEL_ALLOWANCE_PX.y) * 2);
   const spanX = Math.max(1, bounds.maxX - bounds.minX);
   const spanY = Math.max(1, bounds.maxY - bounds.minY);
   const fitScale = Math.min(availW / spanX, availH / spanY);
-  const scale = Math.min(
-    Math.max(fitScale, GAME_CONSTANTS.MAP_FIT_MIN_ZOOM),
-    GAME_CONSTANTS.MAP_FIT_MAX_ZOOM
-  );
+  const scale = Math.min(Math.max(fitScale, minZoom), GAME_CONSTANTS.MAP_FIT_MAX_ZOOM);
   const centerX = (bounds.minX + bounds.maxX) / 2;
   const centerY = (bounds.minY + bounds.maxY) / 2;
   return {
@@ -240,6 +243,13 @@ export function useStarMapViewport({
     if (!shipPoint) return;
     setTransform(clampScale(centerOnPoint(shipPoint, transform.scale, visibleSize)));
   }, [shipPoint, visibleSize, transform]);
+
+  const fitChart = useCallback(() => {
+    setUserMoved(true);
+    setTransform(
+      clampScale(computeFitTransform(worldBounds, visibleSize, GAME_CONSTANTS.MIN_MAP_ZOOM))
+    );
+  }, [worldBounds, visibleSize]);
 
   // Re-centers when the ship arrives somewhere or AutoPylot starts following, never on a pan/zoom.
   // Adjusted during render (no effect) so the view moves with the same render that shows the arrival.
@@ -395,6 +405,7 @@ export function useStarMapViewport({
     showLabels,
     hitSlopSize,
     recenterOnShip,
+    fitChart,
     focusSystem,
     zoomBy,
     localPoint,

@@ -318,8 +318,10 @@ describe('MapStage with a dismissible sheet open', () => {
     stubDesktop(true);
     renderStage({ covered: true });
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).toBeNull();
-    expect(modeButton('Edit')).toBeEnabled();
-    expect(modeButton('Edit').closest(`.${CSS.escape(SHEET_GUTTER_CLASS)}`)).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: 'Zoom in' }).closest(`.${CSS.escape(SHEET_GUTTER_CLASS)}`)
+    ).not.toBeNull();
   });
 
   it('moves the transit countdown into the toolbar on desktop, off the map', () => {
@@ -327,9 +329,9 @@ describe('MapStage with a dismissible sheet open', () => {
     renderStage({ canvasOverlay: <p>floating</p>, toolbarInfo: <p>inline</p> });
     expect(screen.getByText('inline')).toBeInTheDocument();
     expect(screen.queryByText('floating')).not.toBeInTheDocument();
-    expect(modeButton('Edit').closest('div.justify-between')).toContainElement(
-      screen.getByText('inline')
-    );
+    expect(
+      screen.getByRole('button', { name: 'Zoom in' }).closest('div.justify-between')
+    ).toContainElement(screen.getByText('inline'));
   });
 
   it('keeps the floating countdown on a phone', () => {
@@ -346,14 +348,140 @@ describe('MapStage with a dismissible sheet open', () => {
     expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled();
   });
 
-  it('stays live on desktop while the sheet is locked: zoom, Edit and Inspect work', async () => {
+  it('stays live on desktop while the sheet is locked: zoom and charting both work', async () => {
     stubDesktop(true);
-    renderStage({ covered: true, locked: true });
+    const props = renderStage({ covered: true, locked: true, activeRoute: [] });
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled();
-    await userEvent.click(screen.getByRole('button', { name: 'View' }));
-    expect(screen.getByRole('button', { name: 'View' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    await userEvent.click(screen.getByLabelText('AAA'));
+    expect(props.onEditModeNodeTap).toHaveBeenCalledWith('aaa');
+  });
+});
+
+const STATUS = {
+  label: 'In orbit',
+  tone: 'neutral' as const,
+  place: 'Aster · SOL',
+  canDo: ['Land'],
+  notFromHere: ['Trade: dock at a Spaceport'],
+  chartNote: 'Click any known star to chart a course.',
+};
+
+describe('MapStage on the desktop deck', () => {
+  beforeEach(() =>
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    )
+  );
+
+  it('has one interaction: no Edit / View switch, and a star tap charts and pins its telemetry', async () => {
+    const props = renderStage({ activeRoute: [] });
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText('AAA'));
+    expect(props.onEditModeNodeTap).toHaveBeenCalledWith('aaa');
+    const inspector = screen.getByTestId('map-inspector');
+    expect(inspector).toHaveTextContent('AAA');
+    expect(inspector).not.toHaveAttribute('data-preview');
+    expect(inspector).not.toHaveTextContent('Route Locked');
+  });
+
+  it('previews a hovered star without charting, then falls back to the pinned one', async () => {
+    const props = renderStage({ activeRoute: [] });
+    await userEvent.hover(screen.getByLabelText('BBB'));
+    expect(screen.getByTestId('map-inspector')).toHaveTextContent('BBB');
+    expect(screen.getByTestId('map-inspector')).toHaveAttribute('data-preview', 'true');
+    expect(props.onEditModeNodeTap).not.toHaveBeenCalled();
+    await userEvent.unhover(screen.getByLabelText('BBB'));
+    expect(screen.queryByTestId('map-inspector')).not.toBeInTheDocument();
+  });
+
+  it('floats the ship status, open, over the map and the course controls under it', () => {
+    renderStage({
+      shipStatus: STATUS,
+      courseDock: <ActionButton>Begin Transit</ActionButton>,
+      locked: true,
+    });
+    expect(screen.getByTestId('ship-status')).toHaveTextContent('In orbit');
+    expect(screen.getByTestId('ship-status')).toHaveTextContent(STATUS.chartNote);
+    const dock = screen.getByRole('button', { name: 'Begin Transit' });
+    expect(dock.closest('[inert]')).toBeNull();
+  });
+
+  it('offers Show whole chart', () => {
+    renderStage();
+    fireEvent.click(screen.getByRole('button', { name: 'Show whole chart' }));
+    expect(screen.getByTestId('star-map-canvas')).toBeInTheDocument();
+  });
+});
+
+describe('MapStage on a phone', () => {
+  it('shows the status card collapsed, with the badge key once it opens', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    );
+    renderStage({
+      shipStatus: { ...STATUS, label: 'In orbit', place: 'Aster · SOL' },
+      nodeBadges: {
+        aaa: [{ kind: 'colony', tone: 'success', count: 1, summary: '1 colony', lines: ['x'] }],
+      },
+    });
+    const card = screen.getByTestId('ship-status');
+    expect(card).toHaveTextContent('Aster · SOL');
+    expect(card).not.toHaveTextContent(STATUS.chartNote);
+    expect(screen.queryByTestId('map-badge-key')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show ship status details' }));
+    expect(screen.getByTestId('map-badge-key')).toHaveTextContent('Mining colony');
+  });
+
+  it('gives way to the countdown the map already carries', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    );
+    renderStage({ shipStatus: STATUS, canvasOverlay: <p>countdown</p> });
+    expect(screen.getByText('countdown')).toBeInTheDocument();
+    expect(screen.queryByTestId('ship-status')).not.toBeInTheDocument();
+  });
+
+  it('draws badges on a star and describes them on it', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    );
+    renderStage({
+      nodeBadges: {
+        aaa: [
+          {
+            kind: 'delivery',
+            tone: 'info',
+            count: 2,
+            summary: '2 deliveries due',
+            lines: ['a', 'b'],
+          },
+        ],
+      },
+    });
+    expect(screen.getByRole('button', { name: 'AAA' })).toHaveAccessibleDescription(
+      '2 deliveries due'
+    );
+    expect(screen.getByTestId('map-badge-delivery')).toBeInTheDocument();
+    expect(screen.getByTestId('map-badge-count-delivery')).toHaveTextContent('2');
+  });
+
+  it('keeps the course dock and the fit control off the map', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    );
+    renderStage({
+      courseDock: <ActionButton>Begin Transit</ActionButton>,
+    });
+    expect(screen.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show whole chart' })).not.toBeInTheDocument();
+    expect(modeButton('Edit')).toBeInTheDocument();
   });
 });
 

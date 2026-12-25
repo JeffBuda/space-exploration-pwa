@@ -84,10 +84,11 @@ function zoomToTier(target: string) {
   expect(tier()).toBe(target);
 }
 
-const SCANNED = starMapDetail([
-  richSystem('sol'),
-  systemDetail('near', [bodyDetail({ id: 'n1' })]),
-]);
+/** A seed whose planets sit clear of the port stock block under the star at the deep tier. */
+const SCANNED = {
+  ...starMapDetail([richSystem('sol'), systemDetail('near', [bodyDetail({ id: 'n1' })])]),
+  originalSeed: 'roomy-seed-5',
+};
 
 beforeEach(() => {
   stubMeasuredCanvas(IOS);

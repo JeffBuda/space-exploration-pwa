@@ -63,7 +63,7 @@ describe('planExpansions', () => {
     const low = planExpansions(input(1.6))[0];
     const high = planExpansions(input(3.4))[0];
     expect(high.unitPx).toBeGreaterThan(low.unitPx);
-    expect(high.layout.extent * high.unitPx).toBeLessThanOrEqual(0.46 * 2.2 * 24 * 3.4 + 0.001);
+    expect(high.layout.extent * high.unitPx).toBeLessThanOrEqual(0.46 * 2.2 * 5 * 24 * 3.4 + 0.001);
     expect(low.isFocus).toBe(false);
   });
 

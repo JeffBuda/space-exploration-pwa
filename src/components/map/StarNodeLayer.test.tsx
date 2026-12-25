@@ -4,6 +4,7 @@ import { StarNodeLayer } from './StarNodeLayer';
 import type { StarNode } from '@/engine/mapTypes';
 import { buildSectorBackdrop } from '@/engine/sectorBackdrop';
 import type { MapSystemDetail, StarMapDetail } from '@/lib/mapDetail';
+import type { MapBadges } from '@/lib/mapBadges';
 
 const star = (id: string, extra: Partial<StarNode> = {}): StarNode => ({
   id,
@@ -163,5 +164,73 @@ describe('StarNodeLayer spaceports and contract route', () => {
   it('draws no route rings when nothing is picked', () => {
     renderLayer();
     expect(document.querySelectorAll('[data-testid^="focus-"]')).toHaveLength(0);
+  });
+});
+
+describe('StarNodeLayer badges', () => {
+  const BADGES: MapBadges = {
+    far: [
+      {
+        kind: 'delivery',
+        tone: 'warning',
+        count: 2,
+        summary: '2 deliveries due',
+        lines: ['a', 'b'],
+      },
+      { kind: 'bot', tone: 'danger', count: 1, summary: '1 hacked bot', lines: ['c'] },
+    ],
+  };
+
+  function renderWithBadges(detail?: StarMapDetail) {
+    return render(
+      <svg>
+        <StarNodeLayer
+          nodes={[star('sol'), star('far')]}
+          currentLocationId="sol"
+          activeRoute={[]}
+          inspectedNodeId={null}
+          showLabels={false}
+          hitSlopSize={44}
+          onNodeTap={() => undefined}
+          activeTransit={null}
+          nodeBadges={BADGES}
+          detail={detail}
+        />
+      </svg>
+    );
+  }
+
+  it('draws the chips on the star that carries them, even with labels hidden', () => {
+    renderWithBadges();
+    expect(screen.getAllByTestId('star-badges')).toHaveLength(1);
+    expect(screen.getByTestId('map-badge-delivery')).toBeInTheDocument();
+    expect(screen.getByTestId('map-badge-bot')).toBeInTheDocument();
+  });
+
+  it('describes the badges without changing the name of the star', () => {
+    renderWithBadges();
+    expect(screen.getByRole('button', { name: 'FAR' })).toHaveAccessibleDescription(
+      '2 deliveries due, 1 hacked bot'
+    );
+    const sol = screen.getByRole('button', { name: 'SOL (Current Location)' });
+    expect(sol).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('keeps a barren star that carries something at full strength', () => {
+    const barren = (id: string): MapSystemDetail => ({
+      systemId: id,
+      bodies: [],
+      hasMineable: false,
+      port: null,
+    });
+    const detail: StarMapDetail = {
+      originalSeed: 'seed',
+      backdrop: buildSectorBackdrop('seed'),
+      systems: { sol: barren('sol'), far: barren('far') },
+      contractEdgeIds: [],
+    };
+    renderWithBadges(detail);
+    const far = screen.getByRole('button', { name: /^FAR/ });
+    expect(far.getAttribute('class')).not.toContain('opacity-40');
   });
 });

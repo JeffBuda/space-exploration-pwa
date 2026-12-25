@@ -12,6 +12,7 @@ import { type ProbesView } from '@/lib/probeView';
 import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
 import type { MapSheetsControl } from '@/hooks/useMapSheets';
 import type { ContractFocus } from '@/lib/contractFocus';
+import type { SuggestedAction } from '@/app/suggestedAction';
 
 /** Shell-owned help slot: the Next strip (undefined when hidden) and its Game-menu toggle. */
 export interface HelpBarControl {
@@ -88,6 +89,8 @@ export interface HubView {
   onScanSystem: () => void;
   /** The saved run has loaded and no welcome-back notice is up, so tutorial help may open. */
   tutorialReady: boolean;
+  /** Desktop: the hub's highlighted step when nothing else is primary (the Next strip's action). */
+  nextAction?: SuggestedAction;
 }
 
 export interface TransitView {

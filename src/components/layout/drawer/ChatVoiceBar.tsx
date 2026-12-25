@@ -3,6 +3,8 @@ import { Copy, Keyboard, Mic } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { appendVoiceDebugLog, quoteVoiceTranscript } from '@/lib/voiceDebugLog';
 import type { SpeechRecognitionControl } from '@/hooks/useSpeechRecognition';
+import { cn } from '@/lib/utils';
+import { QUIET_ON_DECK } from './chatQuiet';
 
 /**
  * Primary voice bar: the large push-to-talk button is the main way to talk to
@@ -51,7 +53,7 @@ export function VoiceBar({
       <div className="flex items-center gap-2 xl:gap-1.5">
         <ActionButton
           variant="default"
-          className="min-h-[48px] flex-1 xl:min-h-[44px]"
+          className={cn('min-h-[48px] flex-1 xl:min-h-[44px]', !active && QUIET_ON_DECK)}
           aria-label={active ? 'Stop listening' : 'Tap to speak to StarBot'}
           aria-pressed={active}
           onPointerDown={() => logMicTap('pointerdown')}

@@ -13,6 +13,8 @@ import type {
 import type { ProbeMarkerView } from '@/lib/probeView';
 import { StarMapScene } from './StarMapScene';
 import { MapControlsBar } from './MapControlsBar';
+import { CanvasOverlay } from './CanvasOverlay';
+import type { MapBadges } from '@/lib/mapBadges';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
 import type { StarMapDetail } from '@/lib/mapDetail';
 import type { MapFocusPath } from '@/lib/contractFocus';
@@ -40,6 +42,8 @@ export interface StarMapCanvasProps {
   probeMarkers?: readonly ProbeMarkerView[];
   /** Per-star tags (★ Codex target, PORT, unscanned); omit to show PORT / unscanned only. */
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
+  /** Per-star badges (deliveries due, colonies, hacked bots, a freighter to breach). */
+  nodeBadges?: MapBadges;
   /** Zoom-tier detail (backdrop, expanded systems, contract lanes); omit for the plain map. */
   detail?: StarMapDetail;
   /** Lanes and stars of the contract route the player picked; drawn bold in the contract colour. */
@@ -68,8 +72,14 @@ export interface StarMapCanvasProps {
   insetBottomPx?: number;
   /** Hides the Plan/Info switch: the map only pans, zooms and inspects (e.g. while warping). */
   readOnly?: boolean;
+  /** Desktop: one interaction for every star (no Edit / View switch), plus a "Show whole chart" control. */
+  unifiedInteraction?: boolean;
+  /** Pointer or keyboard focus entered (id) or left (null) a star. */
+  onNodeHover?: (nodeId: string | null) => void;
   /** A phase sheet is docked over the right edge: frame the map and keep its controls clear of it. */
   sheetDocked?: boolean;
+  /** Drawn over the stars below the toolbar (the ship status card); it never takes the pointer. */
+  overlay?: ReactNode;
   /** Zoom and re-center float translucent over the map instead of a bar above it (read-only maps). */
   floatingControls?: boolean;
   /** Shown in the toolbar beside the mode switch. */
@@ -78,6 +88,17 @@ export interface StarMapCanvasProps {
 
 function DockPortal({ dock, tier }: { dock?: MapDockSlot; tier: MapZoomTier }) {
   return dock?.target ? createPortal(dock.render(tier), dock.target) : null;
+}
+
+/** The mode switch hides on read-only maps and under a unified interaction, which gets Show whole chart instead. */
+function controlsOptions(
+  { readOnly, unifiedInteraction, mode }: StarMapCanvasProps,
+  fitChart: () => void
+) {
+  return {
+    mode: readOnly || unifiedInteraction ? undefined : mode,
+    onFitChart: unifiedInteraction ? fitChart : undefined,
+  };
 }
 
 /** Interactive Star Map: pan/pinch, wheel-zoom, auto-center, mode switcher, re-center button. */
@@ -106,7 +127,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     onBackgroundTap,
     dock,
     insetBottomPx = 0,
-    readOnly,
     floatingControls,
     sheetDocked = false,
   } = props;
@@ -125,6 +145,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     localPoint,
     projection,
     recenterOnShip,
+    fitChart,
     focusSystem,
     shouldIgnoreTap,
     showLabels,
@@ -177,7 +198,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     >
       <MapControlsBar
         floating={floatingControls}
-        mode={readOnly ? undefined : mode}
+        {...controlsOptions(props, fitChart)}
         onModeChange={onModeChange}
         locked={props.locked}
         sheetDocked={sheetDocked}
@@ -187,43 +208,50 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
         onInspectSystem={() => focusSystem(currentLocationId)}
         toolbarInfo={props.toolbarInfo}
       />
-      <div
-        ref={containerRef}
-        data-testid="star-map-viewport"
-        className="relative min-h-0 flex-1"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handleViewportPointerUp}
-        onPointerCancel={handlePointerUp}
-        onWheel={onWheel}
-      >
-        <svg className="h-full w-full">
-          {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}
-          <StarMapScene
-            nodes={nodes}
-            edges={edges}
-            detail={detail}
-            focusPath={props.focusPath}
-            currentLocationId={currentLocationId}
-            routeAnchorId={routeAnchorId}
-            activeRoute={activeRoute}
-            inspectedNodeId={inspectedNodeId}
-            activeTransit={activeTransit}
-            piratedEdgeIds={piratedEdgeIds}
-            probeMarkers={probeMarkers}
-            nodeTags={nodeTags}
-            projection={projection}
-            tier={tier}
-            selectedBodyId={selectedBodyId}
-            zoom={transform.scale}
-            viewport={viewportSize}
-            showLabels={showLabels}
-            hitSlopSize={hitSlopSize}
-            onNodeTap={handleNodeTap}
-            onBodyTap={onBodyTap ? handleBodyTap : undefined}
-            onPortTap={onPortTap ? handlePortTap : undefined}
-          />
-        </svg>
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={containerRef}
+          data-testid="star-map-viewport"
+          className="absolute inset-0"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handleViewportPointerUp}
+          onPointerCancel={handlePointerUp}
+          onWheel={onWheel}
+        >
+          <svg className="h-full w-full">
+            {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}
+            <StarMapScene
+              nodes={nodes}
+              edges={edges}
+              detail={detail}
+              focusPath={props.focusPath}
+              currentLocationId={currentLocationId}
+              routeAnchorId={routeAnchorId}
+              activeRoute={activeRoute}
+              inspectedNodeId={inspectedNodeId}
+              activeTransit={activeTransit}
+              piratedEdgeIds={piratedEdgeIds}
+              probeMarkers={probeMarkers}
+              nodeTags={nodeTags}
+              nodeBadges={props.nodeBadges}
+              projection={projection}
+              tier={tier}
+              selectedBodyId={selectedBodyId}
+              zoom={transform.scale}
+              viewport={viewportSize}
+              showLabels={showLabels}
+              hitSlopSize={hitSlopSize}
+              onNodeTap={handleNodeTap}
+              onNodeHover={props.onNodeHover}
+              onBodyTap={onBodyTap ? handleBodyTap : undefined}
+              onPortTap={onPortTap ? handlePortTap : undefined}
+            />
+          </svg>
+        </div>
+        <CanvasOverlay belowFloatingControls={floatingControls === true}>
+          {props.overlay}
+        </CanvasOverlay>
       </div>
       <DockPortal dock={dock} tier={tier} />
     </div>

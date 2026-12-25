@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import type { MapInteractionMode, StarNode } from '@/engine/mapTypes';
+import type { MapBadge } from '@/lib/mapBadges';
+import { MapBadgeLines } from './MapBadgeLines';
 
 export interface SystemInfoPeekCardProps {
   node: StarNode;
@@ -9,6 +11,8 @@ export interface SystemInfoPeekCardProps {
   /** The ship's own system: it is never a frontier, whatever the node flag says. */
   isCurrent?: boolean;
   onClose: () => void;
+  /** What the star carries: deliveries due, colonies, hacked bots, a freighter to breach. */
+  badges?: readonly MapBadge[];
   /** The peek's actions (Scan System); at most one primary. */
   actions?: ReactNode;
 }
@@ -28,6 +32,7 @@ export function SystemInfoPeekCard({
   mode,
   isCurrent = false,
   onClose,
+  badges,
   actions,
 }: SystemInfoPeekCardProps) {
   const isFrontier = node.isFrontier && !isCurrent;
@@ -85,6 +90,7 @@ export function SystemInfoPeekCard({
           {node.resourceHints.join(', ')}
         </span>
       </div>
+      <MapBadgeLines badges={badges} />
       {actions ? (
         <div className="flex flex-col gap-1 [&_button]:min-h-[48px]">{actions}</div>
       ) : null}

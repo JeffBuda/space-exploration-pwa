@@ -3,6 +3,7 @@ import type { StarMapDetail } from '@/lib/mapDetail';
 import type { MapFocusPath } from '@/lib/contractFocus';
 import type { MapProjection } from '@/lib/mapProjection';
 import { showsOrbits, type MapZoomTier } from '@/lib/mapZoomTier';
+import type { MapBadges } from '@/lib/mapBadges';
 import type { MapNodeTag } from '@/lib/mapNodeTags';
 import type { ProbeMarkerView } from '@/lib/probeView';
 import { ProbeMarkerLayer } from './ProbeMarkerLayer';
@@ -25,6 +26,7 @@ export interface StarMapSceneProps {
   piratedEdgeIds: readonly string[];
   probeMarkers: readonly ProbeMarkerView[];
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
+  nodeBadges?: MapBadges;
   projection: MapProjection;
   tier: MapZoomTier;
   selectedBodyId?: string | null;
@@ -33,6 +35,7 @@ export interface StarMapSceneProps {
   showLabels: boolean;
   hitSlopSize: number;
   onNodeTap: (nodeId: string) => void;
+  onNodeHover?: (nodeId: string | null) => void;
   onBodyTap?: (systemId: string, bodyId: string) => void;
   onPortTap?: (systemId: string) => void;
 }
@@ -80,9 +83,11 @@ export function StarMapScene(props: StarMapSceneProps) {
         showLabels={props.showLabels}
         hitSlopSize={props.hitSlopSize}
         onNodeTap={props.onNodeTap}
+        onNodeHover={props.onNodeHover}
         activeTransit={activeTransit}
         projection={projection}
         nodeTags={props.nodeTags}
+        nodeBadges={props.nodeBadges}
         detail={detail}
         focusNodeIds={props.focusPath?.nodeIds}
       />

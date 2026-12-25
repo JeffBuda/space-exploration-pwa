@@ -3,6 +3,7 @@ import { Copy, Mic, Send } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { useFocusWhenSignalled } from '@/hooks/useFocusWhenSignalled';
+import { QUIET_ON_DECK } from './chatQuiet';
 
 interface KeyboardBarProps {
   formRef: RefObject<HTMLFormElement | null>;
@@ -98,7 +99,13 @@ export function KeyboardBar({
                 Voice
               </ActionButton>
             ) : null}
-            <ActionButton variant="default" type="submit" iconOnly aria-label="Send message">
+            <ActionButton
+              variant="default"
+              type="submit"
+              iconOnly
+              aria-label="Send message"
+              className={QUIET_ON_DECK}
+            >
               <Send className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
             </ActionButton>
             <ActionButton

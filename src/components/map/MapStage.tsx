@@ -1,13 +1,14 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { RouteItinerary } from '@/components/map/RouteItinerary';
-import { RoutePeek } from '@/components/map/RoutePeek';
+import { DesktopMapOverlays } from '@/components/map/DesktopMapOverlays';
+import { PhoneNodePeek, StageFooter, StageStatusCard } from '@/components/map/MapStageParts';
 import { StarMapCanvas, type StarMapCanvasProps } from '@/components/map/StarMapCanvas';
-import { NodePeek, type NodePeekActions } from '@/components/map/NodePeek';
+import type { NodePeekActions } from '@/components/map/NodePeek';
 import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
 import type { RouteSheetView } from '@/lib/routeSheetView';
+import { useMapInspection } from '@/hooks/useMapInspection';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { DESKTOP_SHEET_QUERY, SHEET_GUTTER_CLASS } from '@/lib/sheetDock';
-import { cn } from '@/lib/utils';
+import type { ShipStatusView } from '@/lib/shipStatus';
+import { DESKTOP_SHEET_QUERY } from '@/lib/sheetDock';
 
 export type MapStageCanvasProps = Omit<
   StarMapCanvasProps,
@@ -47,56 +48,16 @@ export interface MapStageProps extends MapStageCanvasProps {
   canvasOverlay?: ReactNode;
   /** Replaces `canvasOverlay` on desktop: shown in the toolbar beside Edit / View. */
   toolbarInfo?: ReactNode;
+  /** Where the ship is and what it can do from there, floated over the map (a line on a phone). */
+  shipStatus?: ShipStatusView | null;
+  /** Desktop: the course controls under the map for phases that have no dock of their own. */
+  courseDock?: ReactNode;
   /** The mode the stage opens in (default Edit). */
   defaultMode?: MapInteractionMode;
   /** A star whose telemetry peek is already open. */
   defaultInspectedId?: string | null;
   /** The phase sheet or other overlay drawn over the whole stage. */
   children?: ReactNode;
-}
-
-function RouteErrorBanner({ children }: { children: ReactNode }) {
-  return (
-    <div className="mx-2 mt-1 rounded-lg border border-[hsl(var(--color-danger-border))] bg-[hsl(var(--color-danger-bg))] px-3 py-2 text-xs text-[hsl(var(--color-danger))]">
-      {children}
-    </div>
-  );
-}
-
-interface RouteFooterProps {
-  routeSheet?: RouteSheetView | null;
-  summary?: RouteSummary;
-  anchorNode?: StarNode;
-  routeError?: string | null;
-  onEngageWarp?: () => void;
-  onClearRoute?: () => void;
-  onRemoveStopAtIndex?: (legIndex: number) => void;
-}
-
-/** Under the map: the last rejected tap's hint and the planned route's one-line peek. */
-function RouteFooter(props: RouteFooterProps) {
-  const { routeSheet, summary, anchorNode, routeError } = props;
-  const itinerary =
-    summary && anchorNode && props.onRemoveStopAtIndex ? (
-      <RouteItinerary
-        legs={summary.legs}
-        anchorNode={anchorNode}
-        onRemoveStopAtIndex={props.onRemoveStopAtIndex}
-      />
-    ) : undefined;
-  return (
-    <div data-testid="map-stage-footer" className="shrink-0">
-      {routeError ? <RouteErrorBanner>{routeError}</RouteErrorBanner> : null}
-      {routeSheet ? (
-        <RoutePeek
-          view={routeSheet}
-          itinerary={itinerary}
-          onEngageWarp={() => props.onEngageWarp?.()}
-          onClearRoute={() => props.onClearRoute?.()}
-        />
-      ) : null}
-    </div>
-  );
 }
 
 /**
@@ -107,6 +68,7 @@ function RouteFooter(props: RouteFooterProps) {
 function useSheetDock(locked: boolean, covered: boolean, toolbarInfo: ReactNode) {
   const desktop = useMediaQuery(DESKTOP_SHEET_QUERY);
   return {
+    desktop,
     inlineInfo: desktop ? toolbarInfo : undefined,
     mapInert: !desktop && (locked || covered),
     modeLocked: locked && !desktop,
@@ -115,25 +77,35 @@ function useSheetDock(locked: boolean, covered: boolean, toolbarInfo: ReactNode)
 }
 
 /**
- * MapStage — the Star Map as the main screen. It owns the Edit / View mode and the
- * system telemetry peek; every game phase renders its contextual sheet as `children` over it, so
- * the map (zoom, pan, mode) stays mounted underneath. Switching mode never touches the route, an
- * Inspect tap never reaches the route planner, and a tap on the ship's own system zooms to its
- * orbits instead of editing the route. On a phone, while a sheet covers the map or a blocking one
- * holds the ship, the whole map is `inert`; on desktop it never is. The sheet layer covers the map region only: the route peek
- * under it stays visible and in reach, and a folded sheet's peek bar rests right above it.
+ * MapStage — the Star Map as the main screen. Every game phase renders its contextual sheet as
+ * `children` over it, so the map (zoom, pan) stays mounted underneath.
+ *
+ * On a phone it has an Edit / View mode and an inline telemetry peek; a sheet covering the map or
+ * a blocking one holding the ship makes the whole map `inert`, and the route footer is locked.
+ *
+ * On desktop there is one interaction and nothing is ever inert: a click charts the course (the
+ * engine allows it in every phase) and pins the star's telemetry, hovering previews a star
+ * without charting it, and the ship's status card, the course controls and Show whole chart stay
+ * on screen beside the docked sheet. A tap on the ship's own system zooms to its orbits.
  */
 export function MapStage(props: MapStageProps) {
   const { onEditModeNodeTap, onSelectBody } = props;
   const { locked = false, covered = false, nodePeek, canvasOverlay, children } = props;
   const [mode, setMode] = useState<MapInteractionMode>(props.defaultMode ?? 'edit_route');
-  const [inspectedId, setInspectedId] = useState<string | null>(props.defaultInspectedId ?? null);
-  const inspectedNode = inspectedId ? (props.nodes[inspectedId] ?? null) : null;
-  const closePeek = useCallback(() => setInspectedId(null), []);
-  const { inlineInfo, mapInert, modeLocked, sheetDocked } = useSheetDock(
+  const inspection = useMapInspection(props.nodes, props.defaultInspectedId);
+  const { inspectedId, setInspectedId, closePeek, inspectedNode } = inspection;
+  const { desktop, inlineInfo, mapInert, modeLocked, sheetDocked } = useSheetDock(
     locked,
     covered,
     props.toolbarInfo
+  );
+  // Desktop has one interaction: a click charts the course and pins the star's telemetry.
+  const handleEditTap = useCallback(
+    (nodeId: string) => {
+      if (desktop) setInspectedId(nodeId);
+      onEditModeNodeTap(nodeId);
+    },
+    [desktop, setInspectedId, onEditModeNodeTap]
   );
 
   const handleBodyTap = useCallback(
@@ -141,7 +113,7 @@ export function MapStage(props: MapStageProps) {
       if (systemId === props.currentLocationId && onSelectBody) onSelectBody(bodyId);
       else setInspectedId(systemId);
     },
-    [props.currentLocationId, onSelectBody]
+    [props.currentLocationId, onSelectBody, setInspectedId]
   );
   const handleBackgroundTap = useCallback(() => onSelectBody?.(null), [onSelectBody]);
 
@@ -160,10 +132,13 @@ export function MapStage(props: MapStageProps) {
               piratedEdgeIds={props.piratedEdgeIds}
               probeMarkers={props.probeMarkers}
               nodeTags={props.nodeTags}
+              nodeBadges={props.nodeBadges}
               detail={props.detail}
               focusPath={props.focusPath}
               autopylotFollowing={props.autopylotFollowing}
-              mode={mode}
+              mode={desktop ? 'edit_route' : mode}
+              unifiedInteraction={desktop}
+              onNodeHover={desktop ? inspection.setHoveredId : undefined}
               locked={modeLocked}
               sheetDocked={sheetDocked}
               inspectedNodeId={inspectedId}
@@ -172,39 +147,59 @@ export function MapStage(props: MapStageProps) {
               frameSystemId={props.frameSystemId}
               selectedBodyId={props.selectedBodyId}
               dock={props.dock}
-              onEditModeNodeTap={onEditModeNodeTap}
+              overlay={
+                <StageStatusCard
+                  status={props.shipStatus}
+                  nodeBadges={props.nodeBadges}
+                  desktop={desktop}
+                  mapHasOverlay={canvasOverlay !== undefined}
+                />
+              }
+              onEditModeNodeTap={handleEditTap}
               onInfoModeNodeTap={setInspectedId}
               onBodyTap={handleBodyTap}
               onPortTap={setInspectedId}
               onBackgroundTap={handleBackgroundTap}
             />
             {inlineInfo ? null : canvasOverlay}
-          </div>
-          {inspectedNode ? (
-            <div className={cn('shrink-0 px-2 pt-1', sheetDocked && SHEET_GUTTER_CLASS)}>
-              <NodePeek
-                node={inspectedNode}
-                mode={mode}
-                isCurrent={inspectedNode.id === props.currentLocationId}
-                actions={nodePeek}
-                onClose={closePeek}
+            {desktop ? (
+              <DesktopMapOverlays
+                currentLocationId={props.currentLocationId}
+                hoveredNode={inspection.hoveredNode}
+                pinnedNode={inspectedNode}
+                nodePeek={nodePeek}
+                nodeBadges={props.nodeBadges}
+                onClosePeek={closePeek}
               />
-            </div>
-          ) : null}
+            ) : null}
+          </div>
+          <PhoneNodePeek
+            node={inspectedNode}
+            desktop={desktop}
+            sheetDocked={sheetDocked}
+            nodeBadges={props.nodeBadges}
+            peek={{
+              mode,
+              isCurrent: inspectedNode?.id === props.currentLocationId,
+              actions: nodePeek,
+              onClose: closePeek,
+            }}
+          />
         </div>
         {children}
       </div>
-      <div inert={locked} className="shrink-0">
-        <RouteFooter
-          routeSheet={props.routeSheet}
-          summary={props.summary}
-          anchorNode={props.anchorNode}
-          routeError={props.routeError}
-          onEngageWarp={props.onEngageWarp}
-          onClearRoute={props.onClearRoute}
-          onRemoveStopAtIndex={props.onRemoveStopAtIndex}
-        />
-      </div>
+      <StageFooter
+        desktop={desktop}
+        locked={locked}
+        courseDock={props.courseDock}
+        routeSheet={props.routeSheet}
+        summary={props.summary}
+        anchorNode={props.anchorNode}
+        routeError={props.routeError}
+        onEngageWarp={props.onEngageWarp}
+        onClearRoute={props.onClearRoute}
+        onRemoveStopAtIndex={props.onRemoveStopAtIndex}
+      />
     </div>
   );
 }
