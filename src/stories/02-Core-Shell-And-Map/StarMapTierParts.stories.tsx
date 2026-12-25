@@ -125,6 +125,7 @@ function SystemPart({ withColonies = false }: { withColonies?: boolean }) {
     node: { ...star('sol', 0), hasSpaceport: true },
     center: { x: FRAME.width / 2, y: FRAME.height / 2 },
     unitPx: 0.9,
+    moonUnitPx: 0.9,
     layout,
     isFocus: false,
   };

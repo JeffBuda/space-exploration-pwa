@@ -70,14 +70,14 @@ flowchart LR
 - **Objective ghost route.** Draw the Next step's path faintly on the map, and promote it to the course with one click.
 - **Keyboard:** `Esc` unpins, `F` fits the chart, arrow keys step between neighbours, `Enter` charts.
 - **Resizable or collapsible sheet.** The docked sheet is a fixed 28 rem; a drag handle would give the map more room on a 1280 px window.
-- **Hub arrival framing.** The hub still frames at the deep tier on arrival. A "system tier first, deepen on demand" rule, plus a minimum ring gap in px (a viewport-aware orbit unit), would make large systems calmer on small windows.
+- **Hub arrival framing.** The hub still frames at the deep tier on arrival. A "system tier first, deepen on demand" rule would make large systems calmer on small windows.
 - **Per-port scaling.** The universe is intended to reach hundreds of ports; Show whole chart and the fit floor will need clustering and level-of-detail at that size.
 
 ## Known gaps
 
 - The idle-hub suggestion covers the Next strip steps that have an action (scan a body, or the strip's own tap). Steps that only inform (waiting for energy, arriving) show no suggestion.
 - The win is verified from a seeded last-element mine (`CODEX COMPLETE`). A full manual playthrough through the map was not run; the headless endgame bot still plays the whole game on the engine alone.
-- On phones, deep-tier orbits now show fewer planets at the same zoom, since each orbit gets its full size. No regression was seen in the phone Playwright specs, but this was not reviewed by eye on a device.
+- On phones, a system's orbits are drawn at full size, so its outer planets sit far off screen. `viewportOrbitCap` (`src/lib/mapExpansionPlan.ts`) keeps the innermost planet on the map and `moonUnitFor` keeps each moon at least 48 px from its planet, so planets and moons are visible and tappable at every zoom from the deep tier up; the outer planets still take a pan.
 - A hacked bot that is flying shows at the port it is flying to ("flying in"), not on the lane, and only when that port is on the map. A port the player has not charted shows no badge at all.
 - Badges draw above a star, so two stars close together at a low zoom can overlap their chips. The status card, telemetry lines and key carry the same facts.
 - Phones: the collapsed status card covers a small corner of the map, and the expanded card covers the ship's star until it is collapsed again. The phone toolbar has no Show whole chart control (the row is full at 390px).

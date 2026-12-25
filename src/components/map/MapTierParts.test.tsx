@@ -110,6 +110,7 @@ function planned(unitPx: number): PlannedSystem {
     node: SOL,
     center: { x: 200, y: 300 },
     unitPx,
+    moonUnitPx: unitPx,
     layout: layoutSystemOrbits('parts-seed', system.bodies),
     isFocus: false,
   };

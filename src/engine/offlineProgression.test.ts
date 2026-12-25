@@ -216,6 +216,22 @@ describe('offline arrival loads the saved course into an empty chart', () => {
     expect(resolved.state.currentLocationId).toBe(NA);
     expect(resolved.state.activeRoute).toEqual([NB]);
   });
+
+  it('does not plot the lane just flown back when the leg finishes the saved course', () => {
+    const state = deepFreeze<GameState>({
+      ...world,
+      gamePhase: 'IN_TRANSIT',
+      currentLocationId: NA,
+      activeHop: hop(NA, NB, 60),
+      activeRoute: [],
+      revealedNodeIds: [...new Set([...world.revealedNodeIds, NA, NB])],
+      scannedSystemIds: [...new Set([...world.scannedSystemIds, NA, NB])],
+      routeSlots: { [SAVED_COURSE_SLOT_ID]: [NA, NB] },
+    });
+    const resolved = resolve(state, NOW_MS - EIGHT_HOURS_MS);
+    expect(resolved.state.currentLocationId).toBe(NB);
+    expect(resolved.state.activeRoute).toEqual([]);
+  });
 });
 
 // ── IN_TRANSIT: single-leg completion only ────────────────────────────────────

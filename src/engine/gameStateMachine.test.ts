@@ -1253,6 +1253,42 @@ describe('route / map actions', () => {
       expect(result.activeRoute).toEqual([]);
     });
 
+    it('does not plot the lanes just flown back when the saved course is finished', () => {
+      const result = gameReducer(
+        inTransit({
+          currentLocationId: NA,
+          activeHop: hop(NA, NB, 5, 5),
+          routeSlots: { [SAVED_COURSE_SLOT_ID]: [NA, NB] },
+        }),
+        arrive
+      );
+      expect(result.currentLocationId).toBe(NB);
+      expect(result.activeRoute).toEqual([]);
+    });
+
+    it('does not plot a route back when a pirate-loss acknowledgement finishes the saved course', () => {
+      const result = gameReducer(
+        inTransit({
+          gamePhase: 'PIRATE_LOSS',
+          currentLocationId: NA,
+          activeHop: hop(NA, NB, 0, 5),
+          routeSlots: { [SAVED_COURSE_SLOT_ID]: [NA, NB] },
+        }),
+        { type: 'ACKNOWLEDGE_PIRATE_LOSS', payload: {} }
+      );
+      expect(result.currentLocationId).toBe(NB);
+      expect(result.activeRoute).toEqual([]);
+    });
+
+    it('still continues a saved course that starts at the arrived system', () => {
+      const result = gameReducer(
+        inTransit({ routeSlots: { [SAVED_COURSE_SLOT_ID]: [NA, NB] } }),
+        arrive
+      );
+      expect(result.currentLocationId).toBe(NA);
+      expect(result.activeRoute).toEqual([NB]);
+    });
+
     it('loads the saved course when a pirate-loss acknowledgement completes the leg', () => {
       const result = gameReducer(
         inTransit({
