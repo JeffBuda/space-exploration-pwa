@@ -53,3 +53,23 @@ describe('formatDisplayNumber', () => {
     );
   });
 });
+
+describe('formatDisplayNumber repeat calls', () => {
+  it('shows the same text every time, including after the memo of earlier numbers fills up', () => {
+    const plain = (value: number) => new Intl.NumberFormat(undefined).format(value);
+    const first = formatWholeNumber(1234);
+    Array.from({ length: 2100 }, (_, index) => index).forEach((value) => {
+      expect(formatWholeNumber(value)).toBe(plain(value));
+    });
+    expect(formatWholeNumber(1234)).toBe(first);
+    expect(first).toBe(plain(1234));
+  });
+
+  it('keeps two option sets for the same number apart', () => {
+    const whole = formatDisplayNumber(1.5);
+    const tenths = formatDisplayNumber(1.5, { maximumFractionDigits: 1 });
+    expect(whole).toBe(new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(1.5));
+    expect(tenths).toBe(new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(1.5));
+    expect(whole).not.toBe(tenths);
+  });
+});
