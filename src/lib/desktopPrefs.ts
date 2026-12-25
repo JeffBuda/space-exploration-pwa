@@ -1,4 +1,6 @@
 /** Desktop-only UX preferences (layout only — never game state). */
+import { withStorageNamespace } from '@/lib/storageNamespace';
+
 export type DesktopDensity = 'compact' | 'dense';
 
 export interface DesktopPrefs {
@@ -19,7 +21,7 @@ export const DEFAULT_DESKTOP_PREFS: DesktopPrefs = {
   drawerHeightPx: 520,
   starbotHeightPx: 480,
 };
-export const DESKTOP_PREFS_STORAGE_KEY = 'space-exploration:desktop-prefs-v2';
+export const DESKTOP_PREFS_STORAGE_KEY = withStorageNamespace('space-exploration:desktop-prefs-v2');
 /** Keyboard step for the split divider and the settings stepper, in percent. */
 export const SPLIT_STEP_PERCENT = 2;
 /** The Log/StarBot side pane never gets narrower than this, whatever the percentage says. */

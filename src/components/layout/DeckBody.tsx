@@ -1,7 +1,7 @@
 import { type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { faultedHackBotCount } from '@/lib/hackBotView';
-import { resolveTabs } from '@/lib/shellTabs';
+import { deckPanelFor, resolveTabs } from '@/lib/shellTabs';
 import type { BottomDrawerTabData } from './drawer/drawerTabData';
 import { type BottomDrawerTab, type DrawerPanelRenderer, type DrawerState } from './BottomDrawer';
 import { DesktopDeck } from './DesktopDeck';
@@ -32,7 +32,8 @@ export interface DeckBodyProps extends HelpSlotProps {
  * over the stage at the saved height, and the side pane.
  */
 export function DeckBody(props: DeckBodyProps) {
-  const { desktop, renderPanel, activeTab, drawerState, onDrawerStateChange } = props;
+  const { desktop, renderPanel, drawerState, onDrawerStateChange } = props;
+  const activeTab = deckPanelFor(props.activeTab);
   const railTabs = resolveTabs(props.tabs, true).filter((tab) => !SIDE_PANE_TABS.includes(tab));
   const open = drawerState !== 'collapsed' && railTabs.includes(activeTab);
   const handleTabPress = (tab: BottomDrawerTab) => {

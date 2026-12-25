@@ -1,0 +1,47 @@
+# Versioned hosting on GitHub Pages
+
+One repository serves several versions of the game. Each version is a **bundle**: the game, Storybook, the PyBot IDE and the PyBot docs, all built from one commit under one base path. A bundle never links to another bundle's files.
+
+| URL (under `https://<owner>.github.io/<repo>/`) | Bundle                                                                                | Updated by           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------- |
+| `/` (evergreen)                                 | The newest non-prerelease release. Until the first release exists, it follows `main`. | a release, a push    |
+| `/dev/`                                         | `main`                                                                                | every push to `main` |
+| `/prod/<version>/`                              | The newest 10 releases, prereleases included                                          | a release            |
+| `/versions/`, `/versions.json`                  | The version switcher page and the same list for machines                              | every deploy         |
+
+Inside each bundle: the game at `<bundle>/`, then `storybook/`, `pybot-ide/` and `pybot-docs/`, plus `bundle.json` (channel, version, commit, base path, storage namespace).
+
+## Cutting a release
+
+1. Set `version` in `package.json` to the new version and merge it to `main`. Wait for CI to pass.
+2. Publish a GitHub Release on that commit with the tag `v<version>` (for example `v1.2.0`). Mark it as a prerelease to get `/prod/<version>/` only, without moving `/`.
+3. `release.yml` checks the tag against `package.json`, that the commit is on `main` and that CI passed. It builds the bundles, attaches `bundle-<version>-snapshot.zip` (and `-evergreen.zip` for a full release) to the release, then runs `deploy-pages.yml`.
+
+**Rollback:** delete the release, or mark it as a prerelease. The next deploy serves the previous release at `/`.
+
+## Why every deploy rebuilds the whole site
+
+`deploy-pages.yml` assembles the site from finished bundles (`main`, the release zips) every time, so it never has to read the live site and a cancelled run loses nothing. GitHub Pages replaces the whole site on each deploy, which is why the site is never updated in parts.
+
+## Saves
+
+All bundles share one browser origin, so each bundle gets its own storage names through `VITE_STORAGE_NS` (`src/lib/storageNamespace.ts`, and `src/pybot-ide/io/databaseName.ts` for the IDE):
+
+- the evergreen bundle keeps the original names (`space_idle_db`, `pybot-ide`, …), so existing saves carry over;
+- `/dev/` adds the suffix `__dev`, and `/prod/<version>/` adds `__v<version>` (dots become underscores).
+
+Playing an older snapshot therefore starts a fresh run and cannot damage the evergreen save.
+
+## Service workers
+
+The game's service worker covers everything under its base path, so the evergreen worker (scope `/<repo>/`) would otherwise answer for `/dev/`, `/prod/…` and `/versions/`. `navigateFallbackDenylist` (`src/lib/pwaManifest.ts`) excludes those paths, and `cleanupOutdatedCaches` is off because Workbox would delete the precaches of the nested scopes.
+
+## Building a bundle locally
+
+```bash
+npm run bundle:build -- --channel=dev --version=dev \
+  --base=/space-exploration-pwa/dev/ --site-base=/space-exploration-pwa/ --ns=dev \
+  --out=bundles/dev
+```
+
+It needs the Python docs dependencies (`pip install -r requirements-docs.txt`), builds the game first and the other parts after it, then runs `scripts/bundle/check.mjs`, which fails on a missing part, a manifest scoped to another base, a service worker that precaches another part, or any absolute link that leaves the bundle's base.

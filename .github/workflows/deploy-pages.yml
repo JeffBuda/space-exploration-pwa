@@ -1,15 +1,35 @@
 name: Deploy GitHub Pages
 
+# Publishes the whole site from finished bundles (docs/versioned-hosting.md):
+#   /                 evergreen bundle: the newest release (main until the first release exists)
+#   /dev/             bundle built from main
+#   /prod/<version>/  the newest release snapshots
+#   /versions/        version switcher page (and /versions.json)
+# Every run rebuilds the entire site from the current state, so a cancelled or superseded run
+# loses nothing. release.yml dispatches this workflow once a release's bundles are uploaded.
+#
+# On a pull request that touches the pipeline it builds and assembles the site but does not deploy.
 on:
   push:
     branches: ['main']
+  pull_request:
+    paths:
+      - 'scripts/bundle/**'
+      - '.github/workflows/deploy-pages.yml'
+      - '.github/workflows/release.yml'
+      - 'vite.config.ts'
+      - 'vite.pybot-ide.config.ts'
+      - 'mkdocs.pybot.yml'
+      - 'src/lib/bundleBase.ts'
+      - 'src/lib/storageNamespace.ts'
+      - 'src/lib/pwaManifest.ts'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: 'pages'
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || 'pages' }}
   cancel-in-progress: true
 
 # No E2E job here: CI runs the suite sharded on the PR and again on push to
@@ -18,6 +38,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,40 +53,65 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Build game (Vite)
-        run: npm run build
-
-      - name: Build Storybook
-        run: npm run build-storybook
-
-      - name: Copy Storybook into dist at /storybook/
-        run: |
-          mkdir -p dist/storybook
-          cp -r storybook-static/. dist/storybook/
-
-      - name: Build PyBotIDE into dist/pybot-ide/
-        run: npm run pybot-ide:build
-
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Build PyBot API docs (strict)
+      - name: Install PyBot docs dependencies
         run: |
           pip install --only-binary :all: -r requirements-docs.txt
-          # The contract check runs once pybot-stubs/ is committed (PB-153); until then there is nothing to check.
-          if [ -d pybot-stubs/pybot ]; then python scripts/pybot/api_contract.py; fi
-          mkdocs build --strict -f mkdocs.pybot.yml
-          mkdir -p dist/pybot-docs
-          cp -r dist-pybot-docs/. dist/pybot-docs/
+
+      - name: Pick the releases to publish
+        id: releases
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=50" > releases.json
+          node scripts/bundle/releaseSelection.mjs < releases.json | tee selection.json
+          echo "evergreen_tag=$(jq -r '.evergreenTag // ""' selection.json)" >> "$GITHUB_OUTPUT"
+          echo "snapshot_tags=$(jq -r '.snapshotTags | join(" ")' selection.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Build the dev bundle from main
+        run: |
+          SITE_BASE="/${GITHUB_REPOSITORY#*/}/"
+          node scripts/bundle/build.mjs --channel=dev --version=dev --source=main \
+            --base="${SITE_BASE}dev/" --site-base="$SITE_BASE" --ns=dev \
+            --origin="https://${GITHUB_REPOSITORY_OWNER,,}.github.io" --out=bundles/dev
+
+      - name: Build the evergreen bundle from main (no release yet)
+        if: steps.releases.outputs.evergreen_tag == ''
+        run: |
+          SITE_BASE="/${GITHUB_REPOSITORY#*/}/"
+          node scripts/bundle/build.mjs --channel=evergreen --source=main \
+            --version="main-${GITHUB_SHA:0:7}" \
+            --base="$SITE_BASE" --site-base="$SITE_BASE" --ns= \
+            --origin="https://${GITHUB_REPOSITORY_OWNER,,}.github.io" --out=bundles/evergreen
+
+      - name: Download the release bundles
+        env:
+          EVERGREEN_TAG: ${{ steps.releases.outputs.evergreen_tag }}
+          SNAPSHOT_TAGS: ${{ steps.releases.outputs.snapshot_tags }}
+        run: |
+          mkdir -p downloads bundles/snapshots
+          if [ -n "$EVERGREEN_TAG" ]; then
+            gh release download "$EVERGREEN_TAG" --pattern '*-evergreen.zip' --dir downloads
+            unzip -q downloads/*-evergreen.zip -d bundles/evergreen
+          fi
+          for tag in $SNAPSHOT_TAGS; do
+            gh release download "$tag" --pattern '*-snapshot.zip' --dir downloads
+            unzip -q "downloads/bundle-${tag#v}-snapshot.zip" -d "bundles/snapshots/${tag#v}"
+          done
+
+      - name: Assemble the site
+        run: node scripts/bundle/assemble.mjs --evergreen=bundles/evergreen --dev=bundles/dev --snapshots=bundles/snapshots --out=site
 
       - name: Upload artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
 
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

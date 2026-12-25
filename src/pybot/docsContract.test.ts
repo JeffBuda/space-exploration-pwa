@@ -80,7 +80,7 @@ describe('PyBot docs site configuration & IDE deep links', () => {
     expect(MKDOCS_CONFIG).toContain('docs_dir: pybot-docs');
     expect(MKDOCS_CONFIG).toContain('site_dir: dist-pybot-docs');
     expect(MKDOCS_CONFIG).toContain(
-      'site_url: https://jeffbuda.github.io/space-exploration-pwa/pybot-docs/'
+      "site_url: !ENV [PYBOT_DOCS_SITE_URL, 'https://jeffbuda.github.io/space-exploration-pwa/pybot-docs/']"
     );
     expect(MKDOCS_CONFIG).toContain('mkdocstrings');
     expect(MKDOCS_CONFIG).toContain('paths: [pybot-stubs]');

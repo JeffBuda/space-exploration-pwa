@@ -49,6 +49,7 @@
     "diff-coverage": "node scripts/diff-coverage.mjs coverage/lcov.info --fail-under=85",
     "test:mutation": "stryker run",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
+    "bundle:build": "node scripts/bundle/build.mjs",
     "generate-pwa-assets": "pwa-assets-generator",
     "prepare": "husky"
   },

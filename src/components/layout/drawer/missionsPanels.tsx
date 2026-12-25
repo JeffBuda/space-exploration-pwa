@@ -30,6 +30,7 @@ export function renderMissionsPanel(panel: MissionsPanelId, data: BottomDrawerTa
           contracts={data.contracts}
           nameOf={data.systemNameOf}
           focus={data.contractFocus}
+          onComplete={data.onCompleteContract}
           whereNext={data.whereNext}
           onGoToDestination={data.onGoToDestination}
         />
@@ -50,6 +51,10 @@ export function renderAchievementsPanel(data: BottomDrawerTabData) {
   return (
     <AchievementsTab
       viewModel={achievementsOf(data)}
+      contracts={data.contracts}
+      nameOf={data.systemNameOf}
+      focus={data.contractFocus}
+      onComplete={data.onCompleteContract}
       discoveredElementIds={data.discoveredElementIds}
       hintedElementIds={data.hintedElementIds}
       hintSources={data.hintSources}

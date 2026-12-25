@@ -6,6 +6,7 @@
  */
 import { PYBOT_SOURCE_MAX_BYTES, utf8Bytes } from '@/engine/gameStateMachine.pybot';
 import { isRecord, lookup } from '@/lib/records';
+import { withStorageNamespace } from '@/lib/storageNamespace';
 import {
   AUTOBOT_SURVEY_CHARTER_ID,
   AUTOBOT_SURVEY_CHARTER_SOURCE,
@@ -80,7 +81,7 @@ export const STARTER_SCRIPTS: readonly PyBotLibraryScript[] = Object.freeze([
   },
 ]);
 
-const DB_NAME = 'pybot_library_db';
+const DB_NAME = withStorageNamespace('pybot_library_db');
 const STORE_NAME = 'scripts';
 const DB_VERSION = 1;
 const MAX_SCRIPTS = 50;

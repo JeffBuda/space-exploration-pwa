@@ -110,10 +110,10 @@ export function describeObjectiveElaboration(
     case 'COMPLETE_CONTRACT':
       return {
         explanation:
-          'You have a deliverable contract waiting at this spaceport. Hand it in at the Missions panel to collect the payout and close the contract.',
+          'You have a deliverable contract waiting at this system. Open Missions, then Next, and press Complete Delivery to collect the payout and close the contract.',
         missionConnection:
           'Each delivery is direct Mission progress and pays the credits and reputation you need for a successful end game.',
-        primaryLabel: 'Turn in contract',
+        primaryLabel: 'Open Missions',
       };
     case 'TAKE_LOAN':
       return {

@@ -60,6 +60,7 @@ const APP_MATCH = [
   'tests/e2e/next-strip.spec.ts',
   'tests/e2e/endgame.spec.ts',
   'tests/e2e/spaceport-hub.spec.ts',
+  'tests/e2e/hub-deliver-cue.spec.ts',
   'tests/e2e/undock-password-gate.spec.ts',
   'tests/e2e/star-map-zoom.spec.ts',
   'tests/e2e/star-map-zoom-tiers.spec.ts',

@@ -2,6 +2,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import {
   contractOrderLabel,
+  contractPayout,
   formatContractTime,
   formatRoute,
   type ContractDecision,
@@ -39,7 +40,7 @@ function DecisionRow({ decision }: { decision: ContractDecision }) {
 /** An accepted contract: order, route, live countdown, terms, status and Complete Delivery. */
 export function ActiveContractCard({ item, nameOf, onComplete, focus }: ActiveContractCardProps) {
   const { contract, atDestination, blockReason, decision } = item;
-  const payout = contract.bidCredits + contract.depositCredits;
+  const payout = contractPayout(contract);
   const focused = focus?.destinationId === contract.destinationSystemId;
   return (
     <article

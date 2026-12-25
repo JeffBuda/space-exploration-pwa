@@ -2,7 +2,7 @@ name: PyBot Docs Sync (nightly)
 
 # Regenerates source-derived PyBot documentation from TypeScript sources every night,
 # verifies the API stub contract and strict MkDocs build, opens an auto-merging PR on
-# `pybot/nightly-docs-sync` whenever generated docs change (merging triggers deploy-pages.yml),
+# `pybot/nightly-docs-sync` whenever generated docs change (merging republishes the /dev/ bundle through deploy-pages.yml),
 # and opens/updates a `pybot-docs-nightly` issue if docs verification fails.
 
 on:
@@ -103,7 +103,7 @@ jobs:
               --base main \
               --head "$branch" \
               --title "docs(pybot): nightly sync of source-derived PyBot docs" \
-              --body "Automated nightly sync regenerated source-derived PyBot docs (\`npm run pybot:docs:sync\`), passed \`api_contract.py\`, passed \`docsContract.test.ts\`, and passed \`mkdocs build --strict -f mkdocs.pybot.yml\`. Merging this PR triggers \`Deploy GitHub Pages\` to republish \`/space-exploration-pwa/pybot-docs/\`.")"
+              --body "Automated nightly sync regenerated source-derived PyBot docs (\`npm run pybot:docs:sync\`), passed \`api_contract.py\`, passed \`docsContract.test.ts\`, and passed \`mkdocs build --strict -f mkdocs.pybot.yml\`. Merging this PR triggers \`Deploy GitHub Pages\` to republish the dev docs at \`/space-exploration-pwa/dev/pybot-docs/\`; the evergreen docs follow with the next release.")"
             echo "Created nightly docs sync PR: $pr_url"
             gh pr merge --auto --squash "$pr_url" || true
           fi

@@ -34,11 +34,11 @@ describe('ReferencePanel', () => {
     expect(screen.getByText('Instructions per run')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Language Guide' })).toHaveAttribute(
       'href',
-      '/space-exploration-pwa/pybot-docs/LANGUAGE/'
+      '../pybot-docs/LANGUAGE/'
     );
     expect(screen.getByRole('link', { name: 'API Reference' })).toHaveAttribute(
       'href',
-      '/space-exploration-pwa/pybot-docs/API/'
+      '../pybot-docs/API/'
     );
   });
 });

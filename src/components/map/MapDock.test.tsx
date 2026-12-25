@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { RouteSummary } from '@/engine/mapTypes';
 import type { CelestialBody } from '@/lib/game';
 import { MapDock, type MapDockProps } from './MapDock';
+import type { DueDeliveries } from '@/lib/contractView';
 import type { HubDockActionsProps } from './HubDockActions';
 
 const LEG = {
@@ -40,15 +41,12 @@ const HUB = (): HubDockActionsProps => ({
   onGoToBody: vi.fn(),
   onClearSelection: vi.fn(),
   onOpenSpaceport: vi.fn(),
-  probeLaunch: {
-    owned: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
-    activeCount: 0,
-    getLaunchError: () => null,
-    onLaunch: vi.fn(),
-  },
-  deliveries: [],
-  nameOf: (id) => id,
-  onCompleteContract: vi.fn(),
+});
+
+const DUE = (count = 2, payoutCredits = 340): DueDeliveries => ({
+  count,
+  payoutCredits,
+  onDeliver: vi.fn(),
 });
 
 function renderDock(over: Partial<MapDockProps['route']> = {}, rest: Partial<MapDockProps> = {}) {
@@ -180,12 +178,41 @@ describe('MapDock at a hub', () => {
     expect(hub.onClearSelection).toHaveBeenCalledTimes(1);
   });
 
-  it('tucks probes into a tray that opens on demand', async () => {
+  it('shows no delivery cue, tray or toggle while nothing is due', () => {
     renderDock({}, { hub: HUB() });
+    expect(screen.queryByRole('button', { name: /^Deliver/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Probes/ })).not.toBeInTheDocument();
     expect(screen.queryByTestId('hub-tools-tray')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Probes & deliveries/ }));
-    expect(screen.getByTestId('hub-tools-tray')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Launch Probe' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
+  });
+
+  it('shows one Deliver cue with the count and the payout while deliveries are due', async () => {
+    const dueDeliveries = DUE();
+    renderDock({}, { hub: { ...HUB(), dueDeliveries } });
+    const cue = screen.getByRole('button', { name: 'Deliver 2 · +340 CR' });
+    expect(screen.getAllByRole('button', { name: /^Deliver/ })).toHaveLength(1);
+    await userEvent.click(cue);
+    expect(dueDeliveries.onDeliver).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the cue beside Back to Spaceport in the one row, secondary like it', () => {
+    renderDock({}, { hub: { ...HUB(), dueDeliveries: DUE(1, 95) } });
+    const cue = screen.getByRole('button', { name: 'Deliver 1 · +95 CR' });
+    const port = screen.getByRole('button', { name: /Back to Spaceport/ });
+    expect(cue.parentElement).toBe(port.parentElement);
+    expect(cue.className).toContain('bg-secondary');
+    expect(primaries().map((b) => b.textContent?.trim())).toEqual(['Begin Transit']);
+  });
+
+  it('offers the cue alone, full width, where the system has no spaceport', () => {
+    renderDock({}, { hub: { ...HUB(), onOpenSpaceport: undefined, dueDeliveries: DUE() } });
+    expect(screen.getByRole('button', { name: /^Deliver 2/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Back to Spaceport/ })).not.toBeInTheDocument();
+  });
+
+  it('renders nothing for the hub with no port, nothing due and nothing picked', () => {
+    renderDock({}, { hub: { ...HUB(), onOpenSpaceport: undefined } });
+    expect(screen.queryByTestId('hub-dock-actions')).not.toBeInTheDocument();
   });
 
   it('offers the suggested step as the one primary when nothing else is', async () => {

@@ -7,7 +7,7 @@ PyBot lets you write deterministic **Python 3.12** scripts to automate both:
 - **AutoPylot** — your ship's onboard automation script (navigating, scanning, mining, trading, running contracts, and launching probes; active minigames are resolved automatically by the host via the d100 roll).
 - **Recon Probes** — autonomous unmanned probes (`ProbeTier.RECON_MK1`, `ProbeTier.RECON_MK2`, `ProbeTier.RECON_MK3`) that scout frontier systems, scan celestial bodies, and catalog Periodic Table elements while obeying strict fog of war.
 
-You can write, test, and step through scripts on desktop in **[PyBot IDE](/space-exploration-pwa/pybot-ide/)** or run them directly inside the mobile game under **Comms → PyBot** (with CodeMirror Python syntax highlighting) and through **StarBot** chat commands.
+You can write, test, and step through scripts on desktop in **[PyBot IDE](../pybot-ide/)** or run them directly inside the mobile game under **Comms → PyBot** (with CodeMirror Python syntax highlighting) and through **StarBot** chat commands.
 
 ## Quick Start: Your First AutoPylot Script
 

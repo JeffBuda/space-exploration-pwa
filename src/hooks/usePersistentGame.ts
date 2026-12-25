@@ -20,6 +20,7 @@ import {
 import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '@/lib/logStorage';
 import { withUnlockedAchievements } from '@/lib/achievements';
 import { createSaveScheduler, type SaveScheduler } from '@/lib/saveScheduler';
+import { withStorageNamespace } from '@/lib/storageNamespace';
 import { gameHackBotTurns, gameReducer } from '@/game/gameReducer';
 import { hydratePyBotConsole } from '@/lib/pybotConsole';
 import { hydratePyBotLibrary } from '@/lib/pybotLibrary';
@@ -32,7 +33,7 @@ import { drivePyBot, isPyBotWaiting } from './pybotDriver';
 import { createPyBotOfflineAdvancer } from '@/lib/pybotOfflineRunner';
 import { createPyBotProbeTurnEvaluator } from '@/lib/pybotProbeRunner';
 
-const VM_LOG_DB = 'pybot_vmlog_db';
+const VM_LOG_DB = withStorageNamespace('pybot_vmlog_db');
 const VM_LOG_STORE = 'entries';
 const VM_LOG_KEY = 'ring';
 

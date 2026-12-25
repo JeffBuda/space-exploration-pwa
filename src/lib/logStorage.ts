@@ -15,7 +15,9 @@
  * `src/engine/stateLogger.ts`; the hooks layer casts at the boundary.
  */
 
-const DB_NAME = 'space_idle_logs';
+import { withStorageNamespace } from '@/lib/storageNamespace';
+
+const DB_NAME = withStorageNamespace('space_idle_logs');
 const STORE_NAME = 'space_idle_logs';
 const VERSION = 1;
 const MAX_ENTRIES = 1000;

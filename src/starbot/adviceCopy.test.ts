@@ -238,7 +238,7 @@ describe('advice copy', () => {
 
   it('asks to scan the system, hand in a contract, wait for energy, wait for arrival', () => {
     expect(explicit({ kind: 'SCAN_SYSTEM' })).toMatchObject({ suggestedUtterance: 'scan' });
-    expect(explicit({ kind: 'COMPLETE_CONTRACT', contractId: 'c' })?.text).toContain('Contracts');
+    expect(explicit({ kind: 'COMPLETE_CONTRACT', contractId: 'c' })?.text).toContain('Missions');
     expect(explicit({ kind: 'WAIT_FOR_ENERGY', needed: 4.1, seconds: 75 })?.text).toBe(
       'Your ship needs about 5 EN first. That is roughly 1m 15s of recharging. Give it a moment.'
     );

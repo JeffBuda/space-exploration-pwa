@@ -4,6 +4,7 @@ import { noop } from '@/lib/noop';
 import {
   STAGE_BODY,
   STAGE_COURSE,
+  STAGE_DUE_DELIVERIES,
   STAGE_HUB_DOCK,
   STAGE_NO_COURSE,
 } from '../01-Screens/mapStageData';
@@ -31,7 +32,7 @@ const meta: Meta<typeof MapDock> = {
     docs: {
       description: {
         component:
-          'What the player can do from the map at a hub: run the course always, and once zoomed in to see orbits, dock, launch probes, hand in deliveries and scan or go to a picked body. The one primary CTA is the picked body’s, else Scan System, else Begin Transit.',
+          'What the player can do from the map at a hub: run the course always, and once zoomed in to see orbits, dock, hand in the deliveries that are due (one Deliver cue, only while something is due) and scan or go to a picked body. Probes launch from the Hold tab. The one primary CTA is the picked body’s, else Scan System, else Begin Transit.',
       },
     },
   },
@@ -66,4 +67,16 @@ export const _05_ZoomedOut: Story = {
 export const _06_BodyPicked: Story = {
   name: '06_BodyPicked',
   args: { hub: { ...STAGE_HUB_DOCK, selectedBody: STAGE_BODY } },
+};
+
+export const _07_DeliveryDue: Story = {
+  name: '07_DeliveryDue',
+  args: { hub: { ...STAGE_HUB_DOCK, dueDeliveries: STAGE_DUE_DELIVERIES } },
+};
+
+export const _08_DeliveryDueNoSpaceport: Story = {
+  name: '08_DeliveryDueNoSpaceport',
+  args: {
+    hub: { ...STAGE_HUB_DOCK, onOpenSpaceport: undefined, dueDeliveries: STAGE_DUE_DELIVERIES },
+  },
 };
