@@ -68,6 +68,10 @@ export interface StarMapCanvasProps {
   insetBottomPx?: number;
   /** Hides the Plan/Info switch: the map only pans, zooms and inspects (e.g. while warping). */
   readOnly?: boolean;
+  /** Desktop: one interaction for every star (no Edit / View switch), plus a "Show whole chart" control. */
+  unifiedInteraction?: boolean;
+  /** Pointer or keyboard focus entered (id) or left (null) a star. */
+  onNodeHover?: (nodeId: string | null) => void;
   /** A phase sheet is docked over the right edge: frame the map and keep its controls clear of it. */
   sheetDocked?: boolean;
   /** Zoom and re-center float translucent over the map instead of a bar above it (read-only maps). */
@@ -78,6 +82,17 @@ export interface StarMapCanvasProps {
 
 function DockPortal({ dock, tier }: { dock?: MapDockSlot; tier: MapZoomTier }) {
   return dock?.target ? createPortal(dock.render(tier), dock.target) : null;
+}
+
+/** The mode switch hides on read-only maps and under a unified interaction, which gets Show whole chart instead. */
+function controlsOptions(
+  { readOnly, unifiedInteraction, mode }: StarMapCanvasProps,
+  fitChart: () => void
+) {
+  return {
+    mode: readOnly || unifiedInteraction ? undefined : mode,
+    onFitChart: unifiedInteraction ? fitChart : undefined,
+  };
 }
 
 /** Interactive Star Map: pan/pinch, wheel-zoom, auto-center, mode switcher, re-center button. */
@@ -106,7 +121,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     onBackgroundTap,
     dock,
     insetBottomPx = 0,
-    readOnly,
     floatingControls,
     sheetDocked = false,
   } = props;
@@ -125,6 +139,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     localPoint,
     projection,
     recenterOnShip,
+    fitChart,
     focusSystem,
     shouldIgnoreTap,
     showLabels,
@@ -177,7 +192,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     >
       <MapControlsBar
         floating={floatingControls}
-        mode={readOnly ? undefined : mode}
+        {...controlsOptions(props, fitChart)}
         onModeChange={onModeChange}
         locked={props.locked}
         sheetDocked={sheetDocked}
@@ -220,6 +235,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             showLabels={showLabels}
             hitSlopSize={hitSlopSize}
             onNodeTap={handleNodeTap}
+            onNodeHover={props.onNodeHover}
             onBodyTap={onBodyTap ? handleBodyTap : undefined}
             onPortTap={onPortTap ? handlePortTap : undefined}
           />

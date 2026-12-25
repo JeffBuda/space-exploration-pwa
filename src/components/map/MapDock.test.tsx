@@ -187,4 +187,41 @@ describe('MapDock at a hub', () => {
     expect(screen.getByTestId('hub-tools-tray')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Launch Probe' })).toBeInTheDocument();
   });
+
+  it('offers the suggested step as the one primary when nothing else is', async () => {
+    const onPress = vi.fn();
+    renderDock(
+      { summary: NO_COURSE, hasCourse: false },
+      { suggestion: { label: 'Scan Aster I', onPress } }
+    );
+    const highlighted = primaries().filter((b) => !(b as HTMLButtonElement).disabled);
+    expect(highlighted.map((b) => b.textContent)).toEqual(['Scan Aster I']);
+    await userEvent.click(screen.getByRole('button', { name: 'Scan Aster I' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the suggested step once a course is plotted or the system needs a scan', () => {
+    const suggestion = { label: 'Scan Aster I', onPress: vi.fn() };
+    const { unmount } = render(
+      <MapDock
+        route={{
+          summary: COURSE,
+          hasCourse: true,
+          warpAvailable: true,
+          currentEnergy: 50,
+          maxEnergy: 100,
+          needsScan: false,
+          onSaveCourse: vi.fn(),
+          onClearRoute: vi.fn(),
+          onEngageWarp: vi.fn(),
+        }}
+        tier="deep"
+        suggestion={suggestion}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Scan Aster I' })).not.toBeInTheDocument();
+    unmount();
+    renderDock({ summary: NO_COURSE, hasCourse: false, needsScan: true }, { suggestion });
+    expect(screen.queryByRole('button', { name: 'Scan Aster I' })).not.toBeInTheDocument();
+  });
 });

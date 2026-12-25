@@ -188,7 +188,7 @@ describe('useRouteHandlers', () => {
       result.current.handleEditModeNodeTap('alpha');
     });
 
-    expect(planEditModeTap).toHaveBeenCalledWith(expect.any(Object), 'alpha');
+    expect(planEditModeTap).toHaveBeenCalledWith(expect.any(Object), 'alpha', { autoRoute: false });
     expect(mockSetRouteError).toHaveBeenCalledWith(null);
     expect(mockDispatch).toHaveBeenCalledTimes(1);
   });
@@ -342,6 +342,66 @@ describe('useRouteHandlers', () => {
     });
 
     expect(mockDispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('handleEngageWarp leaves orbit first, then engages warp', () => {
+    const mockDispatch = vi.fn();
+    const { result } = renderHook(() =>
+      useRouteHandlers({
+        state: { ...createMockState(), gamePhase: 'ORBITING_BODY' },
+        dispatch: mockDispatch,
+        mapNodes: createMockMapNodes(),
+        _mapEdges: [],
+        setRouteError: vi.fn(),
+        summary: createMockSummary({ canAfford: true }),
+      })
+    );
+    act(() => {
+      result.current.handleEngageWarp();
+    });
+    expect(mockDispatch.mock.calls.map(([action]) => (action as { type: string }).type)).toEqual([
+      'BACK_TO_SYSTEM',
+      'ENGAGE_WARP',
+    ]);
+  });
+
+  it('handleEngageWarp does nothing from a phase the ship cannot leave on its own', () => {
+    const mockDispatch = vi.fn();
+    const { result } = renderHook(() =>
+      useRouteHandlers({
+        state: { ...createMockState(), gamePhase: 'PIRATE_LOSS' },
+        dispatch: mockDispatch,
+        mapNodes: createMockMapNodes(),
+        _mapEdges: [],
+        setRouteError: vi.fn(),
+        summary: createMockSummary({ canAfford: true }),
+      })
+    );
+    act(() => {
+      result.current.handleEngageWarp();
+    });
+    expect(mockDispatch).not.toHaveBeenCalled();
+  });
+
+  it('handleEditModeNodeTap asks the planner to auto-route when enabled', () => {
+    (planEditModeTap as ReturnType<typeof vi.fn>).mockReturnValue({ error: null, actions: [] });
+    const { result } = renderHook(() =>
+      useRouteHandlers({
+        state: createMockState(),
+        dispatch: vi.fn(),
+        mapNodes: createMockMapNodes(),
+        _mapEdges: [],
+        setRouteError: vi.fn(),
+        summary: createMockSummary(),
+        autoRoute: true,
+      })
+    );
+    act(() => {
+      result.current.handleEditModeNodeTap('beta');
+    });
+    expect(planEditModeTap).toHaveBeenLastCalledWith(expect.any(Object), 'beta', {
+      autoRoute: true,
+    });
   });
 
   it('handleEngageWarp does nothing when not affordable', () => {

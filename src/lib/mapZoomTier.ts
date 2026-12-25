@@ -38,10 +38,12 @@ export function orbitUnitPx(zoom: number): number {
 }
 
 /**
- * Largest orbit-unit size at which a system's rings stay clear of its nearest neighbour. It uses the
- * unspread scale on purpose: orbit art keeps its size, and the wider render spacing gives it the room.
+ * Largest orbit-unit size at which a system's rings stay clear of its nearest neighbour. The gap is
+ * measured as drawn (render spacing included): the map spreads stars apart so a system can be
+ * vast, and measuring the unspread gap would squeeze its inner planets into a crowd.
  */
 export function neighbourOrbitCap(nearestLY: number, zoom: number, extent: number): number {
-  const nearestPx = nearestLY * GAME_CONSTANTS.PIXELS_PER_LY * zoom;
+  const drawnLY = nearestLY * GAME_CONSTANTS.MAP_RENDER_SPACING_SCALE;
+  const nearestPx = drawnLY * GAME_CONSTANTS.PIXELS_PER_LY * zoom;
   return (NEIGHBOUR_CLEARANCE * nearestPx) / Math.max(extent, 1);
 }

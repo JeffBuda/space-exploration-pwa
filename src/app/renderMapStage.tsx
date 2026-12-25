@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import type { GameState } from '@/engine/gameStateMachine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
-import { canEngageWarp } from '@/engine/actionRules';
+import { canDepart, canEngageWarp } from '@/engine/actionRules';
 import { MapStage } from '@/components/map/MapStage';
 import { MapDock } from '@/components/map/MapDock';
+import { RouteActionDock } from '@/components/map/RouteActionDock';
+import { describeShipStatus } from '@/lib/shipStatus';
 import type { MapDockSlot } from '@/components/map/StarMapCanvas';
 import { buildHubDockActions } from '@/app/hubDock';
 import { autopylotFollowsShip, autopylotHudView } from '@/lib/autopylotHud';
@@ -65,6 +67,8 @@ export function renderMapStage(
       onEngageWarp={view.onContinueRoute}
       onClearRoute={view.onClearRoute}
       onRemoveStopAtIndex={view.onRemoveStopAtIndex}
+      shipStatus={describeShipStatus(state)}
+      courseDock={hub ? undefined : courseDock(state, view)}
       nodePeek={{
         onScanSystem: canScan ? view.onScanSystem : undefined,
         isCurrentSystemScanned: view.isCurrentSystemScanned,
@@ -73,6 +77,28 @@ export function renderMapStage(
     >
       {sheet}
     </MapStage>
+  );
+}
+
+/**
+ * The desktop course controls for a phase that has no map dock of its own: the course can be
+ * charted, saved and cleared in every phase, and Begin Transit leaves the ground or orbit first.
+ * The phase's own call to action stays the one primary, so Begin Transit is secondary here.
+ */
+function courseDock(state: GameState, view: HubView): ReactNode {
+  return (
+    <RouteActionDock
+      summary={view.summary}
+      hasCourse={state.activeRoute.length > 0}
+      warpAvailable={canDepart(state)}
+      currentEnergy={state.currentEnergy}
+      maxEnergy={state.maxEnergy}
+      needsScan={false}
+      onSaveCourse={view.onSaveCourse}
+      onClearRoute={view.onClearRoute}
+      onEngageWarp={view.onContinueRoute}
+      engageSecondary
+    />
   );
 }
 
@@ -93,7 +119,7 @@ function hubDockSlot(state: GameState, view: HubView): MapDockSlot {
   const hub = buildHubDockActions(state, view);
   return {
     target: view.dockSlot.element,
-    render: (tier) => <MapDock route={route} tier={tier} hub={hub} />,
+    render: (tier) => <MapDock route={route} tier={tier} hub={hub} suggestion={view.nextAction} />,
   };
 }
 

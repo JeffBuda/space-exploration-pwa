@@ -55,7 +55,7 @@ test.describe('desktop: the map stays live beside a docked sheet', () => {
     await expect(sheet).toBeVisible();
   });
 
-  test('a locked mining sheet leaves the map live: no scrim, mode switch and zoom work', async ({
+  test('a locked mining sheet leaves the map live: no scrim, no mode switch, zoom works', async ({
     page,
   }) => {
     await openMap(page, mining);
@@ -64,7 +64,8 @@ test.describe('desktop: the map stays live beside a docked sheet', () => {
     await expect(
       page.getByTestId('star-map-canvas').locator('xpath=ancestor-or-self::*[@inert]')
     ).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'View', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'View', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Show whole chart' })).toBeEnabled();
     const zoomIn = page.getByRole('button', { name: 'Zoom in' });
     const tier = page.getByTestId('star-map-canvas');
     const before = await tier.getAttribute('data-zoom-tier');

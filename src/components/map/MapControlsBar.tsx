@@ -1,4 +1,4 @@
-import { Orbit } from 'lucide-react';
+import { Maximize, Orbit } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SHEET_GUTTER_CLASS } from '@/lib/sheetDock';
 import { ActionButton } from '@/components/elements/ActionButton';
@@ -21,6 +21,8 @@ export interface MapControlsBarProps {
   onZoom: (factor: number) => void;
   onRecenter: () => void;
   onInspectSystem: () => void;
+  /** Desktop: zoom out to every known star; the control is absent when omitted. */
+  onFitChart?: () => void;
   /** Shown right of the mode switch (the desktop in-transit countdown). */
   toolbarInfo?: ReactNode;
 }
@@ -40,6 +42,14 @@ function InspectSystemButton({ onClick, floating }: { onClick: () => void; float
   );
 }
 
+function FitChartButton({ onClick }: { onClick: () => void }) {
+  return (
+    <ActionButton variant="outline" size="icon" aria-label="Show whole chart" onClick={onClick}>
+      <Maximize aria-hidden className="size-5" />
+    </ActionButton>
+  );
+}
+
 /** Top bar: the mode switch (editable maps) with zoom and re-center. Floats over the map when `floating`. */
 export function MapControlsBar({
   floating = false,
@@ -51,6 +61,7 @@ export function MapControlsBar({
   onZoom,
   onRecenter,
   onInspectSystem,
+  onFitChart,
   toolbarInfo,
 }: MapControlsBarProps) {
   if (floating) {
@@ -78,6 +89,7 @@ export function MapControlsBar({
         {toolbarInfo}
         <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
           <ZoomControls scale={scale} onZoom={onZoom} />
+          {onFitChart ? <FitChartButton onClick={onFitChart} /> : null}
           <InspectSystemButton floating={false} onClick={onInspectSystem} />
           <RecenterButton onClick={onRecenter} />
         </div>

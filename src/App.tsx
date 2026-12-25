@@ -16,7 +16,10 @@ import { useCopilotSession } from '@/hooks/useCopilotSession';
 import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { useTransitConfirm as useConfirm } from '@/app/useTransitConfirm';
 import { useKnownMapView } from '@/hooks/useKnownMapView';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { DESKTOP_SHEET_QUERY } from '@/lib/sheetDock';
 import { destinationHandler, resolveNextStrip } from '@/app/nextStrip';
+import { suggestedAction } from '@/app/suggestedAction';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
 import { usePersistentGame } from '@/hooks/usePersistentGame';
@@ -92,6 +95,8 @@ export const App = () => {
     copyError,
   } = usePersistentGame();
   const nowMs = useWallClockMs();
+  // Desktop: a click on a distant known star charts the whole lane path to it.
+  const isDesktop = useMediaQuery(DESKTOP_SHEET_QUERY);
   // Tutorial help waits for the saved run and for any welcome-back notice to be dismissed.
   const tutorialReady = hydrated && welcomeBack === null;
   const [showWipFeatures, setShowWipFeatures] = useState(false);
@@ -197,6 +202,7 @@ export const App = () => {
     _mapEdges: mapEdges,
     setRouteError,
     summary,
+    autoRoute: isDesktop,
   });
 
   const { requestEngageWarp, transitConfirmModal } = useConfirm(state, summary, handleEngageWarp);
@@ -223,6 +229,7 @@ export const App = () => {
     isCurrentSystemScanned: state.scannedSystemIds.includes(state.currentLocationId),
     onScanSystem: handleScanSystem,
     tutorialReady,
+    nextAction: isDesktop ? suggestedAction(state, helpBar.nextStrip, dispatch) : undefined,
   };
 
   const transitView: TransitView = { ...view, destinationHasSpaceport, nowMs };

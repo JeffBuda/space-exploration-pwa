@@ -257,8 +257,9 @@ test.describe('desktop deck rail and transit (1440x900)', () => {
     await expect(map.getByTestId('star-map-canvas')).toBeVisible();
     await expect(page.getByText(/Arrives in/)).toBeVisible();
     const countdown = await box(page.getByText(/Arrives in/));
-    const editRoute = await box(page.getByRole('button', { name: 'Edit', exact: true }));
-    expect(countdown.x).toBeGreaterThan(editRoute.x + editRoute.width);
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
+    const zoomIn = await box(page.getByRole('button', { name: 'Zoom in' }));
+    expect(countdown.x + countdown.width).toBeLessThanOrEqual(zoomIn.x);
     expect(countdown.y).toBeLessThan(m.y + m.height / 4);
     await expect(page.getByTestId('screen-action-dock')).toBeVisible();
   });

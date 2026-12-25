@@ -54,6 +54,7 @@ const APP_MATCH = [
   'tests/e2e/desktop-layout.spec.ts',
   'tests/e2e/desktop-button-width.spec.ts',
   'tests/e2e/desktop-a11y.spec.ts',
+  'tests/e2e/desktop-star-map-primary.spec.ts',
   'tests/e2e/hud-geometry.spec.ts',
   'tests/e2e/next-strip.spec.ts',
   'tests/e2e/endgame.spec.ts',

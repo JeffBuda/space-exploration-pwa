@@ -49,9 +49,16 @@ describe('orbit sizing', () => {
     expect(orbitUnitPx(7)).toBeGreaterThan(orbitUnitPx(3.5));
   });
 
-  it('caps a system to a share of the gap to its nearest neighbour', () => {
+  it('caps a system to a share of the drawn gap to its nearest neighbour', () => {
     const cap = neighbourOrbitCap(4, 2, 200);
-    expect(cap).toBeCloseTo((0.46 * 4 * 24 * 2) / 200);
+    expect(cap).toBeCloseTo((0.46 * 4 * 5 * 24 * 2) / 200);
     expect(neighbourOrbitCap(4, 2, 0)).toBeGreaterThan(0);
+  });
+
+  it('leaves a system with a normal neighbour gap at its full orbit size at every system zoom', () => {
+    const extent = 829;
+    for (const zoom of [1.5, 2.5, 3.5]) {
+      expect(neighbourOrbitCap(8.4, zoom, extent)).toBeGreaterThan(orbitUnitPx(zoom));
+    }
   });
 });

@@ -83,3 +83,60 @@ describe('planEditModeTap', () => {
     expect(plan.error).not.toBeNull();
   });
 });
+
+describe('planEditModeTap with autoRoute', () => {
+  const scanned = () => {
+    const state = start();
+    const first = getDirectNeighborIds('sol', state.universeEdges)[0];
+    const charted = gameReducer(state, {
+      type: 'CHART_FRONTIER_EDGE',
+      payload: { frontierNodeId: first },
+    });
+    const far = getDirectNeighborIds(first, state.universeEdges).find(
+      (id) => id !== 'sol' && !state.revealedNodeIds.includes(id)
+    );
+    return { charted, first, far: far ?? '' };
+  };
+  const plot = (state: GameState, nodeId: string): GameState =>
+    planEditModeTap(state, nodeId, { autoRoute: true }).actions.reduce(gameReducer, state);
+
+  it('charts every hop to a known star that is not next to the ship', () => {
+    const { charted, first, far } = scanned();
+    const plan = planEditModeTap(charted, far, { autoRoute: true });
+    expect(plan.error).toBeNull();
+    expect(plot(charted, far).activeRoute).toEqual([first, far]);
+  });
+
+  it('extends the course from its end instead of replacing it', () => {
+    const { charted, first, far } = scanned();
+    const started = plot(charted, first);
+    expect(started.activeRoute).toEqual([first]);
+    expect(plot(started, far).activeRoute).toEqual([first, far]);
+  });
+
+  it('replaces the course from the ship when the way on would double back over it', () => {
+    const { charted, first } = scanned();
+    const sideways = getDirectNeighborIds('sol', charted.universeEdges).find(
+      (id) =>
+        id !== first &&
+        charted.revealedNodeIds.includes(id) &&
+        !getDirectNeighborIds(first, charted.universeEdges).includes(id)
+    );
+    const started = plot(charted, first);
+    const redirected = plot(started, sideways ?? '');
+    expect(redirected.activeRoute).toEqual([sideways]);
+  });
+
+  it('keeps the plain tap rules for a neighbour and still rejects an unrevealed system', () => {
+    const { charted, first } = scanned();
+    expect(planEditModeTap(charted, first, { autoRoute: true }).actions).toEqual([
+      { type: 'TAP_ROUTE_NODE', payload: { nodeId: first } },
+    ]);
+    const hidden = Object.keys(charted.universeNodes).find(
+      (id) => !charted.revealedNodeIds.includes(id)
+    );
+    const plan = planEditModeTap(charted, hidden ?? '', { autoRoute: true });
+    expect(plan.actions).toEqual([]);
+    expect(plan.error).toMatch(/No charted route/);
+  });
+});

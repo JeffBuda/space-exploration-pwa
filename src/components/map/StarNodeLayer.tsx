@@ -20,6 +20,8 @@ export interface StarNodeLayerProps {
   /** Touch-target edge length in screen px (>= 44). It is never zoom-scaled. */
   hitSlopSize: number;
   onNodeTap: (nodeId: string) => void;
+  /** Pointer or keyboard focus entered (id) or left (null) a star: a desktop preview of its telemetry. */
+  onNodeHover?: (nodeId: string | null) => void;
   /** Ship mid-lane (moving), or null when parked at `currentLocationId`. */
   activeTransit: ActiveTransitVisual | null;
   /** Zoom-aware screen projection; defaults to the 1:1 identity. */
@@ -46,6 +48,7 @@ interface StarNodeMarkerProps {
   nodeTags: Readonly<Record<string, MapNodeTag>> | undefined;
   isDimmed: boolean;
   onNodeTap: (nodeId: string) => void;
+  onNodeHover?: (nodeId: string | null) => void;
 }
 
 function ariaLabelFor(props: StarNodeMarkerProps): string {
@@ -92,6 +95,10 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
     <g
       transform={`translate(${at.x}, ${at.y})`}
       onClick={handleClick}
+      onPointerEnter={() => props.onNodeHover?.(node.id)}
+      onPointerLeave={() => props.onNodeHover?.(null)}
+      onFocus={() => props.onNodeHover?.(node.id)}
+      onBlur={() => props.onNodeHover?.(null)}
       data-spaceport={node.hasSpaceport}
       className={markerClass(props)}
       role="button"
@@ -154,6 +161,7 @@ export function StarNodeLayer({
   showLabels,
   hitSlopSize,
   onNodeTap,
+  onNodeHover,
   activeTransit,
   projection = IDENTITY_PROJECTION,
   nodeTags,
@@ -179,6 +187,7 @@ export function StarNodeLayer({
           nodeTags={nodeTags}
           isDimmed={isBarren(node, detail)}
           onNodeTap={onNodeTap}
+          onNodeHover={onNodeHover}
         />
       ))}
     </>

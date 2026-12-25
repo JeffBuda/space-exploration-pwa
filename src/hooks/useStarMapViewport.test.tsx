@@ -22,15 +22,16 @@ const node = (id: string, x: number, y: number): StarNode => ({
 const NODES = { sol: node('sol', 0, 0), far: node('far', 300, 120), near: node('near', -90, 60) };
 
 function Probe({ docked }: { docked: boolean }) {
-  const { containerRef, projection, zoomBy } = useStarMapViewport({
+  const { containerRef, projection, zoomBy, fitChart, transform } = useStarMapViewport({
     nodes: NODES,
     currentLocationId: 'sol',
     sheetDocked: docked,
   });
   const sol = projection.project({ x: lyToCanvasPx(0), y: lyToCanvasPx(0) });
   return (
-    <div ref={containerRef} data-testid="probe" data-sol-x={sol.x}>
+    <div ref={containerRef} data-testid="probe" data-sol-x={sol.x} data-scale={transform.scale}>
       <button onClick={() => zoomBy(1.25)}>zoom</button>
+      <button onClick={fitChart}>fit</button>
     </div>
   );
 }
@@ -75,5 +76,17 @@ describe('useStarMapViewport with a docked sheet', () => {
     const before = solX();
     act(() => rerender(<Probe docked />));
     expect(solX()).toBeCloseTo(before, 5);
+  });
+});
+
+describe('useStarMapViewport fitChart', () => {
+  it('zooms out to the whole chart from a deep zoom and keeps the view the player chose', () => {
+    render(<Probe docked={false} />);
+    act(() => screen.getByRole('button', { name: 'zoom' }).click());
+    const zoomed = Number(screen.getByTestId('probe').getAttribute('data-scale'));
+    act(() => screen.getByRole('button', { name: 'fit' }).click());
+    const fitted = Number(screen.getByTestId('probe').getAttribute('data-scale'));
+    expect(fitted).toBeLessThan(zoomed);
+    expect(fitted).toBeGreaterThan(0);
   });
 });
