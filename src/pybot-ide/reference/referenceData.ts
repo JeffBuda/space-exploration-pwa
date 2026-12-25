@@ -6,8 +6,8 @@ import { IS_LEGAL_ACTION_COST } from '@/pybot/vm/legalAction';
 
 /** Relative to the IDE page (`<base>pybot-ide/`), so every bundle links to its own docs. */
 export const DOCS_BASE_URL = '../pybot-docs/';
-export const LANGUAGE_DOCS_URL = `${DOCS_BASE_URL}LANGUAGE/`;
-export const API_DOCS_URL = `${DOCS_BASE_URL}API/`;
+export const LANGUAGE_DOCS_URL = '../pybot-docs/LANGUAGE/';
+export const API_DOCS_URL = '../pybot-docs/API/';
 
 export interface CommandReferenceEntry {
   readonly name: string;

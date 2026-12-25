@@ -12,7 +12,7 @@ import { newScriptId } from './browser';
 import { ideDatabaseName } from './databaseName';
 import type { DbDatabase, DbFactory, DbOpenRequest, DbRequest, DbTransaction } from './libraryDb';
 
-export const LIBRARY_DATABASE = ideDatabaseName('pybot-ide');
+export const LIBRARY_DATABASE = 'pybot-ide';
 export const SCRIPTS_STORE = 'scripts';
 const ORDER_INDEX = 'byOrder';
 const STARTER_NAME = 'Starter script';
@@ -76,7 +76,7 @@ function upgrade(database: DbDatabase, fromVersion: number): void {
 }
 
 function openDatabase(factory: DbFactory): Promise<DbDatabase> {
-  const request: DbOpenRequest = factory.open(LIBRARY_DATABASE, LIBRARY_SCHEMA_VERSION);
+  const request: DbOpenRequest = factory.open(ideDatabaseName(LIBRARY_DATABASE), LIBRARY_SCHEMA_VERSION);
   request.addEventListener('upgradeneeded', (event) => {
     upgrade(request.result, event.oldVersion);
   });
