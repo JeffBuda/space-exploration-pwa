@@ -54,7 +54,7 @@ test.describe('PyBotIDE editor, Check, indentation and Reference', () => {
     await expect(ladderLink).toBeVisible();
     await expect(ladderLink).toHaveAttribute(
       'href',
-      '/space-exploration-pwa/pybot-docs/LANGUAGE/#10-the-ladder-after-v1'
+      '../pybot-docs/LANGUAGE/#10-the-ladder-after-v1'
     );
   });
 

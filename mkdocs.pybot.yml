@@ -1,6 +1,6 @@
 site_name: PyBot Documentation
 site_description: Player guide and typed API reference for programming AutoPylot and Recon Probes in Space Exploration PWA.
-site_url: https://jeffbuda.github.io/space-exploration-pwa/pybot-docs/
+site_url: !ENV [PYBOT_DOCS_SITE_URL, 'https://jeffbuda.github.io/space-exploration-pwa/pybot-docs/']
 docs_dir: pybot-docs
 site_dir: dist-pybot-docs
 theme:

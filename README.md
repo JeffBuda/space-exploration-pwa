@@ -4,6 +4,7 @@
 
 - **▶ Play the game (GitHub Pages):** [jeffbuda.github.io/space-exploration-pwa](https://jeffbuda.github.io/space-exploration-pwa/). It runs in any browser, and you can add it to your Home Screen.
 - **📚 Storybook (GitHub Pages):** [jeffbuda.github.io/space-exploration-pwa/storybook](https://jeffbuda.github.io/space-exploration-pwa/storybook/). Every screen, component and minigame state, in isolation.
+- **🔀 Versions:** [jeffbuda.github.io/space-exploration-pwa/versions](https://jeffbuda.github.io/space-exploration-pwa/versions/). The links above follow the newest release; this page also lists the unreleased `main` build and older releases, each with its own Storybook, PyBot IDE and docs. See [versioned hosting](docs/versioned-hosting.md).
 
 [Architecture](#architecture) · [AI-first development](#ai-first-development) · [CI pipeline](#the-ci-pipeline)
 

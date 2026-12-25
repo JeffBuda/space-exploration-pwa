@@ -4,9 +4,10 @@ import { findQuery, queryNames } from '@/pybot/queries/spec';
 import { DEFERRED_VERBS, VERB_SPECS } from '@/pybot/verbs/table';
 import { IS_LEGAL_ACTION_COST } from '@/pybot/vm/legalAction';
 
-export const DOCS_BASE_URL = '/space-exploration-pwa/pybot-docs/';
-export const LANGUAGE_DOCS_URL = '/space-exploration-pwa/pybot-docs/LANGUAGE/';
-export const API_DOCS_URL = '/space-exploration-pwa/pybot-docs/API/';
+/** Relative to the IDE page (`<base>pybot-ide/`), so every bundle links to its own docs. */
+export const DOCS_BASE_URL = '../pybot-docs/';
+export const LANGUAGE_DOCS_URL = '../pybot-docs/LANGUAGE/';
+export const API_DOCS_URL = '../pybot-docs/API/';
 
 export interface CommandReferenceEntry {
   readonly name: string;

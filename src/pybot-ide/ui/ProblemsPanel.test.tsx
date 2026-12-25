@@ -29,10 +29,7 @@ describe('ProblemsPanel', () => {
   it('links unsupported diagnostics to the language ladder', () => {
     render(<ProblemsPanel problems={problemsOf('def main():\n    a = f"one"\n')} />);
     const link = screen.getByRole('link', { name: 'See the language ladder' });
-    expect(link).toHaveAttribute(
-      'href',
-      '/space-exploration-pwa/pybot-docs/LANGUAGE/#10-the-ladder-after-v1'
-    );
+    expect(link).toHaveAttribute('href', '../pybot-docs/LANGUAGE/#10-the-ladder-after-v1');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noreferrer');
   });
@@ -40,7 +37,7 @@ describe('ProblemsPanel', () => {
   it('links syntax and check diagnostics to the language rule docs', () => {
     render(<ProblemsPanel problems={problemsOf('x = 1\n')} />);
     const link = screen.getByRole('link', { name: 'Language rule' });
-    expect(link).toHaveAttribute('href', '/space-exploration-pwa/pybot-docs/LANGUAGE/');
+    expect(link).toHaveAttribute('href', '../pybot-docs/LANGUAGE/');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noreferrer');
   });

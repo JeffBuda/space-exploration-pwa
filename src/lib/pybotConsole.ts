@@ -5,6 +5,7 @@
  */
 
 import { isRecord } from '@/lib/records';
+import { withStorageNamespace } from '@/lib/storageNamespace';
 
 export type PyBotConsoleKind = 'print' | 'command' | 'fault' | 'lifecycle';
 
@@ -19,7 +20,7 @@ export interface PyBotConsoleEntry {
 
 export const PYBOT_CONSOLE_MAX_LINES = 200;
 
-const DB_NAME = 'pybot_console_db';
+const DB_NAME = withStorageNamespace('pybot_console_db');
 const STORE_NAME = 'entries';
 const RING_KEY = 'ring';
 const DB_VERSION = 1;

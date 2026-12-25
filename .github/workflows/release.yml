@@ -1,0 +1,150 @@
+name: Release Bundle
+
+# Publishing a GitHub Release is the release gate. This workflow checks the release, builds its
+# bundles, attaches them to the release and asks deploy-pages.yml to republish the site:
+#   snapshot   served at /prod/<version>/ (own saves)
+#   evergreen  served at / (the original save names); skipped for prereleases
+# To roll back, delete the release or mark it as a prerelease: the next deploy falls back to the
+# previous release.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-bundle-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      sha: ${{ steps.check.outputs.sha }}
+      variants: ${{ steps.check.outputs.variants }}
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Check the tag, version, branch and CI
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          if ! [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?)$ ]]; then
+            echo "::error::Tag $TAG is not vMAJOR.MINOR.PATCH[-suffix]"; exit 1
+          fi
+          VERSION="${BASH_REMATCH[1]}"
+          PACKAGE_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$PACKAGE_VERSION" != "$VERSION" ]; then
+            echo "::error::package.json is $PACKAGE_VERSION but the tag is $TAG"; exit 1
+          fi
+          SHA="$(git rev-parse HEAD)"
+          STATUS="$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${SHA}" --jq .status)"
+          if [ "$STATUS" != "identical" ] && [ "$STATUS" != "behind" ]; then
+            echo "::error::$TAG ($SHA) is not on main"; exit 1
+          fi
+          GREEN="$(gh run list --workflow ci.yml --commit "$SHA" --status success --json databaseId --jq length)"
+          if [ "$GREEN" = "0" ]; then
+            echo "::error::CI has no successful run for $SHA"; exit 1
+          fi
+          VARIANTS='["snapshot","evergreen"]'
+          if [ "$PRERELEASE" = "true" ]; then VARIANTS='["snapshot"]'; fi
+          {
+            echo "version=$VERSION"
+            echo "sha=$SHA"
+            echo "variants=$VARIANTS"
+          } >> "$GITHUB_OUTPUT"
+
+  bundle:
+    name: Bundle (${{ matrix.variant }})
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        variant: ${{ fromJSON(needs.verify.outputs.variants) }}
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PyBot docs dependencies
+        run: |
+          pip install --only-binary :all: -r requirements-docs.txt
+
+      - name: Build the bundle
+        env:
+          VARIANT: ${{ matrix.variant }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          SHA: ${{ needs.verify.outputs.sha }}
+          RELEASED_AT: ${{ github.event.release.published_at }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          SITE_BASE="/${GITHUB_REPOSITORY#*/}/"
+          if [ "$VARIANT" = "snapshot" ]; then
+            BASE="${SITE_BASE}prod/${VERSION}/"
+            NS="v${VERSION}"
+          else
+            BASE="$SITE_BASE"
+            NS=""
+          fi
+          node scripts/bundle/build.mjs --channel="$VARIANT" --source=release \
+            --version="$VERSION" --sha="$SHA" --released-at="$RELEASED_AT" --prerelease="$PRERELEASE" \
+            --base="$BASE" --site-base="$SITE_BASE" --ns="$NS" \
+            --origin="https://${GITHUB_REPOSITORY_OWNER,,}.github.io" --out=bundle
+          (cd bundle && zip -qr "../bundle-${VERSION}-${VARIANT}.zip" .)
+
+      - name: Upload the bundle zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle-${{ matrix.variant }}
+          path: bundle-*.zip
+          if-no-files-found: error
+
+  publish:
+    name: Attach bundles and redeploy
+    needs: bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Download the bundle zips
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bundle-*
+          merge-multiple: true
+
+      - name: Attach them to the release and republish the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$TAG" bundle-*.zip --clobber --repo "$GITHUB_REPOSITORY"
+          gh workflow run deploy-pages.yml --ref main --repo "$GITHUB_REPOSITORY"

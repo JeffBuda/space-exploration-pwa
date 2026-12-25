@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { VitePWA } from 'vite-plugin-pwa';
+import { resolveBundleBase } from './src/lib/bundleBase.ts';
 import {
   PWA_BASE_PATH,
   buildPwaManifest,
@@ -17,7 +18,10 @@ const coverageRun = process.argv.includes('--coverage');
  */
 const partialCoverageRun = process.env.VITEST_PARTIAL_COVERAGE === '1';
 
-const base = process.env.NODE_ENV === 'production' ? PWA_BASE_PATH : '/';
+const base = resolveBundleBase(
+  process.env.BUNDLE_BASE,
+  process.env.NODE_ENV === 'production' ? PWA_BASE_PATH : '/'
+);
 
 /** Per-glob coverage floors, checked on a whole-suite coverage report. */
 const COVERAGE_FLOORS = {
@@ -69,9 +73,11 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
         // Serve the precached shell for any in-scope navigation (offline cold start).
         navigateFallback: `${base}index.html`,
-        // Storybook is deployed under <base>storybook/ and is not part of the offline app.
+        // The other parts of the bundle and the other channels are deployed under this base.
         navigateFallbackDenylist: navigateFallbackDenylist(base),
-        cleanupOutdatedCaches: true,
+        // Workbox deletes every precache whose name contains this scope, and the cache names of
+        // nested scopes (dev/, prod/<version>/) do, so cleanup would empty their offline caches.
+        cleanupOutdatedCaches: false,
       },
       // Dev server stays service-worker free (`dev-dist` is never generated).
       devOptions: { enabled: false },
