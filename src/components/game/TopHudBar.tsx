@@ -26,7 +26,10 @@ export interface TopHudBarProps {
   stats?: HudStats;
   /** The `Help` pill, shown at the end of the title row. */
   help?: React.ReactNode;
-  /** The `Next?` pill, shown beside the counters on the wallet row. */
+  /**
+   * The `Next?` pill: beside `Help` in the title row, or on the wallet row while in transit,
+   * when the long "Traveling A → B" title leaves no room for a second pill.
+   */
   next?: React.ReactNode;
   className?: string;
 }
@@ -87,13 +90,14 @@ function RouteSynopsisLine({
 interface HudTitleRowProps {
   title: string;
   help?: React.ReactNode;
+  next?: React.ReactNode;
   stats?: HudStats;
   location?: string;
   onInfo?: HudInfoHandler;
 }
 
 /** Row 1: title, then route leg, route synopsis (or bare location) and body. */
-function HudTitleRow({ title, stats, location, help, onInfo }: HudTitleRowProps) {
+function HudTitleRow({ title, stats, location, help, next, onInfo }: HudTitleRowProps) {
   const synopsis = stats?.routeSynopsis;
   // The synopsis already starts at the current system, so it replaces the bare system name.
   const headline = synopsis && !stats.bodyName ? undefined : location;
@@ -118,7 +122,10 @@ function HudTitleRow({ title, stats, location, help, onInfo }: HudTitleRowProps)
             {headline}
           </span>
         ) : null}
-        {help}
+        <span className="flex shrink-0 items-center gap-1">
+          {next}
+          {help}
+        </span>
       </div>
     </div>
   );
@@ -199,13 +206,14 @@ export function TopHudBar({
             stats={stats}
             location={location}
             help={help}
+            next={inTransit ? undefined : next}
             onInfo={openInfo}
           />
           <HudWalletRow
             credits={credits}
             energy={energy}
             stats={stats}
-            next={next}
+            next={inTransit ? next : undefined}
             onInfo={openInfo}
           />
         </div>

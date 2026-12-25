@@ -374,10 +374,27 @@ describe('TopHudBar', () => {
     expect(screen.getByLabelText('1 active contracts')).toHaveTextContent('1 job');
   });
 
-  it('puts the help pill in the title row and the next pill on the wallet row', () => {
+  it('puts the next pill beside the help pill in the title row', () => {
     render(
       <TopHudBar
         systemName="Hub"
+        credits={1}
+        energy={1}
+        help={<ActionButton>Help pill</ActionButton>}
+        next={<ActionButton>Next pill</ActionButton>}
+      />
+    );
+    const titleRow = screen.getByRole('heading', { level: 1 }).parentElement;
+    expect(titleRow).toContainElement(screen.getByRole('button', { name: 'Help pill' }));
+    expect(titleRow).toContainElement(screen.getByRole('button', { name: 'Next pill' }));
+  });
+
+  it('moves the next pill to the wallet row in transit, where the title fills the first row', () => {
+    render(
+      <TopHudBar
+        systemName="Traveling"
+        inTransit
+        transitTargetName="Kolmogorov"
         credits={1}
         energy={1}
         help={<ActionButton>Help pill</ActionButton>}

@@ -205,6 +205,18 @@ describe('Screen shell', () => {
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
   });
 
+  it('moves the Next? pill off the title row while in transit', () => {
+    render(
+      <Screen inTransit nextStrip={{ title: 'Tap Go', detail: 'to continue' }}>
+        <p>content</p>
+      </Screen>
+    );
+    const titleRow = screen.getByRole('heading', { level: 1 }).parentElement;
+    const pill = screen.getByTestId('hud-next-button');
+    expect(screen.getByTestId('top-hud-bar')).toContainElement(pill);
+    expect(titleRow).not.toContainElement(pill);
+  });
+
   it('puts the Next? pill in the HUD, only when a next step is given, and gives it no row', () => {
     const { rerender } = render(
       <Screen

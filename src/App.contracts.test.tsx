@@ -287,7 +287,9 @@ describe('Missions ▸ Next delivery', () => {
         activeContracts: [held()],
       },
     });
-    await userEvent.click(screen.getByRole('button', { name: /^Next: Deliver your contract/ }));
+    await userEvent.click(
+      screen.getByRole('button', { name: /^Next step: Deliver your contract/ })
+    );
     const sheet = screen.getByRole('dialog', { name: 'Deliver your contract' });
     expect(sheet).toHaveTextContent('Open Missions, then Next');
     await userEvent.click(within(sheet).getByRole('button', { name: 'Open Missions' }));

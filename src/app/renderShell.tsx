@@ -88,6 +88,7 @@ export function renderShell(
         })}
         tutorial={screenTutorial(state, dispatch, view.tutorialReady)}
         systemName={view.node.name}
+        inTransit={state.gamePhase === 'IN_TRANSIT'}
         credits={credits}
         energy={currentEnergy}
         hudStats={resolveHudStats(state, selectedBodyName)}
