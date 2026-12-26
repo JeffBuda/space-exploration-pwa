@@ -8,7 +8,7 @@ import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import type { LoanCommand } from './copilotLoanTypes';
 import type { RouteCommand } from './copilotRouteTypes';
-import type { ToolCommand } from './copilotDebugTypes';
+import type { DebugSessionSlot, DebugStepOutput, ToolCommand } from './copilotDebugTypes';
 
 export type { LoanCommand, RouteCommand };
 
@@ -443,7 +443,7 @@ export interface PendingProposal {
   readonly maxCredits?: number;
 }
 
-export interface CopilotSession {
+export interface CopilotSession extends DebugSessionSlot {
   readonly messages: readonly CopilotMessage[];
   readonly pending: PendingProposal | null;
   /** What follow-up references may point at. The pending proposal is read from `pending`. */
@@ -456,7 +456,7 @@ export interface CopilotSession {
  * The next session plus what the host must now do. `auditEntries` feed the StarBot Debug log.
  * Lives here (not in `copilotChatMessages`) so the audit helpers can use it without a cycle.
  */
-export interface CopilotStep {
+export interface CopilotStep extends DebugStepOutput {
   readonly session: CopilotSession;
   readonly actions: readonly GameAction[];
   readonly effect: CopilotEffect | null;

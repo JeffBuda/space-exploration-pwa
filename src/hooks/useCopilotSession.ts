@@ -20,10 +20,17 @@ import { appendStarbotAuditEntries } from '@/lib/starbotDebugLog';
 import { noop } from '@/lib/noop';
 import { secureRandomUnit } from '@/lib/secureRandom';
 import { COPILOT_ADVISOR } from '@/starbot';
+import { isDebugLine } from '@/lib/debugLine';
+import { loadDebugShell } from '@/lib/debugShellLoader';
+import { pluggedDebugShell } from '@/lib/debugShellSlot';
 
 const prefsStore = createCopilotPrefsStore();
 
 const COPY_SUCCESS = 'Conversation copied to the clipboard.';
+const DEBUG_LOAD_FAILURE = "I couldn't load the debug tools. Check the connection and try again.";
+const DEBUG_COPY_SUCCESS = 'Copied to the clipboard.';
+const DEBUG_COPY_FAILURE =
+  "I couldn't copy that — clipboard access didn't work. The text is shown below so you can select it and copy it manually.";
 /** A second copy of the same conversation inside this window is a double-fire, not a new copy. */
 const COPY_DEDUPE_MS = 2_000;
 const COPY_FAILURE =
@@ -140,7 +147,19 @@ export function useCopilotSession(
       });
   };
 
+  // Like the transcript copy, the write is issued inside the tap handler and its outcome reported after.
+  const copyDebugText = (text: string): void => {
+    void copyTextToClipboard(text).then((copied) => {
+      const nowMs = Date.now();
+      setSession((current) =>
+        appendCopilotReply(current, copied ? DEBUG_COPY_SUCCESS : DEBUG_COPY_FAILURE, state, nowMs)
+      );
+      if (!copied) setCopyFallbackText(text);
+    });
+  };
+
   const runEffect = (step: CopilotStep): void => {
+    if (step.copyText !== undefined) copyDebugText(step.copyText);
     if (step.effect === null) return;
     if (step.effect === 'copy_transcript') copyTranscript(step.session);
     else if (step.effect === 'open_pybot_tab') options.onOpenPyBotTab?.();
@@ -164,22 +183,36 @@ export function useCopilotSession(
     runEffect(step);
   };
 
+  const send = (text: string): void => {
+    const nowMs = Date.now();
+    run(
+      submitCopilotInput(
+        session,
+        text,
+        state,
+        nowMs,
+        secureRandomUnit,
+        COPILOT_ADVISOR,
+        getLocalTimeContext(new Date(nowMs))
+      )
+    );
+  };
+
+  // The debug shell is its own chunk; typing "debug" starts the fetch, so this only waits on a very fast send.
+  const loadThenSend = (text: string): void => {
+    void loadDebugShell().then((loaded) => {
+      if (loaded) send(text);
+      else
+        setSession((current) => appendCopilotReply(current, DEBUG_LOAD_FAILURE, state, Date.now()));
+    });
+  };
+
   return {
     messages: session.messages,
     pendingMessageId: session.pending?.messageId ?? null,
     onSend: (text) => {
-      const nowMs = Date.now();
-      run(
-        submitCopilotInput(
-          session,
-          text,
-          state,
-          nowMs,
-          secureRandomUnit,
-          COPILOT_ADVISOR,
-          getLocalTimeContext(new Date(nowMs))
-        )
-      );
+      if (isDebugLine(text) && pluggedDebugShell() === null) loadThenSend(text);
+      else send(text);
     },
     onConfirm: () => run(confirmPending(session, state, Date.now())),
     onCancel: () => run(cancelPending(session, state, Date.now())),
@@ -189,7 +222,10 @@ export function useCopilotSession(
     copyFallbackText,
     onDismissCopyFallback: () => setCopyFallbackText(null),
     draft,
-    onDraftChange: setDraft,
+    onDraftChange: (value) => {
+      setDraft(value);
+      if (isDebugLine(value)) void loadDebugShell();
+    },
     state,
   };
 }

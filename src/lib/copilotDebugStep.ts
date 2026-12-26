@@ -1,0 +1,58 @@
+/**
+ * The chat step of a `debug` line. It is the one command that reads the session as well as the game:
+ * the last result is kept on the session so `more`, `note`, `copy` and `move` continue it. Pure.
+ */
+import type { GameState } from '@/engine/gameStateMachine.types';
+import { idle, mark, replyWith, reminder, say, type CopilotStep } from './copilotChatMessages';
+import type { DebugCommand } from './copilotDebugTypes';
+import { isDebugCommand } from './copilotDebugPlanner';
+import type { CopilotCommand, CopilotSession } from './copilotTypes';
+import { isDebugLine, pagerLine } from './debugLine';
+import { pluggedDebugShell } from './debugShellSlot';
+
+export { isDebugLine };
+
+const NOT_LOADED = 'The debug tools are still loading. Send that line again in a moment.';
+
+/** The line a debug turn runs: a bare "more" or "page 2" while a result is open, or a line that opens with debug. */
+export function debugRouteOf(input: string, session: CopilotSession): string | null {
+  return pagerLine(input, session.debugView) ?? (isDebugLine(input) ? input : null);
+}
+
+/** The step of a debug command, or null for any other kind of command. */
+export function debugStepOf(
+  asked: CopilotSession,
+  text: string,
+  command: CopilotCommand,
+  state: GameState,
+  nowMs: number
+): CopilotStep | null {
+  return isDebugCommand(command) ? debugShellStep(asked, text, command, state, nowMs) : null;
+}
+
+export function debugShellStep(
+  asked: CopilotSession,
+  text: string,
+  command: DebugCommand,
+  state: GameState,
+  nowMs: number
+): CopilotStep {
+  const shell = pluggedDebugShell();
+  if (shell === null) return idle(say(asked, NOT_LOADED + reminder(asked), state, nowMs));
+  const outcome = shell.run(command.line, { state, view: asked.debugView ?? null, nowMs });
+  if (outcome.blocked !== null) {
+    return idle(say(asked, outcome.blocked + reminder(asked), state, nowMs));
+  }
+  const { pending } = asked;
+  const cleared =
+    outcome.actions.length > 0 && pending !== null
+      ? { ...mark(asked, pending.messageId, 'replaced'), pending: null }
+      : asked;
+  const replied = replyWith(cleared, { text: outcome.text }, command, text, state, nowMs);
+  return {
+    session: { ...replied, debugView: outcome.view },
+    actions: outcome.actions,
+    effect: null,
+    ...(outcome.copyText === null ? {} : { copyText: outcome.copyText }),
+  };
+}

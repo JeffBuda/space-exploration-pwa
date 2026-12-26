@@ -253,11 +253,25 @@ same thing; the first is the canonical form.
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
-| **debug help**<br>`debug_help` | Lists the debug commands. | — | No. Answers at once. | `debug` · `debug help` |
-| **debug freighters**<br>`debug_freighters` | Lists every freighter in the sector, hacked or not, with the id of the system it is docked at or flying between. | — | No. Answers at once. | `debug freighters` · `debug list freighters` · `debug bots` |
-| **debug colonies**<br>`debug_colonies` | Lists the systems that have a colony, or are building one, with the body in each. | — | No. Answers at once. | `debug colonies` · `debug list colonies` · `debug which systems have colonies` |
-| **debug find element**<br>`debug_find_element` | Lists every system, revealed or not, that has the element on a body, with the bodies that hold it. | — | No. Answers at once. | `debug find iron` · `debug systems with iron` · `debug where is Fe` |
-| **debug move**<br>`debug_move` | Puts the ship at any system, or in orbit of any planet or moon, revealed or not, at no cost. It marks the run as having used debug commands. Name a body alone, or with its system ("debug move luna in sol"). | `DEBUG_MOVE_PLAYER` | No. Runs at once. | `debug move kepler-186` · `debug move to Kepler-186` · `debug teleport kepler-186` · `debug move player to kepler-186` |
+| **debug help**<br>`debug` | Says how debug lines work, and where to read more (debug help nouns, filters, stages, examples). | — | No. Runs at once. | `debug` · `dbg` · `debug help` |
+| **debug list systems**<br>`debug` | Lists every system in the sector, revealed or not, one row each: id, name and key=value fields. Verbs: ls, list, show, dump, enumerate. | — | No. Runs at once. | `debug ls systems` · `dbg list nodes` · `debug show stars` · `debug enumerate systems` |
+| **debug list lanes**<br>`debug` | Lists the lanes between systems. Also: bodies, planets, moons, elements, ports, contracts, probes, freighters, fleet, pirates, notes, loans, ledger, goals. | — | No. Runs at once. | `debug ls lanes` · `debug dump edges` · `debug list hyperlanes` |
+| **debug list colonies**<br>`debug` | Lists the colonies, active or being built, with their system and profit share. | — | No. Runs at once. | `debug colonies` · `debug list colonies` · `debug which systems have colonies` |
+| **debug list freighters**<br>`debug` | Lists every freighter, hacked or not, with the ids of the systems it is at or between. | — | No. Runs at once. | `debug freighters` · `debug list freighters` · `debug bots` |
+| **debug find**<br>`debug` | Lists the bodies that hold an element, revealed or not. | — | No. Runs at once. | `debug find iron` · `debug where is Fe` · `debug locate iron` |
+| **debug filter**<br>`debug` | Narrows a list: in <system>, within N hops of <system>, with <element>, a state word (scanned, unscanned, visited, pirated, hacked, docked, flying), where field>value, named <text>. | — | No. Runs at once. | `debug ls bodies in sol` · `dbg ls bodies at sol` · `debug list bodies where system=sol` |
+| **debug count**<br>`debug` | Answers with just the count. | — | No. Runs at once. | `debug count systems` · `debug how many systems` · `debug ls systems then count` |
+| **debug stages**<br>`debug` | Shapes a list with head or top N, tail or last N, sort, reverse, fields, grep. Join stages with then, a spaced >, or a pipe. | — | No. Runs at once. | `debug ls systems then head 2` · `debug ls systems top two` · `dbg list stars first 2` · `debug ls systems > head 2` |
+| **debug cat**<br>`debug` | Shows every field of one record. | — | No. Runs at once. | `debug cat system sol` · `debug inspect system sol` |
+| **debug spelling**<br>`debug` | A misspelt word in a read is fixed, and the reply says what it was taken to mean. | — | No. Runs at once. | `debug ls colnies` · `debug show colnies` |
+| **debug page**<br>chat | Long results show 15 rows. While a result is open, bare more, prev and page N turn the pages. (after `debug ls elements`) | — | No. Runs at once. | `more` · `debug more` |
+| **debug page back**<br>chat | Goes back to the first page of the open result. (after `debug ls elements`) | — | No. Runs at once. | `debug page 1` · `page 1` |
+| **debug copy**<br>`debug` | Puts the whole result, not just the page on screen, on the clipboard under a header line. | — | No. Runs at once. | `debug ls systems then copy` · `debug ls systems > to clipboard` · `debug ls systems then copy buffer` |
+| **debug note**<br>`debug` | Saves the whole result as a new in-game note under a header line. | — | No. Runs at once. | `debug ls systems then note` · `debug ls systems then note my systems` · `debug ls systems > to note` |
+| **debug note open result**<br>chat | Saves the result that is open as a note. (after `debug ls lanes`) | — | No. Runs at once. | `debug note lanes` · `debug new note lanes` |
+| **debug move**<br>`debug` | Puts the ship at any system, or in orbit of any planet or moon, revealed or not, at no cost. It marks the run as having used debug commands. Name a body alone, or with its system (debug move luna in sol). | — | No. Runs at once. | `debug move kepler-186` · `debug move to Kepler-186` · `debug teleport kepler-186` · `debug move player to kepler-186` |
+| **debug list then move**<br>`debug` | Moves to the first row of a list: debug ls contracts top 1 then move. Say move dest for the destination of a contract or lane, or move N for row N. | — | No. Runs at once. | `debug ls systems named kepler then move` · `debug ls systems named kepler > move` |
+| **debug move row**<br>chat | Moves to row N of the result that is open. (after `debug ls systems`) | — | No. Runs at once. | `debug move 2` · `debug move two` |
 
 ## Not understood yet
 
