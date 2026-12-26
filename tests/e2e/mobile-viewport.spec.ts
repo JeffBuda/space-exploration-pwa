@@ -2,7 +2,7 @@
  * UX-01: the mobile viewport contract. At every supported phone size the shell
  * itself never scrolls or overflows (only inner regions do), the map sheet's
  * route summary sits fully readable above its pinned action dock, and the
- * collapsed tab bar clears the home-indicator inset — no control is clipped,
+ * collapsed tab bar sits flush on the screen edge — no control is clipped,
  * covered by fixed chrome, or pushed off-screen (IMG_1108/1110/1114).
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -98,21 +98,23 @@ test.describe('Shell contract across phases at short and reference heights', () 
   }
 });
 
-test.describe('Safe-area bottom: tab bar and dock clear the home indicator', () => {
-  test('collapsed drawer bottom sits on the viewport edge, dock above it', async ({ page }) => {
+test.describe('Safe-area bottom: the tab bar sits flush on the screen edge', () => {
+  test('collapsed drawer is the 56px tab bar on the viewport edge, dock above it', async ({
+    page,
+  }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
     await page.evaluate(() => document.documentElement.style.setProperty('--sab', '34px'));
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('no viewport');
     const drawerBox = page.getByTestId('bottom-drawer');
-    // The sheet animates its height (250ms), so poll until the inset-inclusive
-    // height (3.5rem tab bar + 34px safe-area) has settled.
+    // The sheet animates its height (250ms): poll until it settles at the bare tab bar (3.5rem),
+    // proving the 34px home-indicator inset reserves no space under it.
     await expect
       .poll(async () => {
         const box = await drawerBox.boundingBox();
-        return box?.height ?? 0;
+        return Math.round(box?.height ?? 0);
       })
-      .toBeGreaterThanOrEqual(56 + 34 - 1);
+      .toBe(56);
     const drawer = await boxOf(page, 'bottom-drawer');
     expect(drawer.y + drawer.height, 'drawer bottom on viewport edge').toBeCloseTo(
       viewport.height,
