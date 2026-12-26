@@ -228,3 +228,32 @@ describe('probeHost safety boundaries', () => {
     expect(budgetFail.fault?.kind).toBe('BudgetExceeded');
   });
 });
+
+describe('probeHost instruction trace', () => {
+  const source = 'def main():\n    return None\n';
+  const start = () => ({ memory: {}, rng: seededRandom(0) });
+
+  it('returns the charges of the turn when the caller sets trace, ending at the usage', () => {
+    const res = runProbeScript(baseContext(), source, start(), { trace: true });
+    expect(res.trace.map((record) => record.kind)).toEqual([
+      'FunctionDef',
+      'enter main',
+      'Return',
+      'Constant',
+    ]);
+    expect(res.trace.at(-1)?.total).toBe(res.usage.instructions);
+  });
+
+  it('returns no trace unless asked, and for a script that fails Check', () => {
+    expect(runProbeScript(baseContext(), source, start()).trace).toEqual([]);
+    const badImport = 'from pybot.v1 import *\ndef main():\n    return None\n';
+    expect(runProbeScript(baseContext(), badImport, start(), { trace: true }).trace).toEqual([]);
+  });
+
+  it('keeps the trace of a turn that faulted', () => {
+    const faulting = 'def main():\n    return 1 / 0\n';
+    const res = runProbeScript(baseContext(), faulting, start(), { trace: true });
+    expect(res.fault?.kind).toBe('ZeroDivisionError');
+    expect(res.trace.at(-1)?.total).toBe(res.usage.instructions);
+  });
+});

@@ -6,6 +6,7 @@ import type { PlannedAction } from '../host/plannedAction';
 import { runAndPlan, type PlannedRunInput } from '../host/runAndPlan';
 import type { DebugEvent } from '../vm/debugTypes';
 import type { PyError } from '../vm/errors';
+import type { InstructionRecord } from '../vm/instructionTrace';
 import type { RunReport, Usage } from '../vm/run';
 import { fingerprint, HEARTBEAT_SECONDS, isRunDue } from './fingerprint';
 import { isMinigamePhase, resolveHostMinigame } from './hostMinigame';
@@ -28,6 +29,8 @@ export interface StepDeps<S extends RunnerGameState = RunnerGameState> {
   readonly observe: (state: S) => Observation;
   readonly program: CheckedProgram;
   readonly callable: Callable;
+  /** Records every metered charge of the run into `StepResult.trace`. Off when absent; it never changes the outcome. */
+  readonly trace?: boolean;
 }
 
 /** Pure output of one runner evaluation (SPEC.md section 4). */
@@ -38,6 +41,8 @@ export interface StepResult {
   readonly command: CommandCall | null;
   readonly consoleLines: readonly string[];
   readonly debugEvents: readonly DebugEvent[];
+  /** The run's instruction trace; empty when the run was not traced, did not execute, or was a minigame step. */
+  readonly trace: readonly InstructionRecord[];
   readonly usage: Usage | null;
   readonly dirty: boolean;
   readonly logged: boolean;
@@ -62,6 +67,7 @@ function noopResult(
     command: null,
     consoleLines: [],
     debugEvents: [],
+    trace: [],
     usage: null,
     dirty,
     logged: false,
@@ -89,6 +95,7 @@ function faultResult(pybot: PyBotState, report: RunReport, error: PyError): Step
     command: null,
     consoleLines: report.console,
     debugEvents: report.debugEvents,
+    trace: report.trace,
     usage: report.usage,
     dirty: true,
     logged: true,
@@ -184,6 +191,7 @@ function commitResult<S extends RunnerGameState>(
     command: commandOf(report),
     consoleLines: report.console,
     debugEvents: report.debugEvents,
+    trace: report.trace,
     usage: report.usage,
     dirty: !quiet,
     logged: !quiet,
@@ -209,6 +217,7 @@ function runDue<S extends RunnerGameState>(context: RunContext<S>, deps: StepDep
       command: resolved.command,
       consoleLines: [],
       debugEvents: [],
+      trace: [],
       usage: null,
       dirty: resolved.dirty,
       logged: resolved.logged,
@@ -221,6 +230,7 @@ function runDue<S extends RunnerGameState>(context: RunContext<S>, deps: StepDep
     map: knownMapOf(state),
     changesGame: (actions) => !changedNothing(state, applyAll(deps.reduce, state, actions)),
     callable: deps.callable,
+    vmOptions: deps.trace === true ? { trace: true } : undefined,
   };
   const { report, actions } = runAndPlan(deps.program, input, jsonToValue(pybot.memory), pybot.rng);
   return report.outcome.status === 'raised'

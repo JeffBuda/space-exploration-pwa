@@ -3,6 +3,7 @@ import type { VmRunLimits } from '../limits';
 import type { CommandArg } from '../verbs/table';
 import type { DebugConfig, DebugEvent, DebugMode, DebugPause, ProbeLogLine } from './debugTypes';
 import type { PyError } from './errors';
+import type { TraceLog } from './instructionTrace';
 import type { RandomState } from './random/mersenne';
 import { attachTrace, type Frame } from './trace';
 import type { Value } from './values';
@@ -94,6 +95,8 @@ export interface VmState {
   readonly debugConfig: DebugConfig;
   /** Structured trace events recorded by `pybot.v1.debug.*` hooks. */
   readonly debugEvents: readonly DebugEvent[];
+  /** The metered charges so far. Absent unless the run asked for an instruction trace (`VmOptions.trace`). */
+  readonly trace?: TraceLog;
   readonly stepsExecuted: number;
   readonly breakpointsHit: number;
   /** The active def calls, outermost first. Its length is the call depth (LANGUAGE.md section 4). */

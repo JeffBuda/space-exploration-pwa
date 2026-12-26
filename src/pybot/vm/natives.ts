@@ -29,7 +29,7 @@ export function chargeWork(
 ): Step<null> {
   const items = Math.max(0, ...inputs.map(sizeOf));
   const cost = perItem ? items : Math.ceil(items / 8);
-  return cost === 0 ? done(state, null) : spend(state, span, cost);
+  return cost === 0 ? done(state, null) : spend(state, span, cost, 'scan items');
 }
 
 /** An enumerate or zip makes one tuple per item it yields, and each tuple is an allocation (LANGUAGE.md section 8). */
