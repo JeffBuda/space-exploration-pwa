@@ -389,16 +389,28 @@ describe('TopHudBar', () => {
     expect(titleRow).toContainElement(screen.getByRole('button', { name: 'Next pill' }));
   });
 
-  it('moves the next pill to the wallet row in transit, where the title fills the first row', () => {
+  it.each([
+    ['in transit, where the title fills the first row', { inTransit: true }],
+    [
+      'while a route leg chip fills the title row',
+      {
+        stats: {
+          contractCount: 0,
+          maxEnergy: 100,
+          timeToFullSeconds: 0,
+          routeLeg: { current: 2, total: 2 },
+        },
+      },
+    ],
+  ])('moves the next pill to the wallet row %s', (_label, extra) => {
     render(
       <TopHudBar
         systemName="Traveling"
-        inTransit
-        transitTargetName="Kolmogorov"
         credits={1}
         energy={1}
         help={<ActionButton>Help pill</ActionButton>}
         next={<ActionButton>Next pill</ActionButton>}
+        {...extra}
       />
     );
     const help = screen.getByRole('button', { name: 'Help pill' });

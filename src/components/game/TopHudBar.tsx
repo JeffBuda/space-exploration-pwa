@@ -27,8 +27,8 @@ export interface TopHudBarProps {
   /** The `Help` pill, shown at the end of the title row. */
   help?: React.ReactNode;
   /**
-   * The `Next?` pill: beside `Help` in the title row, or on the wallet row while in transit,
-   * when the long "Traveling A → B" title leaves no room for a second pill.
+   * The `Next?` pill: beside `Help` in the title row, or on the wallet row while a route leg
+   * chip or the long "Traveling A → B" title already fills the title row.
    */
   next?: React.ReactNode;
   className?: string;
@@ -183,6 +183,7 @@ export function TopHudBar({
   className,
 }: TopHudBarProps) {
   const title = resolveHudSystemName(inTransit, transitTargetName, systemName);
+  const nextOnWalletRow = Boolean(inTransit) || Boolean(stats?.routeLeg);
   const location = resolveHudLocation(locationName, stats?.bodyName, title);
   const [selectedInfo, setSelectedInfo] = useState<HudInfoId | null>(null);
   const openInfo = (id: HudInfoId) => setSelectedInfo(id);
@@ -206,14 +207,14 @@ export function TopHudBar({
             stats={stats}
             location={location}
             help={help}
-            next={inTransit ? undefined : next}
+            next={nextOnWalletRow ? undefined : next}
             onInfo={openInfo}
           />
           <HudWalletRow
             credits={credits}
             energy={energy}
             stats={stats}
-            next={inTransit ? next : undefined}
+            next={nextOnWalletRow ? next : undefined}
             onInfo={openInfo}
           />
         </div>
