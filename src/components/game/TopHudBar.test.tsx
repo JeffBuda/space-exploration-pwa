@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ActionButton } from '@/components/elements/ActionButton';
 import { TopHudBar } from './TopHudBar';
 
 describe('TopHudBar', () => {
@@ -371,5 +372,36 @@ describe('TopHudBar', () => {
       />
     );
     expect(screen.getByLabelText('1 active contracts')).toHaveTextContent('1 job');
+  });
+
+  it('keeps the pills in the title row with the long route names, in transit and with a leg chip', () => {
+    render(
+      <TopHudBar
+        systemName="Traveling"
+        inTransit
+        transitTargetName="Kolmogorov-Smirnov Expanse"
+        credits={1}
+        energy={1}
+        help={<ActionButton>Pills</ActionButton>}
+        stats={{
+          contractCount: 0,
+          maxEnergy: 100,
+          timeToFullSeconds: 0,
+          routeLeg: { current: 1, total: 2 },
+          routeSynopsis: {
+            fromName: 'Boyle',
+            stops: 2,
+            destinationName: 'Kolmogorov-Smirnov Expanse',
+          },
+        }}
+      />
+    );
+    const titleRow = screen.getByRole('heading', { level: 1 }).parentElement;
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Traveling → Kolmogorov-Smirnov Expanse'
+    );
+    expect(titleRow).toContainElement(screen.getByRole('button', { name: 'Pills' }));
+    expect(titleRow).toContainElement(screen.getByLabelText('Route leg 1 of 2'));
+    expect(titleRow).toContainElement(screen.getByTestId('hud-route-synopsis'));
   });
 });

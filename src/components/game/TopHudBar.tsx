@@ -24,7 +24,7 @@ export interface TopHudBarProps {
   transitTargetName?: string;
   /** Contracts held, cargo variety, route leg and current body; omitted chips stay hidden. */
   stats?: HudStats;
-  /** The `Help` pill, shown at the end of the title row. */
+  /** The `Next?` and `Help` pills, shown together at the end of the title row. */
   help?: React.ReactNode;
   className?: string;
 }
@@ -67,7 +67,7 @@ function RouteSynopsisLine({
         tabIndex={onInfo ? 0 : undefined}
         aria-haspopup={onInfo ? 'dialog' : undefined}
         aria-label={onInfo ? `Plotted route: ${label}` : undefined}
-        className="cursor-pointer truncate text-label text-muted-foreground"
+        className="min-w-0 shrink-[100000] cursor-pointer truncate text-label text-muted-foreground"
         onClick={() => onInfo?.('routeSynopsis')}
         onKeyDown={(event) => {
           if (onInfo && (event.key === 'Enter' || event.key === ' ')) {
@@ -90,7 +90,13 @@ interface HudTitleRowProps {
   onInfo?: HudInfoHandler;
 }
 
-/** Row 1: title, then route leg, route synopsis (or bare location) and body. */
+/**
+ * Row 1: title, then route leg, route synopsis (or bare location) and body, then the `Help` and
+ * `Next?` pills. The pills and the leg chip never shrink; the synopsis and headline give way first
+ * (their huge shrink factor makes the title lose well under a pixel until they are gone), then
+ * the title, each with an ellipsis. On the phone the group is `display: contents`, so all of them are
+ * items of the one row and nothing can overflow onto the title.
+ */
 function HudTitleRow({ title, stats, location, help, onInfo }: HudTitleRowProps) {
   const synopsis = stats?.routeSynopsis;
   // The synopsis already starts at the current system, so it replaces the bare system name.
@@ -100,18 +106,18 @@ function HudTitleRow({ title, stats, location, help, onInfo }: HudTitleRowProps)
       <h1
         data-ux-critical
         data-ux-truncated
-        className="shrink-0 text-body font-semibold whitespace-nowrap text-foreground max-[359px]:min-w-0 max-[359px]:shrink max-[359px]:truncate xl:order-1"
+        className="min-w-12 truncate text-body font-semibold whitespace-nowrap text-foreground xl:order-1"
       >
         {title}
       </h1>
-      <div className="flex min-w-0 items-center justify-end gap-2 xl:order-3 xl:ml-auto">
+      <div className="contents xl:order-3 xl:ml-auto xl:flex xl:min-w-0 xl:items-center xl:justify-end xl:gap-2">
         {stats?.routeLeg ? <RouteLegChip leg={stats.routeLeg} onInfo={onInfo} /> : null}
         {synopsis ? <RouteSynopsisLine synopsis={synopsis} onInfo={onInfo} /> : null}
         {headline ? (
           <span
             data-ux-critical
             data-ux-truncated
-            className="min-w-8 truncate text-label text-muted-foreground"
+            className="min-w-8 shrink-[100000] truncate text-label text-muted-foreground"
           >
             {headline}
           </span>

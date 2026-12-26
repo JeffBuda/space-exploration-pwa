@@ -111,7 +111,7 @@ test.describe('Missions ▸ Next', () => {
   test('is where the NEXT bar sends a player who has a delivery to hand in', async ({ page }) => {
     const { state } = dueDeliveryRun(1);
     await seedHub(page, state);
-    await page.getByRole('button', { name: /^Next: Deliver your contract/ }).click();
+    await page.getByRole('button', { name: /^Next step: Deliver your contract/ }).click();
     const sheet = page.getByRole('dialog', { name: 'Deliver your contract' });
     await expect(sheet).toContainText('Open Missions, then Next');
     await sheet.getByRole('button', { name: 'Open Missions' }).click();

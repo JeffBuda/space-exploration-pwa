@@ -21,10 +21,13 @@ test('endgame strip says to screenshot the run, and Start New Run reaches the we
   await expect(page.getByTestId('endgame-periodic-table')).toBeVisible();
   await expect(page.getByText('118 / 118 discovered')).toBeVisible();
   await expect(page.getByTestId('bottom-drawer')).toHaveCount(0);
-  const strip = page.getByTestId('objective-strip');
-  await expect(strip).toContainText('Screenshot your run');
-  await expect(strip).toContainText('Start New Run');
-  await expect(strip).not.toContainText('Explore freely');
+  await page.getByTestId('hud-next-button').click();
+  const next = page.getByRole('dialog');
+  await expect(next).toContainText('Screenshot your run');
+  await expect(next).toContainText('Start New Run');
+  await expect(next).not.toContainText('Explore freely');
+  await page.keyboard.press('Escape');
+  await expect(next).toHaveCount(0);
   if (process.env.ENDGAME_SCREENSHOTS) {
     await page.screenshot({
       path: 'artifacts/endgame-hint-screenshots/endgame.png',

@@ -4,7 +4,7 @@ import { type CelestialBody } from '@/lib/game';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { type ContractAlertEntry } from '@/components/layout/drawer/logFormat';
 import type { HelpBarAlert } from '@/components/elements/HelpBar';
-import type { ObjectiveStripProps } from '@/components/elements/ObjectiveStrip';
+import type { NextStepProps } from '@/components/layout/NextStepModal';
 import { type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
 import type { ContractCardView } from '@/lib/contractSort';
 import type { DrawerState } from '@/components/layout/BottomDrawer';
@@ -16,7 +16,7 @@ import type { SuggestedAction } from '@/app/suggestedAction';
 
 /** Shell-owned help slot: the Next strip (undefined when hidden) and its Game-menu toggle. */
 export interface HelpBarControl {
-  nextStrip: ObjectiveStripProps | undefined;
+  nextStrip: NextStepProps | undefined;
   visible: boolean;
   onToggle: () => void;
   /** Expired-contract warning that takes over the help slot until dismissed. */

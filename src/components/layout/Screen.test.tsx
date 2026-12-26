@@ -125,7 +125,7 @@ describe('Screen shell', () => {
     expect(shell).toHaveClass('h-(--shell-height)');
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Help' })).not.toBeInTheDocument();
-    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('hud-next-button')).not.toBeInTheDocument();
     expect(screen.queryByTestId('help-bar')).not.toBeInTheDocument();
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
     expect(screen.queryByTestId('drawer-dock-spacer')).not.toBeInTheDocument();
@@ -205,7 +205,7 @@ describe('Screen shell', () => {
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
   });
 
-  it('renders the help bar immediately above the action dock, only when a next step is given', () => {
+  it('puts the Next? pill in the HUD, only when a next step is given, and gives it no row', () => {
     const { rerender } = render(
       <Screen
         nextStrip={{ title: 'Tap Go', detail: 'to continue' }}
@@ -214,17 +214,22 @@ describe('Screen shell', () => {
         <p>content</p>
       </Screen>
     );
-    const help = screen.getByTestId('objective-strip');
-    expect(help).toHaveTextContent('Tap Go');
-    expect(help.nextElementSibling).toBe(screen.getByTestId('screen-action-dock'));
-    expect(screen.getByTestId('screen-main').nextElementSibling).toBe(help);
+    const pill = screen.getByTestId('hud-next-button');
+    expect(screen.getByTestId('top-hud-bar')).toContainElement(pill);
+    const titleRow = screen.getByRole('heading', { level: 1 }).parentElement;
+    expect(titleRow).toContainElement(pill);
+    expect(titleRow).toContainElement(screen.getByTestId('hud-help-button'));
+    expect(pill).toHaveAccessibleName('Next step: Tap Go');
+    expect(screen.getByTestId('screen-main').nextElementSibling).toBe(
+      screen.getByTestId('screen-action-dock')
+    );
     expect(screen.getByTestId('screen-main')).toHaveClass('scrollbar-visible');
     rerender(
       <Screen actionDock={<ActionButton>Go</ActionButton>}>
         <p>content</p>
       </Screen>
     );
-    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('hud-next-button')).not.toBeInTheDocument();
   });
 
   it('keeps the screen mounted under a fullscreen drawer, but inert (overlay, not reflow)', () => {
@@ -462,7 +467,7 @@ describe('Screen desktop deck (>=1280px)', () => {
     expect(screen.queryByTestId('stage-rail')).not.toBeInTheDocument();
     expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
     expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('objective-strip')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('hud-next-button')).not.toBeInTheDocument();
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Cargo' })).not.toBeInTheDocument();
     const main = screen.getByTestId('screen-main');
