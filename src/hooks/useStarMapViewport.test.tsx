@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
-import { lyToCanvasPx } from '@/engine/constants';
+import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { StarNode } from '@/engine/mapTypes';
 import { sheetWidthPx } from '@/lib/sheetDock';
 import { useStarMapViewport } from './useStarMapViewport';
@@ -22,7 +22,7 @@ const node = (id: string, x: number, y: number): StarNode => ({
 const NODES = { sol: node('sol', 0, 0), far: node('far', 300, 120), near: node('near', -90, 60) };
 
 function Probe({ docked }: { docked: boolean }) {
-  const { containerRef, projection, zoomBy, fitChart, transform } = useStarMapViewport({
+  const { containerRef, projection, zoomBy, zoomTo, fitChart, transform } = useStarMapViewport({
     nodes: NODES,
     currentLocationId: 'sol',
     sheetDocked: docked,
@@ -31,6 +31,8 @@ function Probe({ docked }: { docked: boolean }) {
   return (
     <div ref={containerRef} data-testid="probe" data-sol-x={sol.x} data-scale={transform.scale}>
       <button onClick={() => zoomBy(1.25)}>zoom</button>
+      <button onClick={() => zoomTo(2)}>zoom to 2</button>
+      <button onClick={() => zoomTo(1e9)}>zoom to far</button>
       <button onClick={fitChart}>fit</button>
     </div>
   );
@@ -88,5 +90,35 @@ describe('useStarMapViewport fitChart', () => {
     const fitted = Number(screen.getByTestId('probe').getAttribute('data-scale'));
     expect(fitted).toBeLessThan(zoomed);
     expect(fitted).toBeGreaterThan(0);
+  });
+});
+
+describe('useStarMapViewport zoomTo', () => {
+  const scale = () => Number(screen.getByTestId('probe').getAttribute('data-scale'));
+  const press = (name: string) => act(() => screen.getByRole('button', { name }).click());
+
+  it('sets the zoom outright, whatever it was, and keeps the centre of the map fixed', () => {
+    render(<Probe docked={false} />);
+    press('zoom to 2');
+    expect(scale()).toBe(2);
+    const centreOf = (x: number) => (WIDTH / 2 - x) / scale();
+    const before = centreOf(solX());
+    press('zoom');
+    expect(scale()).toBeCloseTo(2.5, 9);
+    expect(centreOf(solX())).toBeCloseTo(before, 6);
+  });
+
+  it('stops at the closest zoom the map allows', () => {
+    render(<Probe docked={false} />);
+    press('zoom to far');
+    expect(scale()).toBe(GAME_CONSTANTS.MAX_MAP_ZOOM);
+  });
+
+  it('counts as the player moving the map, so a docking sheet no longer reframes it', () => {
+    const { rerender } = render(<Probe docked={false} />);
+    press('zoom to 2');
+    const before = solX();
+    act(() => rerender(<Probe docked />));
+    expect(solX()).toBeCloseTo(before, 5);
   });
 });

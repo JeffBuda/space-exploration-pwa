@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { userEvent, within } from 'storybook/test';
+import { stepMapZoom } from './mapZoomPlay';
 import { buildStarMapDetail } from '@/app/mapDetailView';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import { createInitialGameState } from '@/engine/gameStateMachine';
@@ -96,6 +97,7 @@ function TierDemo({ frame, state }: TierDemoProps) {
         activeRoute={ROUTE.slice(1, 3)}
         mode="edit_route"
         inspectedNodeId={null}
+        unifiedInteraction={frame === 'desktop'}
         onModeChange={() => {}}
         onEditModeNodeTap={() => {}}
         onInfoModeNodeTap={() => {}}
@@ -114,17 +116,15 @@ const meta: Meta<typeof TierDemo> = {
 export default meta;
 type Story = StoryObj<typeof TierDemo>;
 
-/** Zooms with the map's own buttons until the canvas reports `tier`, then centres on Sol. */
+/** Zooms with the map's own controls until the canvas reports `tier`, then centres on Sol. */
 async function openAtTier(canvasElement: HTMLElement, tier: MapZoomTier) {
   const canvas = within(canvasElement);
   const root = canvas.getByTestId('star-map-canvas');
-  const button = canvas.getByRole('button', {
-    name: tier === 'sector' ? 'Zoom out' : 'Zoom in',
-  });
   for (let i = 0; i < 40 && root.getAttribute('data-zoom-tier') !== tier; i++) {
-    await userEvent.click(button);
+    await stepMapZoom(canvasElement, tier === 'sector' ? 'out' : 'in');
   }
-  await userEvent.click(canvas.getByRole('button', { name: /Re-center Ship/ }));
+  const focus = canvas.getByTestId('ship-focus-button');
+  if (focus.getAttribute('data-step') === 'recenter') await userEvent.click(focus);
 }
 
 const story = (

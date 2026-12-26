@@ -8,7 +8,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { showStarMap } from './helpers/drawer';
 import { hubSeed } from './helpers/phaseScenarios';
-import { zoomOutToSector } from './helpers/mapView';
+import { stepMapZoom, zoomOutToSector } from './helpers/mapView';
 
 /** Glyph scale is clamped to 0.9-1.2x (GAME_CONSTANTS), so type size varies <= 1.2/0.9 overall. */
 const MAX_GLYPH_RATIO = 1.2 / 0.9 + 0.001;
@@ -74,11 +74,6 @@ async function metrics(page: Page): Promise<MapMetrics> {
   );
 }
 
-async function press(page: Page, name: 'Zoom in' | 'Zoom out', times: number) {
-  const button = page.getByTestId('star-map-canvas').getByRole('button', { name, exact: true });
-  for (let i = 0; i < times && (await button.isEnabled()); i++) await button.click();
-}
-
 async function openMap(page: Page) {
   await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
   await showStarMap(page);
@@ -86,9 +81,9 @@ async function openMap(page: Page) {
 
 async function expectCrispZoomRange(page: Page) {
   const fit = await metrics(page);
-  await press(page, 'Zoom out', 40); // stops at the zoom-out floor
+  await stepMapZoom(page, 'out', 40); // stops at the zoom-out floor
   const far = await metrics(page);
-  await press(page, 'Zoom in', 40); // stops at the 10x ceiling
+  await stepMapZoom(page, 'in', 40); // stops at the 10x ceiling
   const close = await metrics(page);
 
   // A dense deck can auto-fit at the 3.0x ceiling, so fit may equal (never exceed) the max zoom.
@@ -150,7 +145,7 @@ test.describe('Star Map zoom (desktop 1440x900)', () => {
     const cx = box.x + box.width / 2;
     const cy = box.y + box.height / 2;
     // The dense deck can auto-fit at the 3.0x ceiling, so start below it to leave room to zoom in.
-    await press(page, 'Zoom out', 4);
+    await stepMapZoom(page, 'out', 4);
     const before = await metrics(page);
     await page.mouse.move(cx, cy);
     await page.mouse.wheel(0, -200);

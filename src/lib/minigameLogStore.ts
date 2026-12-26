@@ -4,8 +4,9 @@
  */
 import { createStoreRunner, requestResult } from './indexedDbStore';
 import { isStoredAttempt, type StoredAttempt } from './minigameLogExport';
+import { withStorageNamespace } from './storageNamespace';
 
-const DB_NAME = 'space_idle_minigame_logs';
+const DB_NAME = withStorageNamespace('space_idle_minigame_logs');
 const STORE_NAME = 'attempts';
 const VERSION = 1;
 export const RING_SIZE = 50;

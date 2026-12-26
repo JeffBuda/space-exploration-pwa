@@ -70,9 +70,9 @@ const STAR_SYSTEM_HUB_HELP = screenHelpEntry(
   'Star Map',
   'Plot routes and read the galaxy.',
   [
-    'Edit or View: In Edit, tap a star to add a hop. In View, tap to read; your route stays put.',
+    'Edit or View: Pencil: tap a star to add a hop. i: tap to read; route stays put.',
     'Center and Orbit: Re-center on your ship, or frame your system.',
-    'Zoom: Below 0.75x names and lane lengths fade. Scanned systems open into orbits at 1.5x; moons and spaceport stock show at 3.5x.',
+    'Zoom: Slide the bar. Below 0.75x names and lane lengths fade. Scanned systems show orbits at 1.5x; moons and spaceport stock at 3.5x.',
     'Select a Body: In your own system, tap a planet, or a moon at 3.5x, then Scan or Go to it.',
     'Elsewhere: Tap a body to read its telemetry.',
   ]
