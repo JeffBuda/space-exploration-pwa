@@ -206,12 +206,16 @@ export function colonyStatusView(state: GameState, bodyId: string): ColonyStatus
   const establishment = establishmentOf(state, bodyId);
   if (establishment) {
     const view = progressToNextTier(establishment);
+    const nextTier = view.tier < COLONY_CONSTANTS.MAX_PROFIT_SHARE_PCT ? view.tier + 1 : null;
     return {
       kind: 'establishing',
       tier: view.tier,
       progressPct: view.progressPct,
       secondsToNext: view.secondsToNext,
       finishable: view.tier >= COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT,
+      hourlyPayoutCr: colonyPayoutAtTier(state, view.tier),
+      nextTier,
+      nextHourlyPayoutCr: nextTier === null ? null : colonyPayoutAtTier(state, nextTier),
     };
   }
   return { kind: 'none' };
@@ -250,13 +254,18 @@ export function staticBaselineElementPrice(universe: Pick<GameState, 'portMarket
   return Math.round(mean * 100) / 100;
 }
 
-/** Credits one active colony yields per settled hour (whole credits, floored). */
-export function colonyPayoutCreditsPerHour(colony: MiningColony, state: GameState): number {
+/** Credits a colony locked in at `profitSharePct` yields per settled hour (whole credits, floored). */
+export function colonyPayoutAtTier(state: GameState, profitSharePct: number): number {
   return Math.floor(
     COLONY_CONSTANTS.PAYOUT_ELEMENT_UNITS_PER_HOUR *
       staticBaselineElementPrice(state) *
-      (colony.profitSharePct / 100)
+      (profitSharePct / 100)
   );
+}
+
+/** Credits one active colony yields per settled hour (whole credits, floored). */
+export function colonyPayoutCreditsPerHour(colony: MiningColony, state: GameState): number {
+  return colonyPayoutAtTier(state, colony.profitSharePct);
 }
 
 // ── Actions ────────────────────────────────────────────────────────────────

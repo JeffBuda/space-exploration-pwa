@@ -22,7 +22,6 @@ export type MapStageCanvasProps = Omit<
   | 'onBackgroundTap'
   | 'locked'
   | 'sheetDocked'
-  | 'toolbarInfo'
 >;
 
 export interface MapStageProps extends MapStageCanvasProps {
@@ -44,10 +43,6 @@ export interface MapStageProps extends MapStageCanvasProps {
   locked?: boolean;
   /** A dismissible sheet is open over the map. On phones it covers the map (inert); on desktop it docks at the right and the map stays live. */
   covered?: boolean;
-  /** Floats over the bottom of the map itself, above the route peek (the in-transit countdown). */
-  canvasOverlay?: ReactNode;
-  /** Replaces `canvasOverlay` on desktop: shown in the toolbar beside Edit / View. */
-  toolbarInfo?: ReactNode;
   /** Where the ship is and what it can do from there, floated over the map (a line on a phone). */
   shipStatus?: ShipStatusView | null;
   /** Desktop: the course controls under the map for phases that have no dock of their own. */
@@ -65,11 +60,10 @@ export interface MapStageProps extends MapStageCanvasProps {
  * and a dismissible one hides it. On desktop every sheet docks at the right and the map stays fully
  * live beside it, even while a loop such as mining holds the ship (the route footer stays locked).
  */
-function useSheetDock(locked: boolean, covered: boolean, toolbarInfo: ReactNode) {
+function useSheetDock(locked: boolean, covered: boolean) {
   const desktop = useMediaQuery(DESKTOP_SHEET_QUERY);
   return {
     desktop,
-    inlineInfo: desktop ? toolbarInfo : undefined,
     mapInert: !desktop && (locked || covered),
     modeLocked: locked && !desktop,
     sheetDocked: desktop && (locked || covered),
@@ -90,15 +84,11 @@ function useSheetDock(locked: boolean, covered: boolean, toolbarInfo: ReactNode)
  */
 export function MapStage(props: MapStageProps) {
   const { onEditModeNodeTap, onSelectBody } = props;
-  const { locked = false, covered = false, nodePeek, canvasOverlay, children } = props;
+  const { locked = false, covered = false, nodePeek, children } = props;
   const [mode, setMode] = useState<MapInteractionMode>(props.defaultMode ?? 'edit_route');
   const inspection = useMapInspection(props.nodes, props.defaultInspectedId);
   const { inspectedId, setInspectedId, closePeek, inspectedNode } = inspection;
-  const { desktop, inlineInfo, mapInert, modeLocked, sheetDocked } = useSheetDock(
-    locked,
-    covered,
-    props.toolbarInfo
-  );
+  const { desktop, mapInert, modeLocked, sheetDocked } = useSheetDock(locked, covered);
   // Desktop has one interaction: a click charts the course and pins the star's telemetry.
   const handleEditTap = useCallback(
     (nodeId: string) => {
@@ -129,6 +119,7 @@ export function MapStage(props: MapStageProps) {
               routeAnchorId={props.routeAnchorId}
               activeRoute={props.activeRoute}
               activeTransit={props.activeTransit}
+              transitReadout={props.transitReadout}
               piratedEdgeIds={props.piratedEdgeIds}
               probeMarkers={props.probeMarkers}
               nodeTags={props.nodeTags}
@@ -142,7 +133,6 @@ export function MapStage(props: MapStageProps) {
               locked={modeLocked}
               sheetDocked={sheetDocked}
               inspectedNodeId={inspectedId}
-              toolbarInfo={inlineInfo}
               onModeChange={setMode}
               frameSystemId={props.frameSystemId}
               selectedBodyId={props.selectedBodyId}
@@ -152,7 +142,7 @@ export function MapStage(props: MapStageProps) {
                   status={props.shipStatus}
                   nodeBadges={props.nodeBadges}
                   desktop={desktop}
-                  mapHasOverlay={canvasOverlay !== undefined}
+                  mapHasOverlay={props.transitReadout !== undefined}
                 />
               }
               onEditModeNodeTap={handleEditTap}
@@ -161,7 +151,6 @@ export function MapStage(props: MapStageProps) {
               onPortTap={setInspectedId}
               onBackgroundTap={handleBackgroundTap}
             />
-            {inlineInfo ? null : canvasOverlay}
             {desktop ? (
               <DesktopMapOverlays
                 currentLocationId={props.currentLocationId}

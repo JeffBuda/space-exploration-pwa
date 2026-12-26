@@ -4,6 +4,7 @@ import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { Label } from '@/components/ui/label';
 import { isLargeNoteBody, type NoteDoc } from '@/lib/notesStore';
+import { CopyTextButton } from './CopyTextButton';
 
 export interface NotesTabProps {
   notes: readonly NoteDoc[];
@@ -96,11 +97,19 @@ interface NoteDetailProps {
 
 function NoteDetail({ note, onBack, onUpdate, onDelete }: NoteDetailProps) {
   return (
-    <div className="space-y-3 p-2" data-testid="note-detail">
-      <ActionButton variant="ghost" onClick={onBack}>
-        Back to Notes
-      </ActionButton>
-      <div className="space-y-1">
+    <div className="flex h-full min-h-0 flex-col gap-3 p-2" data-testid="note-detail">
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        <ActionButton variant="ghost" onClick={onBack}>
+          Back to Notes
+        </ActionButton>
+        <CopyTextButton
+          label="Copy note"
+          getText={() => note.body}
+          disabled={note.body === ''}
+          className="min-h-[44px]"
+        />
+      </div>
+      <div className="shrink-0 space-y-1">
         <Label htmlFor="note-title">Title</Label>
         <InputControls.SearchField
           type="text"
@@ -115,10 +124,11 @@ function NoteDetail({ note, onBack, onUpdate, onDelete }: NoteDetailProps) {
       <InputControls.TextArea
         ariaLabel="Note body"
         rows={12}
+        className="min-h-[7rem] flex-1 resize-none"
         value={note.body}
         onChange={(body) => onUpdate(note.id, { body })}
       />
-      <ActionButton variant="destructive" onClick={() => onDelete(note.id)}>
+      <ActionButton variant="destructive" className="shrink-0" onClick={() => onDelete(note.id)}>
         Delete
       </ActionButton>
     </div>
@@ -129,7 +139,7 @@ function NoteDetail({ note, onBack, onUpdate, onDelete }: NoteDetailProps) {
 function LargeBodyWarning({ body }: { body: string }) {
   if (!isLargeNoteBody(body)) return null;
   return (
-    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
       <StatusBadge tone="caution" compact>
         Large note
       </StatusBadge>

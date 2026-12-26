@@ -5,6 +5,7 @@ import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { getBodyVisualSpec } from '@/engine/celestialAppearance';
 import type { ColonyCriterion, ColonyCriterionId, ColonyStatusView } from '@/engine/colony.types';
+import { establishingView } from '@/test/colonyView';
 import { OrbitingActionDock, OrbitingScreen, type OrbitingScreenProps } from './OrbitingScreen';
 import type { OrbitingColonyControls } from './OrbitingColonyButton';
 
@@ -15,10 +16,7 @@ const preScan: OrbitingScreenProps = deepFreeze({
   moonCount: 0,
   isScanned: false,
   minableElements: [],
-  establishing: false,
-  establishmentTier: 0,
-  establishmentProgressPct: 0,
-  establishmentSecondsToNext: 0,
+  establishment: null,
   colony: null,
 });
 
@@ -114,52 +112,71 @@ describe('colony establishment', () => {
     ...preScan,
     isScanned: true,
     minableElements: deepFreeze([...minable]),
-    establishing: true,
-    establishmentTier: 0,
-    establishmentProgressPct: 50,
-    establishmentSecondsToNext: 300,
+    establishment: establishingView({
+      progressPct: 50,
+      secondsToNext: 300.4,
+      hourlyPayoutCr: 0,
+      nextTier: 1,
+      nextHourlyPayoutCr: 16,
+    }),
     colony: null,
   });
 
-  it('shows the current tier, progress and time to the next tier', () => {
-    const onAccelerate = vi.fn();
-    const onFinish = vi.fn();
-    render(
-      <OrbitingScreen
-        {...establishing}
-        onAccelerateColonyBuild={onAccelerate}
-        onFinishColony={onFinish}
-      />
-    );
+  it('shows the current tier, progress and time to the next tier as whole numbers', () => {
+    render(<OrbitingScreen {...establishing} onAccelerateColonyBuild={vi.fn()} />);
     expect(screen.getByText('0%')).toBeInTheDocument();
-    expect(screen.getByText(/5m to the next tier/)).toBeInTheDocument();
+    expect(screen.getByText('5m 1s to the next tier')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Tap to accelerate/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Finish Colony' })).toBeDisabled();
   });
 
-  it('enables Finish Colony once the first tier is earned', () => {
-    render(<OrbitingScreen {...establishing} establishmentTier={1} onFinishColony={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Finish Colony' })).not.toBeDisabled();
+  it('shows what the colony pays an hour now and at the next tier', () => {
+    render(<OrbitingScreen {...establishing} />);
+    const payout = screen.getByLabelText('Colony payout per hour');
+    expect(within(payout).getByText('Pays now at 0%')).toBeInTheDocument();
+    expect(within(payout).getByText('0 CR/hr')).toBeInTheDocument();
+    expect(within(payout).getByText('Pays at 1%')).toBeInTheDocument();
+    expect(within(payout).getByText('16 CR/hr')).toBeInTheDocument();
+  });
+
+  it('shows only the current payout once the top tier is reached', () => {
+    const top = establishingView({
+      tier: 25,
+      progressPct: 100,
+      secondsToNext: 0,
+      finishable: true,
+      hourlyPayoutCr: 400,
+      nextTier: null,
+      nextHourlyPayoutCr: null,
+    });
+    render(<OrbitingScreen {...establishing} establishment={top} />);
+    const payout = screen.getByLabelText('Colony payout per hour');
+    expect(within(payout).getByText('400 CR/hr')).toBeInTheDocument();
+    expect(within(payout).queryByText(/Pays at/)).not.toBeInTheDocument();
+    expect(screen.getByText('Top tier reached')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tap to accelerate/ })).toBeDisabled();
   });
 
   it('taps accelerate the establishment', async () => {
     const onAccelerate = vi.fn();
-    render(
-      <OrbitingScreen
-        {...establishing}
-        onAccelerateColonyBuild={onAccelerate}
-        onFinishColony={vi.fn()}
-      />
-    );
+    render(<OrbitingScreen {...establishing} onAccelerateColonyBuild={onAccelerate} />);
     await userEvent.click(screen.getByRole('button', { name: /Tap to accelerate/ }));
     expect(onAccelerate).toHaveBeenCalledTimes(1);
   });
 
-  it('finishing locks in the colony', async () => {
-    const onFinish = vi.fn();
-    render(<OrbitingScreen {...establishing} establishmentTier={1} onFinishColony={onFinish} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Finish Colony' }));
-    expect(onFinish).toHaveBeenCalledTimes(1);
+  it('leaves Finish Colony to Colony Status so the orbit screen has one call to action', () => {
+    render(
+      <OrbitingScreen
+        {...establishing}
+        establishment={establishingView({ tier: 1, finishable: true })}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Finish Colony' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Finish it from Colony Status/)).toBeInTheDocument();
+  });
+
+  it('says how to unlock finishing until the first tier is earned', () => {
+    render(<OrbitingScreen {...establishing} />);
+    expect(screen.getByText(/Earn 1% to finish from Colony Status/)).toBeInTheDocument();
   });
 });
 
@@ -289,7 +306,47 @@ describe('OrbitingActionDock', () => {
     const dialog = screen.getByRole('dialog', { name: 'Colony status: Earth' });
     expect(within(dialog).getByText('1,234 CR')).toBeInTheDocument();
     expect(within(dialog).getByText('7%')).toBeInTheDocument();
-    expect(within(dialog).getByText('56 CR an hour')).toBeInTheDocument();
+    expect(within(dialog).getByText('56 CR/hr')).toBeInTheDocument();
+  });
+
+  it('the status sheet floats mid-screen instead of docking to the bottom edge', async () => {
+    render(
+      <OrbitingActionDock
+        isScanned
+        bodyName="Earth"
+        onApproachLanding={vi.fn()}
+        onBackToSystem={vi.fn()}
+        colony={colonyControls({ action: 'status', status: establishingView() })}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Colony Status' }));
+    const dialog = screen.getByRole('dialog', { name: 'Colony status: Earth' });
+    expect(dialog.className).toContain('top-1/2');
+    expect(dialog.className).not.toContain('bottom-0');
+  });
+
+  it('a build in the status sheet lists the hourly pay now and at the next tier', async () => {
+    const status = establishingView({
+      tier: 3,
+      hourlyPayoutCr: 48,
+      nextTier: 4,
+      nextHourlyPayoutCr: 64,
+    });
+    render(
+      <OrbitingActionDock
+        isScanned
+        bodyName="Earth"
+        onApproachLanding={vi.fn()}
+        onBackToSystem={vi.fn()}
+        colony={colonyControls({ action: 'status', status })}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Colony Status' }));
+    const dialog = screen.getByRole('dialog', { name: 'Colony status: Earth' });
+    expect(within(dialog).getByText('Pays now at 3%')).toBeInTheDocument();
+    expect(within(dialog).getByText('48 CR/hr')).toBeInTheDocument();
+    expect(within(dialog).getByText('Pays at 4%')).toBeInTheDocument();
+    expect(within(dialog).getByText('64 CR/hr')).toBeInTheDocument();
   });
 
   it('an active colony can be removed, after a confirmation', async () => {
@@ -319,13 +376,12 @@ describe('OrbitingActionDock', () => {
   });
 
   it('a build under way has no Cancel or Remove button, only Finish and Close', async () => {
-    const status: ColonyStatusView = {
-      kind: 'establishing',
+    const status = establishingView({
       tier: 2,
       progressPct: 10,
       secondsToNext: 900,
       finishable: true,
-    };
+    });
     const colony = colonyControls({ action: 'status', status });
     render(
       <OrbitingActionDock
@@ -345,13 +401,7 @@ describe('OrbitingActionDock', () => {
   });
 
   it('a build that is not finishable: Finish Colony in the status is disabled', async () => {
-    const status: ColonyStatusView = {
-      kind: 'establishing',
-      tier: 0,
-      progressPct: 40,
-      secondsToNext: 600,
-      finishable: false,
-    };
+    const status = establishingView({ progressPct: 40 });
     render(
       <OrbitingActionDock
         isScanned
@@ -367,13 +417,12 @@ describe('OrbitingActionDock', () => {
 
   it('a finishable build: Finish Colony in the status locks it in', async () => {
     const onFinish = vi.fn();
-    const status: ColonyStatusView = {
-      kind: 'establishing',
+    const status = establishingView({
       tier: 3,
       progressPct: 60,
       secondsToNext: 1680,
       finishable: true,
-    };
+    });
     render(
       <OrbitingActionDock
         isScanned

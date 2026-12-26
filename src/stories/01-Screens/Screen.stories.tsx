@@ -27,7 +27,6 @@ import { createInitialGameState } from '@/engine/gameStateMachine';
 import { getBodyVisualSpec } from '@/engine/celestialAppearance';
 import { getAvailableContractsForPort } from '@/engine/contractEngine';
 import { buildJobBoard } from '@/app/contractBoardView';
-import { StarTravelScreen, StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { OrbitingScreen, OrbitingActionDock } from '@/components/screens/OrbitingScreen';
 import { MiningScreen, MiningActionDock } from '@/components/screens/MiningScreen';
 import { SignalJammerScreen } from '@/minigames/signal-jammer/ui/SignalJammerScreen';
@@ -496,28 +495,6 @@ export const SpaceportMarket: Story = {
   ),
 };
 
-export const InTransit: Story = {
-  name: '06 In Transit',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'Full-viewport single-leg warp transit with a Warp-to header, an Arrives-in countdown with the arrival clock, the energy cost, and Tap to go faster.',
-      },
-    },
-  },
-  render: () => (
-    <DemoShell
-      phase="IN_TRANSIT"
-      actionDock={(_api) => <StarTravelActionDock onTimeSkip={() => {}} />}
-    >
-      {() => (
-        <StarTravelScreen toName="Proxima" energyCost={7} arrivesIn="0:45" arrivalClock="7:42 PM" />
-      )}
-    </DemoShell>
-  ),
-};
-
 export const OrbitingBodyAndScanning: Story = {
   name: '07 Orbiting Body & Scanning',
   parameters: {
@@ -558,10 +535,7 @@ export const OrbitingBodyAndScanning: Story = {
           minableElements={['Fe', 'O', 'Si']
             .map((symbol) => ELEMENTS.find((el) => el.symbol === symbol))
             .filter((el): el is PeriodicElement => el !== undefined)}
-          establishing={false}
-          establishmentTier={0}
-          establishmentProgressPct={0}
-          establishmentSecondsToNext={0}
+          establishment={null}
           colony={null}
         />
       )}

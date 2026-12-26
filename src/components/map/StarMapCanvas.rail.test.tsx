@@ -162,13 +162,12 @@ describe('StarMapCanvas side rail', () => {
 
 describe('StarMapCanvas controls placement', () => {
   it('keeps the desktop top bar, with zoom buttons and Show whole chart, and no rail', () => {
-    renderCanvas({ unifiedInteraction: true, toolbarInfo: <p>in flight</p> });
+    renderCanvas({ unifiedInteraction: true });
     expect(screen.queryByTestId('map-side-rail')).not.toBeInTheDocument();
     expect(screen.queryByRole('slider', { name: 'Map zoom' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Zoom out' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Show whole chart' })).toBeInTheDocument();
-    expect(screen.getByText('in flight')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
 

@@ -32,7 +32,7 @@ export function ColonyStatusModal({
     <ModalSheet
       open={open}
       onOpenChange={onOpenChange}
-      variant="adaptive"
+      variant="centered"
       title={`Colony status: ${bodyName}`}
       description={
         building

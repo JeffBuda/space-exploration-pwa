@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { Screen } from '@/components/layout/Screen';
-import { StarTravelActionDock, StarTravelScreen } from '@/components/screens/StarTravelScreen';
+import { StarTravelActionDock } from '@/components/screens/StarTravelScreen';
 import { noop } from '@/lib/noop';
 import { DemoMapStage } from './mapStageFixture';
 import { STAGE_COURSE, STAGE_ROUTE_SHEET } from './mapStageData';
@@ -22,14 +22,12 @@ function TravelDemo() {
         summary={STAGE_COURSE}
         activeTransit={{ fromNodeId: 'sol', toNodeId: 'proxima', progressRatio: 0.62 }}
         nodePeek={{ isCurrentSystemScanned: true, currentEnergy: 86 }}
-        canvasOverlay={
-          <StarTravelScreen
-            toName="Proxima"
-            energyCost={7}
-            arrivesIn="2:57"
-            arrivalClock="7:42 PM"
-          />
-        }
+        transitReadout={{
+          toName: 'Proxima',
+          energyCost: 7,
+          arrivesIn: '2:57',
+          arrivalClock: '7:42 PM',
+        }}
       />
     </Screen>
   );
@@ -46,11 +44,11 @@ export default meta;
 type Story = StoryObj<typeof TravelDemo>;
 
 export const Phone: Story = {
-  name: 'Phone · live map under the countdown',
+  name: 'Phone · countdown under the ship',
   parameters: { viewport: { defaultViewport: 'iphone15' } },
 };
 
 export const Desktop1440x900: Story = {
-  name: '1440×900 · map, countdown and side pane',
+  name: '1440×900 · countdown under the ship and side pane',
   parameters: { viewport: { defaultViewport: 'desktop1440' } },
 };

@@ -17,8 +17,11 @@ export interface TransitConfirmModalProps {
   onAbort: () => void;
 }
 
-const VARIANT_BADGE: Record<TransitConfirmationVariant, { tone: StatusTone; label: string }> = {
-  standard: { tone: 'success', label: 'Standard departure' },
+/** A routine departure has no badge: only a variant that needs the player's attention gets one. */
+const VARIANT_BADGE: Record<
+  Exclude<TransitConfirmationVariant, 'standard'>,
+  { tone: StatusTone; label: string }
+> = {
   low_energy: { tone: 'caution', label: 'Low energy reserve' },
   low_credits: { tone: 'caution', label: 'Low credits' },
   both_low: { tone: 'caution', label: 'Low reserves' },
@@ -109,7 +112,7 @@ function ContextCallouts({ view }: { view: TransitConfirmationView }) {
  * disabled when the hop cannot launch.
  */
 export function TransitConfirmModal({ open, view, onConfirm, onAbort }: TransitConfirmModalProps) {
-  const badge = VARIANT_BADGE[view.variant];
+  const badge = view.variant === 'standard' ? null : VARIANT_BADGE[view.variant];
   return (
     <ModalSheet
       variant="adaptive"
@@ -125,10 +128,12 @@ export function TransitConfirmModal({ open, view, onConfirm, onAbort }: TransitC
       secondaryActionLabel="Abort"
       onSecondaryAction={onAbort}
     >
-      <StatusBadge tone={badge.tone}>
-        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-        {badge.label}
-      </StatusBadge>
+      {badge ? (
+        <StatusBadge tone={badge.tone}>
+          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+          {badge.label}
+        </StatusBadge>
+      ) : null}
       <p className="text-sm text-foreground">
         Traveling from {view.currentSystemName} to {view.destinationSystemName} will take{' '}
         {view.travelDuration} and expend {whole(view.energyCost)} EN.

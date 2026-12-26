@@ -52,7 +52,8 @@ describe('TransitConfirmModal', () => {
         'Once engaged, the ship is committed until it arrives. Abort keeps your plotted course.'
       )
     ).toBeInTheDocument();
-    expect(screen.getByText('Standard departure')).toBeInTheDocument();
+    expect(screen.queryByText('Standard departure')).not.toBeInTheDocument();
+    expect(screen.queryByText(/departure$/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Thin energy reserves/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Active contract deadline/)).not.toBeInTheDocument();
     expect(screen.queryByText(/pirate interdiction/)).not.toBeInTheDocument();

@@ -1,4 +1,5 @@
 import { getBalanceSheet } from '@/engine/balanceSheet';
+import { bodyNameOf, colonyPayoutCreditsPerHour } from '@/engine/colony';
 import { nextHourBillsCredits, runwayHours } from '@/engine/financials';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import type { FinancialsView } from '@/lib/financialsView';
@@ -14,5 +15,12 @@ export function buildFinancialsView(state: GameState): FinancialsView {
     netWorthCredits: sheet.netWorthCredits,
     nextHourBillsCredits: nextHourBillsCredits(state),
     runwayHours: runwayHours(state),
+    colonies: state.colonies.map((colony) => ({
+      bodyId: colony.bodyId,
+      bodyName: bodyNameOf(state, colony.bodyId),
+      profitSharePct: colony.profitSharePct,
+      hourlyPayoutCr: colonyPayoutCreditsPerHour(colony, state),
+      totalProfitCr: colony.totalProfitCr,
+    })),
   };
 }

@@ -1,7 +1,7 @@
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { lazy, Suspense } from 'react';
 import { describeBodyVisual, type BodyVisualSpec } from '@/engine/celestialAppearance';
-import type { MiningColony } from '@/engine/colony.types';
+import type { ColonyEstablishingView, MiningColony } from '@/engine/colony.types';
 import { cycleDurationForRarity, formatDuration } from '@/lib/game';
 import { type PeriodicElement } from '@/lib/elements';
 import { noop } from '@/lib/noop';
@@ -26,20 +26,12 @@ export interface OrbitingScreenProps {
   scanNotice?: string;
   /** Canonical appearance of this body; rendered full-width above the elements/hints. */
   visualSpec?: BodyVisualSpec;
-  /** Current earned profit-share tier of the establishment (0..25). */
-  establishmentTier: number;
-  /** Progress toward the next tier, 0..100. */
-  establishmentProgressPct: number;
-  /** Seconds until the establishment reaches the next tier. */
-  establishmentSecondsToNext: number;
-  /** Whether a colony is being established on this body right now. */
-  establishing: boolean;
+  /** The colony build under way on this body, or null when none is. */
+  establishment: ColonyEstablishingView | null;
   /** Active colony on this body, if any (one per body at most). */
   colony: MiningColony | null;
   /** Fired per tap to accelerate the in-progress establishment. */
   onAccelerateColonyBuild?: (comboTier: number) => void;
-  /** Fired to lock in the earned profit-share tier and activate the colony. */
-  onFinishColony?: () => void;
 }
 
 function MoonCountBadge({ moonCount }: { moonCount: number }) {
@@ -138,13 +130,9 @@ export function OrbitingScreen({
   landerNotice,
   scanNotice,
   visualSpec,
-  establishmentTier,
-  establishmentProgressPct,
-  establishmentSecondsToNext,
-  establishing,
+  establishment,
   colony,
   onAccelerateColonyBuild,
-  onFinishColony,
 }: OrbitingScreenProps) {
   return (
     <div className="flex flex-col items-center justify-start gap-4 p-4">
@@ -176,13 +164,10 @@ export function OrbitingScreen({
         </div>
       ) : null}
 
-      {establishing ? (
+      {establishment ? (
         <ColonyEstablishPanel
-          tier={establishmentTier}
-          progressPct={establishmentProgressPct}
-          secondsToNext={establishmentSecondsToNext}
+          build={establishment}
           onAccelerate={onAccelerateColonyBuild ?? noop}
-          onFinish={onFinishColony ?? noop}
         />
       ) : !isScanned ? (
         <PreScanPanel bodyName={bodyName} />

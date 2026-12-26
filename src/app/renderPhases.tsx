@@ -26,7 +26,7 @@ import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScree
 import { SpaceportBankScreen } from '@/components/screens/SpaceportBankScreen';
 import { buildActiveLoanViews, buildBankView } from '@/app/bankView';
 import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
-import { establishmentOf, progressToNextTier } from '@/engine/colony';
+import { colonyStatusView } from '@/engine/colony';
 import { MiningScreen } from '@/components/screens/MiningScreen';
 import { SpaceportJobBoardScreen } from '@/components/contracts/SpaceportJobBoardScreen';
 import { type ProbesView } from '@/lib/probeView';
@@ -264,16 +264,7 @@ export function renderOrbitingBody(
   const scanned = state.scannedBodyIds.includes(bodyId);
   const moonCount = Object.values(bodyById).filter((b) => b.parentBodyId === bodyId).length;
   const colony = state.colonies.find((candidate) => candidate.bodyId === bodyId);
-  let establishmentTier = 0;
-  let establishmentProgressPct = 0;
-  let establishmentSecondsToNext = 0;
-  const establishment = establishmentOf(state, bodyId);
-  if (establishment) {
-    const view = progressToNextTier(establishment);
-    establishmentTier = view.tier;
-    establishmentProgressPct = view.progressPct;
-    establishmentSecondsToNext = view.secondsToNext;
-  }
+  const colonyView = colonyStatusView(state, bodyId);
   return (
     <OrbitingScreen
       visualSpec={selectedBodyVisualSpec(state, body)}
@@ -287,17 +278,13 @@ export function renderOrbitingBody(
               .filter((element): element is PeriodicElement => element !== undefined)
           : []
       }
-      establishmentTier={establishmentTier}
-      establishmentProgressPct={establishmentProgressPct}
-      establishmentSecondsToNext={establishmentSecondsToNext}
-      establishing={establishment !== undefined}
+      establishment={colonyView.kind === 'establishing' ? colonyView : null}
       colony={colony ?? null}
       landerNotice={lostLandingNotice(state, bodyId)}
       scanNotice={lostScanNotice(state, bodyId)}
       onAccelerateColonyBuild={(comboTier) =>
         dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })
       }
-      onFinishColony={() => dispatch({ type: 'FINISH_COLONY', payload: { bodyId } })}
     />
   );
 }

@@ -2,7 +2,12 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { settleLayout } from './helpers/settle';
-import { buildSeedState, firstListedAtSol, getSafeSolBody } from './helpers/universe';
+import {
+  buildSeedState,
+  firstListedAtSol,
+  getFirstNeighborId,
+  getSafeSolBody,
+} from './helpers/universe';
 import { getElementBySymbol } from '../../src/lib/game';
 
 async function waitForHud(page: Page, _expectedCredits: number): Promise<void> {
@@ -239,8 +244,9 @@ test.describe('Real-Screen Accessibility (axe-core) — SPACEPORT_WELCOME', () =
   });
 });
 
-test.describe('Real-Screen Accessibility (axe-core) — IN_TRANSIT (StarTravelScreen)', () => {
+test.describe('Real-Screen Accessibility (axe-core) — IN_TRANSIT (warp readout)', () => {
   test('IN_TRANSIT has no critical/serious WCAG violations', async ({ page }) => {
+    const destination = getFirstNeighborId();
     const seed = buildSeedState({
       gamePhase: 'IN_TRANSIT',
       credits: 100,
@@ -251,10 +257,10 @@ test.describe('Real-Screen Accessibility (axe-core) — IN_TRANSIT (StarTravelSc
       endlessMode: false,
       currentLocationId: 'sol',
       lastSpaceportSystemId: 'sol',
-      activeRoute: ['alpha'],
+      activeRoute: [destination],
       activeHop: {
         fromNodeId: 'sol',
-        toNodeId: 'alpha',
+        toNodeId: destination,
         remainingSeconds: 300,
         energyCost: 5,
       },

@@ -78,7 +78,7 @@ const phaseMarkers: Record<GamePhase, string> = {
   SPACEPORT_MARKET: 'Bid',
   SPACEPORT_JOB_BOARD: 'Available Contracts',
   SPACEPORT_BANK: 'Spaceport Bank',
-  IN_TRANSIT: 'Arrives in',
+  IN_TRANSIT: 'Tap to go faster',
   ORBITING_BODY: 'Sol b',
   LANDED_MINING: 'Element to Mine',
   MINIGAME: 'data-testid="fullscreen-stage"',
