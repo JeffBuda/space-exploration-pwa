@@ -34,6 +34,15 @@ describe('pybotProbeRunner', () => {
     ).toBe(true);
   });
 
+  it('records the instruction trace of a probe turn', () => {
+    const state = stateWithLaunchedProbe();
+    const probe = state.activeProbes[0];
+    createPyBotProbeTurnEvaluator(state, () => 100)(probe, 42);
+    const entry = getPyBotVmLogSnapshot().find((item) => item.entityKind === 'probe');
+    expect(entry?.trace?.length).toBeGreaterThan(0);
+    expect(entry?.trace?.at(-1)?.total).toBe(entry?.instructions);
+  });
+
   it('executes pybot.v1.debug hooks as safe no-ops in-game and logs them to PythonVM', () => {
     const script = [
       'from pybot.v1.debug import breakpoint, watch, dump_memory',

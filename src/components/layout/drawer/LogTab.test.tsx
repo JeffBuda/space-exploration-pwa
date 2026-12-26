@@ -219,6 +219,41 @@ describe('LogTab', () => {
     copy.mockRestore();
   });
 
+  it('opens an instruction trace under the PythonVM filter and copies it with the summary', async () => {
+    const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => {});
+    appendPyBotVmLog(
+      [
+        {
+          elapsedSeconds: 10,
+          entityKind: 'ship',
+          entityId: 'autopylot',
+          instructions: 2,
+          peakStack: 1,
+          allocations: 0,
+          memoryBytes: 0,
+          elapsedMs: 0.1,
+          message: 'AutoPylot tick completed',
+          trace: [
+            { seq: 1, line: 3, col: 5, kind: 'Assign', cost: 1, total: 1 },
+            { seq: 2, line: 3, col: 9, kind: 'Constant', cost: 1, total: 2, result: '7' },
+          ],
+        },
+      ],
+      T0
+    );
+    render(<LogTab logEntries={entries} />);
+    await pickFilter('pythonvm');
+    expect(screen.queryByLabelText('Instruction trace')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show 2 trace entries' }));
+    const trace = screen.getByLabelText('Instruction trace');
+    expect(trace).toHaveTextContent('Assign');
+    expect(trace).toHaveTextContent('-> 7');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Copy Logs' }));
+    expect(copy.mock.calls[0]?.[0]).toContain('  #00002 L3:9');
+    copy.mockRestore();
+  });
+
   it('shows the financial ledger under the Financial filter', async () => {
     const onDismissFinancialAlert = vi.fn();
     render(

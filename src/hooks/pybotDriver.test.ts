@@ -3,6 +3,7 @@ import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { gameReducer } from '@/game/gameReducer';
 import { clearPyBotConsole, getPyBotConsoleSnapshot } from '@/lib/pybotConsole';
+import { clearPyBotVmLog, getPyBotVmLogSnapshot } from '@/lib/pybotVmLog';
 import { checkPyBotScript, runPyBotTrial } from '@/lib/pybotRuntime';
 import { drivePyBot, isPyBotWaiting } from './pybotDriver';
 
@@ -18,6 +19,7 @@ function started(): GameState {
 describe('S8-2: effect-free pybotDriver', () => {
   beforeEach(() => {
     clearPyBotConsole();
+    clearPyBotVmLog();
   });
 
   it('dispatches one atomic PYBOT_STEP when active and due, and writes console output', () => {
@@ -53,6 +55,23 @@ describe('S8-2: effect-free pybotDriver', () => {
         (entry) => entry.kind === 'command' && entry.message.includes('enter_market()')
       )
     ).toBe(true);
+  });
+
+  it('records the instruction trace of a live run in the PythonVM log', () => {
+    const active = gameReducer(started(), {
+      type: 'PYBOT_ACTIVATE',
+      payload: {
+        scriptId: 'trace-test',
+        scriptName: 'Trace Bot',
+        source: 'from pybot.v1 import enter_market\n\ndef main():\n    return enter_market()\n',
+        languageVersion: 1,
+      },
+    });
+    expect(drivePyBot(active, () => undefined, false)).toBe(true);
+    const entry = getPyBotVmLogSnapshot().at(-1);
+    expect(entry?.entityKind).toBe('ship');
+    expect(entry?.trace?.length).toBeGreaterThan(0);
+    expect(entry?.trace?.at(-1)?.total).toBe(entry?.instructions);
   });
 
   it('does not run when waiting or idle', () => {
