@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { userEvent, within } from 'storybook/test';
 import { StarMapCanvas } from '@/components/map/StarMapCanvas';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
+import { stepMapZoom } from './mapZoomPlay';
 
 /**
  * Zoom spreads stars apart; it never inflates text or strokes. Every story renders the same
  * dense cluster (stars 1.5-4 LY apart, so labels crowd at 0.25x) in a fixed iOS or desktop frame
- * and steps the zoom with the real +/- buttons: ~0.25x (zoomed out), the auto-fit scale
+ * and steps the zoom with the map's own controls (the desktop +/- buttons, the phone's slider): ~0.25x (zoomed out), the auto-fit scale
  * (~1x) and 3.0x (zoomed in). Label font sizes and lane strokes are identical in all of them.
  */
 const star = (id: string, name: string, x: number, y: number, o: Partial<StarNode> = {}) =>
@@ -74,6 +74,7 @@ function ZoomDemo({ frame }: ZoomDemoProps) {
         activeRoute={['alpha', 'wolf']}
         mode="edit_route"
         inspectedNodeId={null}
+        unifiedInteraction={frame === 'desktop'}
         onModeChange={() => {}}
         onEditModeNodeTap={() => {}}
         onInfoModeNodeTap={() => {}}
@@ -92,11 +93,11 @@ const meta: Meta<typeof ZoomDemo> = {
 export default meta;
 type Story = StoryObj<typeof ZoomDemo>;
 
-/** Clicks the map's own zoom buttons `steps` times (negative = zoom out). */
+/** Steps the map's own zoom control `steps` times (negative = zoom out). */
 async function stepZoom(canvasElement: HTMLElement, steps: number) {
-  const label = steps < 0 ? 'Zoom out' : 'Zoom in';
-  const button = within(canvasElement).getByRole('button', { name: label });
-  for (let i = 0; i < Math.abs(steps); i++) await userEvent.click(button);
+  for (let i = 0; i < Math.abs(steps); i++) {
+    await stepMapZoom(canvasElement, steps < 0 ? 'out' : 'in');
+  }
 }
 
 const story = (frame: Frame, zoomSteps: number, description: string): Story => ({

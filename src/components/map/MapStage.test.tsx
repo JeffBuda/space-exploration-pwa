@@ -7,6 +7,7 @@ import type { RouteSheetView } from '@/lib/routeSheetView';
 import { deepFreeze } from '@/test/deepFreeze';
 import { SHEET_GUTTER_CLASS } from '@/lib/sheetDock';
 import { recenterShip, stubPointerEvents } from '@/test/mapDom';
+import { zoomMap } from '@/test/mapZoom';
 import { richSystem, starMapDetail } from '@/test/mapDetailFixture';
 import { MapStage, type MapStageProps } from './MapStage';
 
@@ -491,7 +492,7 @@ describe('MapStage deep zoom', () => {
   function zoomToDeep() {
     for (let i = 0; i < 40; i++) {
       if (screen.getByTestId('star-map-canvas').getAttribute('data-zoom-tier') === 'deep') return;
-      fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+      zoomMap('in');
     }
   }
 

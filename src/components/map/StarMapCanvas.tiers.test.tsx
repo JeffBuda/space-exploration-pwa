@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { MAP_READOUT_MAX_ELEMENTS, type StarMapDetail } from '@/lib/mapDetail';
 import { recenterShip, stubPointerEvents } from '@/test/mapDom';
+import { zoomMap } from '@/test/mapZoom';
 import { bodyDetail, richSystem, starMapDetail, systemDetail } from '@/test/mapDetailFixture';
 import { StarMapCanvas } from './StarMapCanvas';
 
@@ -69,10 +70,10 @@ function renderMap(detail?: StarMapDetail, piratedEdgeIds: string[] = []) {
 }
 
 const zoomIn = (times: number) => {
-  for (let i = 0; i < times; i++) fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+  for (let i = 0; i < times; i++) zoomMap('in');
 };
 const zoomOut = (times: number) => {
-  for (let i = 0; i < times; i++) fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+  for (let i = 0; i < times; i++) zoomMap('out');
 };
 const tier = () => screen.getByTestId('star-map-canvas').getAttribute('data-zoom-tier');
 /** Zoom until the canvas reports `target`; each step is 1.25x so this lands inside the tier. */

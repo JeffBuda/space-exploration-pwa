@@ -1,13 +1,8 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { FLOATING_SURFACE_CLASS } from '@/lib/floatingSurface';
+import { formatZoom } from '@/lib/mapZoomScale';
 import { cn } from '@/lib/utils';
-
-/** One decimal, or enough places that a far-out zoom never reads as 0.0x. */
-function formatZoom(scale: number): string {
-  if (scale >= 0.1) return scale.toFixed(1);
-  return scale >= 0.01 ? scale.toFixed(2) : scale.toFixed(4);
-}
 
 export interface ZoomControlsProps {
   scale: number;
