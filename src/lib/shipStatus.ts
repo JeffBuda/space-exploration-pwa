@@ -12,8 +12,6 @@ export interface ShipStatusView {
   readonly place: string;
   /** Commands on offer from here. */
   readonly canDo: readonly string[];
-  /** Commands that wait until the ship is somewhere else, each with where. */
-  readonly notFromHere: readonly string[];
   /** What charting a course does from here. */
   readonly chartNote: string;
 }
@@ -57,12 +55,6 @@ function hubStatus(state: ShipStatusSource): ShipStatusView {
       'Probes',
       'Begin Transit',
     ],
-    notFromHere: [
-      system?.hasSpaceport
-        ? 'Trade, jobs and loans: dock at the Spaceport'
-        : 'Trade: this system has no Spaceport',
-      'Mining: orbit and land on a scanned body',
-    ],
     chartNote: CHART_ANYWHERE,
   };
 }
@@ -73,7 +65,6 @@ function dockedStatus(state: ShipStatusSource): ShipStatusView {
     tone: 'neutral',
     place: `${nameOfSystem(state, state.currentLocationId)} Spaceport`,
     canDo: ['Market', 'Job Board', 'Bank', 'Undock', 'Begin Transit'],
-    notFromHere: ['Orbit and mining: undock first'],
     chartNote: `${CHART_ANYWHERE} Begin Transit undocks for you.`,
   };
 }
@@ -86,7 +77,6 @@ function orbitStatus(state: ShipStatusSource): ShipStatusView {
     tone: 'neutral',
     place: bodyPlace(state),
     canDo: [scanned ? 'Land' : 'Scan', 'Establish Colony', 'Back to System', 'Begin Transit'],
-    notFromHere: ['Trade: dock at a Spaceport'],
     chartNote: `${CHART_ANYWHERE} Begin Transit leaves orbit for you.`,
   };
 }
@@ -102,7 +92,6 @@ function landedStatus(state: ShipStatusSource): ShipStatusView {
       'Take Off',
       ...(canDepart(state) ? ['Begin Transit'] : []),
     ],
-    notFromHere: ['Trade: dock at a Spaceport'],
     chartNote: canDepart(state)
       ? `${CHART_ANYWHERE} Begin Transit takes off for you.`
       : `${CHART_ANYWHERE} Take off first: leaving now would forfeit the colony build.`,
@@ -120,9 +109,6 @@ function warpStatus(state: ShipStatusSource, ambushed: boolean): ShipStatusView 
     tone: ambushed ? 'danger' : 'neutral',
     place: `${from} → ${to}`,
     canDo: ambushed ? ['Continue Transit'] : ['Speed up'],
-    notFromHere: [
-      ambushed ? 'Everything else: continue transit first' : 'Scan, orbit and dock: arrive first',
-    ],
     chartNote: `Your onward course starts from ${to}. ${CHART_ANYWHERE}`,
   };
 }

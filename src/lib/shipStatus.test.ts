@@ -8,14 +8,13 @@ const at = (overrides: Partial<GameState>): GameState => ({ ...base, ...override
 const solBody = (base.universeBodies.sol ?? [])[0];
 
 describe('describeShipStatus', () => {
-  it('says the ship is in a star system, offers a scan until it is done, and explains what waits', () => {
+  it('says the ship is in a star system and offers a scan until it is done', () => {
     const unscanned = describeShipStatus(
       at({ gamePhase: 'STAR_SYSTEM_HUB', scannedSystemIds: [] })
     );
     expect(unscanned?.label).toBe('In star system');
     expect(unscanned?.place).toMatch(/unscanned/);
     expect(unscanned?.canDo).toContain('Scan System');
-    expect(unscanned?.notFromHere.join(' ')).toMatch(/dock at the Spaceport/);
     const scanned = describeShipStatus(
       at({ gamePhase: 'STAR_SYSTEM_HUB', scannedSystemIds: ['sol'] })
     );
@@ -23,12 +22,11 @@ describe('describeShipStatus', () => {
     expect(scanned?.canDo).toContain('Back to Spaceport');
   });
 
-  it('names a system with no Spaceport as unable to trade', () => {
+  it('offers no way back to a Spaceport in a system without one', () => {
     const portless = Object.values(base.universeNodes).find((node) => !node.hasSpaceport);
     const status = describeShipStatus(
       at({ gamePhase: 'STAR_SYSTEM_HUB', currentLocationId: portless?.id ?? 'sol' })
     );
-    expect(status?.notFromHere.join(' ')).toMatch(/no Spaceport/);
     expect(status?.canDo).not.toContain('Back to Spaceport');
   });
 
