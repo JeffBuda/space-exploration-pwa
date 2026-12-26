@@ -124,6 +124,31 @@ function findEdge(
   );
 }
 
+/**
+ * First hop of `[anchor, ...route]` that has no direct charted edge, or null when
+ * the whole chain is charted. Used to keep edit-mode selections honest even when
+ * the incoming route is already broken (it should never be in production, but the
+ * fuzz harness feeds arbitrary routes).
+ */
+function firstUnchartedHop(
+  anchor: string,
+  route: readonly string[],
+  edges: readonly RouteEdge[]
+): { readonly fromId: string; readonly toId: string } | null {
+  const chain = [anchor, ...route];
+  const brokenIndex = chain.findIndex(
+    (id, i) => i > 0 && findEdge(edges, chain[i - 1], id) === undefined
+  );
+  if (brokenIndex === -1) return null;
+  return { fromId: chain[brokenIndex - 1], toId: chain[brokenIndex] };
+}
+
+function editModeRouteError(nodes: Record<string, StarNode>, fromId: string, toId: string): string {
+  const fromName = lookup(nodes, fromId)?.name ?? fromId;
+  const toName = lookup(nodes, toId)?.name ?? toId;
+  return `No direct charted hyperlane from ${fromName} to ${toName}. Tap a system connected to ${fromName}.`;
+}
+
 /** Trip distance between two nodes in light-years (their map distance converted to travel LY). */
 export function computeDistanceLY(a: StarNode, b: StarNode): number {
   return Math.round(travelLyFromMapLy(Math.hypot(a.x - b.x, a.y - b.y)) * 10) / 10;
@@ -304,7 +329,14 @@ export function selectNodeInEditMode(input: EditModeSelectionInput): EditModeSel
   if (existingIndex !== -1) {
     // Tail tap pops it; an earlier tap keeps everything up to and including it.
     const keepCount = existingIndex === activeRoute.length - 1 ? existingIndex : existingIndex + 1;
-    return { activeRoute: activeRoute.slice(0, keepCount), error: null };
+    const truncated = activeRoute.slice(0, keepCount);
+    const broken = firstUnchartedHop(currentLocationId, truncated, edges);
+    if (broken !== null) {
+      // The kept prefix is not anchored to the current location: leave the route
+      // untouched and report the broken hop instead of accepting a broken chain.
+      return { activeRoute, error: editModeRouteError(nodes, broken.fromId, broken.toId) };
+    }
+    return { activeRoute: truncated, error: null };
   }
 
   const tailId = activeRoute.length > 0 ? activeRoute[activeRoute.length - 1] : currentLocationId;
@@ -316,7 +348,14 @@ export function selectNodeInEditMode(input: EditModeSelectionInput): EditModeSel
       error: `No direct charted hyperlane from ${tailName} to ${name}. Tap a system connected to ${tailName}.`,
     };
   }
-  return { activeRoute: [...activeRoute, tappedNodeId], error: null };
+  const extended = [...activeRoute, tappedNodeId];
+  const broken = firstUnchartedHop(currentLocationId, extended, edges);
+  if (broken !== null) {
+    // The tail connects, but an earlier hop of the incoming route is already
+    // uncharted: leave the route untouched rather than extending a broken chain.
+    return { activeRoute, error: editModeRouteError(nodes, broken.fromId, broken.toId) };
+  }
+  return { activeRoute: extended, error: null };
 }
 
 // ── Route summary ────────────────────────────────────────────────────────

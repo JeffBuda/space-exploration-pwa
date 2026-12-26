@@ -278,6 +278,26 @@ describe('selectNodeInEditMode', () => {
     expect(result.error).toBeNull();
   });
 
+  it('rejects truncating to a prefix that is not charted from the anchor', () => {
+    // Z is unreachable from A. Tapping Z keeps the prefix [Z], which has no
+    // charted hop from A, so the route is left unchanged with an error.
+    const input = { ...baseInput(), activeRoute: ['Z', 'B'] };
+    const result = selectNodeInEditMode({ ...input, tappedNodeId: 'Z' });
+    expect(result.activeRoute).toEqual(['Z', 'B']);
+    expect(result.error).toMatch(/No direct charted hyperlane from A to Z/);
+    expect(input.activeRoute).toEqual(['Z', 'B']);
+  });
+
+  it('rejects appending a connected node when an earlier hop is uncharted', () => {
+    // Z is unreachable from A, but B-C is charted. The tail connects, yet the
+    // chain A -> Z -> B -> C is broken at A -> Z, so nothing changes.
+    const input = { ...baseInput(), activeRoute: ['Z', 'B'] };
+    const result = selectNodeInEditMode({ ...input, tappedNodeId: 'C' });
+    expect(result.activeRoute).toEqual(['Z', 'B']);
+    expect(result.error).toMatch(/No direct charted hyperlane from A to Z/);
+    expect(input.activeRoute).toEqual(['Z', 'B']);
+  });
+
   it('sanitizes a route that repeats the origin before applying the tap', () => {
     const result = selectNodeInEditMode({
       ...baseInput(),
