@@ -47,7 +47,6 @@ export function DeckBody(props: DeckBodyProps) {
   return (
     <DesktopDeck
       desktop={desktop}
-      nextStrip={props.nextStrip}
       helpAlert={props.helpAlert}
       actionDock={props.actionDock}
       side={<SidePane renderPanel={renderPanel} desktop={desktop} />}

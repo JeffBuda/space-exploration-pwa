@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 import { type HelpSlotProps } from '@/components/layout/HelpSlot';
+import type { NextStepProps } from '@/components/layout/NextStepPill';
 import { DockSettleScope } from '@/components/layout/DockSettleScope';
 import type { HudStats } from '@/lib/hudStats';
 import type { AutoPylotHudModel } from '@/lib/autopylotHud';
@@ -49,6 +50,8 @@ export interface ScreenProps extends HelpSlotProps {
   hudTitle?: string;
   /** Registry guidance for the HUD `Help` pill; falls back to generic guidance when omitted. */
   screenHelp?: ScreenHelpContent;
+  /** The next step behind the HUD `Next?` pill. Omit to hide the pill (install gate, or switched off in the Game menu). */
+  nextStrip?: NextStepProps;
   /** Tutorial mode: opens the screen's help on arrival until the player marks it understood. */
   tutorial?: ScreenTutorial;
   /** Current location / system name for the Top HUD */
@@ -228,6 +231,7 @@ export function Screen(props: ScreenProps) {
         screenHelp={props.screenHelp ?? SCREEN_HELP_CONTENT.fallback}
         tutorial={props.tutorial}
         tabHelp={tabHelp}
+        nextStrip={props.nextStrip}
       />
       {/* The row stays on every chrome mode, so AutoPylot can be stopped from any screen. */}
       <AutoPylotHudRow model={keyboardOpen ? undefined : props.autopylot} />
@@ -238,7 +242,6 @@ export function Screen(props: ScreenProps) {
         desktop={desktop}
         hideDrawer={hideDrawer}
         covered={covered}
-        nextStrip={props.nextStrip}
         helpAlert={props.helpAlert}
         actionDock={
           props.actionDock ? <DockSettleScope>{props.actionDock}</DockSettleScope> : undefined

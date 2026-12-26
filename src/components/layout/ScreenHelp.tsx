@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CircleHelp } from 'lucide-react';
-import { ActionButton } from '@/components/elements/ActionButton';
+import { HudPillButton } from '@/components/elements/HudPillButton';
 import type { ScreenHelpContent } from '@/lib/screenHelpContent';
 import { HelpDialog, type HelpTutorialAck } from './HelpDialog';
 import { StarBotCommandExamples } from './StarBotCommandExamples';
@@ -107,20 +107,14 @@ export function ScreenHelpButton({
   const isScreenGuidance = shown === null;
   return (
     <>
-      <ActionButton
-        variant="ghost"
-        size="sm"
+      <HudPillButton
+        icon={CircleHelp}
+        label="Help"
         data-testid="hud-help-button"
         aria-label="Help"
         aria-haspopup="dialog"
-        className="-my-2 min-w-[44px] shrink-0 px-1"
         onClick={openHelp}
-      >
-        <span className="flex h-6 items-center gap-1 rounded-full bg-muted px-2 text-label font-medium whitespace-nowrap text-foreground">
-          <CircleHelp aria-hidden="true" className="h-3.5 w-3.5" />
-          Help
-        </span>
-      </ActionButton>
+      />
       <HelpDialog
         open={open}
         onOpenChange={onOpenChange}

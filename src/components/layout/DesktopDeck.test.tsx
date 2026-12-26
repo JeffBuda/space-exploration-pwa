@@ -29,7 +29,6 @@ describe('DesktopDeck', () => {
     return render(
       <DesktopDeck
         desktop={desktop}
-        nextStrip={{ title: 'Scan Cantor b', detail: 'New: Fe' }}
         actionDock={<ActionButton>Dock</ActionButton>}
         rail={<div data-testid="rail">rail</div>}
         side={<div data-testid="side">side</div>}

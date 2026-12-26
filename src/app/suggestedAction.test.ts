@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ObjectiveStripProps } from '@/components/elements/ObjectiveStrip';
+import type { NextStepProps } from '@/components/layout/NextStepModal';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { deliveryItem } from '@/test/deliveryItem';
@@ -12,7 +12,7 @@ const hub = (overrides: Partial<GameState> = {}): GameState => ({
   ...overrides,
 });
 
-const strip = (over: Partial<ObjectiveStripProps> = {}): ObjectiveStripProps => ({
+const strip = (over: Partial<NextStepProps> = {}): NextStepProps => ({
   title: 'Scan Aster I',
   detail: 'New: Fe',
   onPress: vi.fn(),

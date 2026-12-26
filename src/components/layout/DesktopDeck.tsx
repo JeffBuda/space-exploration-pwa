@@ -22,7 +22,6 @@ export interface DesktopDeckProps extends HelpSlotProps {
  */
 export function DesktopDeck({
   children,
-  nextStrip,
   helpAlert,
   actionDock,
   rail,
@@ -46,7 +45,7 @@ export function DesktopDeck({
         >
           {children}
         </ScrollRegion>
-        <HelpSlot nextStrip={nextStrip} helpAlert={helpAlert} />
+        <HelpSlot helpAlert={helpAlert} />
         {actionDock ? (
           <div
             data-testid="screen-action-dock"
