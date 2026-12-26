@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { scaleOf, stubPointerEvents, translateOf } from '@/test/mapDom';
 import { StarMapCanvas } from './StarMapCanvas';
+import { MAP_ZOOM_TIER_START } from '@/lib/mapZoomTier';
 import { MAP_LABEL_FONT_PX } from './StarNodeLabel';
 
 const node = (id: string, x: number, extra: Partial<StarNode> = {}): StarNode => ({
@@ -255,12 +256,91 @@ describe.each([
     expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
   });
 
+  it('one ship button: re-centres first, then zooms to the system orbit, then rests', () => {
+    const button = () => screen.getByTestId('ship-focus-button');
+    expect(button()).toHaveAttribute('data-step', 'recenter');
+    const zoomBefore = zoomNow();
+    fireEvent.click(button());
+    expect(zoomNow()).toBeCloseTo(zoomBefore, 3);
+    expect(starX('SOL')).toBeCloseTo(viewport.width / 2, 0);
+    expect(button()).toHaveAccessibleName('Zoom to system orbit');
+    fireEvent.click(button());
+    expect(zoomNow()).toBeGreaterThanOrEqual(MAP_ZOOM_TIER_START.deep - 0.001);
+    expect(starX('SOL')).toBeCloseTo(viewport.width / 2, 0);
+    expect(button()).toHaveAccessibleName('Ship centered');
+    expect(button()).toBeDisabled();
+  });
+
+  it('panning the ship off centre wakes the ship button up again', () => {
+    const button = () => screen.getByTestId('ship-focus-button');
+    fireEvent.click(button());
+    fireEvent.click(button());
+    expect(button()).toHaveAttribute('data-step', 'locked');
+    fireEvent.pointerDown(viewportEl(), { pointerId: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(viewportEl(), { pointerId: 1, clientX: 60, clientY: 100 });
+    fireEvent.pointerUp(viewportEl(), { pointerId: 1 });
+    expect(button()).toHaveAttribute('data-step', 'recenter');
+  });
+
   it('Re-center Ship still works after zooming in', () => {
     goToZoom(2);
     const zoomed = zoomNow();
     fireEvent.click(screen.getByRole('button', { name: /Re-center Ship/ }));
     expect(zoomNow()).toBeCloseTo(zoomed, 3);
     expect(starX('SOL')).toBeCloseTo(viewport.width / 2, 0);
+  });
+});
+
+describe('Star Map ship button across a resize', () => {
+  let resize: (size: Viewport) => void = () => {};
+  const button = () => screen.getByTestId('ship-focus-button');
+  const solY = () => translateOf(star('SOL')).y;
+
+  beforeEach(() => {
+    const callbacks: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly cb: ResizeObserverCallback) {
+          callbacks.push(cb);
+        }
+        observe() {
+          this.cb([{ contentRect: IOS } as ResizeObserverEntry], this);
+        }
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+    resize = (size) =>
+      act(() => {
+        callbacks.forEach((cb) => {
+          cb([{ contentRect: size } as ResizeObserverEntry], {} as ResizeObserver);
+        });
+      });
+    stubPointerEvents();
+    renderMap(IOS.width);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps a centred ship centred when the map grows or shrinks, so the button stays at rest', () => {
+    fireEvent.click(button());
+    fireEvent.click(button());
+    expect(button()).toHaveAttribute('data-step', 'locked');
+    resize({ width: IOS.width, height: 700 });
+    expect(solY()).toBeCloseTo(700 * 0.45, 0);
+    expect(button()).toHaveAttribute('data-step', 'locked');
+  });
+
+  it('leaves a view the player panned away alone when the map resizes', () => {
+    fireEvent.click(button());
+    fireEvent.click(button());
+    fireEvent.pointerDown(viewportEl(), { pointerId: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(viewportEl(), { pointerId: 1, clientX: 100, clientY: 160 });
+    fireEvent.pointerUp(viewportEl(), { pointerId: 1 });
+    const before = solY();
+    resize({ width: IOS.width, height: 700 });
+    expect(solY()).toBeCloseTo(before, 3);
+    expect(button()).toHaveAttribute('data-step', 'recenter');
   });
 });
 

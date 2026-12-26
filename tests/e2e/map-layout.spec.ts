@@ -6,6 +6,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { showStarMap } from './helpers/drawer';
 import { hubSeed } from './helpers/phaseScenarios';
+import { recenterShip, zoomOutToSector } from './helpers/mapView';
 
 const MIN_LABEL_PX = 12;
 const MIN_TOUCH_PX = 44;
@@ -34,8 +35,14 @@ test.describe('Star Map layout (iOS portrait 390x844)', () => {
     await openMap(page);
     const viewport = await boxOf(page, 'star-map-viewport');
     const canvas = page.getByTestId('star-map-canvas');
-    for (const name of ['Edit', 'View', 'Zoom out', 'Zoom in', 'Re-center Ship']) {
-      const box = await canvas.getByRole('button', { name, exact: true }).boundingBox();
+    const controls = [
+      ...['Edit', 'View', 'Zoom out', 'Zoom in'].map(
+        (name) => [name, canvas.getByRole('button', { name, exact: true })] as const
+      ),
+      ['Ship focus', canvas.getByTestId('ship-focus-button')] as const,
+    ];
+    for (const [name, control] of controls) {
+      const box = await control.boundingBox();
       if (!box) throw new Error(`${name} has no bounding box`);
       expect(box.y + box.height, `${name} clears the stars`).toBeLessThanOrEqual(viewport.y + 0.5);
       expect(box.width, `${name} width`).toBeGreaterThanOrEqual(MIN_TOUCH_PX - 0.5);
@@ -44,13 +51,30 @@ test.describe('Star Map layout (iOS portrait 390x844)', () => {
     }
   });
 
-  test('Edit, View, zoom, orbit and re-center share one row', async ({ page }) => {
+  test('zooming to the system orbit leaves the ship button at rest, though the dock row resizes the map', async ({
+    page,
+  }) => {
+    await openMap(page);
+    const button = page.getByTestId('star-map-canvas').getByTestId('ship-focus-button');
+    await zoomOutToSector(page);
+    await recenterShip(page);
+    await expect(button).toHaveAttribute('data-step', 'orbit');
+    await button.click();
+    await expect(button).toHaveAttribute('data-step', 'locked');
+    await expect(button).toBeDisabled();
+  });
+
+  test('Edit, View, zoom and the ship button share one row', async ({ page }) => {
     await openMap(page);
     const canvas = page.getByTestId('star-map-canvas');
-    const names = ['Edit', 'View', 'Zoom out', 'Zoom in', 'Zoom to system orbit', 'Re-center Ship'];
+    const names = ['Edit', 'View', 'Zoom out', 'Zoom in', 'Ship focus'];
     const centres: number[] = [];
     for (const name of names) {
-      const box = await canvas.getByRole('button', { name, exact: true }).boundingBox();
+      const control =
+        name === 'Ship focus'
+          ? canvas.getByTestId('ship-focus-button')
+          : canvas.getByRole('button', { name, exact: true });
+      const box = await control.boundingBox();
       if (!box) throw new Error(`${name} has no bounding box`);
       centres.push(box.y + box.height / 2);
     }

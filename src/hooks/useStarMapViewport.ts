@@ -11,7 +11,10 @@ import {
 } from 'react';
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { StarNode, ViewportTransform } from '@/engine/mapTypes';
+import { useMapPointerGestures } from '@/hooks/useMapPointerGestures';
 import { MAP_ZOOM_TIER_START } from '@/lib/mapZoomTier';
+import { centerOnPoint, shipFocusStepFor, type ShipFocusStep } from '@/lib/shipFocus';
+import { useKeepShipCentred } from '@/hooks/useKeepShipCentred';
 import { sheetWidthPx } from '@/lib/sheetDock';
 import {
   clampZoom,
@@ -55,8 +58,10 @@ export interface StarMapViewportApi {
   showLabels: boolean;
   /** Minimum touch target edge in screen px (never zoom-scaled). */
   hitSlopSize: number;
-  /** Re-center the viewport on the ship. */
-  recenterOnShip: () => void;
+  /** What the ship-focus button does next: re-center, zoom to the system orbit, or nothing left to do. */
+  shipFocusStep: ShipFocusStep;
+  /** Take the next step toward the ship (see `shipFocusStep`). */
+  focusShip: () => void;
   /** Zoom out until every known star is on screen, however far apart the map draws them. */
   fitChart: () => void;
   /** Lowest zoom the player can reach: never above `MIN_MAP_ZOOM`, and low enough to fit the whole known chart. */
@@ -80,7 +85,6 @@ export interface StarMapViewportApi {
 
 /** Initial viewport size used before the container is measured. */
 const INITIAL_VIEWPORT_SIZE = { width: 390, height: 560 };
-const TAP_TOLERANCE_PX = 8;
 /** Extra auto-fit margin so star labels (half-width / below the core) are never clipped. */
 const FIT_LABEL_ALLOWANCE_PX = { x: 64, y: 56 } as const;
 
@@ -186,11 +190,6 @@ function defaultFraming(
   return clampScale(framed);
 }
 
-/** Transform that puts canvas point `focus` at the horizontal centre / 45% height of the viewport. */
-function centerOnPoint(focus: Point, scale: number, size: ViewportSize): ViewportTransform {
-  return { x: size.width / 2 - focus.x * scale, y: size.height * 0.45 - focus.y * scale, scale };
-}
-
 /** Centres `focus` at least at the deep tier, where a system's bodies and moons are tappable. */
 function deepFraming(focus: Point, scale: number, size: ViewportSize): ViewportTransform {
   return clampScale(centerOnPoint(focus, Math.max(scale, MAP_ZOOM_TIER_START.deep), size));
@@ -239,6 +238,7 @@ export function useStarMapViewport({
     const node = lookup(nodes, currentLocationId);
     return shipFocus ?? (node ? { x: lyToCanvasPx(node.x), y: lyToCanvasPx(node.y) } : null);
   }, [nodes, currentLocationId, shipFocus]);
+  useKeepShipCentred(transform, shipPoint, visibleSize, setTransform);
   const [dockedSeen, setDockedSeen] = useState(sheetDocked);
   if (dockedSeen !== sheetDocked) {
     setDockedSeen(sheetDocked);
@@ -251,10 +251,6 @@ export function useStarMapViewport({
     shipFocusRef.current = shipFocus;
     frameSystemIdRef.current = frameSystemId;
   }, [shipFocus, frameSystemId]);
-  const activePointers = useRef(new Map<number, { x: number; y: number }>());
-  const capturedPointers = useRef(new Set<number>());
-  const lastPinchDist = useRef<number | null>(null);
-  const pointerMovedDistance = useRef<number>(0);
 
   // ── Re-center on ship ──────────────────────────────────────────────────
   const recenterOnShip = useCallback(() => {
@@ -285,6 +281,16 @@ export function useStarMapViewport({
     },
     [nodes, transform.scale, visibleSize]
   );
+
+  const shipFocusStep = useMemo(() => {
+    const centred = shipPoint ? centerOnPoint(shipPoint, transform.scale, visibleSize) : null;
+    return shipFocusStepFor(transform, centred, shipFocus === null);
+  }, [transform, shipPoint, visibleSize, shipFocus]);
+
+  const focusShip = useCallback(() => {
+    if (shipFocusStep === 'recenter') recenterOnShip();
+    else if (shipFocusStep === 'orbit') focusSystem(currentLocationId);
+  }, [shipFocusStep, recenterOnShip, focusSystem, currentLocationId]);
 
   // Arriving at (or returning to) a system frames it, in the render that shows the new place.
   const [framedId, setFramedId] = useState(frameSystemId);
@@ -369,58 +375,18 @@ export function useStarMapViewport({
   const projection = useMemo(() => createProjection(transform), [transform]);
 
   // ── Pointer handlers ───────────────────────────────────────────────────
-  const handlePointerDown = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
-    activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    pointerMovedDistance.current = 0;
-  }, []);
-
-  const handlePointerMove = useCallback(
-    (e: ReactPointerEvent<HTMLDivElement>) => {
-      if (!activePointers.current.has(e.pointerId)) return;
-      const prev = activePointers.current.get(e.pointerId);
-      if (!prev) return;
-      const dx = e.clientX - prev.x;
-      const dy = e.clientY - prev.y;
-      pointerMovedDistance.current += Math.hypot(dx, dy);
-      activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-      // Capture the pointer only once a real pan/pinch gesture is detected.
-      // Capturing on pointerdown would redirect the synthesized `click` to the
-      // container and prevent node taps from selecting a system.
-      if (
-        pointerMovedDistance.current > TAP_TOLERANCE_PX &&
-        !capturedPointers.current.has(e.pointerId)
-      ) {
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-        capturedPointers.current.add(e.pointerId);
-      }
-
-      if (pointerMovedDistance.current > TAP_TOLERANCE_PX) setUserMoved(true);
-      if (activePointers.current.size === 1) {
-        setTransform((t) => clampScale({ ...t, x: t.x + dx, y: t.y + dy }, minZoom));
-      } else if (activePointers.current.size === 2) {
-        const pts = Array.from(activePointers.current.values());
-        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        if (lastPinchDist.current !== null && lastPinchDist.current > 0) {
-          const factor = dist / lastPinchDist.current;
-          const mid = localPoint((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
-          setTransform((t) => zoomAround(t, t.scale * factor, mid, minZoom));
-        }
-        lastPinchDist.current = dist;
-      }
-    },
-    [localPoint, minZoom]
+  const onPan = useCallback(
+    (dx: number, dy: number) =>
+      setTransform((t) => clampScale({ ...t, x: t.x + dx, y: t.y + dy }, minZoom)),
+    [minZoom]
   );
-
-  const handlePointerUp = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
-    activePointers.current.delete(e.pointerId);
-    capturedPointers.current.delete(e.pointerId);
-    if (activePointers.current.size < 2) {
-      lastPinchDist.current = null;
-    }
-  }, []);
-
-  const shouldIgnoreTap = useCallback(() => pointerMovedDistance.current > TAP_TOLERANCE_PX, []);
+  const onPinch = useCallback(
+    (factor: number, anchor: MapPoint) =>
+      setTransform((t) => zoomAround(t, t.scale * factor, anchor, minZoom)),
+    [minZoom]
+  );
+  const onMoved = useCallback(() => setUserMoved(true), []);
+  const gestures = useMapPointerGestures({ localPoint, onPan, onPinch, onMoved });
 
   return {
     containerRef,
@@ -429,15 +395,13 @@ export function useStarMapViewport({
     projection,
     showLabels,
     hitSlopSize,
-    recenterOnShip,
+    shipFocusStep,
+    focusShip,
     fitChart,
     minZoom,
     focusSystem,
     zoomBy,
     handleWheel,
-    handlePointerDown,
-    handlePointerMove,
-    handlePointerUp,
-    shouldIgnoreTap,
+    ...gestures,
   };
 }

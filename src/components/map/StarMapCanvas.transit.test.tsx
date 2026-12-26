@@ -92,6 +92,20 @@ describe('StarMapCanvas transit framing', () => {
     expect(markerX()).toBeCloseTo(200, 0);
   });
 
+  it('never offers the system orbit mid-lane: it re-centres, then rests', () => {
+    renderCanvas(transit);
+    const button = screen.getByTestId('ship-focus-button');
+    expect(button).toHaveAttribute('data-step', 'locked');
+    const canvas = screen.getByTestId('star-map-viewport');
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 140, clientY: 100 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(button).toHaveAttribute('data-step', 'recenter');
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('data-step', 'locked');
+    expect(markerX()).toBeCloseTo(200, 0);
+  });
+
   it('Re-center Ship targets the origin star when parked (limited by the pan bounds)', () => {
     renderCanvas(null);
     const fitX = starX(SOL);
