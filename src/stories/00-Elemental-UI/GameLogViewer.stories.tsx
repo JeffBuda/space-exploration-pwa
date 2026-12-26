@@ -48,3 +48,17 @@ type Story = StoryObj<typeof GameLogViewer>;
 export const _01_EngineRun: Story = { name: '01_EngineRun' };
 
 export const _02_Empty: Story = { name: '02_Empty', args: { transitions: [] } };
+
+export const _03_ExtraFilter: Story = {
+  name: '03_ExtraFilter',
+  args: {
+    extraFilters: [
+      {
+        value: 'pythonvm',
+        label: 'PythonVM',
+        content: <p className="p-2 text-label">Trial run: ok · 469 instructions</p>,
+        copyText: 'Trial run: ok · 469 instructions',
+      },
+    ],
+  },
+};

@@ -267,6 +267,7 @@ export function runPyBotTrial(
         return after !== state;
       },
       callable: isRegistryCallable,
+      vmOptions: { trace: true },
     },
     jsonToValue(runnerState.memory),
     runnerState.rng
@@ -295,6 +296,7 @@ export function runPyBotTrial(
         memoryBytes,
         elapsedMs,
         faultKind: report.outcome.status === 'raised' ? report.outcome.error.kind : undefined,
+        trace: report.trace,
         message:
           report.outcome.status === 'raised'
             ? `Trial fault ${report.outcome.error.kind} (${report.usage.instructions} ops, ${elapsedMs}ms)`

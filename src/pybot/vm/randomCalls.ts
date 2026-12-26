@@ -24,7 +24,7 @@ export function callRandom(
   args: readonly Value[],
   span: Span
 ): Step<Value> {
-  const precheck = spend(state, span, DRAW_COST * minimumDraws(name, args));
+  const precheck = spend(state, span, DRAW_COST * minimumDraws(name, args), `draw ${name}`);
   if (!precheck.ok) {
     return precheck;
   }
@@ -40,7 +40,7 @@ export function callRandom(
 }
 
 function settleDraws(state: VmState, name: string, result: RandomResult, span: Span): Step<Value> {
-  const charged = spend(state, span, DRAW_COST * result.draws);
+  const charged = spend(state, span, DRAW_COST * result.draws, `draw ${name}`);
   if (!charged.ok) {
     return charged;
   }
@@ -76,7 +76,8 @@ function shuffleNamedList(
   if (!current.ok) {
     return failure(place.state, current.error);
   }
-  const precheck = spend(place.state, span, DRAW_COST * minimumDraws(name, [current.value]));
+  const draws = DRAW_COST * minimumDraws(name, [current.value]);
+  const precheck = spend(place.state, span, draws, `draw ${name}`);
   if (!precheck.ok) {
     return precheck;
   }
@@ -84,7 +85,7 @@ function shuffleNamedList(
   if (!outcome.ok) {
     return failure(place.state, outcome.error);
   }
-  const charged = spend(place.state, span, DRAW_COST * outcome.value.draws);
+  const charged = spend(place.state, span, DRAW_COST * outcome.value.draws, `draw ${name}`);
   if (!charged.ok) {
     return charged;
   }

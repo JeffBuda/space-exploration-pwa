@@ -36,7 +36,7 @@ export function callIsLegalAction(state: VmState, args: readonly Value[], span: 
       errorAt('NotYetSupported', `${IS_LEGAL_ACTION}() needs the game host`, span)
     );
   }
-  const charged = spend(state, span, IS_LEGAL_ACTION_COST);
+  const charged = spend(state, span, IS_LEGAL_ACTION_COST, `query ${IS_LEGAL_ACTION}`);
   if (!charged.ok) {
     return charged;
   }

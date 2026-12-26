@@ -12,6 +12,7 @@ import {
 } from './debugTypes';
 import { errorAt, type PyError } from './errors';
 import { evalExpr } from './expressions';
+import { EMPTY_TRACE, finishTrace, type InstructionRecord } from './instructionTrace';
 import { emptyMemory, memoryByteSize } from './memory';
 import { seededRandom, type RandomState } from './random/mersenne';
 import { runBlock } from './statements';
@@ -43,6 +44,8 @@ export interface RunReport {
   readonly console: readonly string[];
   readonly logs: readonly ProbeLogLine[];
   readonly debugEvents: readonly DebugEvent[];
+  /** Every metered charge in order, up to the fault or return. Empty unless the run set `VmOptions.trace`. */
+  readonly trace: readonly InstructionRecord[];
   readonly random: RandomState;
   readonly memory: Value;
   readonly usage: Usage;
@@ -121,6 +124,7 @@ function initialState(config: RunConfig, random: RandomState, memory: Value): Vm
     debugMode: options?.debugMode ?? 'noop',
     debugConfig: resolveDebugConfig(options),
     debugEvents: [],
+    ...(options?.trace === true ? { trace: EMPTY_TRACE } : {}),
     stepsExecuted: 0,
     breakpointsHit: 0,
     random,
@@ -195,6 +199,7 @@ function reportOf(
     console: state.console,
     logs: state.probeLogs,
     debugEvents: state.debugEvents,
+    trace: finishTrace(state.trace),
     random: keepWrites ? state.random : started,
     memory: finalMemory,
     usage: {

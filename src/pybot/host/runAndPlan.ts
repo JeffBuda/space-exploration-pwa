@@ -1,14 +1,19 @@
 import type { CheckedProgram } from '../check/check';
 import type { RandomState } from '../vm/random/mersenne';
+import type { VmOptions } from '../vm/debugTypes';
 import { errorAt, type PyError } from '../vm/errors';
-import { runProgram, type RunReport } from '../vm/run';
+import { runProgramWithOptions, type RunReport } from '../vm/run';
 import type { Value } from '../vm/values';
 import { hostOf, type HostInput } from './hostScope';
 import { planCommand, type PlanContext } from './planCommand';
 import type { PlannedAction } from './plannedAction';
 
 /** Everything one planned run needs: the host's view of the game, and the two rules the composition root injects. */
-export type PlannedRunInput = HostInput & Pick<PlanContext, 'changesGame' | 'callable'>;
+export type PlannedRunInput = HostInput &
+  Pick<PlanContext, 'changesGame' | 'callable'> & {
+    /** Extra VM configuration for this run, such as `{ trace: true }` to record the instruction trace. */
+    readonly vmOptions?: VmOptions;
+  };
 
 export interface PlannedRun {
   /** The run as the VM left it. A refused command is a fault: its memory and generator are the ones the run started with. */
@@ -28,7 +33,12 @@ export function runAndPlan(
   memory: Value,
   random: RandomState
 ): PlannedRun {
-  const report = runProgram(program, random, memory, hostOf(input, input));
+  const report = runProgramWithOptions(program, {
+    random,
+    memory,
+    host: hostOf(input, input),
+    options: input.vmOptions,
+  });
   const { outcome } = report;
   if (outcome.status !== 'returned' || outcome.value.type !== 'command') {
     return { report, actions: [] };

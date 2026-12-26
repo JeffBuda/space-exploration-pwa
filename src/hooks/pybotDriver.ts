@@ -107,6 +107,7 @@ function recordStepVmTelemetry(params: {
         memoryBytes,
         elapsedMs,
         faultKind: commit.fault?.kind,
+        trace: result.trace,
         message,
       },
     ],
@@ -150,6 +151,7 @@ export function drivePyBot(
     observe: observeGameForPyBot,
     program: checked.program,
     callable: isRegistryCallable,
+    trace: true,
   });
 
   if (!result.executed && result.pauseReason !== null && result.pybot.mode === 'PAUSED') {

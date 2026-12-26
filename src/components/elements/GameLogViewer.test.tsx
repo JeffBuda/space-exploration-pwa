@@ -80,6 +80,70 @@ describe('GameLogViewer', () => {
   });
 });
 
+describe('GameLogViewer extra filters', () => {
+  const extra = [
+    {
+      value: 'pythonvm',
+      label: 'PythonVM',
+      content: <p>trace body</p>,
+      copyText: 'trace copy text',
+    },
+  ];
+  const pick = (value: string) =>
+    userEvent.selectOptions(screen.getByRole('combobox', { name: 'Filter by type' }), value);
+
+  it('adds the filter after the game types', () => {
+    render(
+      <GameLogViewer transitions={TRANSITIONS} formatTimestamp={tickAt} extraFilters={extra} />
+    );
+    const labels = within(screen.getByRole('combobox', { name: 'Filter by type' }))
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(labels.at(-1)).toBe('PythonVM');
+    expect(labels[0]).toBe('All types');
+  });
+
+  it('swaps the game rows for the filter content, and back again', async () => {
+    render(
+      <GameLogViewer transitions={TRANSITIONS} formatTimestamp={tickAt} extraFilters={extra} />
+    );
+    await pick('pythonvm');
+    expect(screen.getByText('trace body')).toBeInTheDocument();
+    expect(screen.queryByTestId('log-entry')).not.toBeInTheDocument();
+    await pick('all');
+    expect(screen.queryByText('trace body')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('log-entry')).toHaveLength(2);
+  });
+
+  it('hands the chosen filter its own text on Copy', async () => {
+    const onCopy = vi.fn();
+    render(
+      <GameLogViewer
+        transitions={TRANSITIONS}
+        formatTimestamp={tickAt}
+        onCopy={onCopy}
+        extraFilters={extra}
+      />
+    );
+    await pick('pythonvm');
+    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(onCopy).toHaveBeenCalledWith('trace copy text');
+  });
+
+  it('keeps Copy disabled while the filter has no text', async () => {
+    render(
+      <GameLogViewer
+        transitions={TRANSITIONS}
+        formatTimestamp={tickAt}
+        onCopy={vi.fn()}
+        extraFilters={[{ ...extra[0], copyText: '' }]}
+      />
+    );
+    await pick('pythonvm');
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeDisabled();
+  });
+});
+
 describe('logRowsOf', () => {
   it('skips an entry that cannot be worded instead of throwing', () => {
     const broken = {

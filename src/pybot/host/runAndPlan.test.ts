@@ -211,3 +211,23 @@ describe('charter S3-2: the legal list a script reads matches the verbs the game
     expect(readLegal(PHASE_STATES.STAR_SYSTEM_HUB)).not.toContain('assist');
   });
 });
+
+describe('the instruction trace of a planned run', () => {
+  const source = 'def main():\n    return None\n';
+
+  it('is recorded when the input asks for it through vmOptions', () => {
+    const input = { ...inputFor(noRoute()), vmOptions: { trace: true } };
+    const { report } = runAndPlan(assertAccepted(source), input, emptyMemory(), seededRandom(0));
+    expect(report.trace.at(-1)?.total).toBe(report.usage.instructions);
+    expect(report.trace.length).toBeGreaterThan(0);
+  });
+
+  it('is empty when the input does not ask, and survives a refused command', () => {
+    expect(runScript(source, noRoute()).report.trace).toEqual([]);
+    const refused = 'from pybot.v1 import warp\ndef main():\n    return warp()\n';
+    const input = { ...inputFor(noRoute()), vmOptions: { trace: true } };
+    const { report } = runAndPlan(assertAccepted(refused), input, emptyMemory(), seededRandom(0));
+    expect(report.outcome.status).toBe('raised');
+    expect(report.trace.map((record) => record.kind)).toContain('Call');
+  });
+});

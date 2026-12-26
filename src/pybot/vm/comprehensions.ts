@@ -157,7 +157,7 @@ function runClauseItem(
   accItems: readonly Value[]
 ): Step<readonly Value[]> {
   const clause = run.node.generators[run.index];
-  const charged = spend(state, clause.span);
+  const charged = spend(state, clause.span, 1, 'comprehension item');
   if (!charged.ok) {
     return charged;
   }

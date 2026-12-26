@@ -91,6 +91,21 @@ All runtime and source caps come from `PYBOT_LIMITS`, `DEFAULT_VM_LIMITS`, and `
 - Lazy host globals (`ship`, `system`, `market`, etc.): materialized only on first read per run.
 - Immutable collection copies: charged to the `200,000`-element copy budget rather than instructions.
 
+### Instruction Trace
+
+A run can record every charge above as it is made (`VmOptions.trace`; the host asks for it, a script cannot). Each record holds:
+
+| Field         | Meaning                                                                                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `seq`         | 1-based order of the charge in the run.                                                                                                                                            |
+| `line`, `col` | Where in the script the charge was made.                                                                                                                                           |
+| `kind`        | The node kind (`Assign`, `Call`, `BinOp`, `If`, …) or the label of an extra charge: `enter <def>`, `scan items`, `index`, `comprehension item`, `query <name>`, `draw <function>`. |
+| `cost`        | Instructions this charge cost.                                                                                                                                                     |
+| `total`       | Instructions spent so far in the run, this charge included.                                                                                                                        |
+| `result`      | For an expression, the value it produced, in Python `repr` form cut to 80 characters. A list, tuple or dict with more than 16 items shows as its type and size (`<list of 40>`).   |
+
+The costs add up to the run's `instructions` usage. The trace follows the same rule as the usage counters: it is **preserved on a fault**, ending at the last charge made, so the instruction that faulted is the last record. Tracing never changes what a run does: the outcome, usage, memory and `random` state are the same with it on or off.
+
 ## 4. Transactional Rollback & Observability
 
 PyBotVM runs are **transactional**:
@@ -104,6 +119,7 @@ PyBotVM runs are **transactional**:
 | `pybot.v1.probe.log` / `pybot.v1.freighter.log` entries                              | Yes            | Yes               | **Preserved** for debugging         |
 | `pybot.v1.debug.*` trace events                                                      | Yes            | Yes               | **Preserved** for debugging         |
 | Usage counters (`instructions`, `allocations`, `copied`, `peakStack`, `memoryBytes`) | Yes            | Yes               | **Preserved** for telemetry         |
+| Instruction trace (when the host asks for it)                                        | Yes            | Yes               | **Preserved** for debugging         |
 
 ### `pybot.v1.debug` Dual-Mode Behaviour
 

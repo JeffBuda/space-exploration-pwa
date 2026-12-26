@@ -130,7 +130,7 @@ export function callFunction(
   if (caller.frames.length + 1 > caller.limits.callDepth) {
     return failure(caller, errorAt('RecursionError', 'maximum recursion depth exceeded', span));
   }
-  const charged = spend(caller, span);
+  const charged = spend(caller, span, 1, `enter ${fn.definition.name}`);
   if (!charged.ok) {
     return charged;
   }
@@ -162,7 +162,7 @@ function callLambda(state: VmState, fn: LambdaValue, callArgs: CallArgs, span: S
   if (caller.frames.length + 1 > caller.limits.callDepth) {
     return failure(caller, errorAt('RecursionError', 'maximum recursion depth exceeded', span));
   }
-  const charged = spend(caller, span);
+  const charged = spend(caller, span, 1, 'enter <lambda>');
   if (!charged.ok) {
     return charged;
   }
@@ -219,6 +219,7 @@ function returnedFrom(caller: VmState, callee: VmState): VmState {
     console: callee.console,
     probeLogs: callee.probeLogs,
     debugEvents: callee.debugEvents,
+    trace: callee.trace,
     stepsExecuted: callee.stepsExecuted,
     breakpointsHit: callee.breakpointsHit,
     random: callee.random,

@@ -76,7 +76,7 @@ function execStatement(state: VmState, statement: Statement): Flow {
   const stepped = isUserFrame(gate.state)
     ? { ...gate.state, stepsExecuted: gate.state.stepsExecuted + 1 }
     : gate.state;
-  const charged = spend(stepped, statement.span);
+  const charged = spend(stepped, statement.span, 1, statement.kind);
   return charged.ok ? execCharged(charged.state, statement) : stepToFlow(charged);
 }
 

@@ -49,7 +49,7 @@ export function evalPlace(state: VmState, node: Expression): Step<Place> {
       if (!acc.ok) {
         return acc;
       }
-      const charged = spend(acc.state, link.span);
+      const charged = spend(acc.state, link.span, 1, 'index');
       const index = charged.ok ? state.evaluate(charged.state, link.slice) : charged;
       return index.ok
         ? done(index.state, { ...acc.value, indices: [...acc.value.indices, index.value] })
