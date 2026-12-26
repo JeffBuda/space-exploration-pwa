@@ -48,7 +48,7 @@ export function callQuery(
   if (hosted === undefined) {
     return failure(state, errorAt('NotYetSupported', `${name}() needs the game host`, span));
   }
-  const charged = spend(state, span, spec.cost);
+  const charged = spend(state, span, spec.cost, `query ${name}`);
   if (!charged.ok) {
     return charged;
   }

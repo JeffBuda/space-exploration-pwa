@@ -16,6 +16,7 @@ import { settleSequence } from './natives';
 import { spend } from './meter';
 import { lookupName } from './scope';
 import { done, failure, type Step, type VmState } from './state';
+import { traceResult, traceSeq } from './tracing';
 import { binaryOperation, compareOperation, unaryOperation } from './operators';
 import type { Outcome } from './outcome';
 import {
@@ -73,8 +74,10 @@ function isOperator(node: Expression): node is OperatorNode {
 
 /** Evaluates one expression. Every node costs one instruction before it runs (LANGUAGE.md section 8). */
 export function evalExpr(state: VmState, node: Expression): Step<Value> {
-  const charged = spend(state, node.span);
-  return charged.ok ? evalCharged(charged.state, node) : charged;
+  const charged = spend(state, node.span, 1, node.kind);
+  return charged.ok
+    ? traceResult(evalCharged(charged.state, node), traceSeq(charged.state))
+    : charged;
 }
 
 function evalCharged(state: VmState, node: Expression): Step<Value> {

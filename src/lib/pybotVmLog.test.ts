@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PYBOT_VM_LOG_MAX_ENTRIES,
+  PYBOT_VM_TRACE_RUNS,
   appendPyBotVmLog,
   clearPyBotVmLog,
   configurePyBotVmLogStorage,
   getPyBotVmLogSnapshot,
+  hasTrace,
   hydratePyBotVmLog,
+  pybotVmTraceText,
   subscribePyBotVmLog,
   type PyBotVmLogEntry,
 } from './pybotVmLog';
@@ -123,5 +126,81 @@ describe('pybotVmLog observability store', () => {
     );
     expect(getPyBotVmLogSnapshot().at(-1)?.seq).toBe(8);
     expect(savedRings.length).toBe(1);
+  });
+});
+
+describe('pybotVmLog instruction traces', () => {
+  const trace = [
+    { seq: 1, line: 3, col: 5, kind: 'Assign', cost: 1, total: 1 },
+    { seq: 2, line: 3, col: 9, kind: 'Constant', cost: 1, total: 2, result: '7' },
+  ];
+  const run = (n: number, withTrace: readonly (typeof trace)[number][] = trace) => ({
+    elapsedSeconds: n,
+    entityKind: 'ship' as const,
+    entityId: 'autopylot',
+    instructions: 2,
+    peakStack: 1,
+    allocations: 0,
+    memoryBytes: 0,
+    elapsedMs: 0.1,
+    message: `run ${String(n)}`,
+    trace: withTrace,
+  });
+  const plainRun = (n: number) => {
+    const { trace: _omitted, ...summary } = run(n);
+    return summary;
+  };
+
+  beforeEach(() => {
+    configurePyBotVmLogStorage(null);
+    clearPyBotVmLog();
+  });
+
+  it('keeps the trace of only the newest runs, and every summary line', () => {
+    const total = PYBOT_VM_TRACE_RUNS + 3;
+    Array.from({ length: total }, (_, index) => run(index)).forEach((item) => {
+      appendPyBotVmLog([item], 1);
+    });
+    const ring = getPyBotVmLogSnapshot();
+    expect(ring).toHaveLength(total);
+    expect(ring.filter(hasTrace).map((entry) => entry.message)).toEqual(
+      Array.from({ length: PYBOT_VM_TRACE_RUNS }, (_, index) => `run ${String(index + 3)}`)
+    );
+  });
+
+  it('counts a run with an empty trace as having none, so it never evicts a real trace', () => {
+    appendPyBotVmLog([run(0)], 1);
+    Array.from({ length: PYBOT_VM_TRACE_RUNS + 2 }, (_, index) => run(index + 1, [])).forEach(
+      (item) => {
+        appendPyBotVmLog([item], 1);
+      }
+    );
+    expect(hasTrace(getPyBotVmLogSnapshot()[0])).toBe(true);
+    expect(getPyBotVmLogSnapshot().filter(hasTrace)).toHaveLength(1);
+  });
+
+  it('never hands a trace to the persistence adapter', () => {
+    const saved: (readonly PyBotVmLogEntry[])[] = [];
+    configurePyBotVmLogStorage({
+      load: () => Promise.resolve(null),
+      save: (ring) => {
+        saved.push(ring);
+      },
+    });
+    appendPyBotVmLog([run(0), plainRun(1)], 1);
+    expect(getPyBotVmLogSnapshot().filter(hasTrace)).toHaveLength(1);
+    expect(saved).toHaveLength(1);
+    expect(saved[0].every((entry) => !('trace' in entry))).toBe(true);
+    expect(saved[0]).toHaveLength(2);
+  });
+
+  it('words a trace as lines indented under its summary, and has no text without one', () => {
+    appendPyBotVmLog([run(0), plainRun(1)], 1);
+    const [traced, plain] = getPyBotVmLogSnapshot();
+    expect(pybotVmTraceText(traced).split('\n')).toEqual([
+      '  #00001 L3:5      +1  =1     Assign',
+      '  #00002 L3:9      +1  =2     Constant              -> 7',
+    ]);
+    expect(pybotVmTraceText(plain)).toBe('');
   });
 });

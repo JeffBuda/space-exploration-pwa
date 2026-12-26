@@ -12,6 +12,7 @@ import {
 } from '../runner/state';
 import type { DebugEvent, DebugPause, ProbeLogLine, VmOptions } from '../vm/debugTypes';
 import { errorAt, type PyError } from '../vm/errors';
+import type { InstructionRecord } from '../vm/instructionTrace';
 import type { RandomState } from '../vm/random/mersenne';
 import { runProgramWithOptions, type RunReport, type Usage } from '../vm/run';
 import type { Host } from '../vm/state';
@@ -41,6 +42,8 @@ export interface EntityRunResult<Command> {
   readonly rng: RandomState;
   readonly logs: readonly ProbeLogLine[];
   readonly debugEvents: readonly DebugEvent[];
+  /** The run's instruction trace; empty unless the caller set `VmOptions.trace`. */
+  readonly trace: readonly InstructionRecord[];
   readonly usage: Usage;
   readonly fault: PyBotFault | null;
   readonly pause?: DebugPause;
@@ -106,6 +109,7 @@ function failedResult<Command>(
     rng: startState.rng,
     logs: report.logs,
     debugEvents: report.debugEvents,
+    trace: report.trace,
     usage: report.usage,
     fault: faultFromError(error, startState.memory),
   };
@@ -129,6 +133,7 @@ function succeededResult<Command>(
     rng: report.random,
     logs: report.logs,
     debugEvents: report.debugEvents,
+    trace: report.trace,
     usage: report.usage,
     fault: null,
   };
@@ -172,6 +177,7 @@ export function runEntityScript<Command>(
       rng: state.rng,
       logs: [],
       debugEvents: [],
+      trace: [],
       usage: ZERO_USAGE,
       fault: faultFromCheck(checked, state.memory),
     };

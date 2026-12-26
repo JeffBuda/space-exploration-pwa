@@ -1,12 +1,14 @@
 import type { Span } from '../ast/nodes';
 import { errorAt } from './errors';
 import { done, failure, type Step, type VmState } from './state';
+import { traceCharge } from './tracing';
 
 /**
  * Instruction and allocation metering (LANGUAGE.md section 8). The counters live in the state, so a fault discards
  * them with everything else and the meter itself has no mutation. Per-entity limits come from `state.limits`.
+ * `kind` names the charge in the instruction trace: the node kind, or the label of an extra charge.
  */
-export function spend(state: VmState, span: Span, cost = 1): Step<null> {
+export function spend(state: VmState, span: Span, cost = 1, kind = 'charge'): Step<null> {
   const instructions = state.instructions + cost;
   if (instructions > state.limits.instructions) {
     return failure(
@@ -18,7 +20,7 @@ export function spend(state: VmState, span: Span, cost = 1): Step<null> {
       )
     );
   }
-  return done({ ...state, instructions }, null);
+  return done(traceCharge({ ...state, instructions }, span, kind, cost), null);
 }
 
 /** Charges the creation of `count` lists, tuples or dicts against the per-run allocation limit. */

@@ -141,7 +141,7 @@ export function createPyBotProbeTurnEvaluator(
       context,
       source,
       { memory: probe.memory, rng },
-      { debugMode: 'noop' }
+      { debugMode: 'noop', trace: true }
     );
     const finishedAt = nowMs();
     const elapsedMs = Math.max(0, Math.round((finishedAt - startedAt) * 100) / 100);
@@ -165,6 +165,7 @@ export function createPyBotProbeTurnEvaluator(
           memoryBytes: result.usage.memoryBytes,
           elapsedMs,
           faultKind: result.fault?.kind,
+          trace: result.trace,
           message: result.fault
             ? `Probe ${probe.id} fault ${result.fault.kind} L${result.fault.line} (${result.usage.instructions} ops, ${elapsedMs}ms)`
             : `Probe ${probe.id} turn #${probe.turnIndex} (${result.usage.instructions} ops, stack ${result.usage.peakStack}, ${elapsedMs}ms, ${result.usage.memoryBytes} B)`,

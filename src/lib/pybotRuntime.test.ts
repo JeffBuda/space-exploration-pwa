@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import { INITIAL_PYBOT_SLICE } from '@/engine/gameStateMachine.pybot';
+import { clearPyBotVmLog, getPyBotVmLogSnapshot } from './pybotVmLog';
 import {
   checkPyBotScript,
   formatPyBotCommand,
@@ -12,6 +13,18 @@ import {
 } from './pybotRuntime';
 
 describe('pybotRuntime', () => {
+  it('records the instruction trace of a Trial run in the PythonVM log', () => {
+    clearPyBotVmLog();
+    const trial = runPyBotTrial(
+      createInitialGameState('pybot-trace-seed'),
+      'def main():\n    total = 1 + 2\n    return None\n'
+    );
+    expect(trial.ok).toBe(true);
+    const entry = getPyBotVmLogSnapshot().at(-1);
+    expect(entry?.trace?.map((record) => record.kind)).toContain('BinOp');
+    expect(entry?.trace?.at(-1)?.total).toBe(entry?.instructions);
+  });
+
   it('caches identical checkPyBotScript calls and seeds MT19937 deterministically', () => {
     const first = checkPyBotScript('def main():\n    return None\n');
     const second = checkPyBotScript('def main():\n    return None\n');

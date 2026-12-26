@@ -70,6 +70,8 @@ export interface VmOptions {
   readonly stepOverDepth?: number;
   readonly skipBreakpoints?: number;
   readonly breakLines?: readonly number[];
+  /** Records every metered charge of the run into `RunReport.trace`. Off by default; it never changes the outcome. */
+  readonly trace?: boolean;
 }
 
 export const DEFAULT_DEBUG_CONFIG: DebugConfig = Object.freeze({
