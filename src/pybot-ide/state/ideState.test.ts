@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SEED, LANGUAGE_VERSION, type ScriptRecord } from '../library/schema';
 import type { OpenedLibrary } from '../library/scriptStore';
+import { runTrial } from '../sim/session';
 import { STARTER_SOURCE } from '../samples/starter';
 import {
   activeScript,
@@ -258,6 +259,27 @@ describe('PyBot IDE state', () => {
     expect(forked.baseState).toBe(initial.gameState);
   });
 
+  it('keeps each Trial run and Step with its trace, and a session fork forgets them', () => {
+    const initial = start();
+    const trace = [{ seq: 1, line: 1, col: 1, kind: 'Assign', cost: 1, total: 1 }];
+    const tried = ideReducer(initial, {
+      type: 'trialCompleted',
+      outcome: runTrial('def main():\n    return None\n', initial.gameState, initial.pybot),
+    });
+    expect(tried.vmRuns.map((run) => run.mode)).toEqual(['trial']);
+    const stepped = ideReducer(tried, {
+      type: 'stepCompleted',
+      result: { ...stepResult(initial, 0), status: 'ok', trace },
+    });
+    expect(stepped.vmRuns.map((run) => run.mode)).toEqual(['trial', 'step']);
+    const forked = ideReducer(stepped, {
+      type: 'sessionForked',
+      seed: 's',
+      gameState: initial.gameState,
+    });
+    expect(forked.vmRuns).toEqual([]);
+  });
+
   it('keeps only the newest game log entries', () => {
     const initial = start();
     const flooded = ideReducer(initial, {
@@ -283,6 +305,7 @@ function stepResult(
     lastCommands: [],
     fault: null,
     diagnostics: [],
+    trace: [],
     log: Array.from({ length: entries }, (_, index) => ({
       timestampMs: index,
       fromPhase: 'SPACEPORT_WELCOME',

@@ -48,8 +48,8 @@ export const PANE_HELP: Readonly<Record<PaneId, PaneHelp>> = Object.freeze({
   log: {
     title: 'Game log',
     what: 'The same Log as Comms in the game: travel, mining, trading, exploration, probes and AutoPylot events from the test game, stamped with simulated time.',
-    how: 'Pick a type in the filter to narrow it down, and use Copy to take the visible lines with you. New lines appear after each Step.',
-    why: 'It shows the effect of each step on the game in plain words, so you can confirm that your script did what you intended.',
+    how: 'Pick a type in the filter to narrow it down, and use Copy to take the visible lines with you. New lines appear after each Step. Pick PythonVM to see the last five Trial runs and Steps, and press Show on one to read every instruction the VM ran for it.',
+    why: 'It shows the effect of each step on the game in plain words, so you can confirm that your script did what you intended, and the PythonVM runs show where its instructions went.',
   },
   reference: {
     title: 'Reference',

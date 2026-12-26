@@ -14,6 +14,7 @@ import { stepSummary, trialSummary } from './runState';
 import type { IdeDialog } from './dialogTypes';
 import { entryOf, mapScript, withRecord, type LibraryScript } from './scriptEntries';
 import { askToClose, closeTab, saveScript, selectScript } from './tabState';
+import { withStepRun, withTrialRun, type VmRun } from './vmRuns';
 
 export type { IdeDialog } from './dialogTypes';
 export { isDirty, type LibraryScript } from './scriptEntries';
@@ -41,6 +42,8 @@ export interface IdeState {
   readonly baseState: GameState;
   readonly origin: SessionOrigin;
   readonly gameLog: readonly LogTransition[];
+  /** The last few Trial runs and Steps with their instruction trace, oldest first. */
+  readonly vmRuns: readonly VmRun[];
   readonly pybot: PyBotState;
   readonly lastTrial: TrialOutcome | null;
   readonly lastRunSummary: RunSummary | null;
@@ -96,6 +99,7 @@ export function createIdeState(library: OpenedLibrary): IdeState {
     baseState: seedState,
     origin: 'seed',
     gameLog: [],
+    vmRuns: [],
     pybot: createIdlePyBot(0),
     lastTrial: null,
     lastRunSummary: null,
@@ -155,6 +159,7 @@ function applyRunAction(
       lastTrial: action.outcome,
       lastRunSummary: trialSummary(action.outcome),
       consoleLines: action.outcome.status === 'check-error' ? [] : action.outcome.consoleLines,
+      vmRuns: withTrialRun(state.vmRuns, action.outcome),
     };
   }
   return {
@@ -166,6 +171,7 @@ function applyRunAction(
     lastCommands: action.result.lastCommands,
     consoleLines: action.result.consoleLines,
     gameLog: [...state.gameLog, ...action.result.log].slice(-MAX_GAME_LOG),
+    vmRuns: withStepRun(state.vmRuns, action.result),
   };
 }
 
@@ -201,6 +207,7 @@ function forkSession(
     baseState: gameState,
     origin,
     gameLog: [],
+    vmRuns: [],
     pybot: createIdlePyBot(0),
     lastTrial: null,
     lastRunSummary: null,

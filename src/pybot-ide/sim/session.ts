@@ -20,6 +20,7 @@ import {
   type StepResult,
 } from '@/pybot/runner';
 import type { PyError } from '@/pybot/vm/errors';
+import type { InstructionRecord } from '@/pybot/vm/instructionTrace';
 import type { Usage } from '@/pybot/vm/run';
 import type { Value } from '@/pybot/vm/values';
 import type { LogTransition } from '@/components/elements/logRows';
@@ -44,6 +45,7 @@ export type TrialOutcome =
       readonly usage: Usage;
       readonly consoleLines: readonly string[];
       readonly fault: PyBotFault | null;
+      readonly trace: readonly InstructionRecord[];
     };
 
 export interface StepSessionResult {
@@ -57,6 +59,8 @@ export interface StepSessionResult {
   readonly lastCommands: readonly string[];
   readonly fault: PyBotFault | null;
   readonly diagnostics: readonly Diagnostic[];
+  /** The instructions the script ran this step; empty when it did not run. */
+  readonly trace: readonly InstructionRecord[];
   /** Every Log entry this step caused in the engine, oldest first. */
   readonly log: readonly LogTransition[];
 }
@@ -96,6 +100,7 @@ export function runTrial(source: string, state: GameState, pybot: PyBotState): T
     map: knownMapOf(state),
     changesGame: (actions) => actions.reduce((acc, a) => gameReducer(acc, a), state) !== state,
     callable: () => true,
+    vmOptions: { trace: true },
   };
   const { report, actions } = runAndPlan(checked.program, input, startMemory, pybot.rng);
   const fault =
@@ -112,6 +117,7 @@ export function runTrial(source: string, state: GameState, pybot: PyBotState): T
     usage: report.usage,
     consoleLines: report.console,
     fault,
+    trace: report.trace,
   };
 }
 
@@ -189,6 +195,7 @@ function checkErrorStep(
     lastCommands,
     fault: null,
     diagnostics,
+    trace: [],
     log: [],
   };
 }
@@ -215,6 +222,7 @@ function finishStep(
     lastCommands: nextCommands,
     fault: result.pybot.fault,
     diagnostics: [],
+    trace: result.trace,
     log: applied.log,
   };
 }
@@ -236,6 +244,7 @@ export function stepSession(
     observe: observeIdeState,
     program: checked.program,
     callable: () => true,
+    trace: true,
   };
   const { logged, result } = stepUntilRun(
     settled,
