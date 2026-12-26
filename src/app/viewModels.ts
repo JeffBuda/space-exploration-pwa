@@ -9,6 +9,7 @@ import type {
 import type { LogEntry as LogEntryRecord } from '@/lib/logStorage';
 import { cycleDurationForRarity, getElementBySymbol, type CelestialBody } from '@/lib/game';
 import { resolveHudTitle } from '@/lib/hudTitle';
+import { APP_VERSION } from '@/lib/appVersion';
 import { presentationOf } from '@/game/minigamePresentation';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
 import {
@@ -111,6 +112,7 @@ export function buildGameTabCallbacks(
   importSave: (json: string) => unknown
 ): GameTabProps {
   return {
+    appVersion: APP_VERSION,
     onViewGuide: noop,
     onInstallGuide: noop,
     onForceUpdate: noop,
