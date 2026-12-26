@@ -1,6 +1,6 @@
 {
   "name": "space-exploration-pwa",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A space exploration progressive web app.",
   "directories": {
     "doc": "docs"

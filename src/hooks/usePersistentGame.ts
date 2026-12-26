@@ -18,6 +18,7 @@ import {
   persistRun,
 } from '@/lib/persistence';
 import { copyTextSyncSafe, type LogEntry, type RuntimeError, logStorage } from '@/lib/logStorage';
+import { APP_VERSION } from '@/lib/appVersion';
 import { withUnlockedAchievements } from '@/lib/achievements';
 import { createSaveScheduler, type SaveScheduler } from '@/lib/saveScheduler';
 import { withStorageNamespace } from '@/lib/storageNamespace';
@@ -103,7 +104,6 @@ const SEED = 'sol-prime-001';
 const SAVE_INTERVAL_MS = 2000;
 /** Actions that fire often and cost little to lose, so their saves wait for the interval. */
 const NON_URGENT_ACTIONS: ReadonlySet<GameAction['type']> = new Set(['TICK', 'TIME_SKIP_CLICK']);
-const APP_VERSION = '1.0.0';
 
 /** Apply backward-compatible defaults for milestones and unlockedAchievementIds. */
 function ensureMilestoneDefaults(state: GameState): GameState {

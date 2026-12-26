@@ -28,6 +28,17 @@ describe('GameTab', () => {
     for (const fn of Object.values(handlers)) expect(fn).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the full release version at the top of the tab', () => {
+    const { container } = render(<GameTab appVersion="1.0.1" onExportSave={vi.fn()} />);
+    expect(screen.getByText('Version 1.0.1')).toBeInTheDocument();
+    expect(container.firstElementChild?.firstElementChild).toHaveTextContent('Version 1.0.1');
+  });
+
+  it('shows no version label when no version is given', () => {
+    render(<GameTab onExportSave={vi.fn()} />);
+    expect(screen.queryByText(/^Version /)).not.toBeInTheDocument();
+  });
+
   it('groups the controls in captioned cards, with the danger zone tinted', () => {
     render(<GameTab onExportSave={vi.fn()} />);
     const save = screen.getByRole('region', { name: 'Save data' });
