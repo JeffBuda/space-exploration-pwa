@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { InstructionTraceBlock } from '@/components/elements/InstructionTraceBlock';
 import { StatusBadge, type StatusTone } from '@/components/elements/StatusBadge';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import {
@@ -9,6 +10,7 @@ import {
   subscribePyBotVmLog,
   type PyBotVmLogEntry,
 } from '@/lib/pybotVmLog';
+import { formatTrace } from '@/pybot/vm/traceFormat';
 import { CopyTextButton } from './CopyTextButton';
 import { formatLogTimestamp, pybotVmLogToText } from './logFormat';
 
@@ -16,6 +18,12 @@ function toneOf(entry: PyBotVmLogEntry): StatusTone {
   if (entry.faultKind) return 'danger';
   if (entry.workerReset || entry.debugEvent) return 'caution';
   return 'neutral';
+}
+
+/** The run's instruction trace, when it is one of the newest runs that still holds one. */
+function PyBotVmTrace({ entry }: { entry: PyBotVmLogEntry }) {
+  if (entry.trace === undefined || entry.trace.length === 0) return null;
+  return <InstructionTraceBlock trace={entry.trace} format={formatTrace} />;
 }
 
 function PyBotVmRow({ entry }: { entry: PyBotVmLogEntry }) {
@@ -56,6 +64,7 @@ function PyBotVmRow({ entry }: { entry: PyBotVmLogEntry }) {
           ? ` · check ${entry.checkDurationMs.toFixed(1)} ms`
           : ''}
       </p>
+      <PyBotVmTrace entry={entry} />
     </div>
   );
 }

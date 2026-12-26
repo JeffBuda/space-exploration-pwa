@@ -10,7 +10,7 @@ import {
   type DebugLogFilter,
 } from '@/lib/debugLog';
 import { STARBOT_DEBUG_LABEL } from '@/lib/starbotDebugLog';
-import type { PyBotVmLogEntry } from '@/lib/pybotVmLog';
+import { pybotVmTraceText, type PyBotVmLogEntry } from '@/lib/pybotVmLog';
 import { isRecord, lookup } from '@/lib/records';
 import type { CelestialBody, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 import type { StarNode } from '@/engine/mapTypes';
@@ -113,7 +113,9 @@ export function pybotVmEntryToText(entry: PyBotVmLogEntry): string {
     ...(entry.debugEvent ? [`debug=${entry.debugEvent}`] : []),
     ...(entry.workerReset ? ['worker-reset'] : []),
   ].join(' ');
-  return `${formatLogTimestamp(entry.timestampMs)} [PythonVM:${entry.entityKind}:${entry.entityId}] ${entry.message} (${tags})`;
+  const line = `${formatLogTimestamp(entry.timestampMs)} [PythonVM:${entry.entityKind}:${entry.entityId}] ${entry.message} (${tags})`;
+  const trace = pybotVmTraceText(entry);
+  return trace === '' ? line : `${line}\n${trace}`;
 }
 
 /** PythonVM telemetry entries as pasteable lines. */
