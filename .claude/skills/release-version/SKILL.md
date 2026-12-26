@@ -1,11 +1,11 @@
 ---
 name: release-version
-description: Cut a new version of the Space Exploration PWA. Bumps package.json (patch by default), adds the RELEASES.md entry, merges through a Draft PR and publishes the GitHub Release that deploys it. Use when asked to release, cut, ship or publish a version, or to bump the version.
+description: Cut a new version of the Space Exploration PWA. Bumps package.json (patch by default), adds the RELEASES.md entry, merges through a PR to main and publishes the GitHub Release that deploys it. Use when asked to release, cut, ship or publish a version, or to bump the version.
 ---
 
 # Release a version
 
-`docs/versioned-hosting.md#cutting-a-release` says what GitHub does with a release. This file is the checklist an agent follows to get there.
+`docs/versioned-hosting.md#cutting-a-release` says what GitHub does with a release. This file is the checklist an agent follows to get there. Work through the steps in order, and skip any step that is already done. For example, if the PR is already merged when you resume, go to step 9.
 
 ## 1. Pick the version
 
@@ -31,32 +31,42 @@ description: Cut a new version of the Space Exploration PWA. Bumps package.json 
 - Find them by comparing with the previous release: read the entries in `RELEASES.md` and `git log --oneline <previous-release-commit>..origin/main`. The previous release commit is the `main` commit the last `v<previous>` GitHub Release points at. If no earlier GitHub release exists, say so in the intro, as the v1.0.1 entry does.
 - Do not repeat a feature that an earlier entry already lists. Leave out bug fixes unless they change how a player plays.
 
-## 5. No local gates
+## 5. Local gates
 
-- Do not run `npm run verify`, `npm run check:fast`, the test suite, lint or a build. CI runs all of them on the PR, and `release.yml` will not publish unless CI passed for the release commit. This overrides the pre-push and verify steps in `CLAUDE.md` for release work only.
-- Do not run the `pr-audit-handoff` skill for a release PR, because it runs the local gates.
+- Do **not** run `npm run verify` locally. CI runs its checks on the PR, and `release.yml` will not publish unless CI passed for the release commit.
+- Do run `npm run check:fast` before every push. CLAUDE.md requires it, and it takes about a minute and a half.
+- Do not run the `pr-audit-handoff` skill for a release PR, because it runs the full local gates.
 
 ## 6. Commit, push and open a Draft PR
 
 - Commit as `Release v<version>`.
+- Before pushing, check whether `main` moved: `git fetch origin main`, then `git merge origin/main` if it did. Run `npm run check:fast` again after a merge.
 - `git push -u origin <branch>`.
 - `gh pr create --draft --base main --title "Release v<version>"`. The body is the new RELEASES.md section, then one line: `Local gates were not run; CI is the check.`
-- Arm auto-merge with `gh pr merge --auto --squash`.
 - Link the PR with the link tool if one is available.
+- Do not arm auto-merge yet. GitHub refuses auto-merge on a Draft.
 
-## 7. Wait for the merge
+## 7. Get approval, then arm auto-merge
+
+- Ask the user whether to mark the PR ready and arm auto-merge. CLAUDE.md forbids marking a PR ready for review without approval, so do not do it on your own.
+- Once the user approves: `gh pr ready <number>`, then `gh pr merge <number> --auto --squash`.
+- Check `gh pr view <number> --json mergeStateStatus`. If it says `BEHIND`, merge `origin/main` in, run `npm run check:fast`, push, and check again before you arm auto-merge.
+
+## 8. Wait for the merge
 
 - Call `watch_pull_request` on the PR and end the turn. Do not poll CI, sleep or use `gh pr checks --watch`.
 - Do not merge manually, and do not merge a red PR, unless the user approves.
-- Resume at step 8 once the PR is merged.
+- A person may merge the PR by hand. When you resume and the PR is `MERGED`, go to step 9.
 
-## 8. Publish the GitHub Release
+## 9. Publish the GitHub Release
 
-- `git fetch origin main`, then `SHA=$(git rev-parse origin/main)`. Check that `SHA` is this PR's merge commit and that `node -p "require('./package.json').version"` at `SHA` equals the new version.
+- Get the merge commit: `gh pr view <number> --json mergeCommit --jq .mergeCommit.oid`. Use that SHA, not `origin/main`, because later commits may already have landed on `main`.
+- Check the release commit: `git show <SHA>:package.json` must show the new version, and `gh run list --workflow ci.yml --commit <SHA> --status success` must list a run.
 - Create the release on that commit:
   `gh release create v<version> --target <SHA> --title "v<version>" --notes-file <file-with-the-RELEASES.md-section>`.
   Add `--prerelease` only for a prerelease.
 - `release.yml` builds the bundles, attaches the zips and redeploys Pages. Give the user the release URL. Do not poll the workflow.
+- The versions page at `/versions/` lists the release only after that deploy finishes. If it still looks empty, check the `release.yml` and `deploy-pages.yml` runs.
 
 ## Rollback
 
@@ -66,3 +76,4 @@ Delete the release, or mark it as a prerelease. The next deploy then serves the 
 
 - Publish only from a commit on `main` that passed CI. `release.yml` rejects any other commit.
 - Never move or reuse an existing `v<version>` tag, and never edit a published release.
+- Never mark a PR ready, merge it or bypass a required check without the user's approval.
