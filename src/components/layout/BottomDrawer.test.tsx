@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { deliveryItem } from '@/test/deliveryItem';
-import { BottomDrawer, type DrawerState } from './BottomDrawer';
+import { BottomDrawer, DRAWER_BAR_HEIGHT_CLASS, type DrawerState } from './BottomDrawer';
 
 function Harness() {
   const [state, setState] = useState<DrawerState>('collapsed');
@@ -77,6 +77,18 @@ describe('BottomDrawer overlay', () => {
     expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
     // No decorative grab handle (the grey pill that used to sit at the left).
     expect(drawer.querySelector('.bg-muted.rounded-full')).toBeNull();
+  });
+
+  it('collapsed: the tab bar sits flush on the screen edge, ignoring the home-indicator inset', () => {
+    render(<Harness />);
+    const drawer = screen.getByTestId('bottom-drawer');
+    expect(drawer).toHaveClass('bottom-0', DRAWER_BAR_HEIGHT_CLASS);
+    expect(DRAWER_BAR_HEIGHT_CLASS).toBe('h-14');
+    expect(drawer.className).not.toContain('--sab');
+    const tablist = screen.getByRole('tablist');
+    expect(tablist).toHaveClass('h-14');
+    // The tab stack lifts clear of the home-indicator pill by an amount capped by the inset.
+    expect(tablist.className).toContain('pb-[calc(0.25rem+min(var(--sab),0.625rem))]');
   });
 
   it('is an absolutely positioned overlay layer above the screen, with a pass-through shell', () => {
@@ -188,8 +200,6 @@ describe('BottomDrawer overlay', () => {
     expect(screen.queryByRole('button', { name: 'Collapse drawer' })).not.toBeInTheDocument();
     const drawer = screen.getByTestId('bottom-drawer');
     expect(drawer.className).toContain('h-full');
-    expect(drawer.className).toContain('pb-0');
-    expect(drawer.className).not.toContain('pb-(--sab)');
     // The open panel is still there, now with the chrome's height.
     expect(screen.getByRole('log', { name: 'StarBot conversation' })).toBeInTheDocument();
   });

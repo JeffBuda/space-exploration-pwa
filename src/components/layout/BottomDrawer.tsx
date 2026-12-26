@@ -34,7 +34,7 @@ interface BottomDrawerProps {
   onDrawerStateChange?: (state: DrawerState) => void;
   /** Default drawer state when uncontrolled. @default 'collapsed' */
   defaultState?: DrawerState;
-  /** Soft keyboard up: hide the header and tab bar, fill the height, drop the home-indicator padding. */
+  /** Soft keyboard up: hide the header and tab bar and fill the height. */
   keyboardOpen?: boolean;
   className?: string;
 }
@@ -76,8 +76,19 @@ function useControlledState<T>(
   return [value, setValue] as const;
 }
 
-/** Collapsed drawer = the tab bar alone (3.5rem) plus the iOS home-indicator inset. */
-export const DRAWER_BAR_HEIGHT_CLASS = 'h-[calc(3.5rem+var(--sab))]';
+/**
+ * Collapsed drawer = the tab bar alone (3.5rem), flush on the screen edge. It deliberately ignores
+ * the iOS home-indicator inset (`--sab`, 34px) so the map reclaims that strip.
+ */
+export const DRAWER_BAR_HEIGHT_CLASS = 'h-14';
+
+/**
+ * The home-indicator pill covers the bottom 13px of the screen. The tabs stay centred in what the
+ * extra bottom padding leaves, so 10px of padding (capped by the inset, so 0 on phones without a
+ * pill) lifts the icons and labels 5px, to 15px above the edge.
+ */
+const TAB_BAR_CLASS =
+  'mt-auto flex h-14 w-full shrink-0 items-center gap-1 rounded-none border-t border-border p-1 pb-[calc(0.25rem+min(var(--sab),0.625rem))]';
 
 const DRAWER_HEIGHT_CLASS: Record<DrawerState, string> = {
   collapsed: DRAWER_BAR_HEIGHT_CLASS,
@@ -85,10 +96,7 @@ const DRAWER_HEIGHT_CLASS: Record<DrawerState, string> = {
   fullscreen: 'h-full',
 };
 
-/**
- * Sheet classes: while typing it fills the (keyboard-shrunk) stage height and sits
- * directly on the keyboard — no home-indicator padding, no half-height.
- */
+/** Sheet classes: while typing it fills the (keyboard-shrunk) stage height — no half-height. */
 function drawerSheetClassName(
   keyboardOpen: boolean | undefined,
   isOpen: boolean,
@@ -96,7 +104,6 @@ function drawerSheetClassName(
 ): string {
   return cn(
     'pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-border bg-background',
-    keyboardOpen ? 'pb-0' : 'pb-(--sab)',
     'transition-[height] duration-250 ease-out motion-reduce:transition-none',
     isOpen && 'border-t-2 border-primary shadow-[0_-8px_28px_hsl(var(--primary)/0.4)]',
     keyboardOpen && isOpen ? 'h-full' : DRAWER_HEIGHT_CLASS[drawerState]
@@ -162,7 +169,7 @@ function BottomDrawerTabs({
         </TabsContent>
       ) : null}
       {keyboardOpen ? null : (
-        <TabsList className="mt-auto flex h-14 w-full shrink-0 items-center gap-1 rounded-none border-t border-border p-1">
+        <TabsList className={TAB_BAR_CLASS}>
           {tabs.map((tab) => (
             <ShellTabTrigger
               key={tab}
