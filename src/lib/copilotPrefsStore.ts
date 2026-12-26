@@ -1,10 +1,11 @@
 import { createStoreRunner, requestResult } from './indexedDbStore';
+import { withStorageNamespace } from './storageNamespace';
 
 /**
  * The Co-Pilot chat's own settings, in their own IndexedDB database: never part of the game
  * state or a save export, so a new run keeps them and a save cannot carry them.
  */
-const DB_NAME = 'space_idle_copilot';
+const DB_NAME = withStorageNamespace('space_idle_copilot');
 const STORE_NAME = 'prefs';
 const VERSION = 1;
 const CONFIRMATIONS_KEY = 'confirmations';
