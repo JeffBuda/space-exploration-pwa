@@ -83,6 +83,24 @@ describe('PyBotIDE simulation session', () => {
     ).toBe(beforeSnapshot);
   });
 
+  it('Trial run and Step hand back an instruction trace that ends at the instructions spent', () => {
+    const state = createSeedGameState(DEFAULT_SEED);
+    const source = 'from pybot.v1 import enter_market\ndef main():\n    return enter_market()\n';
+    const trial = runTrial(source, state, createIdlePyBot(0));
+    if (trial.status === 'check-error') throw new Error('the sample script must pass Check');
+    expect(trial.trace.length).toBeGreaterThan(0);
+    expect(trial.trace.at(-1)?.total).toBe(trial.usage.instructions);
+
+    const stepped = stepSession(source, state, createIdlePyBot(0), []);
+    expect(stepped.trace.length).toBeGreaterThan(0);
+    expect(stepped.trace.at(-1)?.total).toBe(stepped.usage?.instructions);
+  });
+
+  it('a Step that fails Check has no trace', () => {
+    const state = createSeedGameState(DEFAULT_SEED);
+    expect(stepSession('def main(:\n', state, createIdlePyBot(0), []).trace).toEqual([]);
+  });
+
   it('Step executes a valid command, advances runner state, and records command history', () => {
     const state = createSeedGameState(DEFAULT_SEED);
     const source =

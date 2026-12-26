@@ -106,6 +106,8 @@ A run can record every charge above as it is made (`VmOptions.trace`; the host a
 
 The costs add up to the run's `instructions` usage. The trace follows the same rule as the usage counters: it is **preserved on a fault**, ending at the last charge made, so the instruction that faulted is the last record. Tracing never changes what a run does: the outcome, usage, memory and `random` state are the same with it on or off.
 
+A trace has one record per charge, and a charge can cost more than 1, so the number of records can be lower than `instructions` (the last record's `total` always equals it). You can read the trace of your last 5 runs under **Comms → Log → PythonVM** in the game, and in the PyBot IDE under **Game log → PythonVM**. Both keep traces in memory only, and a reload drops them.
+
 ## 4. Transactional Rollback & Observability
 
 PyBotVM runs are **transactional**:

@@ -78,7 +78,12 @@ export function MemoryPane({ state }: PanelProps): IdeElement {
 export function LogPane({ state, commands }: PanelProps): IdeElement {
   return (
     <IdePane id="log">
-      <GameLogPane log={state.gameLog} gameState={state.gameState} onCopy={commands.copyLog} />
+      <GameLogPane
+        log={state.gameLog}
+        runs={state.vmRuns}
+        gameState={state.gameState}
+        onCopy={commands.copyLog}
+      />
     </IdePane>
   );
 }

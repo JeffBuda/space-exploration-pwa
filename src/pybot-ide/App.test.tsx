@@ -323,6 +323,30 @@ describe('PyBotIDE library workspace', () => {
     expect(within(log).getByText('Log Empty')).toBeInTheDocument();
   });
 
+  it('lists each Trial run under the PythonVM filter, opens its trace, copies it and clears on Reset', async () => {
+    const { container, shell } = await renderIde(libraryWith());
+    const log = screen.getByRole('region', { name: 'Game log' });
+    fireEvent.change(within(log).getByLabelText('Filter by type'), {
+      target: { value: 'pythonvm' },
+    });
+    expect(within(log).getByText(/No runs yet/)).toBeInTheDocument();
+
+    typeIntoEditor(
+      container,
+      'from pybot.v1 import enter_market\ndef main():\n    return enter_market()\n'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Trial run' }));
+    expect(within(log).getByTestId('vm-run')).toHaveTextContent(/^#1 Trial ok enter_market\(\)/);
+    fireEvent.click(within(log).getByRole('button', { name: /^Show \d+ trace entries$/ }));
+    expect(within(log).getByLabelText('Instruction trace')).toHaveTextContent('#00001');
+
+    fireEvent.click(within(log).getByRole('button', { name: 'Copy' }));
+    expect(shell.copyText).toHaveBeenCalledWith(expect.stringContaining('#1 Trial ok'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset game' }));
+    expect(within(log).getByText(/No runs yet/)).toBeInTheDocument();
+  });
+
   it('the log pane copies its visible lines through the shell', async () => {
     const { container, shell } = await renderIde(libraryWith());
     typeIntoEditor(
