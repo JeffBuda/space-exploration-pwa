@@ -12,6 +12,7 @@ import { SectorBackdrop } from './SectorBackdrop';
 import { StarNodeLayer } from './StarNodeLayer';
 import { SystemExpansionLayer } from './SystemExpansionLayer';
 import { TransitMarker } from './TransitMarker';
+import type { TransitReadoutView } from './TransitReadout';
 
 export interface StarMapSceneProps {
   nodes: Record<string, StarNode>;
@@ -23,6 +24,8 @@ export interface StarMapSceneProps {
   activeRoute: string[];
   inspectedNodeId: string | null;
   activeTransit: ActiveTransitVisual | null;
+  /** The warp countdown drawn under the moving ship. */
+  transitReadout?: TransitReadoutView;
   piratedEdgeIds: readonly string[];
   probeMarkers: readonly ProbeMarkerView[];
   nodeTags?: Readonly<Record<string, MapNodeTag>>;
@@ -92,7 +95,12 @@ export function StarMapScene(props: StarMapSceneProps) {
         focusNodeIds={props.focusPath?.nodeIds}
       />
       {activeTransit ? (
-        <TransitMarker transit={activeTransit} nodes={nodes} projection={projection} />
+        <TransitMarker
+          transit={activeTransit}
+          nodes={nodes}
+          projection={projection}
+          readout={props.transitReadout}
+        />
       ) : null}
       <ProbeMarkerLayer markers={props.probeMarkers} nodes={nodes} projection={projection} />
     </g>

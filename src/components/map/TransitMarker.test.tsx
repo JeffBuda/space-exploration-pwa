@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import { createProjection } from '@/lib/mapProjection';
 import { scaleOf, translateOf } from '@/test/mapDom';
@@ -7,6 +7,7 @@ import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes
 import { RouteEdgeLayer } from './RouteEdgeLayer';
 import { StarNodeLayer } from './StarNodeLayer';
 import { TransitMarker } from './TransitMarker';
+import type { TransitReadoutView } from './TransitReadout';
 
 const node = (id: string, x: number, y: number): StarNode => ({
   id,
@@ -71,6 +72,49 @@ describe('TransitMarker', () => {
     expect(screen.getByTestId('transit-progress-readout')).toHaveTextContent('100%');
     inSvg(<TransitMarker transit={transit(0.5, 'sol', 'nowhere')} nodes={NODES} />);
     expect(screen.getAllByTestId('transit-ship-marker')).toHaveLength(1);
+  });
+});
+
+const READOUT: TransitReadoutView = {
+  toName: 'Kepler',
+  energyCost: 5,
+  arrivesIn: '2:57',
+  arrivalClock: '7:42 PM',
+};
+
+describe('TransitMarker warp readout', () => {
+  it('shows the destination, the time left, the arrival clock and the energy cost under the ship', () => {
+    inSvg(<TransitMarker transit={transit(0.5)} nodes={NODES} readout={READOUT} />);
+    const info = screen.getByTestId('transit-info');
+    expect(within(info).getByText('Warp to Kepler')).toBeInTheDocument();
+    expect(within(info).getByText('Arrives in 2:57')).toBeInTheDocument();
+    expect(within(info).getByText(/Around 7:42 PM/)).toBeInTheDocument();
+    expect(within(info).getByText('5 EN')).toBeInTheDocument();
+    expect(screen.getByTestId('transit-ship-marker')).toContainElement(info);
+  });
+
+  it('draws below the ship and above nothing else: the percentage stays over it', () => {
+    inSvg(<TransitMarker transit={transit(0.5)} nodes={NODES} readout={READOUT} />);
+    const box = screen.getByTestId('transit-info').closest('foreignObject');
+    expect(Number(box?.getAttribute('y'))).toBeGreaterThan(0);
+    expect(screen.getByTestId('transit-progress-readout')).toHaveTextContent('50%');
+  });
+
+  it('leaves the lane and the stars tappable under it', () => {
+    inSvg(<TransitMarker transit={transit(0.5)} nodes={NODES} readout={READOUT} />);
+    expect(screen.getByTestId('transit-ship-marker')).toHaveClass('pointer-events-none');
+  });
+
+  it('shows no lane progress, leg count or While you wait list', () => {
+    inSvg(<TransitMarker transit={transit(0.5)} nodes={NODES} readout={READOUT} />);
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.queryByText(/leg/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'While you wait' })).not.toBeInTheDocument();
+  });
+
+  it('draws no readout when none is supplied', () => {
+    inSvg(<TransitMarker transit={transit(0.5)} nodes={NODES} />);
+    expect(screen.queryByTestId('transit-info')).not.toBeInTheDocument();
   });
 });
 

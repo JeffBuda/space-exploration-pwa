@@ -11,6 +11,7 @@ import {
   advanceColonyBuild,
   colonyCriteria,
   colonyDockAction,
+  colonyPayoutAtTier,
   colonyPayoutCreditsPerHour,
   colonyStatusView,
   cumulativeTimeSeconds,
@@ -382,6 +383,50 @@ describe('colony status view', () => {
       totalProfitCr: 321,
       ageSeconds: 7200,
     });
+  });
+});
+
+describe('colony status view payouts', () => {
+  it('prices a build at the tier it has earned and at the next one', () => {
+    const { state, bodyId } = readyToEstablish('colony-payout-seed');
+    const building = advanceColonyBuild(handleEstablishColony(state, bodyId), 1800);
+    const view = colonyStatusView(building, bodyId);
+    if (view.kind !== 'establishing') throw new Error('expected a build under way');
+    expect(view.tier).toBe(2);
+    expect(view.hourlyPayoutCr).toBe(colonyPayoutAtTier(building, 2));
+    expect(view.nextTier).toBe(3);
+    expect(view.nextHourlyPayoutCr).toBe(colonyPayoutAtTier(building, 3));
+    expect(view.nextHourlyPayoutCr).toBeGreaterThan(view.hourlyPayoutCr);
+  });
+
+  it('pays nothing at 0% and a whole number of credits at every tier', () => {
+    const { state } = readyToEstablish('colony-payout-whole');
+    expect(colonyPayoutAtTier(state, 0)).toBe(0);
+    for (let tier = 1; tier <= COLONY_CONSTANTS.MAX_PROFIT_SHARE_PCT; tier += 1) {
+      expect(Number.isInteger(colonyPayoutAtTier(state, tier))).toBe(true);
+    }
+  });
+
+  it('has no next tier at the top, and an active colony pays what its tier prices', () => {
+    const { state, bodyId } = readyToEstablish('colony-payout-top');
+    const maxed = {
+      ...handleEstablishColony(state, bodyId),
+      colonyEstablishments: [
+        {
+          bodyId,
+          progressSeconds: cumulativeTimeSeconds(COLONY_CONSTANTS.MAX_PROFIT_SHARE_PCT),
+          establishedAtElapsedSeconds: 0,
+        },
+      ],
+    };
+    expect(colonyStatusView(maxed, bodyId)).toMatchObject({
+      kind: 'establishing',
+      tier: COLONY_CONSTANTS.MAX_PROFIT_SHARE_PCT,
+      nextTier: null,
+      nextHourlyPayoutCr: null,
+    });
+    const colony = { bodyId, profitSharePct: 6, establishedAtElapsedSeconds: 0, totalProfitCr: 0 };
+    expect(colonyPayoutCreditsPerHour(colony, state)).toBe(colonyPayoutAtTier(state, 6));
   });
 });
 

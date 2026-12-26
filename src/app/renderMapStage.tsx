@@ -4,6 +4,7 @@ import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { canDepart, canEngageWarp } from '@/engine/actionRules';
 import { MapStage } from '@/components/map/MapStage';
 import { MapDock } from '@/components/map/MapDock';
+import type { TransitReadoutView } from '@/components/map/TransitReadout';
 import { RouteActionDock } from '@/components/map/RouteActionDock';
 import { describeShipStatus } from '@/lib/shipStatus';
 import type { MapDockSlot } from '@/components/map/StarMapCanvas';
@@ -21,10 +22,8 @@ export interface MapStageOptions {
   covered?: boolean;
   /** At a hub the map frames the ship's own system, lets its bodies be picked and docks the hub's actions. */
   hub?: boolean;
-  /** Floats over the bottom of the map (the in-transit countdown). */
-  canvasOverlay?: ReactNode;
-  /** Desktop stand-in for `canvasOverlay`, in the map toolbar beside the mode switch. */
-  toolbarInfo?: ReactNode;
+  /** The warp countdown drawn under the moving ship. */
+  transitReadout?: TransitReadoutView;
   /** The sheet drawn over the map. */
   sheet?: ReactNode;
   /** Scan System is offered from the telemetry peek (not while underway). */
@@ -43,7 +42,7 @@ export function renderMapStage(
   edges: RouteEdge[],
   options: MapStageOptions = {}
 ): ReactNode {
-  const { locked, covered, hub = false, canvasOverlay, toolbarInfo } = options;
+  const { locked, covered, hub = false, transitReadout } = options;
   const { sheet, canScan = true } = options;
   const data = buildMapStageData(state, nodes, edges, view.summary);
   const focusId = view.contracts.focus.destinationId;
@@ -57,8 +56,7 @@ export function renderMapStage(
       routeError={view.routeError}
       locked={locked}
       covered={covered}
-      canvasOverlay={canvasOverlay}
-      toolbarInfo={toolbarInfo}
+      transitReadout={transitReadout}
       onEditModeNodeTap={view.onEditModeNodeTap}
       frameSystemId={hub ? state.currentLocationId : null}
       selectedBodyId={hub ? view.hubBodyId : null}

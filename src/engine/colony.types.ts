@@ -38,6 +38,12 @@ export type ColonyStatusView =
       readonly progressPct: number;
       readonly secondsToNext: number;
       readonly finishable: boolean;
+      /** Credits per settled hour the colony would pay if finished at the earned tier. */
+      readonly hourlyPayoutCr: number;
+      /** The next whole-percentage tier, or null at the top tier. */
+      readonly nextTier: number | null;
+      /** Credits per settled hour at `nextTier`, or null at the top tier. */
+      readonly nextHourlyPayoutCr: number | null;
     }
   | {
       readonly kind: 'active';
@@ -46,3 +52,6 @@ export type ColonyStatusView =
       readonly hourlyPayoutCr: number;
       readonly ageSeconds: number;
     };
+
+/** The Colony Status view of a build under way. */
+export type ColonyEstablishingView = Extract<ColonyStatusView, { readonly kind: 'establishing' }>;

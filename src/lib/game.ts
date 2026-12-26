@@ -29,10 +29,17 @@ export function formatCredits(credits: number): string {
   return formatWholeNumber(credits);
 }
 
-export function formatDuration(seconds: number): string {
-  if (seconds < 60) return `${seconds}s`;
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
+/** Credits earned each hour, whole and grouped: `48 CR/hr`. */
+export function formatCreditsPerHour(credits: number): string {
+  return `${formatCredits(credits)} CR/hr`;
+}
+
+/** A span as `1h 4m`, `2m 5s` or `45s`. Fractions never show: a partial second counts as a whole one. */
+export function formatDuration(rawSeconds: number): string {
+  const total = Number.isFinite(rawSeconds) ? Math.max(0, Math.ceil(rawSeconds - 1e-9)) : 0;
+  if (total < 60) return `${total}s`;
+  const m = Math.floor(total / 60);
+  const s = total % 60;
   if (m < 60) return s > 0 ? `${m}m ${s}s` : `${m}m`;
   const h = Math.floor(m / 60);
   const mm = m % 60;

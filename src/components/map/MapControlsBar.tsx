@@ -2,7 +2,6 @@ import { Maximize } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SHEET_GUTTER_CLASS } from '@/lib/sheetDock';
 import { ActionButton } from '@/components/elements/ActionButton';
-import type { ReactNode } from 'react';
 import type { ShipFocusStep } from '@/lib/shipFocus';
 import { ShipFocusButton } from './ShipFocusButton';
 import { ZoomControls } from './ZoomControls';
@@ -20,8 +19,6 @@ export interface MapControlsBarProps {
   onFocusShip: () => void;
   /** Desktop: zoom out to every known star; the control is absent when omitted. */
   onFitChart?: () => void;
-  /** Shown at the left of the bar (the desktop in-transit countdown). */
-  toolbarInfo?: ReactNode;
 }
 
 function FitChartButton({ onClick }: { onClick: () => void }) {
@@ -42,7 +39,6 @@ export function MapControlsBar({
   shipFocusStep,
   onFocusShip,
   onFitChart,
-  toolbarInfo,
 }: MapControlsBarProps) {
   if (floating) {
     return (
@@ -62,7 +58,6 @@ export function MapControlsBar({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-1 min-[360px]:flex-nowrap sm:flex-wrap sm:gap-2">
-        {toolbarInfo}
         <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
           <ZoomControls scale={scale} minScale={minScale} onZoom={onZoom} />
           {onFitChart ? <FitChartButton onClick={onFitChart} /> : null}

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { MapInteractionMode } from '@/engine/mapTypes';
 import type { ShipFocusStep } from '@/lib/shipFocus';
 import { MapControlsBar } from './MapControlsBar';
@@ -15,7 +14,6 @@ export interface MapCanvasControlsProps {
   onModeChange: (mode: MapInteractionMode) => void;
   locked?: boolean;
   sheetDocked?: boolean;
-  toolbarInfo?: ReactNode;
   scale: number;
   minScale: number;
   shipFocusStep: ShipFocusStep;
@@ -42,7 +40,6 @@ export function MapCanvasBar(props: MapCanvasControlsProps) {
       shipFocusStep={props.shipFocusStep}
       onFocusShip={props.onFocusShip}
       onFitChart={props.unifiedInteraction ? props.onFitChart : undefined}
-      toolbarInfo={props.toolbarInfo}
     />
   );
 }

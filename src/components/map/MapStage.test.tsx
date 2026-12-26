@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ActionButton } from '@/components/elements/ActionButton';
-import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
+import type { ActiveTransitVisual, RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import type { RouteSheetView } from '@/lib/routeSheetView';
 import { deepFreeze } from '@/test/deepFreeze';
 import { SHEET_GUTTER_CLASS } from '@/lib/sheetDock';
@@ -10,6 +10,7 @@ import { recenterShip, stubPointerEvents } from '@/test/mapDom';
 import { zoomMap } from '@/test/mapZoom';
 import { richSystem, starMapDetail } from '@/test/mapDetailFixture';
 import { MapStage, type MapStageProps } from './MapStage';
+import type { TransitReadoutView } from './TransitReadout';
 
 const node = (id: string, x: number, overrides: Partial<StarNode> = {}): StarNode => ({
   id,
@@ -65,6 +66,14 @@ const ROUTE_SHEET: RouteSheetView = {
 };
 
 type StageOverrides = Partial<MapStageProps>;
+
+const TRANSIT: ActiveTransitVisual = { fromNodeId: 'sol', toNodeId: 'aaa', progressRatio: 0.5 };
+const READOUT: TransitReadoutView = {
+  toName: 'Aaa',
+  energyCost: 5,
+  arrivesIn: '2:57',
+  arrivalClock: '7:42 PM',
+};
 
 function renderStage(overrides: StageOverrides = {}) {
   const props: MapStageProps = {
@@ -271,13 +280,9 @@ describe('MapStage map layers', () => {
     expect(screen.getByTestId('ship-stationary-indicator')).toBeInTheDocument();
   });
 
-  it('floats the canvas overlay (the countdown) over the map and the sheet over the stage', () => {
-    renderStage({
-      canvasOverlay: <p>countdown</p>,
-      children: <p>the sheet</p>,
-    });
+  it('draws the sheet over the stage, outside the map canvas', () => {
+    renderStage({ children: <p>the sheet</p> });
     const stage = screen.getByTestId('map-stage');
-    expect(within(stage).getByText('countdown')).toBeInTheDocument();
     expect(within(stage).getByText('the sheet')).toBeInTheDocument();
     expect(screen.getByTestId('star-map-canvas').contains(screen.getByText('the sheet'))).toBe(
       false
@@ -325,21 +330,20 @@ describe('MapStage with a dismissible sheet open', () => {
     ).not.toBeNull();
   });
 
-  it('moves the transit countdown into the toolbar on desktop, off the map', () => {
-    stubDesktop(true);
-    renderStage({ canvasOverlay: <p>floating</p>, toolbarInfo: <p>inline</p> });
-    expect(screen.getByText('inline')).toBeInTheDocument();
-    expect(screen.queryByText('floating')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Zoom in' }).closest('div.justify-between')
-    ).toContainElement(screen.getByText('inline'));
+  it.each([true, false])('draws the warp countdown under the ship (desktop: %s)', (desktop) => {
+    stubDesktop(desktop);
+    renderStage({ activeTransit: TRANSIT, transitReadout: READOUT });
+    const ship = screen.getByTestId('transit-ship-marker');
+    expect(within(ship).getByTestId('transit-info')).toHaveTextContent('Warp to Aaa');
+    expect(within(ship).getByText('Arrives in 2:57')).toBeInTheDocument();
+    expect(screen.getAllByTestId('transit-info')).toHaveLength(1);
   });
 
-  it('keeps the floating countdown on a phone', () => {
-    stubDesktop(false);
-    renderStage({ canvasOverlay: <p>floating</p>, toolbarInfo: <p>inline</p> });
-    expect(screen.getByText('floating')).toBeInTheDocument();
-    expect(screen.queryByText('inline')).not.toBeInTheDocument();
+  it('keeps the countdown out of the desktop toolbar', () => {
+    stubDesktop(true);
+    renderStage({ activeTransit: TRANSIT, transitReadout: READOUT });
+    const toolbar = screen.getByRole('button', { name: 'Zoom in' }).closest('div.justify-between');
+    expect(toolbar).not.toContainElement(screen.getByTestId('transit-info'));
   });
 
   it('stays inert on a phone while the sheet is locked', () => {
@@ -436,13 +440,13 @@ describe('MapStage on a phone', () => {
     expect(screen.getByTestId('map-badge-key')).toHaveTextContent('Mining colony');
   });
 
-  it('gives way to the countdown the map already carries', () => {
+  it('gives way to the warp readout the map already carries', () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     );
-    renderStage({ shipStatus: STATUS, canvasOverlay: <p>countdown</p> });
-    expect(screen.getByText('countdown')).toBeInTheDocument();
+    renderStage({ shipStatus: STATUS, activeTransit: TRANSIT, transitReadout: READOUT });
+    expect(screen.getByTestId('transit-info')).toBeInTheDocument();
     expect(screen.queryByTestId('ship-status')).not.toBeInTheDocument();
   });
 

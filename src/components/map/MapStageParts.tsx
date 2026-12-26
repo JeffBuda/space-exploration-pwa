@@ -93,7 +93,7 @@ export function PhoneNodePeek(props: {
 /**
  * Where the ship is and what it can do, floated over the top left of the map. Desktop opens it in
  * full; a phone opens it as one line so the stars stay clear, and gives way while the map carries
- * its own overlay (the warp countdown already says where the ship is).
+ * its own overlay (the warp readout under the ship already says where it is).
  */
 export function StageStatusCard(props: {
   status?: ShipStatusView | null;

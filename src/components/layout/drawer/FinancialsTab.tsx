@@ -1,6 +1,7 @@
 import { FactList, type Fact } from '@/components/elements/FactList';
 import { formatWholeNumber } from '@/lib/formatNumber';
 import type { FinancialsLine, FinancialsView } from '@/lib/financialsView';
+import { FinancialsColonies } from './FinancialsColonies';
 import { SECTION_CAPTION } from './sectionCaption';
 
 const credits = (value: number): string => `${formatWholeNumber(value)} CR`;
@@ -70,6 +71,7 @@ export function FinancialsTab({ view }: { view?: FinancialsView }) {
         className="text-base"
       />
       <StatementSection title="Hourly outlook" facts={outlookFacts(view)} />
+      <FinancialsColonies colonies={view.colonies} />
     </div>
   );
 }

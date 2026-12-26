@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HOURLY_MAINTENANCE_COST_CR } from '@/engine/constants';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import { getNetWorth } from '@/engine/balanceSheet';
+import { bodyNameOf, colonyPayoutAtTier } from '@/engine/colony';
 import { gameReducer } from '@/game/gameReducer';
 import { buildFinancialsView } from './financialsView';
 
@@ -28,5 +29,23 @@ describe('buildFinancialsView', () => {
     expect(view.totalLiabilitiesCredits).toBeGreaterThan(0);
     expect(view.nextHourBillsCredits).toBeGreaterThan(HOURLY_MAINTENANCE_COST_CR);
     expect(view.netWorthCredits).toBe(view.totalAssetsCredits - view.totalLiabilitiesCredits);
+  });
+
+  it('lists each established colony with its share, hourly pay and profit to date', () => {
+    const base = createInitialGameState('fin-view');
+    const bodyId = base.universeBodies.sol[0]?.id ?? '';
+    const state = {
+      ...base,
+      colonies: [{ bodyId, profitSharePct: 5, establishedAtElapsedSeconds: 0, totalProfitCr: 321 }],
+    };
+    const [colony] = buildFinancialsView(state).colonies;
+    expect(colony).toEqual({
+      bodyId,
+      bodyName: bodyNameOf(state, bodyId),
+      profitSharePct: 5,
+      hourlyPayoutCr: colonyPayoutAtTier(state, 5),
+      totalProfitCr: 321,
+    });
+    expect(buildFinancialsView(base).colonies).toEqual([]);
   });
 });

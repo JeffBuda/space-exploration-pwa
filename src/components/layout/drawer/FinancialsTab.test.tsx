@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { FINANCIALS } from '@/test/financialsView';
 import { FinancialsTab } from './FinancialsTab';
 
@@ -38,5 +39,39 @@ describe('FinancialsTab', () => {
   it('says so when no data has been wired in', () => {
     render(<FinancialsTab />);
     expect(screen.getByText('No financial data yet')).toBeInTheDocument();
+  });
+});
+
+describe('FinancialsTab mining colonies', () => {
+  it('lists the established colonies folded away until opened', async () => {
+    render(<FinancialsTab view={FINANCIALS} />);
+    const toggle = screen.getByRole('button', { name: /Mining colonies \(2\)/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('list', { name: 'Established colonies' })).not.toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const rows = within(screen.getByRole('list', { name: 'Established colonies' })).getAllByRole(
+      'listitem'
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('Earth');
+    expect(rows[0]).toHaveTextContent('5% share');
+    expect(rows[0]).toHaveTextContent('80 CR/hr');
+    expect(rows[0]).toHaveTextContent('240 CR');
+    expect(rows[1]).toHaveTextContent('Mars');
+  });
+
+  it('folds the list away again', async () => {
+    render(<FinancialsTab view={FINANCIALS} />);
+    const toggle = screen.getByRole('button', { name: /Mining colonies/ });
+    await userEvent.click(toggle);
+    await userEvent.click(toggle);
+    expect(screen.queryByRole('list', { name: 'Established colonies' })).not.toBeInTheDocument();
+  });
+
+  it('shows no colonies section for a ship without one', () => {
+    render(<FinancialsTab view={{ ...FINANCIALS, colonies: [] }} />);
+    expect(screen.queryByRole('region', { name: 'Mining colonies' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Mining colonies/ })).not.toBeInTheDocument();
   });
 });

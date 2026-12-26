@@ -2,12 +2,15 @@ import { computeTransitPose } from '@/engine/routeEngine';
 import { IDENTITY_PROJECTION, type MapProjection } from '@/lib/mapProjection';
 import type { ActiveTransitVisual, StarNode } from '@/engine/mapTypes';
 import { MapGlyph } from './MapGlyph';
+import { TransitReadout, type TransitReadoutView } from './TransitReadout';
 
 export interface TransitMarkerProps {
   transit: ActiveTransitVisual;
   nodes: Record<string, StarNode>;
   /** Zoom-aware screen projection; defaults to the 1:1 identity. */
   projection?: MapProjection;
+  /** The warp countdown drawn under the ship; omitted, only the progress percentage shows. */
+  readout?: TransitReadoutView;
 }
 
 /** Offset (map px) of the % pill above the ship so it clears the chevron and the lane. */
@@ -65,6 +68,7 @@ export function TransitMarker({
   transit,
   nodes,
   projection = IDENTITY_PROJECTION,
+  readout,
 }: TransitMarkerProps) {
   const pose = computeTransitPose(nodes, transit);
   if (!pose) return null;
@@ -83,6 +87,7 @@ export function TransitMarker({
           <ShipChevron />
         </g>
         <ProgressReadout percent={percent} />
+        {readout ? <TransitReadout {...readout} /> : null}
       </MapGlyph>
     </g>
   );

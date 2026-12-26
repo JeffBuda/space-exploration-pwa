@@ -11,6 +11,7 @@ import type {
 } from '@/engine/mapTypes';
 import type { ProbeMarkerView } from '@/lib/probeView';
 import { StarMapScene } from './StarMapScene';
+import type { TransitReadoutView } from './TransitReadout';
 import { MapCanvasBar, MapCanvasRail } from './MapCanvasControls';
 import { CanvasOverlay } from './CanvasOverlay';
 import type { MapBadges } from '@/lib/mapBadges';
@@ -81,8 +82,8 @@ export interface StarMapCanvasProps {
   overlay?: ReactNode;
   /** Zoom and re-center float translucent over the map instead of the side rail (read-only maps). */
   floatingControls?: boolean;
-  /** Shown at the left of the desktop toolbar. */
-  toolbarInfo?: ReactNode;
+  /** The warp countdown drawn under the ship while it is in transit. */
+  transitReadout?: TransitReadoutView;
 }
 
 function DockPortal({ dock, tier }: { dock?: MapDockSlot; tier: MapZoomTier }) {
@@ -210,6 +211,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
                 activeRoute={activeRoute}
                 inspectedNodeId={inspectedNodeId}
                 activeTransit={activeTransit}
+                transitReadout={props.transitReadout}
                 piratedEdgeIds={piratedEdgeIds}
                 probeMarkers={probeMarkers}
                 nodeTags={nodeTags}

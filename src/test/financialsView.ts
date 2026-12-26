@@ -14,4 +14,14 @@ export const FINANCIALS: FinancialsView = {
   netWorthCredits: 660,
   nextHourBillsCredits: 17,
   runwayHours: 70,
+  colonies: [
+    {
+      bodyId: 'earth',
+      bodyName: 'Earth',
+      profitSharePct: 5,
+      hourlyPayoutCr: 80,
+      totalProfitCr: 240,
+    },
+    { bodyId: 'mars', bodyName: 'Mars', profitSharePct: 2, hourlyPayoutCr: 32, totalProfitCr: 64 },
+  ],
 };

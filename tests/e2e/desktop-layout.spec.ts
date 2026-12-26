@@ -244,7 +244,7 @@ test.describe('desktop deck rail and transit (1440x900)', () => {
     await expect(page.getByTestId('split-divider')).toHaveAttribute('aria-valuenow', '76');
   });
 
-  test('the transit screen is the live star map with the countdown in its toolbar', async ({
+  test('the transit screen is the live star map with the countdown under the ship', async ({
     page,
   }) => {
     const transit = PHASE_SCENARIOS.find((s) => s.name === 'IN_TRANSIT');
@@ -255,12 +255,18 @@ test.describe('desktop deck rail and transit (1440x900)', () => {
     const m = await box(map);
     expect(m.height).toBeGreaterThan(200);
     await expect(map.getByTestId('star-map-canvas')).toBeVisible();
-    await expect(page.getByText(/Arrives in/)).toBeVisible();
-    const countdown = await box(page.getByText(/Arrives in/));
     await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
-    const zoomIn = await box(page.getByRole('button', { name: 'Zoom in' }));
-    expect(countdown.x + countdown.width).toBeLessThanOrEqual(zoomIn.x);
-    expect(countdown.y).toBeLessThan(m.y + m.height / 4);
+    const info = page.getByTestId('transit-info');
+    await expect(info.getByText(/Arrives in/)).toBeVisible();
+    await expect(page.getByTestId('transit-ship-marker')).toContainText('%');
+    const ship = await box(page.getByTestId('transit-ship-chevron'));
+    const readout = await box(info);
+    expect(readout.y).toBeGreaterThanOrEqual(ship.y + ship.height);
+    expect(readout.y + readout.height).toBeLessThanOrEqual(m.y + m.height);
+    const toolbar = page
+      .getByRole('button', { name: 'Zoom in' })
+      .locator('xpath=ancestor::div[contains(@class,"justify-between")][1]');
+    await expect(toolbar.getByText(/Arrives in/)).toHaveCount(0);
     await expect(page.getByTestId('screen-action-dock')).toBeVisible();
   });
 });

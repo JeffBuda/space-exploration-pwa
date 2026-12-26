@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { NoteDoc } from '@/lib/notesStore';
+import { copyTextSyncSafe } from '@/lib/logStorage';
 import { NotesTab } from './NotesTab';
+
+vi.mock('@/lib/logStorage', () => ({ copyTextSyncSafe: vi.fn() }));
 
 const NOTE: NoteDoc = {
   id: 'note-1',
@@ -97,6 +100,35 @@ describe('NotesTab detail', () => {
     await userEvent.click(screen.getByRole('button', { name: /Route scan/ }));
     expect(screen.getByText(/This note is very large/)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Note body' })).toHaveValue(big);
+  });
+
+  it('copies the note body from the tap itself with Copy note', async () => {
+    renderTab([NOTE]);
+    await userEvent.click(screen.getByRole('button', { name: /Route scan/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy note' }));
+    expect(copyTextSyncSafe).toHaveBeenLastCalledWith('Unrevealed ids: sys-7');
+    expect(screen.getByRole('button', { name: 'Copied!' })).toBeInTheDocument();
+  });
+
+  it('copies the very large body in full', async () => {
+    const big = 'z'.repeat(16_001);
+    renderTab([{ ...NOTE, body: big }]);
+    await userEvent.click(screen.getByRole('button', { name: /Route scan/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy note' }));
+    expect(copyTextSyncSafe).toHaveBeenLastCalledWith(big);
+  });
+
+  it('has nothing to copy in an empty note', async () => {
+    renderTab([{ ...NOTE, body: '' }]);
+    await userEvent.click(screen.getByRole('button', { name: /Route scan/ }));
+    expect(screen.getByRole('button', { name: 'Copy note' })).toBeDisabled();
+  });
+
+  it('fills the panel height and lets the body stretch, so it fits above the soft keyboard', async () => {
+    renderTab([NOTE]);
+    await userEvent.click(screen.getByRole('button', { name: /Route scan/ }));
+    expect(screen.getByTestId('note-detail')).toHaveClass('flex', 'h-full', 'flex-col');
+    expect(screen.getByRole('textbox', { name: 'Note body' })).toHaveClass('flex-1', 'resize-none');
   });
 
   it('shows no large-body warning for a normal note', async () => {
