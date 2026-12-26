@@ -67,7 +67,7 @@ function RouteSynopsisLine({
         tabIndex={onInfo ? 0 : undefined}
         aria-haspopup={onInfo ? 'dialog' : undefined}
         aria-label={onInfo ? `Plotted route: ${label}` : undefined}
-        className="min-w-0 shrink-[100] cursor-pointer truncate text-label text-muted-foreground"
+        className="min-w-0 shrink-[100000] cursor-pointer truncate text-label text-muted-foreground"
         onClick={() => onInfo?.('routeSynopsis')}
         onKeyDown={(event) => {
           if (onInfo && (event.key === 'Enter' || event.key === ' ')) {
@@ -92,8 +92,9 @@ interface HudTitleRowProps {
 
 /**
  * Row 1: title, then route leg, route synopsis (or bare location) and body, then the `Help` and
- * `Next?` pills. The pills and the leg chip never shrink; the synopsis gives way first, then the
- * title, each with an ellipsis. On the phone the group is `display: contents`, so all of them are
+ * `Next?` pills. The pills and the leg chip never shrink; the synopsis and headline give way first
+ * (their huge shrink factor makes the title lose well under a pixel until they are gone), then
+ * the title, each with an ellipsis. On the phone the group is `display: contents`, so all of them are
  * items of the one row and nothing can overflow onto the title.
  */
 function HudTitleRow({ title, stats, location, help, onInfo }: HudTitleRowProps) {
@@ -116,7 +117,7 @@ function HudTitleRow({ title, stats, location, help, onInfo }: HudTitleRowProps)
           <span
             data-ux-critical
             data-ux-truncated
-            className="min-w-8 shrink-[100] truncate text-label text-muted-foreground"
+            className="min-w-8 shrink-[100000] truncate text-label text-muted-foreground"
           >
             {headline}
           </span>
