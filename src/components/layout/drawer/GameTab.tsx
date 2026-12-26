@@ -30,6 +30,17 @@ export interface GameTabProps {
   onTutorialEnabledChange?: (enabled: boolean) => void;
   /** Clears every "I understand this screen" mark and turns the tutorial back on. */
   onResetTutorial?: () => void;
+  /** The release version (package.json), shown at the top of the tab. */
+  appVersion?: string;
+}
+
+/** The release version, first in the tab so a bug report can name the build. */
+function VersionLabel({ version }: { readonly version: string }) {
+  return (
+    <StatusBadge tone="neutral" compact className="self-start">
+      {`Version ${version}`}
+    </StatusBadge>
+  );
 }
 
 interface HelpBarToggleProps {
@@ -132,6 +143,7 @@ export function GameTab(props: GameTabProps) {
     tutorialEnabled = true,
     onTutorialEnabledChange = noop,
     onResetTutorial = noop,
+    appVersion,
   } = props;
   const [importError, setImportError] = useState(false);
 
@@ -152,6 +164,7 @@ export function GameTab(props: GameTabProps) {
 
   return (
     <div className="space-y-4 p-2">
+      {appVersion ? <VersionLabel version={appVersion} /> : null}
       {showWipFeatures ? <WipGuides {...props} /> : null}
       <SettingsGroup label="Save data" cardClassName={BUTTON_ROW}>
         <ActionButton variant="outline" className={ROW_BUTTON} onClick={onExportSave}>
