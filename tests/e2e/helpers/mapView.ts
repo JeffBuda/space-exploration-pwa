@@ -1,11 +1,47 @@
 import type { Locator, Page } from '@playwright/test';
 
+/**
+ * One zoom step in or out, `times` over, from whichever control the layout has: the desktop top
+ * bar's buttons or the phone rail's slider (one arrow press is one zoom step). Stops early at a limit.
+ */
+export async function stepMapZoom(
+  page: Page,
+  direction: 'in' | 'out',
+  times: number
+): Promise<void> {
+  const canvas = page.getByTestId('star-map-canvas');
+  const button = canvas.getByRole('button', {
+    name: direction === 'in' ? 'Zoom in' : 'Zoom out',
+    exact: true,
+  });
+  if ((await button.count()) > 0) {
+    for (let i = 0; i < times && (await button.isEnabled()); i += 1) await button.click();
+    return;
+  }
+  const slider = canvas.getByRole('slider', { name: 'Map zoom' });
+  await slider.focus();
+  for (let i = 0; i < times; i += 1)
+    await slider.press(direction === 'in' ? 'ArrowUp' : 'ArrowDown');
+}
+
+/** True once the map cannot zoom further `direction`: the desktop button is disabled, or the phone slider is at its end. */
+export async function atZoomLimit(page: Page, direction: 'in' | 'out'): Promise<boolean> {
+  const canvas = page.getByTestId('star-map-canvas');
+  const button = canvas.getByRole('button', {
+    name: direction === 'in' ? 'Zoom in' : 'Zoom out',
+    exact: true,
+  });
+  if ((await button.count()) > 0) return button.isDisabled();
+  const slider = canvas.getByRole('slider', { name: 'Map zoom' });
+  return (await slider.getAttribute('aria-valuenow')) === (direction === 'in' ? '1' : '0');
+}
+
 /** The hub frames its own system at the deep tier; route planning needs the stars in view again. */
 export async function zoomOutToSector(page: Page): Promise<void> {
   const canvas = page.getByTestId('star-map-canvas');
   for (let i = 0; i < 40; i += 1) {
     if ((await canvas.getAttribute('data-zoom-tier')) === 'sector') return;
-    await canvas.getByRole('button', { name: 'Zoom out' }).click();
+    await stepMapZoom(page, 'out', 1);
   }
   throw new Error('the map never zoomed out to the sector tier');
 }

@@ -1,6 +1,6 @@
 /**
- * WI-12a: the Star Map owns >= 55% of the phone viewport, its controls sit in a toolbar above
- * the stars instead of over them, and every map label renders at 12px or more.
+ * WI-12a: the Star Map owns >= 55% of the phone viewport, its controls sit in a one-touch-target
+ * wide rail beside the stars instead of over them, and every map label renders at 12px or more.
  */
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
@@ -31,24 +31,44 @@ test.describe('Star Map layout (iOS portrait 390x844)', () => {
     expect(map.height / height).toBeGreaterThanOrEqual(MIN_MAP_SHARE - 0.005);
   });
 
-  test('controls sit above the stars, are 44px targets and stay on screen', async ({ page }) => {
+  test('the rail is one 44px column at the right of the stars and stays on screen', async ({
+    page,
+  }) => {
     await openMap(page);
     const viewport = await boxOf(page, 'star-map-viewport');
+    const rail = await boxOf(page, 'map-side-rail');
+    expect(rail.width).toBeCloseTo(MIN_TOUCH_PX, 0);
+    expect(rail.x, 'the rail clears the stars').toBeGreaterThanOrEqual(
+      viewport.x + viewport.width - 0.5
+    );
+    expect(rail.x + rail.width, 'the rail fits the screen').toBeLessThanOrEqual(390.5);
+    expect(rail.height, 'the rail is as tall as the map').toBeCloseTo(viewport.height, 0);
+  });
+
+  test('every control is a 44px target inside the rail, and zoom has no buttons', async ({
+    page,
+  }) => {
+    await openMap(page);
+    const rail = await boxOf(page, 'map-side-rail');
     const canvas = page.getByTestId('star-map-canvas');
     const controls = [
-      ...['Edit', 'View', 'Zoom out', 'Zoom in'].map(
+      ...['Edit', 'View'].map(
         (name) => [name, canvas.getByRole('button', { name, exact: true })] as const
       ),
       ['Ship focus', canvas.getByTestId('ship-focus-button')] as const,
+      ['Map zoom', canvas.getByRole('slider', { name: 'Map zoom' })] as const,
     ];
     for (const [name, control] of controls) {
       const box = await control.boundingBox();
       if (!box) throw new Error(`${name} has no bounding box`);
-      expect(box.y + box.height, `${name} clears the stars`).toBeLessThanOrEqual(viewport.y + 0.5);
       expect(box.width, `${name} width`).toBeGreaterThanOrEqual(MIN_TOUCH_PX - 0.5);
       expect(box.height, `${name} height`).toBeGreaterThanOrEqual(MIN_TOUCH_PX - 0.5);
-      expect(box.x + box.width, `${name} fits the screen`).toBeLessThanOrEqual(390);
+      expect(box.x, `${name} sits in the rail`).toBeGreaterThanOrEqual(rail.x - 0.5);
+      expect(box.x + box.width, `${name} sits in the rail`).toBeLessThanOrEqual(
+        rail.x + rail.width + 0.5
+      );
     }
+    await expect(canvas.getByRole('button', { name: /^Zoom (in|out)$/ })).toHaveCount(0);
   });
 
   test('zooming to the system orbit leaves the ship button at rest, though the dock row resizes the map', async ({
@@ -64,23 +84,58 @@ test.describe('Star Map layout (iOS portrait 390x844)', () => {
     await expect(button).toBeDisabled();
   });
 
-  test('Edit, View, zoom and the ship button share one row', async ({ page }) => {
+  test('Edit, View, the ship button and the zoom slider stack in one column, slider last and tallest', async ({
+    page,
+  }) => {
     await openMap(page);
     const canvas = page.getByTestId('star-map-canvas');
-    const names = ['Edit', 'View', 'Zoom out', 'Zoom in', 'Ship focus'];
-    const centres: number[] = [];
-    for (const name of names) {
-      const control =
-        name === 'Ship focus'
-          ? canvas.getByTestId('ship-focus-button')
-          : canvas.getByRole('button', { name, exact: true });
+    const rail = await boxOf(page, 'map-side-rail');
+    const names = ['Edit', 'View', 'Ship focus', 'Map zoom'];
+    const controls = [
+      canvas.getByRole('button', { name: 'Edit', exact: true }),
+      canvas.getByRole('button', { name: 'View', exact: true }),
+      canvas.getByTestId('ship-focus-button'),
+      canvas.getByRole('slider', { name: 'Map zoom' }),
+    ];
+    const boxes = [];
+    for (const [index, control] of controls.entries()) {
       const box = await control.boundingBox();
-      if (!box) throw new Error(`${name} has no bounding box`);
-      centres.push(box.y + box.height / 2);
+      if (!box) throw new Error(`${names[index]} has no bounding box`);
+      boxes.push(box);
     }
-    for (const [index, centre] of centres.entries()) {
-      expect(Math.abs(centre - centres[0]), `${names[index]} sits on the row`).toBeLessThan(1);
+    for (const [index, box] of boxes.entries()) {
+      expect(Math.abs(box.x - boxes[0].x), `${names[index]} shares the column`).toBeLessThan(1);
+      if (index > 0) {
+        expect(box.y, `${names[index]} sits under ${names[index - 1]}`).toBeGreaterThanOrEqual(
+          boxes[index - 1].y + boxes[index - 1].height - 0.5
+        );
+      }
     }
+    const slider = boxes[3];
+    expect(slider.y + slider.height, 'the slider runs to the foot of the rail').toBeCloseTo(
+      rail.y + rail.height - 4,
+      0
+    );
+    expect(slider.height, 'the slider takes the space left').toBeGreaterThan(boxes[0].height * 3);
+  });
+
+  test('dragging the zoom slider zooms the map, and its thumb says how far', async ({ page }) => {
+    await openMap(page);
+    const canvas = page.getByTestId('star-map-canvas');
+    const slider = canvas.getByRole('slider', { name: 'Map zoom' });
+    const box = await slider.boundingBox();
+    if (!box) throw new Error('the zoom slider has no bounding box');
+    const x = box.x + box.width / 2;
+    await page.mouse.move(x, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, box.y + 2, { steps: 6 });
+    await expect(slider).toHaveAttribute('aria-valuetext', '10.0x');
+    // The hub's dock row leaves with the deep tier and the rail grows: drag well past the foot.
+    const foot = (await slider.boundingBox())?.y ?? box.y;
+    await page.mouse.move(x, foot + box.height + 80, { steps: 6 });
+    await page.mouse.up();
+    await expect(slider).toHaveAttribute('aria-valuenow', '0');
+    await expect(canvas).toHaveAttribute('data-zoom-tier', 'sector');
   });
 
   test('every star name, tag and lane label renders at 12px or more', async ({ page }) => {

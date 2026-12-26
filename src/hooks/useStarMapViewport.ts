@@ -71,6 +71,8 @@ export interface StarMapViewportApi {
   /** Multiply the zoom by `factor` (clamped to min/max) around `anchor` (container px);
    *  defaults to the centre of the visible map area. */
   zoomBy: (factor: number, anchor?: MapPoint) => void;
+  /** Zoom to `scale` (clamped to min/max) around the centre of the visible map area. */
+  zoomTo: (scale: number) => void;
   /** Pointer down handler — start panning / pinch. */
   handlePointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void;
   /** Pointer move handler — pan or pinch. */
@@ -300,13 +302,25 @@ export function useStarMapViewport({
     if (focus) setTransform(deepFraming(focus, transform.scale, visibleSize));
   }
 
-  const zoomBy = useCallback(
-    (factor: number, anchor?: MapPoint) => {
+  const zoomWith = useCallback(
+    (nextScale: (scale: number) => number, anchor?: MapPoint) => {
       const center = { x: visibleSize.width / 2, y: visibleSize.height / 2 };
       setUserMoved(true);
-      setTransform((t) => zoomAround(t, t.scale * factor, anchor ?? center, minZoom));
+      setTransform((t) => zoomAround(t, nextScale(t.scale), anchor ?? center, minZoom));
     },
     [visibleSize, minZoom]
+  );
+  const zoomBy = useCallback(
+    (factor: number, anchor?: MapPoint) => {
+      zoomWith((scale) => scale * factor, anchor);
+    },
+    [zoomWith]
+  );
+  const zoomTo = useCallback(
+    (scale: number) => {
+      zoomWith(() => scale);
+    },
+    [zoomWith]
   );
 
   const localPoint = useCallback((clientX: number, clientY: number): MapPoint => {
@@ -401,6 +415,7 @@ export function useStarMapViewport({
     minZoom,
     focusSystem,
     zoomBy,
+    zoomTo,
     handleWheel,
     ...gestures,
   };

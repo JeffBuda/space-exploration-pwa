@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { scaleOf, stubPointerEvents, translateOf } from '@/test/mapDom';
+import { zoomMap, zoomSlider } from '@/test/mapZoom';
 import { StarMapCanvas } from './StarMapCanvas';
 import { MAP_ZOOM_TIER_START } from '@/lib/mapZoomTier';
 import { MAP_LABEL_FONT_PX } from './StarNodeLabel';
@@ -66,7 +67,8 @@ function stubMeasuredCanvas({ width, height }: Viewport) {
   );
 }
 
-function renderMap(width: number) {
+/** The desktop deck zooms with buttons in a top bar; every narrower layout zooms with the side rail's slider. */
+function renderMap(width: number, desktop: boolean) {
   const { nodes, edges } = clusterFor(width);
   render(
     <StarMapCanvas
@@ -77,6 +79,7 @@ function renderMap(width: number) {
       activeRoute={['far']}
       mode="edit_route"
       inspectedNodeId={null}
+      unifiedInteraction={desktop}
       onModeChange={() => {}}
       onEditModeNodeTap={() => {}}
       onInfoModeNodeTap={() => {}}
@@ -84,8 +87,8 @@ function renderMap(width: number) {
   );
 }
 
-const zoomIn = () => fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-const zoomOut = () => fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+const zoomIn = () => zoomMap('in');
+const zoomOut = () => zoomMap('out');
 const canvas = () => screen.getByTestId('star-map-canvas');
 const viewportEl = () => screen.getByTestId('star-map-viewport');
 const star = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
@@ -114,7 +117,7 @@ describe.each([
   beforeEach(() => {
     stubMeasuredCanvas(viewport);
     stubPointerEvents();
-    renderMap(viewport.width);
+    renderMap(viewport.width, viewport === DESKTOP);
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -247,13 +250,14 @@ describe.each([
     expect(starX('SOL')).toBeCloseTo(solBefore + 18000, 3);
   });
 
-  it('zoom controls disable at the zoom limits', () => {
+  it('zoom controls stop at the zoom limits', () => {
     for (let i = 0; i < 40; i++) zoomIn();
     expect(zoomNow()).toBeCloseTo(GAME_CONSTANTS.MAX_MAP_ZOOM, 3);
-    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled();
     for (let i = 0; i < 40; i++) zoomOut();
     expect(zoomNow()).toBeCloseTo(GAME_CONSTANTS.MIN_MAP_ZOOM, 3);
-    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+    if (viewport === DESKTOP)
+      expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+    else expect(zoomSlider()).toHaveAttribute('aria-valuenow', '0');
   });
 
   it('one ship button: re-centres first, then zooms to the system orbit, then rests', () => {
@@ -280,6 +284,14 @@ describe.each([
     fireEvent.pointerMove(viewportEl(), { pointerId: 1, clientX: 60, clientY: 100 });
     fireEvent.pointerUp(viewportEl(), { pointerId: 1 });
     expect(button()).toHaveAttribute('data-step', 'recenter');
+  });
+
+  it('has the controls its layout calls for, and no others', () => {
+    const zoomButtons = screen.queryAllByRole('button', { name: /^Zoom (in|out)$/ });
+    const sliders = screen.queryAllByRole('slider', { name: 'Map zoom' });
+    expect(zoomButtons).toHaveLength(viewport === DESKTOP ? 2 : 0);
+    expect(sliders).toHaveLength(viewport === DESKTOP ? 0 : 1);
+    expect(screen.queryByTestId('map-side-rail') !== null).toBe(viewport !== DESKTOP);
   });
 
   it('Re-center Ship still works after zooming in', () => {
@@ -318,7 +330,7 @@ describe('Star Map ship button across a resize', () => {
         });
       });
     stubPointerEvents();
-    renderMap(IOS.width);
+    renderMap(IOS.width, false);
   });
   afterEach(() => vi.unstubAllGlobals());
 

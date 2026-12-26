@@ -8,7 +8,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { ELEMENTS } from '../../src/lib/elements';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { showStarMap } from './helpers/drawer';
-import { recenterShip } from './helpers/mapView';
+import { atZoomLimit, recenterShip, stepMapZoom } from './helpers/mapView';
 import { hubSeed } from './helpers/phaseScenarios';
 import { UAT_UNIVERSE, buildSeedState, firstListedAtSol } from './helpers/universe';
 
@@ -86,7 +86,7 @@ async function openMap(page: Page) {
 
 const TIER_ORDER: readonly Tier[] = ['sector', 'nav', 'system', 'deep'];
 
-/** Taps the map's own zoom buttons, in or out, until the tier holds still. The map re-fits once
+/** Steps the map's own zoom control, in or out, until the tier holds still. The map re-fits once
  *  its container is first measured, so a reading only counts when it survives a short settle. */
 async function zoomToTier(page: Page, tier: Tier) {
   for (let i = 0; i < 60; i++) {
@@ -96,8 +96,11 @@ async function zoomToTier(page: Page, tier: Tier) {
       if ((await tierOf(page)) === tier) break;
       continue;
     }
-    const name = TIER_ORDER.indexOf(current) < TIER_ORDER.indexOf(tier) ? 'Zoom in' : 'Zoom out';
-    await map(page).getByRole('button', { name, exact: true }).click();
+    await stepMapZoom(
+      page,
+      TIER_ORDER.indexOf(current) < TIER_ORDER.indexOf(tier) ? 'in' : 'out',
+      1
+    );
   }
   await expect(map(page)).toHaveAttribute('data-zoom-tier', tier);
 }
@@ -202,13 +205,12 @@ async function expectBodyOnMap(page: Page) {
   expect(onMap.length, `bodies on the map out of ${centres.length}`).toBeGreaterThan(0);
 }
 
-/** Taps Zoom in until the button disables (the maximum zoom), checking the bodies at every step. */
+/** Zooms in until the control stops (the maximum zoom), checking the bodies at every step. */
 async function expectBodiesOnMapUpToMaxZoom(page: Page) {
-  const zoomIn = map(page).getByRole('button', { name: 'Zoom in', exact: true });
   for (let i = 0; i < 20; i++) {
     await expectBodyOnMap(page);
-    if (await zoomIn.isDisabled()) return;
-    await zoomIn.click();
+    if (await atZoomLimit(page, 'in')) return;
+    await stepMapZoom(page, 'in', 1);
     await page.waitForTimeout(100);
   }
   throw new Error('Zoom in never reached its maximum');

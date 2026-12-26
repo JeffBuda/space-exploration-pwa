@@ -22,6 +22,7 @@ import { createInitialGameState } from '@/engine/gameStateMachine';
 import { marketAt } from '@/engine/portMarkets';
 import { preloadMinigameUis } from '@/minigames/ui.index';
 import { deepFreeze } from '@/test/deepFreeze';
+import { zoomMap } from '@/test/mapZoom';
 import { stubCanvasContext } from '@/test/fakeCanvas';
 import { withTutorialOff } from '@/test/tutorialFixtures';
 
@@ -153,12 +154,12 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
-  it('keeps the hub’s actions out of the dock until the map is zoomed in to its orbits', async () => {
+  it('keeps the hub’s actions out of the dock until the map is zoomed in to its orbits', () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     expect(dockButton(/Spaceport/)).toBeInTheDocument();
     for (let i = 0; i < 60; i++) {
       if (screen.getByTestId('star-map-canvas').dataset.zoomTier === 'nav') break;
-      await userEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+      zoomMap('out');
     }
     expect(screen.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'nav');
     expect(within(dock()).queryByRole('button', { name: /Spaceport/ })).not.toBeInTheDocument();
@@ -266,7 +267,7 @@ describe('STAR_SYSTEM_HUB', () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     for (let i = 0; i < 60; i++) {
       if (screen.getByTestId('star-map-canvas').dataset.zoomTier === 'nav') break;
-      await userEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+      zoomMap('out');
     }
     await userEvent.click(
       within(screen.getByTestId('star-map-canvas')).getByLabelText('Sol (Current Location)')

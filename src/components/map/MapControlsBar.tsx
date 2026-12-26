@@ -2,19 +2,13 @@ import { Maximize } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SHEET_GUTTER_CLASS } from '@/lib/sheetDock';
 import { ActionButton } from '@/components/elements/ActionButton';
-import type { MapInteractionMode } from '@/engine/mapTypes';
 import type { ReactNode } from 'react';
-import { MapModeSwitcher } from './MapModeSwitcher';
 import type { ShipFocusStep } from '@/lib/shipFocus';
 import { ShipFocusButton } from './ShipFocusButton';
 import { ZoomControls } from './ZoomControls';
 
 export interface MapControlsBarProps {
   floating?: boolean;
-  /** The Edit / View switch; omitted on read-only maps. */
-  mode?: MapInteractionMode;
-  onModeChange?: (mode: MapInteractionMode) => void;
-  locked?: boolean;
   /** A sheet is docked over the right edge: keep the controls to its left. */
   sheetDocked?: boolean;
   scale: number;
@@ -26,7 +20,7 @@ export interface MapControlsBarProps {
   onFocusShip: () => void;
   /** Desktop: zoom out to every known star; the control is absent when omitted. */
   onFitChart?: () => void;
-  /** Shown right of the mode switch (the desktop in-transit countdown). */
+  /** Shown at the left of the bar (the desktop in-transit countdown). */
   toolbarInfo?: ReactNode;
 }
 
@@ -38,12 +32,9 @@ function FitChartButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** Top bar: the mode switch (editable maps) with zoom and the ship button. Floats over the map when `floating`. */
+/** Top bar of the desktop map: zoom, show-whole-chart and the ship button. Floats over the map when `floating`. */
 export function MapControlsBar({
   floating = false,
-  mode,
-  onModeChange,
-  locked = false,
   sheetDocked = false,
   scale,
   minScale,
@@ -71,9 +62,6 @@ export function MapControlsBar({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-1 min-[360px]:flex-nowrap sm:flex-wrap sm:gap-2">
-        {mode && onModeChange ? (
-          <MapModeSwitcher mode={mode} onModeChange={onModeChange} locked={locked} />
-        ) : null}
         {toolbarInfo}
         <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
           <ZoomControls scale={scale} minScale={minScale} onZoom={onZoom} />
