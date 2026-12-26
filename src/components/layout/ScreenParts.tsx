@@ -26,12 +26,8 @@ interface ScreenStatusBarSlotProps {
   energy: number;
   hudTitle?: string;
   hudStats?: HudStats;
-  /** Mid-hop: the long "Traveling A → B" title fills the first row, so `Next?` moves down. */
-  inTransit?: boolean;
   /** The HUD `Help` pill: in the title row, or alone on the slim hud-hidden row. */
   help?: ReactNode;
-  /** The HUD `Next?` pill: on the wallet row, or beside `Help` on the slim hud-hidden row. */
-  next?: ReactNode;
 }
 
 export function ScreenStatusBarSlot({
@@ -42,18 +38,13 @@ export function ScreenStatusBarSlot({
   energy,
   hudTitle,
   hudStats,
-  inTransit,
   help,
-  next,
 }: ScreenStatusBarSlotProps) {
   if (keyboardOpen) return null;
   if (!showStatusBar) {
     // No HUD (pre-game gate): the `Help` pill keeps its own slim row so guidance stays reachable.
     return help ? (
-      <div className="flex shrink-0 items-center justify-end gap-1 px-2 pt-[max(var(--sat),0.5rem)]">
-        {next}
-        {help}
-      </div>
+      <div className="flex shrink-0 justify-end px-2 pt-[max(var(--sat),0.5rem)]">{help}</div>
     ) : null;
   }
   return (
@@ -63,9 +54,7 @@ export function ScreenStatusBarSlot({
       credits={credits}
       energy={energy}
       stats={hudStats}
-      inTransit={inTransit}
       help={help}
-      next={next}
     />
   );
 }
@@ -161,7 +150,6 @@ interface StatusSlotProps {
   energy: number;
   hudTitle?: string;
   hudStats?: HudStats;
-  inTransit?: boolean;
   /** The screen's guidance; its id keys the tutorial. */
   screenHelp: ScreenHelpContent;
   tutorial?: ScreenTutorial;
@@ -194,16 +182,18 @@ export function StatusSlot(props: StatusSlotProps) {
   const { open, setOpen } = useScreenHelpOpen(screenHelp.id, dueId);
   if (props.chromeless) return null;
   const help = (
-    <ScreenHelpButton
-      content={screenHelp}
-      title={props.hudTitle ?? props.displaySystemName}
-      tabHelp={props.tabHelp}
-      open={open}
-      onOpenChange={setOpen}
-      tutorial={tutorial}
-    />
+    <span className="flex shrink-0 items-center gap-1">
+      {props.nextStrip ? <NextStepPill step={props.nextStrip} /> : null}
+      <ScreenHelpButton
+        content={screenHelp}
+        title={props.hudTitle ?? props.displaySystemName}
+        tabHelp={props.tabHelp}
+        open={open}
+        onOpenChange={setOpen}
+        tutorial={tutorial}
+      />
+    </span>
   );
-  const next = props.nextStrip ? <NextStepPill step={props.nextStrip} /> : undefined;
   return (
     <ScreenStatusBarSlot
       keyboardOpen={props.keyboardOpen}
@@ -213,9 +203,7 @@ export function StatusSlot(props: StatusSlotProps) {
       energy={props.energy}
       hudTitle={props.hudTitle}
       hudStats={props.hudStats}
-      inTransit={props.inTransit}
       help={help}
-      next={next}
     />
   );
 }

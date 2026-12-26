@@ -24,13 +24,8 @@ export interface TopHudBarProps {
   transitTargetName?: string;
   /** Contracts held, cargo variety, route leg and current body; omitted chips stay hidden. */
   stats?: HudStats;
-  /** The `Help` pill, shown at the end of the title row. */
+  /** The `Next?` and `Help` pills, shown together at the end of the title row. */
   help?: React.ReactNode;
-  /**
-   * The `Next?` pill: beside `Help` in the title row, or on the wallet row while a route leg
-   * chip or the long "Traveling A → B" title already fills the title row.
-   */
-  next?: React.ReactNode;
   className?: string;
 }
 
@@ -72,7 +67,7 @@ function RouteSynopsisLine({
         tabIndex={onInfo ? 0 : undefined}
         aria-haspopup={onInfo ? 'dialog' : undefined}
         aria-label={onInfo ? `Plotted route: ${label}` : undefined}
-        className="cursor-pointer truncate text-label text-muted-foreground"
+        className="min-w-0 shrink-[100] cursor-pointer truncate text-label text-muted-foreground"
         onClick={() => onInfo?.('routeSynopsis')}
         onKeyDown={(event) => {
           if (onInfo && (event.key === 'Enter' || event.key === ' ')) {
@@ -90,14 +85,18 @@ function RouteSynopsisLine({
 interface HudTitleRowProps {
   title: string;
   help?: React.ReactNode;
-  next?: React.ReactNode;
   stats?: HudStats;
   location?: string;
   onInfo?: HudInfoHandler;
 }
 
-/** Row 1: title, then route leg, route synopsis (or bare location) and body. */
-function HudTitleRow({ title, stats, location, help, next, onInfo }: HudTitleRowProps) {
+/**
+ * Row 1: title, then route leg, route synopsis (or bare location) and body, then the `Help` and
+ * `Next?` pills. The pills and the leg chip never shrink; the synopsis gives way first, then the
+ * title, each with an ellipsis. On the phone the group is `display: contents`, so all of them are
+ * items of the one row and nothing can overflow onto the title.
+ */
+function HudTitleRow({ title, stats, location, help, onInfo }: HudTitleRowProps) {
   const synopsis = stats?.routeSynopsis;
   // The synopsis already starts at the current system, so it replaces the bare system name.
   const headline = synopsis && !stats.bodyName ? undefined : location;
@@ -106,26 +105,23 @@ function HudTitleRow({ title, stats, location, help, next, onInfo }: HudTitleRow
       <h1
         data-ux-critical
         data-ux-truncated
-        className="shrink-0 text-body font-semibold whitespace-nowrap text-foreground max-[359px]:min-w-0 max-[359px]:shrink max-[359px]:truncate xl:order-1"
+        className="min-w-12 truncate text-body font-semibold whitespace-nowrap text-foreground xl:order-1"
       >
         {title}
       </h1>
-      <div className="flex min-w-0 items-center justify-end gap-2 xl:order-3 xl:ml-auto">
+      <div className="contents xl:order-3 xl:ml-auto xl:flex xl:min-w-0 xl:items-center xl:justify-end xl:gap-2">
         {stats?.routeLeg ? <RouteLegChip leg={stats.routeLeg} onInfo={onInfo} /> : null}
         {synopsis ? <RouteSynopsisLine synopsis={synopsis} onInfo={onInfo} /> : null}
         {headline ? (
           <span
             data-ux-critical
             data-ux-truncated
-            className="min-w-8 truncate text-label text-muted-foreground"
+            className="min-w-8 shrink-[100] truncate text-label text-muted-foreground"
           >
             {headline}
           </span>
         ) : null}
-        <span className="flex shrink-0 items-center gap-1">
-          {next}
-          {help}
-        </span>
+        {help}
       </div>
     </div>
   );
@@ -135,12 +131,11 @@ interface HudWalletRowProps {
   credits: number;
   energy: number;
   stats?: HudStats;
-  next?: React.ReactNode;
   onInfo?: HudInfoHandler;
 }
 
 /** Row 2 (one fixed-height line, never wraps): Credits, Energy with refill time, then counters. */
-function HudWalletRow({ credits, energy, stats, next, onInfo }: HudWalletRowProps) {
+function HudWalletRow({ credits, energy, stats, onInfo }: HudWalletRowProps) {
   return (
     <div className="flex h-7 w-full items-center justify-between gap-2 xl:contents">
       <div className="flex shrink-0 items-center gap-1 xl:order-2">
@@ -152,10 +147,7 @@ function HudWalletRow({ credits, energy, stats, next, onInfo }: HudWalletRowProp
           onInfo={onInfo}
         />
       </div>
-      <div className="flex min-w-0 items-center justify-end gap-1 xl:contents">
-        {next ? <span className="shrink-0 xl:order-2">{next}</span> : null}
-        {stats ? <HudStatChips stats={stats} onInfo={onInfo} /> : null}
-      </div>
+      {stats ? <HudStatChips stats={stats} onInfo={onInfo} /> : null}
     </div>
   );
 }
@@ -179,11 +171,9 @@ export function TopHudBar({
   transitTargetName,
   stats,
   help,
-  next,
   className,
 }: TopHudBarProps) {
   const title = resolveHudSystemName(inTransit, transitTargetName, systemName);
-  const nextOnWalletRow = Boolean(inTransit) || Boolean(stats?.routeLeg);
   const location = resolveHudLocation(locationName, stats?.bodyName, title);
   const [selectedInfo, setSelectedInfo] = useState<HudInfoId | null>(null);
   const openInfo = (id: HudInfoId) => setSelectedInfo(id);
@@ -207,16 +197,9 @@ export function TopHudBar({
             stats={stats}
             location={location}
             help={help}
-            next={nextOnWalletRow ? undefined : next}
             onInfo={openInfo}
           />
-          <HudWalletRow
-            credits={credits}
-            energy={energy}
-            stats={stats}
-            next={nextOnWalletRow ? next : undefined}
-            onInfo={openInfo}
-          />
+          <HudWalletRow credits={credits} energy={energy} stats={stats} onInfo={openInfo} />
         </div>
       </header>
       <HudInfoPopover info={info} onClose={() => setSelectedInfo(null)} />

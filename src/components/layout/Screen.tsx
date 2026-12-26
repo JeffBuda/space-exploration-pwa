@@ -228,7 +228,6 @@ export function Screen(props: ScreenProps) {
         energy={energy}
         hudTitle={hudTitle}
         hudStats={props.hudStats}
-        inTransit={props.inTransit}
         screenHelp={props.screenHelp ?? SCREEN_HELP_CONTENT.fallback}
         tutorial={props.tutorial}
         tabHelp={tabHelp}

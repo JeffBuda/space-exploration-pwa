@@ -205,18 +205,6 @@ describe('Screen shell', () => {
     expect(screen.queryByTestId('screen-action-dock')).not.toBeInTheDocument();
   });
 
-  it('moves the Next? pill off the title row while in transit', () => {
-    render(
-      <Screen inTransit nextStrip={{ title: 'Tap Go', detail: 'to continue' }}>
-        <p>content</p>
-      </Screen>
-    );
-    const titleRow = screen.getByRole('heading', { level: 1 }).parentElement;
-    const pill = screen.getByTestId('hud-next-button');
-    expect(screen.getByTestId('top-hud-bar')).toContainElement(pill);
-    expect(titleRow).not.toContainElement(pill);
-  });
-
   it('puts the Next? pill in the HUD, only when a next step is given, and gives it no row', () => {
     const { rerender } = render(
       <Screen
@@ -228,6 +216,9 @@ describe('Screen shell', () => {
     );
     const pill = screen.getByTestId('hud-next-button');
     expect(screen.getByTestId('top-hud-bar')).toContainElement(pill);
+    const titleRow = screen.getByRole('heading', { level: 1 }).parentElement;
+    expect(titleRow).toContainElement(pill);
+    expect(titleRow).toContainElement(screen.getByTestId('hud-help-button'));
     expect(pill).toHaveAccessibleName('Next step: Tap Go');
     expect(screen.getByTestId('screen-main').nextElementSibling).toBe(
       screen.getByTestId('screen-action-dock')

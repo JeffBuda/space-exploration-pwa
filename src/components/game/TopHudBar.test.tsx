@@ -374,50 +374,34 @@ describe('TopHudBar', () => {
     expect(screen.getByLabelText('1 active contracts')).toHaveTextContent('1 job');
   });
 
-  it('puts the next pill beside the help pill in the title row', () => {
-    render(
-      <TopHudBar
-        systemName="Hub"
-        credits={1}
-        energy={1}
-        help={<ActionButton>Help pill</ActionButton>}
-        next={<ActionButton>Next pill</ActionButton>}
-      />
-    );
-    const titleRow = screen.getByRole('heading', { level: 1 }).parentElement;
-    expect(titleRow).toContainElement(screen.getByRole('button', { name: 'Help pill' }));
-    expect(titleRow).toContainElement(screen.getByRole('button', { name: 'Next pill' }));
-  });
-
-  it.each([
-    ['in transit, where the title fills the first row', { inTransit: true }],
-    [
-      'while a route leg chip fills the title row',
-      {
-        stats: {
-          contractCount: 0,
-          maxEnergy: 100,
-          timeToFullSeconds: 0,
-          routeLeg: { current: 2, total: 2 },
-        },
-      },
-    ],
-  ])('moves the next pill to the wallet row %s', (_label, extra) => {
+  it('keeps the pills in the title row with the long route names, in transit and with a leg chip', () => {
     render(
       <TopHudBar
         systemName="Traveling"
+        inTransit
+        transitTargetName="Kolmogorov-Smirnov Expanse"
         credits={1}
         energy={1}
-        help={<ActionButton>Help pill</ActionButton>}
-        next={<ActionButton>Next pill</ActionButton>}
-        {...extra}
+        help={<ActionButton>Pills</ActionButton>}
+        stats={{
+          contractCount: 0,
+          maxEnergy: 100,
+          timeToFullSeconds: 0,
+          routeLeg: { current: 1, total: 2 },
+          routeSynopsis: {
+            fromName: 'Boyle',
+            stops: 2,
+            destinationName: 'Kolmogorov-Smirnov Expanse',
+          },
+        }}
       />
     );
-    const help = screen.getByRole('button', { name: 'Help pill' });
-    const next = screen.getByRole('button', { name: 'Next pill' });
     const titleRow = screen.getByRole('heading', { level: 1 }).parentElement;
-    expect(titleRow).toContainElement(help);
-    expect(titleRow).not.toContainElement(next);
-    expect(next.closest('div.h-7')).toContainElement(screen.getByTestId('hud-credits'));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Traveling → Kolmogorov-Smirnov Expanse'
+    );
+    expect(titleRow).toContainElement(screen.getByRole('button', { name: 'Pills' }));
+    expect(titleRow).toContainElement(screen.getByLabelText('Route leg 1 of 2'));
+    expect(titleRow).toContainElement(screen.getByTestId('hud-route-synopsis'));
   });
 });

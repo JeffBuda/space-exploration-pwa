@@ -628,7 +628,9 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
       400
     );
     await expect(page.getByTestId('top-hud-bar')).toContainText('Leg 2/2');
-    await expect(page.getByText(n1Name).first()).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: `${n1Name} (Current Location)`, exact: true })
+    ).toBeVisible();
     expect(await topHudEnergy(page)).toBeLessThan(100); // leg energy stays spent
 
     assertQuiet(pageErrors, consoleErrors, 'UAT 4B');

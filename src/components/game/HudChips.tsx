@@ -9,8 +9,7 @@ import { formatHudEnergy } from '@/lib/hudTitle';
 import type { HudStats } from '@/lib/hudStats';
 import { cn } from '@/lib/utils';
 
-/** Below 360px the icons give way, so the counters and the `Next?` pill share one row. */
-const STAT_CHIP_CLASS = 'h-6 shrink-0 gap-1 px-1.5 max-[359px]:[&_svg]:hidden xl:h-5';
+const STAT_CHIP_CLASS = 'h-6 shrink-0 gap-1 px-1.5 xl:h-5';
 
 /** Opens the explanation popover for the tapped pill. */
 export type HudInfoHandler = (id: HudInfoId) => void;
