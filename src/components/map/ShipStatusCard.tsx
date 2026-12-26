@@ -7,18 +7,10 @@ import type { MapBadgeKind } from '@/lib/mapBadges';
 import type { ShipStatusView } from '@/lib/shipStatus';
 import { MapBadgeKey } from './MapBadgeKey';
 
-function StatusLine({
-  heading,
-  items,
-  muted = false,
-}: {
-  heading: string;
-  items: readonly string[];
-  muted?: boolean;
-}) {
+function StatusLine({ heading, items }: { heading: string; items: readonly string[] }) {
   if (items.length === 0) return null;
   return (
-    <p className={muted ? 'text-label text-muted-foreground' : 'text-label text-foreground'}>
+    <p className="text-label text-foreground">
       <span className="font-semibold tracking-wide uppercase">{heading}: </span>
       {items.join(' · ')}
     </p>
@@ -58,7 +50,6 @@ export function ShipStatusCard({
   tone,
   place,
   canDo,
-  notFromHere,
   chartNote,
   badgeKinds = [],
   defaultOpen = true,
@@ -83,7 +74,6 @@ export function ShipStatusCard({
       {open ? (
         <>
           <StatusLine heading="Here" items={canDo} />
-          <StatusLine heading="Not from here" items={notFromHere} muted />
           <p className="text-label text-muted-foreground">{chartNote}</p>
           <MapBadgeKey kinds={badgeKinds} />
         </>

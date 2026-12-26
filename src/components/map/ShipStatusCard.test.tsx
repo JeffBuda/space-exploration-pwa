@@ -9,25 +9,23 @@ const STATUS: ShipStatusView = {
   tone: 'caution',
   place: 'Aster I · SOL',
   canDo: ['Mine', 'Take off'],
-  notFromHere: ['Trade: dock at a Spaceport'],
   chartNote: 'Click any known star to chart a course.',
 };
 
 describe('ShipStatusCard', () => {
-  it('names the state, the place, what works here and what waits', () => {
+  it('names the state, the place and what works here', () => {
     render(<ShipStatusCard {...STATUS} />);
     const card = screen.getByRole('region', { name: 'Ship status' });
     expect(card).toHaveTextContent('Landed · mining');
     expect(card).toHaveTextContent('Aster I · SOL');
     expect(card).toHaveTextContent('Here: Mine · Take off');
-    expect(card).toHaveTextContent('Not from here: Trade: dock at a Spaceport');
+    expect(card).not.toHaveTextContent(/not from here/i);
     expect(card).toHaveTextContent('Click any known star to chart a course.');
   });
 
   it('leaves out a list with nothing in it', () => {
-    render(<ShipStatusCard {...STATUS} canDo={[]} notFromHere={[]} />);
+    render(<ShipStatusCard {...STATUS} canDo={[]} />);
     expect(screen.queryByText(/Here:/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Not from here:/)).not.toBeInTheDocument();
   });
 
   it('collapses to the state and place and expands again', async () => {
