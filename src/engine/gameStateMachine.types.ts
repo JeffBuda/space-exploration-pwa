@@ -10,6 +10,7 @@ import type { HackBotRecord, HackBotSettlement } from './hackBot.types';
 import type { NoteDoc, NoteDocPatch } from './notes.types';
 import type {
   ActiveProbe,
+  LostProbe,
   ProbeDirection,
   ProbeLogEntry,
   ProbeTierId,
@@ -175,6 +176,8 @@ export interface GameState {
   nextNpcSeqId: number;
   /** The latest probe that lost contact; shown in the help slot until dismissed. */
   latestRetiredProbeNotice: RetiredProbeNotice | null;
+  /** Probes that lost contact, oldest first, capped at `LOST_PROBE_HISTORY_MAX`; absent in older saves. */
+  lostProbes?: readonly LostProbe[];
 
   // ── Existing run & navigation state ───────────────────────────────────────
   gamePhase: GamePhase;

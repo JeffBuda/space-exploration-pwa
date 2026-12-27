@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { createInitialGameState, type GameState } from './gameStateMachine';
 import type { CelestialBody } from './gameStateMachine.types';
 import type { RouteEdge, StarNode } from './mapTypes';
-import type { ActiveProbe, ProbeDirection, ProbeTierId } from './probe.types';
+import type { ActiveProbe, LostProbe, ProbeDirection, ProbeTierId } from './probe.types';
 import {
   PROBE_DIRECTIONS,
   PROBE_LOG_MAX_ENTRIES,
@@ -22,10 +22,12 @@ import {
   dismissProbeNotice,
   getProbeLaunchBlocker,
   launchProbe,
+  LOST_PROBE_HISTORY_MAX,
   pickNextProbeEdge,
   resolveProbeBearing,
   updateProbeScript,
 } from './probeEngine';
+import { appendLostProbe } from './probeProgramActions';
 import { resolveOfflineProgression } from './offlineProgression';
 import { getKnownUniverseSubgraph } from './starMapDiscovery';
 import { deepFreeze } from '@/test/deepFreeze';
@@ -129,6 +131,120 @@ const probeOf = (state: GameState): ActiveProbe => {
   if (!probe) throw new Error('test setup: no active probe');
   return probe;
 };
+
+// ── Names, findings and the lost-probe history ───────────────────────────────
+
+describe('probe names', () => {
+  it('names each launch after the next explorer, stamped with the launch time', () => {
+    const first = launched('recon_mk1', 'E', {
+      probes: { recon_mk1: 2, recon_mk2: 0, recon_mk3: 0 },
+      elapsedSeconds: 90,
+    });
+    expect(probeOf(first)).toMatchObject({ name: 'Aldrin-1', launchedAtSeconds: 90 });
+    const second = launchProbe(deepFreeze(first), 'recon_mk1', 'N');
+    expect(second.activeProbes.map((p) => p.name)).toEqual(['Aldrin-1', 'Amundsen-1']);
+  });
+
+  it('keeps the sequence going from the probe counter, so a saved game continues it', () => {
+    const next = launched('recon_mk1', 'E', { nextNpcSeqId: 101 });
+    expect(probeOf(next).name).toBe('Aldrin-2');
+  });
+});
+
+describe('probe findings and lost-probe history', () => {
+  it('records the bodies and elements a probe was first to find', () => {
+    const next = advanceProbesBySeconds(deepFreeze(launched('recon_mk1', 'E')), 320);
+    expect(probeOf(next).findings).toEqual({ bodyIds: ['b:p0', 'b:p1'], elementIds: [26, 29, 79] });
+  });
+
+  it('does not credit a probe with what another probe already scanned', () => {
+    const base = launched('recon_mk1', 'E', {
+      scannedBodyIds: ['b:p0'],
+      discoveredElementIds: [26],
+    });
+    const next = advanceProbesBySeconds(deepFreeze(base), 320);
+    expect(probeOf(next).findings).toEqual({ bodyIds: ['b:p1'], elementIds: [29, 79] });
+  });
+
+  it('leaves findings absent on a probe launched before they were recorded', () => {
+    const base = launched('recon_mk1', 'E');
+    const [flying] = base.activeProbes;
+    if (!flying) throw new Error('test setup: no active probe');
+    const { findings, ...legacyProbe } = flying;
+    expect(findings).toBeDefined();
+    const next = advanceProbesBySeconds(deepFreeze({ ...base, activeProbes: [legacyProbe] }), 320);
+    expect(probeOf(next).findings).toBeUndefined();
+  });
+
+  it('keeps a probe that lost contact, with its route, findings and a closing log line', () => {
+    const next = advanceProbesBySeconds(
+      deepFreeze(launched('recon_mk1', 'E', { elapsedSeconds: 10 })),
+      100_000
+    );
+    expect(next.activeProbes).toEqual([]);
+    const [lost] = next.lostProbes ?? [];
+    expect(lost).toMatchObject({
+      name: 'Aldrin-1',
+      tierId: 'recon_mk1',
+      direction: 'E',
+      reason: 'out_of_range',
+      originNodeId: 'sol',
+      lastSystemId: 'c',
+      visitedNodeIds: ['sol', 'b', 'c'],
+      discoveredCount: 2,
+      launchedAtSeconds: 10,
+      findings: { bodyIds: ['b:p0', 'b:p1', 'c:p0'], elementIds: [26, 29, 79, 47] },
+    });
+    expect(lost?.lostAtSeconds).toBeGreaterThan(10);
+    expect(lost?.logs.at(-1)).toMatchObject({
+      level: 'warn',
+      message: 'Lost contact at C: out of range.',
+    });
+    expect(next.latestRetiredProbeNotice).toMatchObject({ name: 'Aldrin-1' });
+  });
+
+  it('records a dead end as a different reason', () => {
+    const next = advanceProbesBySeconds(deepFreeze(launched('recon_mk3', 'E')), 100_000);
+    expect(next.lostProbes?.[0]).toMatchObject({ reason: 'dead_end', lastSystemId: 'e' });
+    expect(next.lostProbes?.[0]?.logs.at(-1)?.message).toBe(
+      'Lost contact at E: no lane left to fly.'
+    );
+  });
+
+  it('appends to a save that has no history yet', () => {
+    const base = launched('recon_mk1', 'E');
+    const { lostProbes, ...legacy } = base;
+    expect(lostProbes).toEqual([]);
+    const next = advanceProbesBySeconds(deepFreeze(legacy as GameState), 100_000);
+    expect(next.lostProbes).toHaveLength(1);
+  });
+
+  it('drops the oldest record once the history is full', () => {
+    const record = (n: number): LostProbe => ({
+      id: `lost-${String(n)}`,
+      seqId: n,
+      tierId: 'recon_mk1',
+      direction: 'N',
+      resolvedDirection: 'N',
+      reason: 'dead_end',
+      originNodeId: 'sol',
+      lastSystemId: 'sol',
+      visitedNodeIds: ['sol'],
+      discoveredCount: 0,
+      bodiesScannedCount: 0,
+      elementsCatalogedCount: 0,
+      maxRangeLY: 40,
+      remainingRangeLY: 40,
+      lostAtSeconds: n,
+      logs: [],
+    });
+    const full = Array.from({ length: LOST_PROBE_HISTORY_MAX }, (_, i) => record(i + 1));
+    const next = appendLostProbe(full, record(LOST_PROBE_HISTORY_MAX + 1));
+    expect(next).toHaveLength(LOST_PROBE_HISTORY_MAX);
+    expect(next[0]?.id).toBe('lost-2');
+    expect(next.at(-1)?.id).toBe(`lost-${String(LOST_PROBE_HISTORY_MAX + 1)}`);
+  });
+});
 
 // ── Specs ────────────────────────────────────────────────────────────────────
 
@@ -511,6 +627,8 @@ describe('TICK vs resolveOfflineProgression exact parity', () => {
     expect(offline.scannedBodyIds).toEqual(live.scannedBodyIds);
     expect(offline.discoveredElementIds).toEqual(live.discoveredElementIds);
     expect(offline.latestRetiredProbeNotice).toEqual(live.latestRetiredProbeNotice);
+    expect(offline.lostProbes).toEqual(live.lostProbes);
+    expect(live.lostProbes?.length).toBeGreaterThan(0);
   });
 
   it('is independent of activeProbes array order (canonical seqId turn order)', () => {

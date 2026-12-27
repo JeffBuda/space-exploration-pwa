@@ -30,6 +30,10 @@ export interface ArrivalOutcome {
   readonly slice: DiscoverySlice;
   readonly bodiesScannedDelta: number;
   readonly elementsCatalogedDelta: number;
+  /** Ids of the bodies this arrival scanned for the first time. */
+  readonly newBodyIds: readonly string[];
+  /** Atomic numbers this arrival cataloged for the first time. */
+  readonly newElementIds: readonly number[];
 }
 
 function dedupeNumbers(ids: readonly number[]): readonly number[] {
@@ -72,6 +76,8 @@ function scanSystemBodiesAndCatalog(
     slice: { ...slice, scannedBodyIds, discoveredElementIds },
     bodiesScannedDelta: newlyScannedIds.length,
     elementsCatalogedDelta: newlyCatalogedIds.length,
+    newBodyIds: newlyScannedIds,
+    newElementIds: newlyCatalogedIds,
   };
 }
 

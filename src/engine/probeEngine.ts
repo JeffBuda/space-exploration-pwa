@@ -28,11 +28,14 @@ import {
   type ProbeWorld,
 } from './probeBearing';
 import {
+  appendLostProbe,
   appendProbeLogs,
   applyProbeStep,
+  buildLostProbe,
   buildRetiredNotice,
   clearProbeFault,
   DEFAULT_PROBE_SCRIPT_NAME,
+  LOST_PROBE_HISTORY_MAX,
   PROBE_LOG_MAX_ENTRIES,
   seedProbe,
   updateProbeScript,
@@ -52,6 +55,7 @@ export {
   clearProbeFault,
   DEFAULT_PROBE_INVENTORY,
   DEFAULT_PROBE_SCRIPT_NAME,
+  LOST_PROBE_HISTORY_MAX,
   pickNextProbeEdge,
   PROBE_DIRECTIONS,
   PROBE_LOG_MAX_ENTRIES,
@@ -216,6 +220,14 @@ function resolveArrivedProbe(
     discoveredCount: probe.discoveredCount + 1,
     bodiesScannedCount: probe.bodiesScannedCount + arrival.bodiesScannedDelta,
     elementsCatalogedCount: probe.elementsCatalogedCount + arrival.elementsCatalogedDelta,
+    ...(probe.findings === undefined
+      ? {}
+      : {
+          findings: {
+            bodyIds: [...probe.findings.bodyIds, ...arrival.newBodyIds],
+            elementIds: [...probe.findings.elementIds, ...arrival.newElementIds],
+          },
+        }),
     logs: appendProbeLogs(probe.logs, [arrivalLog]),
   });
 
@@ -252,6 +264,10 @@ function resolveArrivedProbe(
       ...afterDiscovery,
       activeProbes: afterDiscovery.activeProbes.filter((p) => p.id !== probe.id),
       latestRetiredProbeNotice: buildRetiredNotice(afterDiscovery, withDecision, nextLeg.reason),
+      lostProbes: appendLostProbe(
+        afterDiscovery.lostProbes,
+        buildLostProbe(afterDiscovery, withDecision, nextLeg.reason, atSeconds)
+      ),
     };
   }
   return {

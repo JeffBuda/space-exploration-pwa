@@ -494,7 +494,38 @@ describe('importSave', () => {
     expect(restored?.state.latestRetiredProbeNotice).toEqual(state.latestRetiredProbeNotice);
   });
 
+  it('restores a save with a lost-probe history and one without', () => {
+    const lost = {
+      id: 'probe-1-recon_mk1-N',
+      seqId: 1,
+      name: 'Aldrin-1',
+      tierId: 'recon_mk1' as const,
+      direction: 'N' as const,
+      resolvedDirection: 'N' as const,
+      reason: 'out_of_range' as const,
+      originNodeId: 'sol',
+      lastSystemId: 'b',
+      visitedNodeIds: ['sol', 'b'],
+      discoveredCount: 1,
+      bodiesScannedCount: 2,
+      elementsCatalogedCount: 3,
+      findings: { bodyIds: ['b:p0'], elementIds: [26] },
+      maxRangeLY: 40,
+      remainingRangeLY: 8,
+      lostAtSeconds: 400,
+      logs: [],
+    };
+    const withHistory = importSave(validPayload({ ...baseState(), lostProbes: [lost] }));
+    expect(withHistory?.state.lostProbes).toEqual([lost]);
+    const { lostProbes, ...legacy } = baseState();
+    expect(lostProbes).toEqual([]);
+    const without = importSave(validPayload(legacy));
+    expect(without?.state.lostProbes).toEqual([]);
+  });
+
   it.each([
+    ['a malformed lost probe', { lostProbes: [{ id: 5 }] }],
+    ['a non-array lost-probe history', { lostProbes: 'none' }],
     ['a fractional probe count', { probes: { recon_mk1: 1.5, recon_mk2: 0, recon_mk3: 0 } }],
     ['a negative probe count', { probes: { recon_mk1: -1, recon_mk2: 0, recon_mk3: 0 } }],
     ['a malformed active probe', { activeProbes: [{ id: 7 }] }],

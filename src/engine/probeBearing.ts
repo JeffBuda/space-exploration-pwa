@@ -63,6 +63,18 @@ export const DEFAULT_PROBE_INVENTORY: Readonly<Record<ProbeTierId, number>> = {
   recon_mk3: 0,
 };
 
+/** A new run's probe slice: none owned, none flying, none lost. */
+export const INITIAL_PROBE_STATE = {
+  probes: DEFAULT_PROBE_INVENTORY,
+  activeProbes: [],
+  nextNpcSeqId: 1,
+  latestRetiredProbeNotice: null,
+  lostProbes: [],
+} as const satisfies Pick<
+  GameState,
+  'probes' | 'activeProbes' | 'nextNpcSeqId' | 'latestRetiredProbeNotice' | 'lostProbes'
+>;
+
 const DIAGONAL = Math.SQRT1_2;
 
 const HEADINGS: Readonly<Record<ProbeDirection, { readonly x: number; readonly y: number }>> = {

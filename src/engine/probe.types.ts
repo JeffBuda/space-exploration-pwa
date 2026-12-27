@@ -56,9 +56,20 @@ export interface ProbeBearingResolution {
   readonly toNodeId: string;
 }
 
+/** The bodies and elements a probe was first to scan and catalog. Systems are its `visitedNodeIds`. */
+export interface ProbeFindings {
+  readonly bodyIds: readonly string[];
+  /** Atomic numbers of the Periodic Table elements this probe newly cataloged. */
+  readonly elementIds: readonly number[];
+}
+
 /** A launched programmable Recon Probe flying one hyperlane leg at a time. */
 export interface ActiveProbe {
   readonly id: string;
+  /** Explorer name given at launch (`Aldrin-1`); absent on probes launched before names existed. */
+  readonly name?: string;
+  /** Game seconds at launch; absent on probes launched before it was recorded. */
+  readonly launchedAtSeconds?: number;
   /** Monotonic NPC sequence id for canonical turn-queue ordering. */
   readonly seqId: number;
   readonly tierId: ProbeTierId;
@@ -86,6 +97,8 @@ export interface ActiveProbe {
   readonly bodiesScannedCount: number;
   /** Periodic Table elements newly cataloged by this probe so far. */
   readonly elementsCatalogedCount: number;
+  /** What the probe found, by id; absent on probes launched before findings were recorded. */
+  readonly findings?: ProbeFindings;
   /** Monotonic per-entity turn index (used to scope deterministic per-turn RNG). */
   readonly turnIndex: number;
   /** Attached Python script name (for Comms -> Drones detail pane). */
@@ -107,6 +120,7 @@ export interface ActiveProbe {
 /** Summary of the most recent probe that lost contact and was removed (shown in the banner). */
 export interface RetiredProbeNotice {
   readonly id: string;
+  readonly name?: string;
   readonly tierId: ProbeTierId;
   readonly direction: ProbeDirection;
   readonly resolvedDirection?: ProbeDirection;
@@ -116,6 +130,32 @@ export interface RetiredProbeNotice {
   readonly lastSystemId: string;
   readonly lastSystemName: string;
   readonly reason: ProbeRetireReason;
+}
+
+/** A probe that lost contact and was removed from the fleet, kept so its findings and logs stay readable. */
+export interface LostProbe {
+  readonly id: string;
+  readonly seqId: number;
+  readonly name?: string;
+  readonly tierId: ProbeTierId;
+  readonly direction: ProbeDirection;
+  readonly resolvedDirection: ProbeDirection;
+  readonly reason: ProbeRetireReason;
+  readonly originNodeId: string;
+  /** The last system the probe reached. */
+  readonly lastSystemId: string;
+  /** Every system the probe was at, origin first. */
+  readonly visitedNodeIds: readonly string[];
+  readonly discoveredCount: number;
+  readonly bodiesScannedCount: number;
+  readonly elementsCatalogedCount: number;
+  readonly findings?: ProbeFindings;
+  readonly maxRangeLY: number;
+  readonly remainingRangeLY: number;
+  readonly launchedAtSeconds?: number;
+  readonly lostAtSeconds: number;
+  /** The probe's last log lines, capped like an active probe's. */
+  readonly logs: readonly ProbeLogEntry[];
 }
 
 /** A probe reaching a system at `atSeconds` into the advance, along the lane `edgeId`. */
