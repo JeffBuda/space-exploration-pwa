@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeObjectiveElaboration } from './objectiveCopy';
+import { describeObjective, describeObjectiveElaboration } from './objectiveCopy';
 import type { Objective } from '@/playkit/autopilot/objective';
 
 const names = {
@@ -86,6 +86,15 @@ describe('describeObjectiveElaboration', () => {
       names
     );
     expect(finance.explanation).toContain('the nearest port that buys your cargo');
+  });
+
+  it('travel details say why the trip is worth its energy', () => {
+    const detailOf = (reason: 'CONTRACT' | 'SURVEY' | 'FRONTIER' | 'FINANCE') =>
+      describeObjective({ kind: 'TRAVEL_TO', nodeId: 'n1', reason, energyCost: 10 }, names).detail;
+    expect(detailOf('CONTRACT')).toContain('Delivery destination');
+    expect(detailOf('SURVEY')).toContain('Bodies left to scan');
+    expect(detailOf('FRONTIER')).toContain('Unscanned frontier');
+    expect(detailOf('FINANCE')).toContain('Port to sell cargo');
   });
 
   it('mine and scan name the target body', () => {
