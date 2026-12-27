@@ -92,7 +92,7 @@ describe('observe: fog of war (GRD-034)', () => {
     }
   );
 
-  it('hides safety and minable elements of a body until it is scanned', () => {
+  it('hides minable elements of a body until it is scanned', () => {
     const state = gameReducer(createInitialGameState(SEED), {
       type: 'COMPLETE_INSTALL',
       payload: { isStandalone: true, existingRun: true },
@@ -101,7 +101,6 @@ describe('observe: fog of war (GRD-034)', () => {
     expect(bodies.length).toBeGreaterThan(0);
     for (const body of bodies) {
       expect(body.scanned).toBe(false);
-      expect(body.safety).toBeNull();
       expect(body.minableElements).toEqual([]);
     }
     const target = bodies[0];
@@ -114,7 +113,6 @@ describe('observe: fog of war (GRD-034)', () => {
     const scanned = winScan(state, target?.id ?? '');
     const after = observe(scanned).bodies.find((body) => body.id === target?.id);
     expect(after?.scanned).toBe(true);
-    expect(after?.safety).not.toBeNull();
   });
 });
 

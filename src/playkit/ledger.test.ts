@@ -77,8 +77,6 @@ const KEPLER: ObservedBody = {
   name: 'Kepler',
   kind: 'planet',
   scanned: true,
-  resourceHints: [],
-  safety: 'Safe',
   minableElements: ['Fe', 'Cu'],
 };
 
@@ -478,11 +476,10 @@ describe('surface and mining', () => {
     expect(mine.speechTemplate({ elementSymbol: 'Fe' }).text).toBe('Mine Fe.');
   });
 
-  it('hides safety and minable elements before a scan, in the observation type', () => {
+  it('hides minable elements before a scan, in the observation type', () => {
     const unscanned: ObservedBody = {
       ...KEPLER,
       scanned: false,
-      safety: null,
       minableElements: [],
     };
     expect(unscanned.minableElements).toEqual([]);

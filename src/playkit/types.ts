@@ -44,14 +44,14 @@ export interface FirstLeg {
   readonly durationSeconds: number;
 }
 
-/** A body of the current system. Minables show after a scan; `resourceHints` and `safety` are PyBot stubs. */
+/** A body of the current system. Minables show after a scan. */
 export interface ObservedBody {
   readonly id: string;
   readonly name: string;
   readonly kind: 'planet' | 'moon';
   readonly scanned: boolean;
-  readonly resourceHints: readonly string[];
-  readonly safety: 'Safe' | 'Unsafe' | null;
+  readonly resourceHints?: readonly string[];
+  readonly safety?: 'Safe' | 'Unsafe' | null;
   readonly minableElements: readonly string[];
 }
 
@@ -77,7 +77,6 @@ export interface ObservedSystemSummary {
   readonly scannedBodyCount: number;
   readonly planetCount: number;
   readonly scannedPlanetCount: number;
-  readonly resourceHints: readonly string[];
 }
 
 export interface ObservedLoan {

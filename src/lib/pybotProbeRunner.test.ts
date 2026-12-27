@@ -69,14 +69,13 @@ describe('pybotProbeRunner', () => {
     expect(debugKinds).toEqual(['breakpoint', 'watch', 'dump_memory']);
   });
 
-  it('strictly hides unscanned body safety and elements in buildProbeHostContext', () => {
+  it('strictly hides unscanned body elements in buildProbeHostContext', () => {
     const state = stateWithLaunchedProbe();
     const probe = state.activeProbes[0];
     const unscannedState = { ...state, scannedBodyIds: [] };
     const ctx = buildProbeHostContext(unscannedState, probe);
     for (const body of ctx.currentSystemBodies) {
       expect(body.scanned).toBe(false);
-      expect(body.safety).toBeUndefined();
       expect(body.elements).toBeUndefined();
     }
   });

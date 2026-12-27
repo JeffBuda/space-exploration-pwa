@@ -154,7 +154,7 @@ export const SYSTEMS: NounSource = {
   id: 'systems',
   singular: 'system',
   plural: 'systems',
-  columns: ['port', 'safety', 'bodies', 'revealed', 'scanned', 'visited'],
+  columns: ['port', 'bodies', 'revealed', 'scanned', 'visited'],
   rows: (state) => Object.values(state.universeNodes).map((node) => systemRow(state, node)),
 };
 
@@ -178,7 +178,7 @@ export const BODIES: NounSource = {
   id: 'bodies',
   singular: 'body',
   plural: 'bodies',
-  columns: ['system', 'kind', 'safety', 'minables', 'scanned'],
+  columns: ['system', 'kind', 'minables', 'scanned'],
   rows: (state) =>
     Object.values(state.universeBodies)
       .flat()

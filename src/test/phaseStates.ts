@@ -58,8 +58,6 @@ function findMineableBody(inSystem: (systemId: string) => boolean): {
 }
 /** The first body in Sol that holds something to mine. */
 export const SOL_BODY = findMineableBody((id) => id === 'sol');
-/** `SOL_BODY` under the name the PyBot tests still import. */
-export const SAFE = findMineableBody((id) => id === 'sol');
 /** The first body outside Sol that holds something to mine. */
 export const FAR_BODY = findMineableBody((id) => id !== 'sol');
 
