@@ -54,8 +54,8 @@ export function buildDebugHost(sources: HostSources): DebugHostData {
   return {
     appVersion: sources.appVersion,
     device: sources.device,
-    log: sources.debugLog.map(logLine),
-    actions: sources.actionLog.map(actionLine),
+    log: sources.debugLog.map((entry) => logLine(entry)),
+    actions: sources.actionLog.map((entry) => actionLine(entry)),
     snapshots: sources.snapshots,
     lastChange: sources.lastChange,
   };

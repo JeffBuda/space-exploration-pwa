@@ -117,7 +117,7 @@ export function diffView(last: LastChange | null, line: string): Parsed<DebugVie
     ok: true,
     value: viewOfRows(
       { one: 'change', many: 'changes', columns: ['before', 'after'], header },
-      shown.map(changeRow),
+      shown.map((change) => changeRow(change)),
       line
     ),
   };

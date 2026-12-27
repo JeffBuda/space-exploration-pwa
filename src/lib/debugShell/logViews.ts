@@ -53,8 +53,10 @@ export function logView(
   const columns = which === 'actions' ? ['at', 'phase', 'detail'] : ['at', 'label'];
   const rows =
     which === 'actions'
-      ? host.actions.map(actionRow)
-      : host.log.filter((entry) => which === 'all' || entry.category === which).map(logRow);
+      ? host.actions.map((entry) => actionRow(entry))
+      : host.log
+          .filter((entry) => which === 'all' || entry.category === which)
+          .map((entry) => logRow(entry));
   const shape = {
     one: 'line',
     many: 'lines',
@@ -87,5 +89,12 @@ export function snapshotsView(host: DebugHostData | null, line: string): Parsed<
     columns: ['slot', 'seed', 'clock', 'credits', 'kb'],
     header: `${String(used)} of ${String(MAX_SNAPSHOTS)} snapshot slots used. Save with "debug snapshot save <name>", restore with "debug snapshot load <name>".`,
   };
-  return { ok: true, value: viewOfRows(shape, host.snapshots.map(snapshotRow), line) };
+  return {
+    ok: true,
+    value: viewOfRows(
+      shape,
+      host.snapshots.map((info, slot) => snapshotRow(info, slot)),
+      line
+    ),
+  };
 }
