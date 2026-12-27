@@ -8,6 +8,7 @@ import {
   buildPwaManifest,
   navigateFallbackDenylist,
 } from './src/lib/pwaManifest.ts';
+import { TimingShardSequencer } from './src/test/shardSequencer.ts';
 
 /** True for `vitest run --coverage`: v8 instrumentation slows hot loops, so wall-clock SLAs relax. */
 const coverageRun = process.argv.includes('--coverage');
@@ -95,6 +96,7 @@ export default defineConfig({
   test: {
     globals: false,
     env: { COVERAGE_RUN: coverageRun ? '1' : '' },
+    sequence: { sequencer: TimingShardSequencer },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary', 'lcov'],
