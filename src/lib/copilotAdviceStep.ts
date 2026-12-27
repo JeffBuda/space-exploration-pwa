@@ -7,10 +7,9 @@
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { replyWith, type CopilotStep } from './copilotChatMessages';
 import { rememberAdvice } from './copilotConversation';
-import { normalizeCopilotInput } from './copilotNormalization';
 import { screenNextStepText } from './copilotOnboardingPlanner';
-import { planCopilotCommand } from './copilotPlanner';
-import { parseCopilotCommand } from './shipCopilotParser';
+import { planProposalStep } from './copilotPlanProposal';
+import { resolveRunnable } from './copilotRunnable';
 import type {
   CopilotAdvisor,
   CopilotHint,
@@ -46,13 +45,7 @@ function hintFor(
 
 /** True when the phrase parses as one fully resolved command that the planner accepts now. */
 function isRunnable(utterance: string, state: GameState): boolean {
-  const normalized = normalizeCopilotInput(utterance);
-  if (normalized.speechAct !== 'COMMAND') return false;
-  const proposal = parseCopilotCommand(normalized.normalized, state);
-  if (proposal?.command == null || proposal.rejection !== null || proposal.options.length > 0) {
-    return false;
-  }
-  return planCopilotCommand(proposal.command, state).blocked === null;
+  return resolveRunnable(utterance, state).ok;
 }
 
 /** The hint's suggested phrase, kept only when the parser and planner would run it now. */
@@ -78,7 +71,11 @@ function noAdviceText(state: GameState): string {
   return `I can't see a clear next step from here. ${screenNextStepText(state)} You can also ask for your status, or say help.`;
 }
 
-/** Answer an advice request. The reply is posted at once, with no confirmation and no action. */
+/**
+ * Answer an advice request. "What should I do next" offers a short plan to approve with one yes
+ * when the advisor can walk one; every other ask, and a state with no runnable move, posts its
+ * reply at once with no confirmation and no action.
+ */
 export function adviceStep(
   session: CopilotSession,
   text: string,
@@ -87,6 +84,10 @@ export function adviceStep(
   nowMs: number,
   advisor: CopilotAdvisor
 ): CopilotStep {
+  if (command.ask === 'next') {
+    const plan = planProposalStep(session, text, state, nowMs, advisor);
+    if (plan !== null) return plan;
+  }
   const hint = hintFor(command, session.context.lastAdvice, state, advisor);
   const reply = { text: hint ? adviceText(command, hint, state) : noAdviceText(state) };
   const posted = replyWith(session, reply, command, text, state, nowMs);

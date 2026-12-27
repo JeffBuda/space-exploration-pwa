@@ -5,6 +5,7 @@ import type { HintLevel } from '@/lib/copilotTypes';
 import { deepFreeze } from '@/test/deepFreeze';
 import { PERF_TESTS } from '@/test/perfBudget';
 import { buildCopilotState } from '@/test/copilotFixture';
+import { pendingPlanSteps } from '@/test/copilotPlanHelpers';
 import { walk } from '@/test/autopilotWalk';
 import { COPILOT_ADVISOR, getNextHint } from './advisor';
 
@@ -99,14 +100,22 @@ describe('getNextHint', () => {
 });
 
 describe('advice through the chat', () => {
-  it('answers read-only: no action, no proposal, no state change', () => {
+  it('answers without acting: no action, no state change, at most a plan to approve', () => {
     for (const state of ALL.slice(0, 150)) {
       const before = structuredClone(state);
       const step = chat(state, 'What should I do next?');
       expect(step.actions).toEqual([]);
-      expect(step.session.pending).toBeNull();
+      expect(
+        step.session.pending === null || step.session.pending.command.kind === 'plan_run'
+      ).toBe(true);
       expect(state).toEqual(before);
       expect(step.session.messages).toHaveLength(2);
+    }
+  });
+
+  it('a hint request never proposes anything', () => {
+    for (const state of ALL.slice(0, 150)) {
+      expect(chat(state, "I'm stuck").session.pending).toBeNull();
     }
   });
 
@@ -197,10 +206,8 @@ describe('advice during a minigame (CBS-3)', () => {
       },
     });
     expect(getNextHint(state, 'explicit')?.suggestedUtterance).toBe('roll');
-    const reply = chat(state, 'what should i do next?').session.messages[1].text;
-    expect(reply).toContain('Try saying: "roll"');
-    expect(reply).not.toContain('"land"');
-    expect(reply).not.toContain('"scan"');
+    const steps = pendingPlanSteps(chat(state, 'what should i do next?').session);
+    expect(steps[0]).toBe('roll');
   });
 
   it('offers "roll" for a pirate ambush, never "land" or "scan"', () => {
@@ -227,7 +234,9 @@ describe('advice during a minigame (CBS-3)', () => {
       },
     });
     expect(getNextHint(state, 'explicit')?.suggestedUtterance).toBe('roll');
-    const reply = chat(state, 'what should i do next?').session.messages[1].text;
+    const step = chat(state, 'what should i do next?');
+    expect(step.session.pending, 'a plan never rolls through pirates for you').toBeNull();
+    const reply = step.session.messages[1].text;
     expect(reply).toContain('Try saying: "roll"');
     expect(reply).not.toContain('"land"');
     expect(reply).not.toContain('"scan"');
@@ -243,11 +252,11 @@ describe('advice while a mining cycle is already running', () => {
       miningElement: 'Fe',
       discoveredElementIds: [],
     });
-    const reply = chat(state, 'what should i do next').session.messages[1].text;
-    const phrase = /Try saying: "(wait \d+ seconds?)"/.exec(reply)?.[1];
-    expect(phrase).toBeDefined();
-    expect(reply).not.toContain('Try saying: "mine');
-    const step = chat(state, phrase ?? '');
+    const steps = pendingPlanSteps(chat(state, 'what should i do next').session);
+    const phrase = steps[0];
+    expect(phrase).toMatch(/^wait \d+ seconds?$/);
+    expect(phrase).not.toMatch(/^mine/);
+    const step = chat(state, phrase);
     expect(step.session.messages[1].text).not.toMatch(/not sure|can't do that/i);
   });
 });

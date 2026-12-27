@@ -3,6 +3,7 @@
  * recognize, the plan a command resolves to against the current game state, and
  * the reply shown in chat. Pure types — no runtime code.
  */
+import type { AdviceAsk, PlanRunCommand } from './copilotAdviceTypes';
 import type { PybotCommand } from './copilotPybotTypes';
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
@@ -162,12 +163,6 @@ export type OnboardingCommand =
   | { readonly kind: 'identity' | 'win' | 'location' }
   | { readonly kind: 'howto'; readonly topic: HowToTopic }
   | { readonly kind: 'advice'; readonly ask: AdviceAsk };
-
-/**
- * How a player asked for advice. `hint` ("I'm stuck", "give me a hint") starts gentle and
- * grows more specific when asked again; `next` ("what should I do next?") asks for the move.
- */
-export type AdviceAsk = 'hint' | 'next';
 
 /** From a broad direction to a concrete move the player can say. */
 export type HintLevel = 'gentle' | 'specific' | 'explicit';
@@ -438,7 +433,7 @@ export interface CopilotMessage {
  */
 export interface PendingProposal {
   readonly messageId: number;
-  readonly command: CopilotCommand;
+  readonly command: CopilotCommand | PlanRunCommand;
   readonly summary: string;
   readonly maxCredits?: number;
 }

@@ -306,6 +306,13 @@ export const CONFIRM_WORDS: ReadonlySet<string> = new Set([
   'proceed',
   'go ahead',
   'do it',
+  'go',
+  'go for it',
+  'do that',
+  'sounds good',
+  'make it so',
+  'engage',
+  'affirmative',
 ]);
 
 export const CANCEL_WORDS: ReadonlySet<string> = new Set([
@@ -316,4 +323,8 @@ export const CANCEL_WORDS: ReadonlySet<string> = new Set([
   'nope',
   'nevermind',
   'never mind',
+  'stop',
+  'skip',
+  'not now',
+  'no thanks',
 ]);

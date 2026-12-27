@@ -231,7 +231,7 @@ same thing; the first is the canonical form.
 | **how do I warp**<br>`howto` | How warping works, for the screen you are on. | — | No. Answers at once. | `how do i warp` · `how to warp` |
 | **how do contracts work**<br>`howto` | How contracts work. | — | No. Answers at once. | `how do i use contracts` · `how do contracts work` |
 | **give me a hint**<br>`advice` | A gentle hint. Asking again makes it more specific. | — | No. Answers at once. | `i'm stuck` · `give me a hint` · `i need a hint` |
-| **what should I do next**<br>`advice` | The next move, named plainly. StarBot never runs it for you. | — | No. Answers at once. | `what should i do next` · `what now` · `what's next` · `what can i do here` · `what can we do next` · `what's our next best course of action` · `what do you suggest` · `what would you recommend` · `any suggestions` · `what are our next moves` · `what's the plan` · `make me a plan` |
+| **what should I do next**<br>`advice` | Offers a short plan of the next steps with the ship time they take. Nothing moves until you say yes; then the whole plan runs at once and StarBot reports what it gained. A plan never buys, sells, borrows or accepts a contract, and it stops at pirates. With no plan to offer, StarBot names the one next move. | — | No. Answers at once. | `what should i do next` · `what now` · `what's next` · `what can i do here` · `what can we do next` · `what's our next best course of action` · `what do you suggest` · `what would you recommend` · `any suggestions` · `what are our next moves` · `what's the plan` · `make me a plan` |
 
 ## Conversation
 
@@ -239,8 +239,8 @@ same thing; the first is the canonical form.
 | --- | --- | --- | --- | --- |
 | **greeting**<br>chat | A friendly hello. The first one of a chat also names the time of day. | — | Not a game order. | `hi` · `hiya` · `hello` · `hey` · `yo` · `greetings` · `hello there` · `hey starbot` · `good morning` · `good afternoon` · `good evening` · `good night` |
 | **introduction**<br>chat | What StarBot is and how it asks before it acts. | — | Not a game order. | `what can you do` · `what do you do` · `what can you help with` |
-| **answer yes**<br>chat | Runs the order StarBot just proposed with "Proceed?". (after `warp`) | — | Not a game order. | `yes` · `y` · `confirm` · `ok` · `okay` · `yep` · `yeah` · `sure` · `proceed` · `go ahead` · `do it` |
-| **answer no**<br>chat | Drops the order StarBot just proposed. (after `warp`) | — | Not a game order. | `no` · `n` · `cancel` · `abort` · `nope` · `nevermind` · `never mind` |
+| **answer yes**<br>chat | Runs the order or plan StarBot just proposed with "Proceed?". (after `warp`) | — | Not a game order. | `yes` · `y` · `confirm` · `ok` · `okay` · `yep` · `yeah` · `sure` · `proceed` · `go ahead` · `do it` · `go` · `go for it` · `do that` · `sounds good` · `make it so` · `engage` · `affirmative` |
+| **answer no**<br>chat | Drops the order or plan StarBot just proposed. (after `warp`) | — | Not a game order. | `no` · `n` · `cancel` · `abort` · `nope` · `nevermind` · `never mind` · `stop` · `skip` · `not now` · `no thanks` |
 | **stop asking to confirm**<br>chat | Turns the "Proceed?" prompt off for every order. The choice is kept between visits. | — | Not a game order. | `disable confirmation` · `turn off confirmations` · `stop asking me to confirm` · `auto confirm` |
 | **ask to confirm again**<br>chat | Turns the "Proceed?" prompt back on. | — | Not a game order. | `enable confirmation` · `turn on confirmations` · `always confirm` |
 | **are confirmations on**<br>chat | Says whether StarBot asks "Proceed?". | — | Not a game order. | `are confirmations on` · `confirmation status` |
