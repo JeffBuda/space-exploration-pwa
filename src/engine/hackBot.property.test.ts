@@ -86,6 +86,7 @@ const FLEET_OWNED = new Set([
   'financialLedger',
   'totalCreditsEarned',
   'financialAlerts',
+  'triggeredFinancialAlertIds',
 ]);
 
 function changedKeys(before: GameState, after: GameState): string[] {
