@@ -189,6 +189,15 @@ describe('DEBUG_SPAWN pirate and DEBUG_REMOVE', () => {
     expect(cleared.universeEdges.find((edge) => edge.id === calm.id)?.hasPirates).toBe(false);
   });
 
+  it('forgets lane intel that stops being true when a pirate is added or cleared', () => {
+    const known = { ...BASE, knownClearEdgeIds: [calm.id], knownPirateEdgeIds: [] };
+    const raided = spawn(known, { kind: 'pirate', edgeId: calm.id });
+    expect(raided.knownClearEdgeIds).toEqual([]);
+    const learned = { ...raided, knownPirateEdgeIds: [calm.id] };
+    const cleared = remove(learned, { kind: 'pirate', edgeId: calm.id });
+    expect(cleared.knownPirateEdgeIds).toEqual([]);
+  });
+
   it('leaves a lane that already reads that way and unknown lanes alone', () => {
     expect(withoutFlag(BASE, spawn(BASE, { kind: 'pirate', edgeId: 'no-such-lane' }))).toEqual(
       BASE

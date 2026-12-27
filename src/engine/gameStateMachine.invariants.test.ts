@@ -223,6 +223,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
     payload: { kind: 'probe_hold', tierId: 'recon_mk1', count: 2 },
   },
   DEBUG_REMOVE: { type: 'DEBUG_REMOVE', payload: { kind: 'pirate', edgeId: 'no-such-lane' } },
+  DEBUG_REVEAL: { type: 'DEBUG_REVEAL', payload: { systemIds: ['no-such-system'], scan: true } },
   DEBUG_SKIP_TIME: { type: 'DEBUG_SKIP_TIME', payload: { seconds: 3600 } },
   DEBUG_SET_MINIGAME_PARAM: {
     type: 'DEBUG_SET_MINIGAME_PARAM',
@@ -314,9 +315,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (84 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(84);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(84);
+  it('the action table covers the whole GameAction union (85 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(85);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(85);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2432,11 +2433,12 @@ describe('debug actions', () => {
     expect(gated.currentLocationId).toBe(base.currentLocationId);
   });
 
-  it('DEBUG_SPAWN, DEBUG_REMOVE and DEBUG_SKIP_TIME change the state and flag the run', () => {
+  it('DEBUG_SPAWN, DEBUG_REMOVE, DEBUG_REVEAL and DEBUG_SKIP_TIME change the state and flag the run', () => {
     const held = run(base, SAMPLE_ACTIONS.DEBUG_SPAWN);
     expect(held.probes.recon_mk1).toBe(base.probes.recon_mk1 + 2);
     expect(held.debug.commandUsed).toBe(true);
     expect(run(base, SAMPLE_ACTIONS.DEBUG_REMOVE)).toEqual(flagged(base));
+    expect(run(base, SAMPLE_ACTIONS.DEBUG_REVEAL)).toEqual(flagged(base));
     expect(run(base, SAMPLE_ACTIONS.DEBUG_SKIP_TIME).elapsedSeconds).toBe(
       base.elapsedSeconds + 3600
     );

@@ -417,6 +417,7 @@ export type GameAction =
   | { type: 'DEBUG_SPAWN'; payload: DebugSpawnPayload }
   | { type: 'DEBUG_REMOVE'; payload: DebugRemovePayload }
   | { type: 'DEBUG_SKIP_TIME'; payload: { seconds: number } }
+  | { type: 'DEBUG_REVEAL'; payload: { systemIds: readonly string[]; scan: boolean } }
   | { type: 'DEBUG_SET_MINIGAME_PARAM'; payload: DebugSetMinigameParam }
   | { type: 'DEBUG_RESET_MINIGAME_PARAMS'; payload: { kind?: MinigameKind; paramId?: string } }
   | { type: 'START_MINIGAME'; payload: { kind: MinigameKind } }

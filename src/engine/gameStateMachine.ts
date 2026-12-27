@@ -87,6 +87,7 @@ import {
   markDebugCommandUsed,
 } from './gameStateMachine.minigameDebug';
 import { handleDebugMovePlayer } from './gameStateMachine.debugMove';
+import { handleDebugReveal } from './gameStateMachine.debugReveal';
 import { handleDebugSkipTime } from './gameStateMachine.debugSkip';
 import { handleDebugRemove, handleDebugSpawn } from './gameStateMachine.debugSpawn';
 import type { EngineEnv } from './engineEnv';
@@ -263,6 +264,7 @@ const envFreeHandlers: HandlerTable = {
   DEBUG_SET_BANKRUPTCY_LIMIT: (state, action) => handleDebugSetBankruptcyLimit(state, action),
   DEBUG_SPAWN: handleDebugSpawn,
   DEBUG_REMOVE: handleDebugRemove,
+  DEBUG_REVEAL: handleDebugReveal,
   COMPLETE_INSTALL: (state, action) => handleCompleteInstall(state, action),
   SELECT_BODY: (state, action) => handleSelectBody(state, action),
   ENTER_SPACEPORT: handleEnterSpaceport,

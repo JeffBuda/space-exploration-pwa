@@ -282,6 +282,12 @@ same thing; the first is the canonical form.
 | **debug set energy**<br>`debug` | Sets the energy, up to the ship's maximum; max fills it. | — | No. Runs at once. | `debug set energy 10` · `debug set energy max` · `debug set fuel full` |
 | **debug set bankruptcy**<br>`debug` | Sets the balance at which the run ends. A limit above the balance is refused, because it would end the run at once. | — | No. Runs at once. | `debug set bankruptcy -250` · `debug set debt limit -500` |
 | **debug skip**<br>`debug` | Moves the game clock forward by that long (up to 7 days): mining, travel, freighters and colonies all advance. | — | No. Runs at once. | `debug skip 10m` · `debug wait an hour` · `dbg skip 1h30m` · `debug skip half an hour` |
+| **debug path**<br>`debug` | Lists the cheapest chain of lanes between two systems, one row per lane with its length, energy, time and pirates, under a header with the totals. One place means from where the ship is. Join two with to, and or ->. | — | No. Runs at once. | `debug path tesla` · `debug path sol to tesla` · `dbg route to tesla` · `debug path sol -> tesla` |
+| **debug neighbors**<br>`debug` | Lists the systems one lane away, nearest first, with the lane between them. With no system it uses the one the ship is in. | — | No. Runs at once. | `debug neighbors` · `debug neighbors kepler-186` · `debug adjacent to tesla` · `dbg neighbours of ghost` |
+| **debug map**<br>`debug` | Prints an outline of the sector around a system, 2 hops by default and 8 at most, in plain indented words. Fog of war is ignored. | — | No. Runs at once. | `debug map` · `debug map tesla within 1 hop` · `debug chart 3` · `debug map kepler-186` |
+| **debug check**<br>`debug` | Runs the integrity checks on lanes, discovery, colonies, freighters, probes and the ship's numbers. One row per check; where result=FAIL then cat shows every problem. | — | No. Runs at once. | `debug check` · `debug validate` · `dbg verify` |
+| **debug reveal**<br>`debug` | Shows a system on the map without scanning it. With no system it uses the one the ship is in. The run is flagged because debug commands were used. | — | No. Runs at once. | `debug reveal ghost` · `debug uncover ghost` · `dbg unfog ghost` |
+| **debug reveal scanned**<br>`debug` | Scans a system the way a real scan does, which also shows the systems next to it. Add all to scan every system. | — | No. Runs at once. | `debug reveal ghost scanned` · `debug reveal ghost scan` · `debug unfog all scanned` |
 
 ## Not understood yet
 

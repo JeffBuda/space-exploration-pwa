@@ -161,16 +161,22 @@ function spawnProbeHold(state: GameState, payload: Readonly<Record<string, unkno
   return { ...state, probes: { ...state.probes, [tierId]: state.probes[tierId] + added } };
 }
 
-/** Sets or clears the pirate on a lane. A lane that already reads that way is left alone. */
+/**
+ * Sets or clears the pirate on a lane. A lane that already reads that way is left alone, and what
+ * the player knows about the lane is dropped when it stops being true, so the lists never lie.
+ */
 function setLanePirates(state: GameState, edgeId: unknown, pirated: boolean): GameState {
   if (typeof edgeId !== 'string') return state;
   const edge = state.universeEdges.find((candidate) => candidate.id === edgeId);
   if (edge === undefined || edge.hasPirates === pirated) return state;
+  const stale = (id: string): boolean => id !== edgeId;
   return {
     ...state,
     universeEdges: state.universeEdges.map((candidate) =>
       candidate.id === edgeId ? { ...candidate, hasPirates: pirated } : candidate
     ),
+    knownPirateEdgeIds: pirated ? state.knownPirateEdgeIds : state.knownPirateEdgeIds.filter(stale),
+    knownClearEdgeIds: pirated ? state.knownClearEdgeIds.filter(stale) : state.knownClearEdgeIds,
   };
 }
 

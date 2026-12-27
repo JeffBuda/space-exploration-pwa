@@ -441,6 +441,15 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
       ? { kind: 'probe', id: s.activeProbes[0]?.id ?? 'no-probe' }
       : { kind: 'pirate', edgeId: i.junk ? 'no-such-lane' : (s.universeEdges[0]?.id ?? 'none') },
   }),
+  DEBUG_REVEAL: ({ i, s }) => ({
+    type: 'DEBUG_REVEAL',
+    payload: {
+      systemIds: s.universeEdges
+        .slice(0, 2)
+        .map((edge) => (i.junk ? 'no-such-system' : edge.targetId)),
+      scan: i.flag,
+    },
+  }),
   DEBUG_SKIP_TIME: ({ i }) => ({
     type: 'DEBUG_SKIP_TIME',
     payload: { seconds: i.junk ? -i.b : i.b % 100000 },

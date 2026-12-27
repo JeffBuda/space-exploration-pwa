@@ -58,7 +58,8 @@ function laneRow(state: GameState, edge: RouteEdge, charted: ReadonlySet<string>
   };
 }
 
-function laneRows(state: GameState): readonly DebugRow[] {
+/** The lanes the player's map shows: scanned or probed, or between two systems already revealed. */
+export function chartedLaneIds(state: GameState): ReadonlySet<string> {
   const { knownEdges } = getKnownUniverseSubgraph(
     state.universeNodes,
     state.universeEdges,
@@ -66,8 +67,37 @@ function laneRows(state: GameState): readonly DebugRow[] {
     state.scannedSystemIds,
     state.probeChartedEdgeIds
   );
-  const charted = new Set(knownEdges.map((edge) => edge.id));
+  return new Set(knownEdges.map((edge) => edge.id));
+}
+
+function laneRows(state: GameState): readonly DebugRow[] {
+  const charted = chartedLaneIds(state);
   return state.universeEdges.map((edge) => laneRow(state, edge, charted));
+}
+
+/** The systems one lane away from `systemId`, nearest first, each with the lane that reaches it. */
+export function neighborRows(state: GameState, systemId: string): readonly DebugRow[] {
+  const charted = chartedLaneIds(state);
+  return state.universeEdges
+    .filter((edge) => edge.sourceId === systemId || edge.targetId === systemId)
+    .flatMap((edge) => {
+      const other = edge.sourceId === systemId ? edge.targetId : edge.sourceId;
+      const node = lookup(state.universeNodes, other);
+      return node === undefined ? [] : [{ edge, row: systemRow(state, node) }];
+    })
+    .sort((a, b) => a.edge.distanceLY - b.edge.distanceLY || a.row.id.localeCompare(b.row.id))
+    .map(({ edge, row }) => ({
+      ...row,
+      fields: {
+        lane: edge.id,
+        ly: round1(edge.distanceLY),
+        pirates: yn(edge.hasPirates),
+        charted: yn(charted.has(edge.id)),
+        port: row.fields.port,
+        revealed: row.fields.revealed,
+        scanned: row.fields.scanned,
+      },
+    }));
 }
 
 function colonyStateOf(state: GameState, bodyId: string): string {
