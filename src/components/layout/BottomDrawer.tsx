@@ -42,6 +42,7 @@ interface BottomDrawerProps {
 const DEFAULT_PANELS: BottomDrawerTab[] = [
   'cargo',
   'chat',
+  'probes',
   'log',
   'financials',
   'loans',

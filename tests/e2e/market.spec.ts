@@ -1,6 +1,6 @@
 /**
  * WI-10 market redesign (iPhone 14, 390x844): a searchable list of 56 px rows, filter pills,
- * and a bottom trade sheet that never lets the player overspend.
+ * and a centred trade sheet that never lets the player overspend.
  *
  * Each Spaceport lists only a seeded subset of elements, so these tests pick their elements from
  * the seeded Sol listing rather than assuming a fixed set.

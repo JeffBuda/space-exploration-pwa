@@ -47,4 +47,12 @@ describe('MenuRow', () => {
     expect(screen.getByText('Game')).toHaveAttribute('data-ux-critical');
     expect(screen.getByText('Game')).toHaveAttribute('data-ux-truncated');
   });
+
+  it('shows a third detail line and reads it in the accessible name', () => {
+    render(<MenuRow title="Aldrin-1" subtitle="In flight" detail="2 systems · 5 bodies" />);
+    expect(screen.getByText('2 systems · 5 bodies')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Aldrin-1. In flight. 2 systems · 5 bodies' })
+    ).toBeInTheDocument();
+  });
 });

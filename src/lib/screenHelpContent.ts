@@ -13,6 +13,7 @@ import { screenHelpEntry, type ScreenHelpContent, type ScreenHelpId } from './sc
 import {
   TAB_HOLD_HELP,
   TAB_STARBOT_HELP,
+  TAB_PROBES_HELP,
   TAB_PYBOT_HELP,
   TAB_LOG_HELP,
   TAB_FINANCIALS_HELP,
@@ -250,6 +251,7 @@ export const SCREEN_HELP_CONTENT: Readonly<Record<ScreenHelpId, ScreenHelpConten
   'codex-victory': CODEX_VICTORY_HELP,
   'tab-hold': TAB_HOLD_HELP,
   'tab-starbot': TAB_STARBOT_HELP,
+  'tab-probes': TAB_PROBES_HELP,
   'tab-pybot': TAB_PYBOT_HELP,
   'tab-log': TAB_LOG_HELP,
   'tab-financials': TAB_FINANCIALS_HELP,

@@ -4,13 +4,14 @@
  * - Spaceport Market: buying a probe row spends whole Credits and bumps the HUD probe pill.
  * - Flight: a probe reaches its next system, runs out of range and retires; the
  *   report appears in the help slot above the action dock.
+ * - Comms ▸ Probes: a flying probe is listed by name, opens to its detail, and jumps to the map.
  * - Banner: the dismiss X is a 44x44 target, never overlaps the dock or drawer, and
  *   dismissing it restores the normal contextual help text.
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { UAT_UNIVERSE, buildSeedState, nodeName } from './helpers/universe';
-import { waitForDrawerSettled } from './helpers/drawer';
+import { pressDrawerTab, waitForDrawerSettled } from './helpers/drawer';
 
 async function tap(locator: Locator): Promise<void> {
   await locator.click();
@@ -146,5 +147,22 @@ test.describe('Unmanned probes', () => {
     await tap(close);
     await expect(close).toHaveCount(0);
     await expect(page.getByTestId('hud-next-button')).toBeVisible();
+  });
+
+  test('Comms ▸ Probes lists a flying probe, opens its detail and jumps to it on the map', async ({
+    page,
+  }) => {
+    const { probe } = almostThereProbe();
+    await seedGameRun(page, {
+      state: seed({ activeProbes: [{ ...probe, name: 'Aldrin-1', legRemainingSeconds: 600 }] }),
+      lastTimestampMs: Date.now(),
+    });
+    await pressDrawerTab(page, 'Comms');
+    await tap(page.getByRole('radio', { name: /^Probes/ }));
+    await tap(page.getByRole('button', { name: /^Aldrin-1/ }));
+    await expect(page.getByRole('heading', { name: 'Aldrin-1' })).toBeVisible();
+    await tap(page.getByRole('button', { name: 'Show on star map' }));
+    await waitForDrawerSettled(page);
+    await expect(page.getByTestId('probe-marker-label')).toContainText('Aldrin-1');
   });
 });

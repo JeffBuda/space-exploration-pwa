@@ -4,7 +4,7 @@ import { NextSection } from '@/components/layout/drawer/MissionsSections';
 import { INITIAL_MILESTONE_COUNTERS } from '@/engine/milestoneTracker';
 import { selectAchievementsViewModel } from '@/lib/achievements';
 import type { DeliveryItem } from '@/lib/contractView';
-import type { ProbeLaunchView } from '@/lib/probeView';
+import { formatProbeHoldSummary, type ProbeInventory } from '@/lib/probeView';
 import { noop } from '@/lib/noop';
 
 const meta: Meta = {
@@ -16,7 +16,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'The Hold tab lists the cargo and, under it, the **Probes** section with the Launch Probe control. Missions ▸ **Next** lists the contracts in flight, and a contract that can be handed in here carries **Complete Delivery**.',
+          'The Hold tab lists the cargo and, under it, one line on the probes aboard and in flight (launching lives in Comms ▸ Probes). Missions ▸ **Next** lists the contracts in flight, and a contract that can be handed in here carries **Complete Delivery**.',
       },
     },
   },
@@ -38,12 +38,7 @@ const CARGO = [
   { symbol: 'He', quantity: 6 },
 ];
 
-const probes = (owned: ProbeLaunchView['owned']): ProbeLaunchView => ({
-  owned,
-  activeCount: 1,
-  getLaunchError: () => null,
-  onLaunch: noop,
-});
+const summary = (owned: ProbeInventory) => formatProbeHoldSummary(owned, 1);
 
 export const HoldWithProbes: Story = {
   name: 'Hold — cargo and probes',
@@ -51,7 +46,7 @@ export const HoldWithProbes: Story = {
     <Phone>
       <CargoTab
         cargoHold={CARGO}
-        probeLaunch={probes({ recon_mk1: 2, recon_mk2: 1, recon_mk3: 0 })}
+        probeSummary={summary({ recon_mk1: 2, recon_mk2: 1, recon_mk3: 0 })}
       />
     </Phone>
   ),
@@ -63,7 +58,7 @@ export const HoldWithNoProbesAboard: Story = {
     <Phone>
       <CargoTab
         cargoHold={CARGO}
-        probeLaunch={probes({ recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 })}
+        probeSummary={summary({ recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 })}
       />
     </Phone>
   ),

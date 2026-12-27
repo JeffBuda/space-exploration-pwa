@@ -69,6 +69,7 @@ export function renderMapStage(
         )
       }
       frameSystemId={hub ? state.currentLocationId : null}
+      focusRequest={view.drawer.probeUi.focusRequest}
       dock={hub ? hubDockSlot(state, view) : undefined}
       onEngageWarp={view.onContinueRoute}
       onClearRoute={view.onClearRoute}

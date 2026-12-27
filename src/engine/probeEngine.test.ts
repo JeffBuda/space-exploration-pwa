@@ -24,6 +24,7 @@ import {
   launchProbe,
   LOST_PROBE_HISTORY_MAX,
   pickNextProbeEdge,
+  previewProbeBearing,
   resolveProbeBearing,
   updateProbeScript,
 } from './probeEngine';
@@ -131,6 +132,37 @@ const probeOf = (state: GameState): ActiveProbe => {
   if (!probe) throw new Error('test setup: no active probe');
   return probe;
 };
+
+describe('previewProbeBearing', () => {
+  it('says a heading with a lane in its cone flies as asked', () => {
+    const east = previewProbeBearing(frozen(), 'recon_mk1', 'E');
+    expect(east).toMatchObject({
+      requestedBearing: 'E',
+      resolvedBearing: 'E',
+      fallbackTriggered: false,
+    });
+    expect(east?.toNodeId).toBe('b');
+  });
+
+  it('says which bearing a heading with no lane would fall back to', () => {
+    const southwest = previewProbeBearing(frozen(), 'recon_mk1', 'SW');
+    expect(southwest?.fallbackTriggered).toBe(true);
+    expect(southwest?.requestedBearing).toBe('SW');
+    expect(southwest?.resolvedBearing).not.toBe('SW');
+  });
+
+  it('gives nothing when no lane leaves the system', () => {
+    const lonely = frozen({ currentLocationId: 'e', universeEdges: [] });
+    expect(previewProbeBearing(lonely, 'recon_mk1', 'N')).toBeNull();
+  });
+
+  it('never changes the state it previews', () => {
+    const state = frozen();
+    previewProbeBearing(state, 'recon_mk1', 'N');
+    expect(state.nextNpcSeqId).toBe(1);
+    expect(state.activeProbes).toEqual([]);
+  });
+});
 
 // ── Names, findings and the lost-probe history ───────────────────────────────
 

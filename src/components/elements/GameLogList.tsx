@@ -13,6 +13,8 @@ export type GameLogFilter = LogCategory | 'all';
 export interface GameLogListProps {
   readonly entries: readonly LogEntry[];
   readonly filter: GameLogFilter;
+  /** Only the rows about this subcategory, such as one probe's name; omit to show all rows. */
+  readonly subcategory?: string;
   /** Words a row's timestamp; the caller owns the clock, so the list stays free of `Date`. */
   readonly formatTimestamp: (timestampMs: number) => string;
   /** Tailwind max-height class; omit when the parent sizes the list. */
@@ -48,11 +50,16 @@ function LogRow({
 export function GameLogList({
   entries,
   filter,
+  subcategory,
   formatTimestamp,
   maxHeight = 'max-h-[300px]',
   className,
 }: GameLogListProps) {
-  const visible = filter === 'all' ? entries : entries.filter((e) => e.category === filter);
+  const inCategory = filter === 'all' ? entries : entries.filter((e) => e.category === filter);
+  const visible =
+    subcategory === undefined
+      ? inCategory
+      : inCategory.filter((e) => e.subcategories?.includes(subcategory));
   if (entries.length === 0) return <p className="text-sm text-muted-foreground">Log Empty</p>;
   if (visible.length === 0) {
     return <p className="text-sm text-muted-foreground">No entries of this type</p>;

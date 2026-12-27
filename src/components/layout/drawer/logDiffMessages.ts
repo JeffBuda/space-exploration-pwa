@@ -1,7 +1,5 @@
 /** Time-driven Log lines: read from the state diff and context snapshot of TICK-style entries. */
-import { formatProbeDiscovery, formatProbeNotice } from '@/lib/probeView';
 import { isRecord } from '@/lib/records';
-import type { RetiredProbeNotice } from '@/engine/probe.types';
 import type { HackBotFaultSummary } from '@/engine/hackBot.types';
 import { traitsOfPhaseId } from '@/engine/phaseTraits';
 import {
@@ -15,19 +13,8 @@ import {
   type DescribedEntry,
 } from './logMessageParts';
 import { describeGameEntered, describeGameResumed } from './logMinigame';
+import { describeProbeMilestone } from './logProbe';
 import type { LogNames, RawLogEntry } from './logTypes';
-
-function describeProbeMilestone(entry: RawLogEntry): DescribedEntry | null {
-  const diff = entry.stateDiff;
-  if (!diff) return null;
-  const notice = diff.latestRetiredProbeNotice?.next;
-  if (isRecord(notice)) {
-    return made('probe', formatProbeNotice(notice as unknown as RetiredProbeNotice));
-  }
-  const shipMoved = 'currentLocationId' in diff || entry.fromPhase !== entry.toPhase;
-  const charted = addedIds(diff.revealedNodeIds).length;
-  return charted > 0 && !shipMoved ? made('probe', formatProbeDiscovery(charted)) : null;
-}
 
 function stringList(value: unknown): string[] {
   return Array.isArray(value)

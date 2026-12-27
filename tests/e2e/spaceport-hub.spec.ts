@@ -1,6 +1,6 @@
 /**
- * WI-06: the Spaceport is a hub. At 390×844 the six tiles and the Undock CTA are visible
- * without scrolling, every tile is a 44px+ target, and the probe bay is one tap away.
+ * WI-06: the Spaceport is a hub. At 390×844 the five tiles and the Undock CTA are visible
+ * without scrolling and every tile is a 44px+ target.
  * The Cargo Snag tile is exercised with a real hit-tested tap (BT-5) and the hub must
  * keep the document itself overflow-free at a short phone height (BT-2/BT-10).
  */
@@ -20,7 +20,7 @@ test('hub tiles and the Undock CTA fit the first fold and are 44px+ targets', as
     lastTimestampMs: Date.now(),
   });
   const tiles = page.getByTestId('spaceport-hub-tiles').getByRole('button');
-  await expect(tiles).toHaveCount(6);
+  await expect(tiles).toHaveCount(5);
   const dock = await page.getByTestId('screen-action-dock').boundingBox();
   for (const tile of await tiles.all()) {
     const box = await tile.boundingBox();
@@ -31,12 +31,11 @@ test('hub tiles and the Undock CTA fit the first fold and are 44px+ targets', as
   await expect(page.getByRole('button', { name: /Undock to System Orbit/ })).toBeVisible();
 });
 
-test('the probe bay opens from its tile', async ({ page }) => {
+test('the hub has no probe bay: probes launch from Comms ▸ Probes', async ({ page }) => {
   if (!welcome) throw new Error('missing SPACEPORT_WELCOME scenario');
   await seedGameRun(page, { state: welcome.state, lastTimestampMs: Date.now() });
+  await expect(page.getByRole('button', { name: /Probe Bay/ })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Launch Probe' })).toHaveCount(0);
-  await page.getByRole('button', { name: /Probe Bay/ }).click();
-  await expect(page.getByRole('region', { name: 'Launch Probe' })).toBeVisible();
 });
 
 test('the Cargo Snag tile launches the game with a real tap and settling returns to the port', async ({

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Rocket } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
+import { CompassPad } from '@/components/elements/CompassPad';
 import { PillGroup } from '@/components/elements/InputControls';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import {
-  PROBE_DIRECTION_OPTIONS,
+  PROBE_DIRECTIONS,
   PROBE_SPECS,
   PROBE_TIER_IDS,
+  type ProbeBearingPreview,
   type ProbeInventory,
   type ProbeLaunchView,
 } from '@/lib/probeView';
@@ -64,54 +66,72 @@ function LaunchHeader({
 interface LaunchControlsProps {
   tierId: ProbeTierId;
   direction: ProbeDirection;
-  owned: ProbeInventory;
-  error: string | null;
-  fallbackDirection: ProbeDirection | null;
+  view: ProbeLaunchView;
   onTier: (tierId: ProbeTierId) => void;
   onDirection: (direction: ProbeDirection) => void;
-  onLaunch: () => void;
 }
 
-/** Tier + 8-way heading pickers and the Launch button. */
-function LaunchControls({
+function TierPicker({
   tierId,
-  direction,
   owned,
-  error,
-  fallbackDirection,
   onTier,
-  onDirection,
-  onLaunch,
-}: LaunchControlsProps) {
+}: {
+  tierId: ProbeTierId;
+  owned: ProbeInventory;
+  onTier: (tierId: ProbeTierId) => void;
+}) {
+  return (
+    <PillGroup
+      value={tierId}
+      onChange={(v) => v && onTier(v as ProbeTierId)}
+      options={TIER_OPTIONS.map((o) => ({ ...o, label: `${o.label} (${owned[o.value]})` }))}
+      className="gap-1"
+    />
+  );
+}
+
+/** The heading the pad has picked, and what a launch that way would really do. */
+function BearingHint({
+  direction,
+  bearing,
+}: {
+  direction: ProbeDirection;
+  bearing: ProbeBearingPreview;
+}) {
+  if (bearing.kind !== 'fallback') return null;
+  return (
+    <p role="status" data-testid="probe-bearing-fallback" className="text-label text-warning">
+      No lane {direction} — will fly {bearing.resolved} instead
+    </p>
+  );
+}
+
+/** Tier picker, compass, hints and the Launch button. */
+function LaunchControls({ tierId, direction, view, onTier, onDirection }: LaunchControlsProps) {
+  const error = view.getLaunchError(tierId, direction);
+  const laneHeadings = PROBE_DIRECTIONS.filter(
+    (heading) => view.getBearing(tierId, heading).kind === 'lane'
+  );
   return (
     <div className="space-y-2 pb-2">
-      <PillGroup
-        value={tierId}
-        onChange={(v) => v && onTier(v as ProbeTierId)}
-        options={TIER_OPTIONS.map((o) => ({
-          ...o,
-          label: `${o.label} (${owned[o.value]})`,
-        }))}
-        className="gap-1"
-      />
-      <PillGroup
+      <TierPicker tierId={tierId} owned={view.owned} onTier={onTier} />
+      <CompassPad
         value={direction}
-        onChange={(v) => v && onDirection(v as ProbeDirection)}
-        options={[...PROBE_DIRECTION_OPTIONS]}
-        className="gap-1"
-        itemClassName="min-w-[44px]"
+        onChange={onDirection}
+        marked={laneHeadings}
+        centre={<Rocket className="h-4 w-4" />}
+        ariaLabel="Launch heading"
       />
-      <LaunchHint owned={owned[tierId]} error={error} />
-      {error === null && fallbackDirection !== null && fallbackDirection !== direction ? (
-        <p role="status" data-testid="probe-bearing-fallback" className="text-label text-warning">
-          No lane {direction} — closest fallback bearing: {fallbackDirection}
-        </p>
+      <p className="text-center text-label text-muted-foreground">Next probe: {view.nextName}</p>
+      <LaunchHint owned={view.owned[tierId]} error={error} />
+      {error === null ? (
+        <BearingHint direction={direction} bearing={view.getBearing(tierId, direction)} />
       ) : null}
       <ActionButton
         variant="secondary"
         className="w-full"
         disabled={error !== null}
-        onClick={onLaunch}
+        onClick={() => view.onLaunch(tierId, direction)}
       >
         <Rocket className="mr-2 h-4 w-4" /> Launch {direction}
       </ActionButton>
@@ -120,42 +140,34 @@ function LaunchControls({
 }
 
 /**
- * Launch Probe control for unmanned probes. Collapsed to a single 44px row by
- * default so it fits above the action dock on every screen; tap to pick a
- * tier and compass heading. On desktop it is capped at the same width as every other button.
+ * Launch Probe control for unmanned probes. Collapsed to a single 44px row by default; tap to
+ * pick a tier and a compass heading. On desktop it is capped at the same width as every other
+ * button.
  */
 export function ProbeLaunchPanel({
-  owned,
-  activeCount,
-  getLaunchError,
-  getBearingFallback,
-  onLaunch,
   defaultOpen = false,
-}: ProbeLaunchView & {
-  defaultOpen?: boolean;
-  /** Optional bearing fallback resolver: returns the resolved compass heading when fallback triggers. */
-  getBearingFallback?: (direction: ProbeDirection) => ProbeDirection | null;
-}) {
+  ...view
+}: ProbeLaunchView & { defaultOpen?: boolean }) {
   const [tierId, setTierId] = useState<ProbeTierId>('recon_mk1');
   const [direction, setDirection] = useState<ProbeDirection>('N');
   const [open, setOpen] = useState(defaultOpen);
-  const fallbackDirection = getBearingFallback ? getBearingFallback(direction) : null;
   return (
     <section
       aria-label="Launch Probe"
       className="w-full rounded-lg border border-border bg-muted/30 px-3 py-1 lg:max-w-72 xl:rounded-md xl:px-2 xl:py-0"
     >
-      <LaunchHeader open={open} activeCount={activeCount} onToggle={() => setOpen((o) => !o)} />
+      <LaunchHeader
+        open={open}
+        activeCount={view.activeCount}
+        onToggle={() => setOpen((o) => !o)}
+      />
       {open ? (
         <LaunchControls
           tierId={tierId}
           direction={direction}
-          owned={owned}
-          error={getLaunchError(tierId, direction)}
-          fallbackDirection={fallbackDirection}
+          view={view}
           onTier={setTierId}
           onDirection={setDirection}
-          onLaunch={() => onLaunch(tierId, direction)}
         />
       ) : null}
     </section>

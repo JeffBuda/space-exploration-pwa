@@ -5,6 +5,7 @@ import { useMapTapHandlers } from '@/hooks/useMapTapHandlers';
 import { useStarMapViewport } from '@/hooks/useStarMapViewport';
 import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { ProbeMarkerView } from '@/lib/probeView';
+import type { MapFocusRequest } from '@/lib/probeMapPoint';
 import { StarMapScene } from './StarMapScene';
 import type { TransitReadoutView } from './TransitReadout';
 import { MapCanvasBar, MapCanvasRail } from './MapCanvasControls';
@@ -55,6 +56,8 @@ export interface StarMapCanvasProps {
   sheet?: ReactNode;
   /** The ship's own system at a hub: framed at the deep tier on arrival and when its star is tapped. */
   frameSystemId?: string | null;
+  /** A one-shot request to centre the view on a point, such as a probe the player asked to see. */
+  focusRequest?: MapFocusRequest | null;
   /** Body the player picked for details; its ring lights up and the rest dim. */
   selectedBodyId?: string | null;
   /** A tap on empty space (not a star, body or control). */
@@ -120,6 +123,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     insetBottomPx = 0,
     floatingControls,
     sheetDocked = false,
+    focusRequest,
   } = props;
 
   // Mid-lane the ship is the interpolated point on the edge, not the origin star.
@@ -154,6 +158,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     followShip: autopylotFollowing,
     sheetDocked,
     frameSystemId,
+    focusRequest,
   });
 
   const { handleNodeTap, handleBodyTap, handlePortTap, handleViewportPointerUp } =

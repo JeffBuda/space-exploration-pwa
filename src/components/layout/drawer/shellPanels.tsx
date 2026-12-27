@@ -13,14 +13,15 @@ const missionsSection =
   (panel: MissionsPanelId): SectionRenderer =>
   (data) => <div className="p-2">{renderMissionsPanel(panel, data)}</div>;
 
-/** The phone sub-tabs: Hold shows the cargo and the probes; every other panel is the drawer's own. */
+/** The phone sub-tabs: Hold shows the cargo and a probe line; every other panel is the drawer's own. */
 const SHELL_SECTIONS: Readonly<Record<DrawerTabId, SectionRenderer>> = {
   cargo: (data) => (
     <div className="p-2">
-      <CargoTab cargoHold={data.cargoHold} probeLaunch={data.probeLaunch} />
+      <CargoTab cargoHold={data.cargoHold} probeSummary={data.probeSummary} />
     </div>
   ),
   chat: (data, onCollapse) => renderDrawerPanel('chat', data, onCollapse),
+  probes: (data, onCollapse) => renderDrawerPanel('probes', data, onCollapse),
   pybot: (data, onCollapse) => renderDrawerPanel('pybot', data, onCollapse),
   log: (data, onCollapse) => renderDrawerPanel('log', data, onCollapse),
   financials: (data, onCollapse) => renderDrawerPanel('financials', data, onCollapse),
@@ -49,7 +50,10 @@ export function renderShellPanel(
       tab={shellTabFor(panel)}
       panel={panel}
       ctx={ctx}
-      badges={{ hackedBots: faultedHackBotCount(data.hackedBots?.bots ?? []) }}
+      badges={{
+        hackedBots: faultedHackBotCount(data.hackedBots?.bots ?? []),
+        probes: data.probes?.rows.active.length ?? 0,
+      }}
     >
       {SHELL_SECTIONS[panel](data, ctx.onCollapse)}
     </ShellPanelFrame>

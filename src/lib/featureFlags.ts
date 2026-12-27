@@ -20,6 +20,7 @@ export type FeatureReadiness = 'verified' | 'wip';
 export type DrawerTabId =
   | 'cargo'
   | 'chat'
+  | 'probes'
   | 'pybot'
   | 'log'
   | 'financials'
@@ -65,6 +66,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
   drawerTabs: {
     cargo: { readiness: 'verified', label: 'Hold' },
     chat: { readiness: 'verified', label: 'StarBot' },
+    probes: { readiness: 'verified', label: 'Probes' },
     pybot: { readiness: 'verified', label: 'PyBot' },
     log: { readiness: 'verified', label: 'Log' },
     financials: { readiness: 'verified', label: 'Financials' },
@@ -151,6 +153,7 @@ export function isControlEnabled(controlId: ControlId, showWipFeatures: boolean)
 const DRAWER_TAB_ORDER: readonly DrawerTabId[] = [
   'cargo',
   'chat',
+  'probes',
   'pybot',
   'log',
   'financials',

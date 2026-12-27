@@ -30,6 +30,19 @@ vi.mock('@/hooks/usePersistentGame', () => ({ usePersistentGame: vi.fn() }));
 import { usePersistentGame } from '@/hooks/usePersistentGame';
 import { App } from '@/App';
 import { noop } from '@/lib/noop';
+import { buildProbesTabView } from '@/lib/probeFleetView';
+import { buildProbesView } from '@/lib/probeView';
+
+function probesTabFixture() {
+  const state = createInitialGameState('flag-test');
+  const { launch } = buildProbesView(state, noop);
+  return buildProbesTabView(state, launch, {
+    selectedId: null,
+    select: noop,
+    focusRequest: null,
+    jump: noop,
+  });
+}
 
 const mockUsePersistentGame = vi.mocked(usePersistentGame);
 const cwd = process.cwd();
@@ -241,6 +254,7 @@ describe('BottomDrawer tabs', () => {
     const verifiedTabMarkers: Omit<Record<DrawerTabId, string>, 'next' | 'elements'> = {
       cargo: 'Cargo Hold',
       chat: 'StarBot online',
+      probes: 'No probes launched yet',
       pybot: 'AutoPylot status',
       log: 'Log Empty',
       financials: 'No financial data yet',
@@ -255,42 +269,44 @@ describe('BottomDrawer tabs', () => {
     for (const [tab, marker] of Object.entries(verifiedTabMarkers)) {
       // Pipeable stream (not renderToString) so lazy Game/Developer panels resolve.
       const drawerData =
-        tab === 'loans'
-          ? { loans: { loans: [], onPayoffLoan: () => undefined } }
-          : tab === 'notes'
-            ? {
-                notes: {
-                  notes: [],
-                  onCreateNote: () => undefined,
-                  onUpdateNote: () => undefined,
-                  onDeleteNote: () => undefined,
-                },
-              }
-            : tab === 'hackedBots'
+        tab === 'probes'
+          ? { probes: probesTabFixture() }
+          : tab === 'loans'
+            ? { loans: { loans: [], onPayoffLoan: () => undefined } }
+            : tab === 'notes'
               ? {
-                  hackedBots: {
-                    bots: [],
-                    placeLabel: (nodeId: string) => nodeId,
-                    onArmScript: noop,
-                    checkScript: () => null,
-                    onCopyToNote: noop,
-                    onSetSettlement: noop,
-                    onPause: noop,
-                    onResume: noop,
+                  notes: {
+                    notes: [],
+                    onCreateNote: () => undefined,
+                    onUpdateNote: () => undefined,
+                    onDeleteNote: () => undefined,
                   },
                 }
-              : tab === 'pybot'
+              : tab === 'hackedBots'
                 ? {
-                    pybot: {
-                      state: createInitialGameState('flag-test'),
-                      onActivate: () => undefined,
-                      onDeactivate: () => undefined,
-                      onPause: () => undefined,
-                      onResume: () => undefined,
-                      onResetMemory: () => undefined,
+                    hackedBots: {
+                      bots: [],
+                      placeLabel: (nodeId: string) => nodeId,
+                      onArmScript: noop,
+                      checkScript: () => null,
+                      onCopyToNote: noop,
+                      onSetSettlement: noop,
+                      onPause: noop,
+                      onResume: noop,
                     },
                   }
-                : {};
+                : tab === 'pybot'
+                  ? {
+                      pybot: {
+                        state: createInitialGameState('flag-test'),
+                        onActivate: () => undefined,
+                        onDeactivate: () => undefined,
+                        onPause: () => undefined,
+                        onResume: () => undefined,
+                        onResetMemory: () => undefined,
+                      },
+                    }
+                  : {};
       const html = await renderAsync(
         <BottomDrawer
           tabs={getVisibleDrawerTabs(false)}

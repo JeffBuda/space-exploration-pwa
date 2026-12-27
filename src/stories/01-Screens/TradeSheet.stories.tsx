@@ -45,7 +45,7 @@ const meta: Meta<typeof TradeSheet> = {
     docs: {
       description: {
         component:
-          '**TradeSheet**: the bottom sheet that trades one market row. Buy / Sell toggle, a quantity stepper with Max, what the trade leaves you with, and one plain CTA. It clamps to what credits cover or the hold holds, so it can never overspend.',
+          '**TradeSheet**: the centred sheet that trades one market row. Buy / Sell toggle, a quantity stepper with Max, what the trade leaves you with, and one plain CTA. It clamps to what credits cover or the hold holds, so it can never overspend.',
       },
     },
   },

@@ -1,6 +1,6 @@
 /**
  * The hub dock keeps one row for "Back to Spaceport" and shows a single "Deliver N · +X CR" cue
- * beside it only while a delivery is due. Probes launch from the Hold tab, and a due delivery is
+ * beside it only while a delivery is due. Probes launch from Comms ▸ Probes, and a due delivery is
  * handed in from Missions ▸ Next (where the NEXT bar points). Geometry and roles only.
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -75,20 +75,24 @@ test.describe('hub dock: a delivery is due', () => {
   });
 });
 
-test.describe('Hold tab', () => {
-  test('carries the probes, one tap from the launch control', async ({ page }) => {
+test.describe('Probes', () => {
+  test('the Hold tab only names the probes aboard; Comms ▸ Probes launches them', async ({
+    page,
+  }) => {
     await seedHub(page, {
       ...hubSeed,
       probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
     });
     await pressDrawerTab(page, 'Hold');
-    const probes = page.getByRole('region', { name: 'Probes' });
-    await expect(probes).toBeVisible();
-    const toggle = probes.getByRole('button', { name: /^Launch Probe/ });
-    const box = await toggle.boundingBox();
+    await expect(page.getByTestId('hold-probe-summary')).toContainText('Mk I ×1');
+    await expect(page.getByRole('region', { name: 'Launch Probe' })).toHaveCount(0);
+    await pressDrawerTab(page, 'Comms');
+    await pressSubTab(page, 'Probes');
+    const launch = page.getByRole('region', { name: 'Launch Probe' });
+    await expect(launch).toBeVisible();
+    const box = await launch.getByRole('button', { name: /^Launch Probe/ }).boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TARGET_PX);
-    await toggle.click();
-    await expect(probes.getByRole('button', { name: /^Launch N/ })).toBeVisible();
+    await expect(launch.getByRole('button', { name: /^Launch N/ })).toBeVisible();
   });
 });
 

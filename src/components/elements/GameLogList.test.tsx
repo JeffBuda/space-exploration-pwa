@@ -32,6 +32,18 @@ describe('GameLogList', () => {
     expect(rows[1]).toHaveTextContent('Warped');
   });
 
+  it('keeps only the rows about the chosen subcategory', () => {
+    const tagged: LogEntry[] = [
+      { ...entry(1, 'probe', 'Aldrin-1 launched'), subcategories: ['Aldrin-1'] },
+      { ...entry(2, 'probe', 'Cook-1 launched'), subcategories: ['Cook-1'] },
+    ];
+    render(
+      <GameLogList entries={tagged} filter="probe" subcategory="Cook-1" formatTimestamp={String} />
+    );
+    expect(screen.getAllByTestId('log-entry')).toHaveLength(1);
+    expect(screen.getByText('Cook-1 launched')).toBeInTheDocument();
+  });
+
   it('keeps only the chosen category', () => {
     render(<GameLogList entries={entries} filter="travel" formatTimestamp={String} />);
     expect(screen.getAllByTestId('log-entry')).toHaveLength(1);

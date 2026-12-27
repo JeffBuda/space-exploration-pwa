@@ -401,7 +401,7 @@ export const SpaceportWelcome: Story = {
     docs: {
       description: {
         story:
-          'Spaceport hub: ready deliveries on top, then a 2×2 grid of tiles (Market with its Codex count, Job Board with new jobs, Star Map, Probe Bay), with Undock (primary) and Continue Route pinned in the action dock.',
+          'Spaceport hub: ready deliveries on top, then a grid of tiles (Market with its Codex count, Job Board with new jobs, Bank, Star Map, Cargo Snag), with Undock (primary) and Continue Route pinned in the action dock.',
       },
     },
   },

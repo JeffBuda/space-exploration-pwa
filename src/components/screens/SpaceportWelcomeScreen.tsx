@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ActionDockGrid, DockBack, DockFullWidth } from '@/components/elements/ActionDockGrid';
 import {
@@ -7,7 +6,6 @@ import {
   ArrowRight,
   Map,
   ClipboardList,
-  Radar,
   Package,
   Landmark,
   Bot,
@@ -15,8 +13,6 @@ import {
 import type { RouteSummary } from '@/engine/mapTypes';
 import { ReadyDeliveryList } from '@/components/contracts/ReadyDeliveryList';
 import { type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
-import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
-import type { ProbeLaunchView } from '@/lib/probeView';
 import { formatWholeNumber } from '@/lib/formatNumber';
 import { formatEnergyNeeded } from '@/lib/hudFormat';
 import { HubTile, type PortHubBadges } from '@/components/screens/HubTile';
@@ -129,7 +125,6 @@ export interface SpaceportHubTilesProps {
   badges?: PortHubBadges;
   /** Present while an unhacked freighter is docked here: the tile starts its breach. */
   hackBot?: HackBotTileProps;
-  probeLaunch?: ProbeLaunchView;
   onEnterMarket?: () => void;
   onOpenJobBoard?: () => void;
   onOpenBank?: () => void;
@@ -137,10 +132,9 @@ export interface SpaceportHubTilesProps {
   onPlayCargoSnag?: () => void;
 }
 
-/** The hub's tile grid; the Probe bay tile opens the Launch Probe control in place. */
+/** The hub's tile grid. */
 export function SpaceportHubTiles({
   badges,
-  probeLaunch,
   hackBot,
   onEnterMarket,
   onOpenJobBoard,
@@ -148,7 +142,6 @@ export function SpaceportHubTiles({
   onOpenStarMap,
   onPlayCargoSnag,
 }: SpaceportHubTilesProps) {
-  const [bayOpen, setBayOpen] = useState(false);
   const loanCount = badges?.activeLoanCount ?? 0;
   return (
     <div className="w-full space-y-2" data-testid="spaceport-hub-tiles">
@@ -187,17 +180,7 @@ export function SpaceportHubTiles({
           onPress={onPlayCargoSnag}
         />
         <HackBotTile tile={hackBot} />
-        {probeLaunch ? (
-          <HubTile
-            icon={<Radar className="h-4 w-4" />}
-            label="Probe Bay"
-            badge={`In flight: ${probeLaunch.activeCount}`}
-            expanded={bayOpen}
-            onPress={() => setBayOpen((open) => !open)}
-          />
-        ) : null}
       </div>
-      {probeLaunch && bayOpen ? <ProbeLaunchPanel {...probeLaunch} defaultOpen /> : null}
     </div>
   );
 }

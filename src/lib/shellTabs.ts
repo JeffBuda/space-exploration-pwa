@@ -27,6 +27,7 @@ export const SHELL_SUBTABS: Readonly<Record<ShellTabId, readonly ShellSubTab[]>>
   hold: [{ panel: 'cargo', label: 'Hold' }],
   comms: [
     { panel: 'chat', label: 'StarBot' },
+    { panel: 'probes', label: 'Probes' },
     { panel: 'pybot', label: 'PyBot' },
     { panel: 'log', label: 'Log' },
     { panel: 'financials', label: 'Financials' },
@@ -40,6 +41,7 @@ export const SHELL_SUBTABS: Readonly<Record<ShellTabId, readonly ShellSubTab[]>>
 const PANEL_TO_TAB: Readonly<Record<DrawerTabId, ShellTabId>> = {
   cargo: 'hold',
   chat: 'comms',
+  probes: 'comms',
   pybot: 'comms',
   log: 'comms',
   financials: 'comms',
@@ -82,6 +84,7 @@ export function visibleShellTabs(panels: readonly DrawerTabId[]): ShellTabId[] {
 const DEFAULT_TABS: DrawerTabId[] = [
   'cargo',
   'chat',
+  'probes',
   'log',
   'financials',
   'game',

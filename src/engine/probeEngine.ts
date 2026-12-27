@@ -8,6 +8,7 @@
 import type { GameState } from './gameStateMachine.types';
 import type {
   ActiveProbe,
+  ProbeBearingResolution,
   ProbeDirection,
   ProbeLogEntry,
   ProbeRetireReason,
@@ -161,6 +162,18 @@ export function launchProbe(
     probes: { ...state.probes, [tierId]: state.probes[tierId] - 1 },
     activeProbes: [...state.activeProbes, leg.probe],
   };
+}
+
+/**
+ * How a launch toward `direction` would resolve from the ship's system: the lane it would fly and
+ * whether that is the heading asked for or the closest fallback. Null when no lane leaves.
+ */
+export function previewProbeBearing(
+  state: GameState,
+  tierId: ProbeTierId,
+  direction: ProbeDirection
+): ProbeBearingResolution | null {
+  return resolveProbeBearing(state, seedProbe(state, tierId, direction), state.currentLocationId);
 }
 
 export function dismissProbeNotice(state: GameState): GameState {

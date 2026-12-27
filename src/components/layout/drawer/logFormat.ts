@@ -39,12 +39,14 @@ export const PLAIN_LOG_NAMES: LogNames = {
 export function createLogNames(
   systems: Readonly<Record<string, Pick<StarNode, 'name'>>>,
   bodiesBySystem: Readonly<Record<string, readonly Pick<CelestialBody, 'id' | 'name'>[]>>,
-  minigameLog?: LogNames['minigameLog']
+  minigameLog?: LogNames['minigameLog'],
+  probe?: LogNames['probe']
 ): LogNames {
   let bodyNames: Map<string, string> | undefined;
   const system = (id: string): string => lookup(systems, id)?.name ?? id;
   return {
     minigameLog,
+    probe,
     system,
     lane: (id) => id.split('--').map(system).join('–'),
     body: (id) => {
@@ -81,6 +83,7 @@ export function formatLogEntry(
     phase: describePhaseChange(entry.fromPhase, entry.toPhase),
     message: described.message,
     category: described.category,
+    ...(described.subcategories ? { subcategories: described.subcategories } : {}),
   };
 }
 
@@ -134,6 +137,8 @@ export function filteredLogCopyText(args: {
   financialLedger: readonly FinancialLedgerEntry[];
   debugEntries: readonly DebugLogEntry[];
   vmEntries?: readonly PyBotVmLogEntry[];
+  /** One probe's name: only its lines are copied, as the list shows them. */
+  subcategory?: string;
 }): string {
   if (args.filter === 'debug') {
     return debugLogToText(filterDebugLog(args.debugEntries, args.debugFilter));
@@ -147,11 +152,16 @@ export function filteredLogCopyText(args: {
   if (args.filter === 'financial') {
     return args.financialLedger.map(financialEntryToText).join('\n');
   }
-  const visible =
+  const inCategory =
     args.filter === 'all'
       ? args.logEntries
       : args.logEntries.filter((entry) => entry.category === args.filter);
-  return gameLogToText(visible);
+  const { subcategory } = args;
+  return gameLogToText(
+    subcategory === undefined
+      ? inCategory
+      : inCategory.filter((entry) => entry.subcategories?.includes(subcategory))
+  );
 }
 
 /** One financial ledger line as pasteable text, mirroring the rendered Financial row. */
