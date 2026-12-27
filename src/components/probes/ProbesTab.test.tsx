@@ -112,6 +112,13 @@ describe('ProbesTab list', () => {
 });
 
 describe('ProbesTab detail', () => {
+  it('scrolls itself to the top when it opens, so the back link is never left above the fold', () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+    render(<ProbesTab launch={launch} rows={rows} detail={detail} onSelect={noop} onJump={noop} />);
+    expect(scroll).toHaveBeenCalledWith({ block: 'start' });
+    scroll.mockRestore();
+  });
+
   it('shows the probe, what it found, its route and its log', () => {
     render(<ProbesTab launch={launch} rows={rows} detail={detail} onSelect={noop} onJump={noop} />);
     expect(screen.getByRole('heading', { name: 'Aldrin-1' })).toBeInTheDocument();

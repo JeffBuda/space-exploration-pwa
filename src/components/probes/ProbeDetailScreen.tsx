@@ -11,6 +11,11 @@ const STATUS_TONE: Readonly<Record<ProbeRowStatus, StatusTone>> = {
   lost: 'neutral',
 };
 
+/** The drawer's scroller keeps its offset when the list gives way to a probe: start at the top. */
+function scrollToTop(element: HTMLElement | null) {
+  element?.scrollIntoView({ block: 'start' });
+}
+
 export interface ProbeDetailScreenProps {
   detail: ProbeDetailView;
   onBack: () => void;
@@ -23,7 +28,7 @@ export interface ProbeDetailScreenProps {
  */
 export function ProbeDetailScreen({ detail, onBack, onJump }: ProbeDetailScreenProps) {
   return (
-    <div className="space-y-3 p-2" data-testid="probe-detail">
+    <div ref={scrollToTop} className="space-y-3 p-2" data-testid="probe-detail">
       <ActionButton variant="ghost" className="justify-start px-1" onClick={onBack}>
         <ArrowLeft className="mr-2 h-4 w-4" /> Probes
       </ActionButton>
