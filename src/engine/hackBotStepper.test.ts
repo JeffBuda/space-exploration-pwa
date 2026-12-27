@@ -9,6 +9,7 @@ import {
   HACK_BOT_DWELL_SECONDS,
   HACK_BOT_MAX_RUNS_PER_SESSION,
 } from './hackBotConstants';
+import { evaluateFinancialAlerts } from './financials';
 import { advanceHackBots } from './hackBotStepper';
 import type {
   HackBotCommand,
@@ -315,6 +316,17 @@ describe('advanceHackBots: settlement', () => {
     const next = advanceHackBots(start, answer({ kind: 'buy', symbol: 'ORE', qty: 5 }), 1);
     expect(next.credits).toBe(start.credits);
     expect(next.financialLedger).toEqual([]);
+  });
+
+  it('re-arms the low-balance alert when a sale lifts the balance out of its band', () => {
+    const low = evaluateFinancialAlerts(
+      world([hacked({ settlement: 'player' })], { credits: 5, financialAlerts: [] })
+    );
+    expect(low.triggeredFinancialAlertIds).toEqual(['LOW_BALANCE']);
+    const sold = buyThenSell(low);
+    expect(sold.credits).toBe(80);
+    expect(sold.triggeredFinancialAlertIds).toEqual([]);
+    expect(sold.financialAlerts).toEqual(low.financialAlerts);
   });
 
   it('stamps ledger lines with the moment of the trade, not the end of the span', () => {

@@ -115,7 +115,7 @@ export function TransitConfirmModal({ open, view, onConfirm, onAbort }: TransitC
   const badge = view.variant === 'standard' ? null : VARIANT_BADGE[view.variant];
   return (
     <ModalSheet
-      variant="adaptive"
+      variant="centered"
       explicitDismiss
       open={open}
       onOpenChange={(nextOpen) => {
