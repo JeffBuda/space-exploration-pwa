@@ -184,6 +184,16 @@ function probe(cmd: Cmd<'probe'>, state: GameState, line: string): Made {
 const laneName = (state: GameState, edge: RouteEdge): string =>
   `${systemName(state, edge.sourceId)} - ${systemName(state, edge.targetId)}`;
 
+const LANE_JOINERS: ReadonlySet<string> = new Set(['to', 'and', 'between']);
+
+/** The two ends of "sol to tesla" (or "and", "between"), or the whole text when it names no pair. */
+function laneEnds(text: string): readonly string[] {
+  const words = text.toLowerCase().split(' ');
+  const joiner = words.findIndex((word) => LANE_JOINERS.has(word));
+  if (joiner < 1 || joiner === words.length - 1) return [text];
+  return [words.slice(0, joiner).join(' '), words.slice(joiner + 1).join(' ')];
+}
+
 /** A lane named by id, by its two ends ("sol to tesla"), or else the first calm lane out of where the ship is. */
 function laneOf(text: string, state: GameState): Parsed<RouteEdge> {
   if (text === '') {
@@ -198,7 +208,7 @@ function laneOf(text: string, state: GameState): Parsed<RouteEdge> {
         )
       : ok(calm);
   }
-  const ends = text.toLowerCase().split(/\s+(?:to|and|between)\s+/);
+  const ends = laneEnds(text);
   const found =
     ends.length === 2
       ? pairLane(ends, state)

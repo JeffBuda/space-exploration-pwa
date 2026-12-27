@@ -96,7 +96,7 @@ export function play(initial: GameState): Play {
   let session = EMPTY_COPILOT_SESSION;
   const take = (step: CopilotStep, before: number): Turn => {
     session = step.session;
-    state = step.actions.reduce(gameReducer, state);
+    state = step.actions.reduce((current, action) => gameReducer(current, action), state);
     const reply = step.session.messages
       .slice(before)
       .filter((message) => message.role === 'copilot')

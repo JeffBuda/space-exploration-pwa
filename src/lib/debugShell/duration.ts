@@ -26,17 +26,34 @@ const SECONDS: Readonly<Record<string, number>> = {
   weeks: 604800,
 };
 
-const GLUED_PAIR = /(\d+(?:\.\d+)?)([a-z]+)/g;
 const ARTICLES: ReadonlySet<string> = new Set(['a', 'an']);
+
+const isNumeric = (char: string): boolean => (char >= '0' && char <= '9') || char === '.';
+
+/** Alternating runs of number characters and of anything else: "1h30m" gives 1, h, 30, m. */
+function runsOf(text: string): readonly string[] {
+  const runs: string[] = [];
+  for (const char of text) {
+    const last = runs.at(-1);
+    if (last !== undefined && isNumeric(last.charAt(0)) === isNumeric(char))
+      runs[runs.length - 1] = last + char;
+    else runs.push(char);
+  }
+  return runs;
+}
 
 /** "1h30m" or "90s": every number in the word carries its own unit. */
 function gluedSeconds(low: string): number | null {
-  const pairs = [...low.matchAll(GLUED_PAIR)];
-  if (pairs.length === 0 || pairs.map(([whole]) => whole).join('') !== low) return null;
-  const parts = pairs.map(
-    ([, amount, unit]) => Number(amount) * (lookup(SECONDS, unit) ?? Number.NaN)
-  );
-  return parts.some(Number.isNaN) ? null : parts.reduce((sum, part) => sum + part, 0);
+  const runs = runsOf(low);
+  if (runs.length < 2 || runs.length % 2 !== 0 || !isNumeric(runs[0].charAt(0))) return null;
+  let total = 0;
+  for (let at = 0; at < runs.length; at += 2) {
+    const unit = lookup(SECONDS, runs[at + 1]);
+    const amount = Number(runs[at]);
+    if (unit === undefined || Number.isNaN(amount)) return null;
+    total += amount * unit;
+  }
+  return total;
 }
 
 function unitAfter(words: readonly Word[], at: number): number | null {
