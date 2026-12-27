@@ -28,9 +28,13 @@ export function ActionDockGrid({
   );
 }
 
-/** A dock child that spans both columns (info cards, cadence clickers). */
+/**
+ * A dock child that spans both columns (info cards, cadence clickers). It always starts in the
+ * first column: as an odd final child it would otherwise be pushed right with the primary CTA and
+ * spill past the dock's edge.
+ */
 export function DockFullWidth({ children }: { children: ReactNode }) {
-  return <div className="col-span-2 [&:last-child]:col-start-1">{children}</div>;
+  return <div className="col-span-2 !col-start-1">{children}</div>;
 }
 
 /** The Back / leave CTA: always starts the last row, so it sits bottom-left beside the primary. */

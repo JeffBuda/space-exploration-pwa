@@ -1,6 +1,6 @@
 import { lookup } from '@/lib/records';
-import { colonyCriteria, colonyDockAction, colonyStatusView } from '@/engine/colony';
-import { PhaseSheet } from '@/components/layout/PhaseSheet';
+import { colonyStatusView } from '@/engine/colony';
+import { PhaseSheet, type PhaseSheetSize } from '@/components/layout/PhaseSheet';
 import type { GameState } from '@/engine/gameStateMachine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { type CelestialBody } from '@/lib/game';
@@ -45,6 +45,8 @@ export interface SheetSpec {
   /** Timers, mining and ambush loops: no minimizing, no backdrop dismissal, an inert map. */
   locked?: boolean;
   lockLabel?: string;
+  /** `tall` for a sheet that is one focused task (see PhaseSheet); the default leaves the map readable. */
+  size?: PhaseSheetSize;
 }
 
 export function phaseSheet(view: HubView, spec: SheetSpec): React.ReactNode {
@@ -55,6 +57,7 @@ export function phaseSheet(view: HubView, spec: SheetSpec): React.ReactNode {
       caption={spec.caption}
       locked={spec.locked}
       lockLabel={spec.lockLabel}
+      size={spec.size}
       minimized={sheets.minimized}
       onMinimizedChange={sheets.onMinimizedChange}
       dock={spec.dock}
@@ -67,18 +70,18 @@ export function phaseSheet(view: HubView, spec: SheetSpec): React.ReactNode {
 function orbitingBodyDock(env: ShellEnv): React.ReactNode {
   const { state, view, bodyById } = env;
   const bodyId = state.selectedBodyId ?? '';
+  const colony = colonyStatusView(state, bodyId);
+  const building = colony.kind === 'establishing';
   return (
     <OrbitingActionDock
       isScanned={state.scannedBodyIds.includes(bodyId)}
       bodyName={lookup(bodyById, bodyId)?.name ?? bodyId}
-      colony={{
-        action: colonyDockAction(state, bodyId),
-        criteria: colonyCriteria(state, bodyId),
-        status: colonyStatusView(state, bodyId),
-        onEstablish: () => view.dispatch({ type: 'ESTABLISH_COLONY', payload: { bodyId } }),
-        onFinish: () => view.dispatch({ type: 'FINISH_COLONY', payload: { bodyId } }),
-        onRemove: () => view.dispatch({ type: 'REMOVE_COLONY', payload: { bodyId } }),
-      }}
+      onAccelerateColonyBuild={
+        building
+          ? (comboTier) => view.dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })
+          : undefined
+      }
+      colonyBuildComplete={colony.kind === 'establishing' ? colony.nextTier === null : false}
       onScanBody={() => view.dispatch({ type: 'START_OR_ADVANCE_SCAN', payload: { bodyId } })}
       onApproachLanding={() => view.dispatch({ type: 'APPROACH_LANDING' })}
       onBackToSystem={() => view.dispatch({ type: 'BACK_TO_SYSTEM' })}
@@ -135,6 +138,7 @@ export function orbitSheet(env: ShellEnv): SheetSpec {
   return {
     title: `Orbiting ${bodyNameOf(env)}`,
     caption: view.node.name,
+    size: 'tall',
     body: renderOrbitingBody(state, view.dispatch, bodyById, view.node.name),
     dock: orbitingBodyDock(env),
   };

@@ -548,6 +548,90 @@ describe('ORBITING_BODY', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'BACK_TO_SYSTEM' });
   });
 
+  const openHelp = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    return within(screen.getByRole('dialog'));
+  };
+
+  it('Help offers the colony, and explains the 118-element goal it serves', async () => {
+    renderPhase('ORBITING_BODY', orbit);
+    const help = await openHelp();
+    expect(help.getByText(/Pay 500 CR for hourly Credits/)).toBeInTheDocument();
+    expect(help.getByText(/118 elements/)).toBeInTheDocument();
+  });
+
+  it('Help explains the build under way and where its proceeds will show', async () => {
+    const build = { bodyId: mineableBody.id, progressSeconds: 0, establishedAtElapsedSeconds: 0 };
+    renderPhase('ORBITING_BODY', { ...orbit, colonyEstablishments: [build] });
+    const help = await openHelp();
+    expect(help.getByText(/It builds while the app is closed too/)).toBeInTheDocument();
+    expect(help.getByText(/In Comms, Financials shows each finished colony/)).toBeInTheDocument();
+  });
+
+  it('Help explains a running colony', async () => {
+    const colony = {
+      bodyId: mineableBody.id,
+      profitSharePct: 3,
+      establishedAtElapsedSeconds: 0,
+      totalProfitCr: 0,
+    };
+    renderPhase('ORBITING_BODY', { ...orbit, colonies: [colony] });
+    const help = await openHelp();
+    expect(help.getByText(/Colony income is paid before bills/)).toBeInTheDocument();
+  });
+
+  describe('colony actions', () => {
+    const buildOf = (progressSeconds: number) => ({
+      bodyId: mineableBody.id,
+      progressSeconds,
+      establishedAtElapsedSeconds: 0,
+    });
+    const button = (name: string | RegExp) => screen.getByRole('button', { name });
+
+    it('Establish Colony pays for a colony on this body', async () => {
+      renderPhase('ORBITING_BODY', { ...orbit, credits: 1000 });
+      await userEvent.click(button('Establish Colony'));
+      expect(dispatch).toHaveBeenCalledWith({
+        type: 'ESTABLISH_COLONY',
+        payload: { bodyId: mineableBody.id },
+      });
+    });
+
+    it('Tap to accelerate, the dock’s primary, speeds the build', async () => {
+      renderPhase('ORBITING_BODY', { ...orbit, colonyEstablishments: [buildOf(0)] });
+      await userEvent.click(dockButton(/Tap to accelerate/));
+      expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'TIME_SKIP_CLICK' }));
+    });
+
+    it('Finish Colony, from Colony Status, locks in the tier earned', async () => {
+      renderPhase('ORBITING_BODY', { ...orbit, colonyEstablishments: [buildOf(700)] });
+      await userEvent.click(button(/Colony Status/));
+      await userEvent.click(button('Finish Colony'));
+      expect(dispatch).toHaveBeenCalledWith({
+        type: 'FINISH_COLONY',
+        payload: { bodyId: mineableBody.id },
+      });
+    });
+
+    it('Remove colony, once confirmed, removes a running colony', async () => {
+      const colony = {
+        bodyId: mineableBody.id,
+        profitSharePct: 3,
+        establishedAtElapsedSeconds: 0,
+        totalProfitCr: 0,
+      };
+      renderPhase('ORBITING_BODY', { ...orbit, colonies: [colony] });
+      await userEvent.click(button(/Colony Status/));
+      await userEvent.click(button('Remove colony'));
+      const confirm = within(screen.getByRole('dialog', { name: /Remove the colony on/ }));
+      await userEvent.click(confirm.getByRole('button', { name: 'Remove colony' }));
+      expect(dispatch).toHaveBeenCalledWith({
+        type: 'REMOVE_COLONY',
+        payload: { bodyId: mineableBody.id },
+      });
+    });
+  });
+
   it('scanned: reveals minable elements and Land, with no Safe badge', async () => {
     renderPhase('ORBITING_BODY', {
       ...orbit,

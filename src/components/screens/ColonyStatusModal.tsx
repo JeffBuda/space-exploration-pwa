@@ -47,6 +47,11 @@ export function ColonyStatusModal({
     >
       <FactList facts={colonyStatusFacts(status)} ariaLabel="Colony status" className="w-full" />
       {building ? null : (
+        <p className="text-label text-muted-foreground">
+          Every colony’s payouts add up under Comms, Financials.
+        </p>
+      )}
+      {building ? null : (
         <ActionButton variant="destructive" className="min-h-[44px] w-full" onClick={onRemove}>
           Remove colony
         </ActionButton>

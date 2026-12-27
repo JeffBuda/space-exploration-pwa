@@ -1,56 +1,94 @@
-import { CadenceClickerButton } from '@/components/elements/CadenceClickerButton';
-import { FactList } from '@/components/elements/FactList';
+import { ChevronRight } from 'lucide-react';
+import { ActionButton } from '@/components/elements/ActionButton';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
+import { StatTiles } from '@/components/elements/StatTiles';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import type { ColonyEstablishingView } from '@/engine/colony.types';
 import { COLONY_CONSTANTS } from '@/engine/constants';
 import { formatWholeNumber } from '@/lib/formatNumber';
 import { formatDuration } from '@/lib/game';
+import { ColonyGuideButton } from './ColonyCards';
 import { colonyPayoutFacts } from './colonyStatusFacts';
 
 interface ColonyEstablishPanelProps {
   build: ColonyEstablishingView;
-  onAccelerate: (comboTier: number) => void;
-}
-
-function nextTierLine(build: ColonyEstablishingView): string {
-  return build.secondsToNext > 0
-    ? `${formatDuration(build.secondsToNext)} to the next tier`
-    : 'Top tier reached';
+  /** Opens Colony Status, where the build is finished. */
+  onShowStatus: () => void;
+  /** Opens the guide to how colonies, their tiers and their proceeds work. */
+  onShowGuide: () => void;
 }
 
 function finishHint(build: ColonyEstablishingView): string {
   const finish = build.finishable
     ? 'Finish it from Colony Status to lock in your share.'
     : `Earn ${formatWholeNumber(COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT)}% to finish from Colony Status.`;
-  return `${finish} Taking off forfeits partial progress toward the next tier; completed tiers are kept.`;
+  return `${finish} Taking off forfeits partial progress; completed tiers are kept.`;
 }
 
-/** The establishment count-up: tier, progress, what each tier pays an hour, and tap acceleration. */
-export function ColonyEstablishPanel({ build, onAccelerate }: ColonyEstablishPanelProps) {
+function BuildProgress({ build }: { build: ColonyEstablishingView }) {
+  if (build.nextTier === null) {
+    return <ProgressMeter label="Top tier reached" value={100} ariaLabel="Top tier reached" />;
+  }
+  const tierLabel = `${formatWholeNumber(build.nextTier)}%`;
   return (
-    <div className="w-full space-y-2 rounded-lg border border-border bg-background/20 p-3">
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-medium text-foreground">Profit share</span>
+    <ProgressMeter
+      label={`Next tier: ${tierLabel}`}
+      valueLabel={formatDuration(build.secondsToNext)}
+      value={build.progressPct}
+      ariaLabel={`Progress to the ${tierLabel} tier: ${formatWholeNumber(build.progressPct)} percent`}
+    />
+  );
+}
+
+function BuildHeader({
+  tier,
+  onShowStatus,
+  onShowGuide,
+}: {
+  tier: number;
+  onShowStatus: () => void;
+  onShowGuide: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-2">
+        <span className="text-body font-semibold text-foreground">Profit share</span>
         <StatusBadge tone="neutral" compact className="font-mono font-bold">
-          {formatWholeNumber(build.tier)}%
+          {formatWholeNumber(tier)}%
         </StatusBadge>
+        <ColonyGuideButton onClick={onShowGuide} />
       </div>
-      <ProgressMeter
-        label="To next tier"
-        value={build.progressPct}
-        ariaLabel={`Establishment progress: ${formatWholeNumber(build.tier)} percent`}
-        showValue
-      />
-      <p className="text-xs text-muted-foreground">{nextTierLine(build)}</p>
-      <FactList facts={colonyPayoutFacts(build)} ariaLabel="Colony payout per hour" />
-      <CadenceClickerButton
-        label="Tap to accelerate"
-        onTap={(_skip, comboTier) => onAccelerate(comboTier)}
-        disabled={build.nextTier === null}
-        tall={false}
-      />
-      <p className="text-xs text-muted-foreground">{finishHint(build)}</p>
+      <ActionButton
+        variant="ghost"
+        className="-mr-2 gap-1 px-2"
+        aria-label="Colony Status"
+        onClick={onShowStatus}
+      >
+        Status
+        <ChevronRight aria-hidden="true" className="h-4 w-4" />
+      </ActionButton>
     </div>
+  );
+}
+
+/**
+ * The establishment count-up: the tier held, the time to the next one, and what each pays an hour.
+ * Tapping to accelerate lives in the orbit dock so it stays under the thumb.
+ */
+export function ColonyEstablishPanel({
+  build,
+  onShowStatus,
+  onShowGuide,
+}: ColonyEstablishPanelProps) {
+  return (
+    <section
+      aria-label="Colony build"
+      className="w-full space-y-1.5 rounded-lg border border-border bg-background/20 px-3 pt-0.5 pb-2.5"
+    >
+      <BuildHeader tier={build.tier} onShowStatus={onShowStatus} onShowGuide={onShowGuide} />
+      <BuildProgress build={build} />
+      <StatTiles facts={colonyPayoutFacts(build)} ariaLabel="Colony payout per hour" />
+      <p className="text-label leading-snug text-muted-foreground">{finishHint(build)}</p>
+    </section>
   );
 }

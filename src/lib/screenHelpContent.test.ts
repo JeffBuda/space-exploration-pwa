@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GamePhase } from '@/engine/gameStateMachine.types';
 import {
+  ORBITING_BODY_HELP_BY_COLONY,
   SCREEN_HELP_CONTENT,
   TAB_HELP_CONTENT,
   resolveScreenHelp,
@@ -35,6 +36,55 @@ describe('SCREEN_HELP_CONTENT', () => {
       const body = [entry.summary, ...entry.nextSteps].join(' ');
       expect(body, entry.id).not.toContain(entry.title);
     }
+  });
+});
+
+describe('orbit help by colony state', () => {
+  const variants = Object.entries(ORBITING_BODY_HELP_BY_COLONY);
+
+  it('keeps every variant one help screen under 90 words, with no title or identifiers in the copy', () => {
+    for (const [stage, entry] of variants) {
+      const body = [entry.summary, ...entry.nextSteps].join(' ');
+      expect(entry.id, stage).toBe('orbiting-body');
+      expect(wordCount(body), `${stage} word count`).toBeLessThan(90);
+      expect(body, stage).not.toContain(entry.title);
+      expect(body, stage).not.toMatch(/[A-Z]{3,}_[A-Z_]+|gamePhase|minigame|component/i);
+    }
+  });
+
+  it('explains the colony, the victory link and where the proceeds are, in every state', () => {
+    const none = ORBITING_BODY_HELP_BY_COLONY.none.nextSteps.join(' ');
+    expect(none).toMatch(/Build a Colony: Pay 500 CR/);
+    expect(none).toMatch(/118 elements/);
+    const building = ORBITING_BODY_HELP_BY_COLONY.establishing;
+    expect(building.summary).toMatch(/2× as long/);
+    expect(building.nextSteps.join(' ')).toMatch(/Comms, Financials/);
+    expect(building.nextSteps.join(' ')).toMatch(/118 elements/);
+    const active = ORBITING_BODY_HELP_BY_COLONY.active.nextSteps.join(' ');
+    expect(active).toMatch(/Financials/);
+    expect(active).toMatch(/Victory/);
+  });
+
+  it('resolves the variant for the orbited body’s colony, and none when it is not given', () => {
+    expect(resolveScreenHelp({ phase: 'ORBITING_BODY' })).toBe(ORBITING_BODY_HELP_BY_COLONY.none);
+    expect(resolveScreenHelp({ phase: 'ORBITING_BODY', colony: 'none' })).toBe(
+      ORBITING_BODY_HELP_BY_COLONY.none
+    );
+    expect(resolveScreenHelp({ phase: 'ORBITING_BODY', colony: 'establishing' })).toBe(
+      ORBITING_BODY_HELP_BY_COLONY.establishing
+    );
+    expect(resolveScreenHelp({ phase: 'ORBITING_BODY', colony: 'active' })).toBe(
+      ORBITING_BODY_HELP_BY_COLONY.active
+    );
+  });
+
+  it('keeps the colony copy to the orbit screen and lets an expanded drawer tab win', () => {
+    expect(resolveScreenHelp({ phase: 'STAR_SYSTEM_HUB', colony: 'active' }).id).toBe(
+      'star-system-hub'
+    );
+    expect(
+      resolveScreenHelp({ phase: 'ORBITING_BODY', colony: 'active', expandedTab: 'financials' }).id
+    ).toBe('tab-financials');
   });
 });
 

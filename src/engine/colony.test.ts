@@ -10,7 +10,6 @@ import {
 import {
   advanceColonyBuild,
   colonyCriteria,
-  colonyDockAction,
   colonyPayoutAtTier,
   colonyPayoutCreditsPerHour,
   colonyStatusView,
@@ -326,13 +325,6 @@ describe('colony criteria', () => {
     });
     expect(colonyCriteria(busy, bodyId).every((rule) => rule.met)).toBe(true);
     expect(establishBlocker(busy, bodyId)).toBeNull();
-  });
-
-  it('the dock offers Establish until a colony or build exists, then Colony Status', () => {
-    const { state, bodyId } = readyToEstablish('colony-dock-seed');
-    expect(colonyDockAction(state, bodyId)).toBe('establish');
-    const building = handleEstablishColony(state, bodyId);
-    expect(colonyDockAction(building, bodyId)).toBe('status');
   });
 });
 

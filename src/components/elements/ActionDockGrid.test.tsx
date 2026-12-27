@@ -25,6 +25,19 @@ describe('ActionDockGrid', () => {
     );
     expect(screen.getByText('Card').parentElement).toHaveClass('col-span-2');
   });
+
+  it('DockFullWidth starts in the first column even as an odd final child', () => {
+    render(
+      <ActionDockGrid>
+        <button>Back</button>
+        <button>Land</button>
+        <DockFullWidth>
+          <button>Tap</button>
+        </DockFullWidth>
+      </ActionDockGrid>
+    );
+    expect(screen.getByRole('button', { name: 'Tap' }).parentElement).toHaveClass('!col-start-1');
+  });
 });
 
 describe('DockBack', () => {

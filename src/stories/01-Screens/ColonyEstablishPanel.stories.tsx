@@ -11,12 +11,13 @@ const meta: Meta<typeof ColonyEstablishPanel> = {
     docs: {
       description: {
         component:
-          'The mining colony establishment mini-game: the current profit-share tier, progress to the next tier, time left to reach it, what the colony pays an hour now and at the next tier, and a tap-to-accelerate button. Finish Colony lives in Colony Status.',
+          'The mining colony establishment card: the profit-share tier held, progress and time left to the next tier, and what the colony pays an hour now and at the next tier, side by side. Its one button opens Colony Status, where Finish Colony lives. Tap to accelerate is the primary button of the orbit dock, not part of this card.',
       },
     },
   },
   args: {
-    onAccelerate: () => {},
+    onShowStatus: () => {},
+    onShowGuide: () => {},
   },
 };
 

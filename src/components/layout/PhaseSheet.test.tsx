@@ -93,6 +93,23 @@ describe('PhaseSheet', () => {
     expect(screen.getByTestId('phase-sheet-scrim')).toHaveClass('xl:hidden');
   });
 
+  it('stops at 88% of the stage by default, and rises to just under the HUD when tall', () => {
+    const { unmount } = render(<PhaseSheet title="Market">body</PhaseSheet>);
+    expect(screen.getByTestId('phase-sheet')).toHaveAttribute('data-size', 'standard');
+    expect(screen.getByTestId('phase-sheet')).toHaveClass('max-h-[88%]');
+    unmount();
+    render(
+      <PhaseSheet title="Orbit" size="tall">
+        body
+      </PhaseSheet>
+    );
+    const tall = screen.getByTestId('phase-sheet');
+    expect(tall).toHaveAttribute('data-size', 'tall');
+    expect(tall).toHaveClass('max-h-[calc(100%-0.5rem)]');
+    expect(tall).not.toHaveClass('max-h-[88%]');
+    expect(tall).toHaveClass('xl:max-h-none');
+  });
+
   it('labels a locked sheet “In progress” unless told otherwise', () => {
     renderSheet({ locked: true });
     expect(screen.getByText('In progress')).toBeInTheDocument();

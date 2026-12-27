@@ -1,7 +1,7 @@
 import { ActionButton } from '@/components/elements/ActionButton';
-import { ActionDockGrid, DockBack } from '@/components/elements/ActionDockGrid';
+import { ActionDockGrid, DockBack, DockFullWidth } from '@/components/elements/ActionDockGrid';
+import { SpeedUpButton } from '@/components/elements/SpeedUpButton';
 import { ArrowLeft } from 'lucide-react';
-import { OrbitingColonyButton, type OrbitingColonyControls } from './OrbitingColonyButton';
 
 export interface OrbitingActionDockProps {
   /** Whether the body has been scanned. */
@@ -14,13 +14,19 @@ export interface OrbitingActionDockProps {
   onApproachLanding?: () => void;
   /** Fired when the player taps Back to System. */
   onBackToSystem?: () => void;
-  /** The colony action for this body: Establish (with its criteria) or Colony Status. */
-  colony: OrbitingColonyControls;
+  /**
+   * Set while a colony build is under way: Tap to accelerate becomes the dock's one primary
+   * button and Scan / Land step down to secondary.
+   */
+  onAccelerateColonyBuild?: (comboTier: number) => void;
+  /** The build has reached its top tier, so there is nothing left to accelerate. */
+  colonyBuildComplete?: boolean;
 }
 
 /**
- * OrbitingActionDock — the orbit screen's action bar. Back to System always; the scan offer
- * until the body is scanned; the colony action on every body; Land once it is scanned.
+ * OrbitingActionDock — the orbit sheet's action bar. Back to System always; the scan offer until
+ * the body is scanned, then Land. Exactly one button is primary: Tap to accelerate while a colony
+ * build is under way, otherwise Scan or Land. Colony controls live in the sheet body, not here.
  */
 export function OrbitingActionDock({
   isScanned,
@@ -28,8 +34,10 @@ export function OrbitingActionDock({
   onScanBody,
   onApproachLanding,
   onBackToSystem,
-  colony,
+  onAccelerateColonyBuild,
+  colonyBuildComplete = false,
 }: OrbitingActionDockProps) {
+  const advance = onAccelerateColonyBuild ? 'secondary' : 'default';
   return (
     <ActionDockGrid>
       <DockBack>
@@ -38,23 +46,23 @@ export function OrbitingActionDock({
         </ActionButton>
       </DockBack>
       {!isScanned && onScanBody ? (
-        <ActionButton
-          variant="default"
-          className="min-h-[48px] w-full min-w-[44px]"
-          onClick={onScanBody}
-        >
+        <ActionButton variant={advance} className="w-full min-w-[44px]" onClick={onScanBody}>
           Scan {bodyName}
         </ActionButton>
       ) : null}
-      <OrbitingColonyButton bodyName={bodyName} controls={colony} />
       {isScanned && onApproachLanding ? (
-        <ActionButton
-          variant="default"
-          className="min-h-[48px] w-full min-w-[44px]"
-          onClick={onApproachLanding}
-        >
+        <ActionButton variant={advance} className="w-full min-w-[44px]" onClick={onApproachLanding}>
           Land
         </ActionButton>
+      ) : null}
+      {onAccelerateColonyBuild ? (
+        <DockFullWidth>
+          <SpeedUpButton
+            label="Tap to accelerate"
+            onTap={(_skip, tier) => onAccelerateColonyBuild(tier)}
+            disabled={colonyBuildComplete}
+          />
+        </DockFullWidth>
       ) : null}
     </ActionDockGrid>
   );
