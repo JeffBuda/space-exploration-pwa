@@ -81,7 +81,8 @@ function newRun(
 ): Parsed<WriteDone> {
   const actions: readonly GameAction[] = [{ type: 'DEBUG_NEW_RUN', payload: { seed: write.seed } }];
   const next = applyActions(state, actions);
-  if (next === state) return err('The game rejected that seed. Nothing was changed.');
+  if (next.originalSeed !== write.seed)
+    return err('The game rejected that seed. Nothing was changed.');
   return ok({
     actions,
     next,

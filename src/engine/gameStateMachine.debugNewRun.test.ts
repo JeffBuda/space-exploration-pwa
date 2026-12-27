@@ -27,6 +27,25 @@ describe('DEBUG_NEW_RUN', () => {
     expect(next.currentLocationId).toBe('sol');
   });
 
+  it('still runs after the run ended in bankruptcy, like New run', () => {
+    const bankrupt: GameState = {
+      ...BASE,
+      credits: -500,
+      gamePhase: 'END_GAME',
+      endGameOutcome: {
+        outcome: 'BANKRUPTCY',
+        reason: 'BANKRUPTCY',
+        headline: 'Bankrupt',
+        narrative: 'The run ended.',
+      },
+    };
+    const next = newRun(bankrupt, { seed: 'again' });
+    expect(next.originalSeed).toBe('again');
+    expect(next.gamePhase).not.toBe('END_GAME');
+    expect(next.endGameOutcome).toBeNull();
+    expect(next.credits).toBe(GAME_CONSTANTS.INITIAL_CREDITS);
+  });
+
   it('makes the same sector from the same seed, and another from another', () => {
     const a = newRun(BASE, { seed: 'same' });
     const b = newRun({ ...BASE, credits: 1 }, { seed: 'same' });
