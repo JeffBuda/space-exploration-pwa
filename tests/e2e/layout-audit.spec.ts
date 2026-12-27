@@ -22,6 +22,7 @@ import {
   pressDrawerTab,
   waitForDrawerSettled,
 } from './helpers/drawer';
+import { zoomOutToSector } from './helpers/mapView';
 import {
   auditLayout,
   expectCleanLayout,
@@ -268,11 +269,71 @@ test.describe('Map dock route actions', () => {
     );
   });
 
-  test('Set course stores the chart and Clear empties it', async ({ page }) => {
+  test('at deep zoom the bar is one row: a 44px Clear icon beside Begin Transit, no Set course', async ({
+    page,
+  }) => {
     await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
+    await expect(page.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'deep');
+    await expect(page.getByRole('button', { name: 'Set course', exact: true })).toHaveCount(0);
+    const clear = await page.getByRole('button', { name: 'Clear', exact: true }).boundingBox();
+    const begin = await page
+      .getByRole('button', { name: 'Begin Transit', exact: true })
+      .boundingBox();
+    if (!clear || !begin) throw new Error('the deep course bar has no Clear or Begin Transit box');
+    expect(clear.width, 'Clear icon width').toBeGreaterThanOrEqual(44);
+    expect(clear.height, 'Clear icon height').toBeGreaterThanOrEqual(44);
+    expect(Math.abs(clear.y + clear.height / 2 - (begin.y + begin.height / 2))).toBeLessThan(2);
+    expect(clear.x + clear.width, 'Clear sits left of Begin Transit').toBeLessThanOrEqual(begin.x);
+    const row = await boxOf(page, 'route-action-dock');
+    expect(row.height, 'one row of buttons').toBeLessThan(clear.height * 1.5);
+  });
+
+  test('zoomed out, the bar is Set course, Clear and Begin Transit; Set course stores the chart and Clear empties it', async ({
+    page,
+  }) => {
+    await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
+    await zoomOutToSector(page);
+    for (const name of ['Set course', 'Clear', 'Begin Transit']) {
+      await expectVisibleWithoutScrolling(
+        page.getByRole('button', { name, exact: true }),
+        `Map dock ${name}`
+      );
+    }
     await page.getByRole('button', { name: 'Set course', exact: true }).click();
     await page.getByRole('button', { name: 'Clear', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Clear', exact: true })).toBeDisabled();
+    await expect(page.getByTestId('route-action-dock')).toHaveCount(0);
+  });
+
+  test('Clear empties the chart and the whole bar goes with it, at every zoom', async ({
+    page,
+  }) => {
+    await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    for (const zoomOut of [false, true]) {
+      if (zoomOut) await zoomOutToSector(page);
+      await expect(page.getByTestId('route-action-dock')).toHaveCount(0);
+      for (const name of ['Set course', 'Clear', 'Begin Transit']) {
+        await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+      }
+    }
+  });
+
+  test('with nothing charted and nothing else to offer, the dock folds away and the map takes its height', async ({
+    page,
+  }) => {
+    await seedGameRun(page, {
+      state: { ...hubSeed, activeRoute: [] },
+      lastTimestampMs: Date.now(),
+    });
+    await expect(page.getByTestId('route-action-dock')).toHaveCount(0);
+    await expect(page.getByTestId('screen-action-dock')).toBeVisible();
+    const deepMap = await boxOf(page, 'star-map-viewport');
+    await zoomOutToSector(page);
+    await expect(page.getByTestId('screen-action-dock')).toBeHidden();
+    const sectorMap = await boxOf(page, 'star-map-viewport');
+    expect(sectorMap.height, 'the folded dock returns its height to the map').toBeGreaterThan(
+      deepMap.height
+    );
   });
 
   test('pressing Begin Transit engages warp and closes the drawer', async ({ page }) => {

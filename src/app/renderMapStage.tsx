@@ -79,15 +79,17 @@ export function renderMapStage(
 }
 
 /**
- * The desktop course controls for a phase that has no map dock of its own: the course can be
- * charted, saved and cleared in every phase, and Begin Transit leaves the ground or orbit first.
- * The phase's own call to action stays the one primary, so Begin Transit is secondary here.
+ * The desktop course bar for a phase that has no map dock of its own: it appears once a course is
+ * charted, and the course can be saved and cleared in every phase. Begin Transit leaves the ground
+ * or orbit first. The phase's own call to action stays the one primary, so Begin Transit is
+ * secondary here.
  */
 function courseDock(state: GameState, view: HubView): ReactNode {
+  if (state.activeRoute.length === 0) return null;
   return (
     <RouteActionDock
       summary={view.summary}
-      hasCourse={state.activeRoute.length > 0}
+      hasCourse
       warpAvailable={canDepart(state)}
       currentEnergy={state.currentEnergy}
       maxEnergy={state.maxEnergy}

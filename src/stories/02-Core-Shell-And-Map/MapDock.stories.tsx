@@ -32,7 +32,7 @@ const meta: Meta<typeof MapDock> = {
     docs: {
       description: {
         component:
-          'What the player can do from the map at a hub: run the course always, and once zoomed in to see orbits, dock, hand in the deliveries that are due (one Deliver cue, only while something is due) and scan or go to a picked body. Probes launch from the Hold tab. The one primary CTA is the picked body’s, else Scan System, else Begin Transit.',
+          'What the player can do from the map at a hub: run the course once one is charted (a Clear icon and Begin Transit at deep zoom, the full bar above it), and once zoomed in to see orbits, dock, hand in the deliveries that are due (one Deliver cue, only while something is due) and scan or go to a picked body. With nothing to offer the dock renders nothing. Probes launch from the Hold tab. The one primary CTA is the picked body’s, else Scan System, else Begin Transit.',
       },
     },
   },
@@ -79,4 +79,18 @@ export const _08_DeliveryDueNoSpaceport: Story = {
   args: {
     hub: { ...STAGE_HUB_DOCK, onOpenSpaceport: undefined, dueDeliveries: STAGE_DUE_DELIVERIES },
   },
+};
+
+export const _09_NoCourseNothingElse: Story = {
+  name: '09_NoCourseNothingElse',
+  args: {
+    route: { ...ROUTE, summary: STAGE_NO_COURSE, hasCourse: false },
+    hub: { ...STAGE_HUB_DOCK, onOpenSpaceport: undefined },
+    tier: 'nav',
+  },
+};
+
+export const _10_CourseAtSystemZoom: Story = {
+  name: '10_CourseAtSystemZoom',
+  args: { tier: 'system' },
 };

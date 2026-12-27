@@ -16,6 +16,7 @@ import { ScreenHelpButton, type ScreenTutorial } from './ScreenHelp';
 import { useScreenHelpOpen } from '@/hooks/useScreenHelpOpen';
 import type { ScreenHelpContent } from '@/lib/screenHelpContent';
 import { ScrollRegion } from '@/components/ui/ScrollRegion';
+import { FOLDS_WHEN_EMPTY_CLASS } from '@/lib/sheetDock';
 
 interface ScreenStatusBarSlotProps {
   showStatusBar: boolean;
@@ -120,7 +121,10 @@ export function ScreenColumn({
           {actionDock ? (
             <div
               data-testid="screen-action-dock"
-              className="flex shrink-0 flex-col gap-1 border-t border-border bg-card/95 p-2 pt-1 [&_button]:min-h-[48px]"
+              className={cn(
+                'flex shrink-0 flex-col gap-1 border-t border-border bg-card/95 p-2 pt-1 [&_button]:min-h-[48px]',
+                FOLDS_WHEN_EMPTY_CLASS
+              )}
               inert={covered}
             >
               {actionDock}

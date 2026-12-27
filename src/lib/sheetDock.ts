@@ -15,3 +15,9 @@ export const SHEET_GUTTER_CLASS = 'pr-[min(28rem,48%)]';
 export function sheetWidthPx(stageWidth: number): number {
   return Math.min(SHEET_MAX_WIDTH_REM * REM_PX, stageWidth * SHEET_WIDTH_FRACTION);
 }
+
+/** Put on a dock's content root: while it renders nothing, the dock strip around it folds away. */
+export const EMPTY_DOCK_MARKER = { 'data-empty-dock': '' } as const;
+
+/** The dock strip's class: hidden while its content root (EMPTY_DOCK_MARKER) is empty. */
+export const FOLDS_WHEN_EMPTY_CLASS = 'has-[[data-empty-dock]:empty]:hidden';

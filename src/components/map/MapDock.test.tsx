@@ -61,7 +61,7 @@ function renderDock(over: Partial<MapDockProps['route']> = {}, rest: Partial<Map
     onEngageWarp: vi.fn(),
     ...over,
   };
-  render(<MapDock route={route} tier="deep" {...rest} />);
+  render(<MapDock route={route} tier="system" {...rest} />);
   return route;
 }
 
@@ -79,22 +79,73 @@ describe('MapDock', () => {
     expect(route.onEngageWarp).toHaveBeenCalledTimes(1);
   });
 
-  it('disables the course buttons while nothing is plotted', () => {
+  it('shows no course bar while nothing is charted, not even disabled buttons', () => {
     renderDock({ summary: NO_COURSE, hasCourse: false });
-    expect(screen.getByRole('button', { name: 'Set course' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Begin Transit' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Set course' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('route-action-dock')).not.toBeInTheDocument();
+  });
+
+  it.each(['sector', 'nav', 'system', 'deep'] as const)(
+    'shows no course bar at the %s tier without a course',
+    (tier) => {
+      renderDock({ summary: NO_COURSE, hasCourse: false }, { tier });
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    }
+  );
+
+  it('renders an empty, marked root when there is nothing to offer, so the shell folds the strip', () => {
+    renderDock({ summary: NO_COURSE, hasCourse: false });
+    const dock = screen.getByTestId('map-dock');
+    expect(dock).toBeEmptyDOMElement();
+    expect(dock).toHaveAttribute('data-empty-dock');
   });
 
   it('keeps Set course and Clear live for a stored course whose legs do not resolve', () => {
     renderDock({ summary: NO_COURSE, hasCourse: true });
     expect(screen.getByRole('button', { name: 'Set course' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Begin Transit' })).toBeDisabled();
   });
 
   it('omits Begin Transit where warp is not allowed', () => {
     renderDock({ warpAvailable: false });
     expect(screen.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
+  });
+
+  it('collapses to one row at the deep tier: a Clear icon and Begin Transit, no Set course', async () => {
+    const route = renderDock({}, { tier: 'deep' });
+    expect(screen.queryByRole('button', { name: 'Set course' })).not.toBeInTheDocument();
+    const clear = screen.getByRole('button', { name: 'Clear' });
+    const begin = screen.getByRole('button', { name: 'Begin Transit' });
+    expect(clear).toHaveTextContent('');
+    expect(clear).toHaveAttribute('title', 'Clear course');
+    expect(clear.parentElement).toBe(begin.parentElement);
+    expect(clear.parentElement?.querySelectorAll('button')).toHaveLength(2);
+    await userEvent.click(clear);
+    await userEvent.click(begin);
+    expect(route.onClearRoute).toHaveBeenCalledTimes(1);
+    expect(route.onEngageWarp).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the deep Clear icon a square touch target of at least 44px', () => {
+    renderDock({}, { tier: 'deep' });
+    const clear = screen.getByRole('button', { name: 'Clear' });
+    expect(clear.className).toContain('min-h-[44px]');
+    expect(clear.className).toContain('min-w-12');
+    expect(clear).toHaveAttribute('data-icon', 'true');
+  });
+
+  it('keeps Begin Transit the only primary CTA in the deep row', () => {
+    renderDock({}, { tier: 'deep' });
+    expect(primaries().map((b) => b.textContent)).toEqual(['Begin Transit']);
+  });
+
+  it('shows the full bar above the deep tier', () => {
+    renderDock({}, { tier: 'nav' });
+    expect(screen.getByRole('button', { name: 'Set course' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear' })).toHaveTextContent('Clear');
   });
 
   it('Begin Transit is the only primary CTA once the system is scanned', () => {

@@ -45,7 +45,7 @@ test.describe('hub dock: nothing due', () => {
 
 test.describe('hub dock: a delivery is due', () => {
   test('adds one cue beside Back to Spaceport and not a pixel of dock height', async ({ page }) => {
-    await seedHub(page, hubSeed);
+    await seedHub(page, { ...hubSeed, activeRoute: [] });
     const withoutCue = await dockHeight(page);
     const { state, payoutCredits } = dueDeliveryRun(1);
     await seedHub(page, state);
