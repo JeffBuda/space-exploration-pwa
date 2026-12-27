@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { MapDock } from '@/components/map/MapDock';
 import { noop } from '@/lib/noop';
 import {
-  STAGE_BODY,
   STAGE_COURSE,
   STAGE_DUE_DELIVERIES,
   STAGE_HUB_DOCK,
@@ -32,7 +31,7 @@ const meta: Meta<typeof MapDock> = {
     docs: {
       description: {
         component:
-          'What the player can do from the map at a hub: run the course once one is charted (a Clear icon and Begin Transit at deep zoom, the full bar above it), and once zoomed in to see orbits, dock, hand in the deliveries that are due (one Deliver cue, only while something is due) and scan or go to a picked body. With nothing to offer the dock renders nothing. Probes launch from the Hold tab. The one primary CTA is the picked body’s, else Scan System, else Begin Transit.',
+          'What the player can do from the map at a hub: run the course once one is charted (a Clear icon and Begin Transit at deep zoom, the full bar above it), and once zoomed in to see orbits, dock and hand in the deliveries that are due (one Deliver cue, only while something is due). With nothing to offer the dock renders nothing. A tapped body’s Scan / Go to lives in the selection sheet over the map. Probes launch from the Hold tab. The one primary CTA is the selection sheet’s button when it has one, else Scan System, else Begin Transit.',
       },
     },
   },
@@ -64,9 +63,9 @@ export const _05_ZoomedOut: Story = {
   args: { tier: 'nav' },
 };
 
-export const _06_BodyPicked: Story = {
-  name: '06_BodyPicked',
-  args: { hub: { ...STAGE_HUB_DOCK, selectedBody: STAGE_BODY } },
+export const _06_SelectionHoldsThePrimary: Story = {
+  name: '06_SelectionHoldsThePrimary',
+  args: { hub: STAGE_HUB_DOCK, selectionHasAction: true },
 };
 
 export const _07_DeliveryDue: Story = {

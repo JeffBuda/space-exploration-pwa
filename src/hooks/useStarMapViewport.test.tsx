@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { StarNode } from '@/engine/mapTypes';
+import { MAP_SELECTION_PEEK_RESERVE_PX } from '@/lib/mapReveal';
 import { sheetWidthPx } from '@/lib/sheetDock';
 import { useStarMapViewport } from './useStarMapViewport';
 
@@ -20,14 +21,27 @@ const node = (id: string, x: number, y: number): StarNode => ({
 const NODES = { sol: node('sol', 0, 0), far: node('far', 300, 120), near: node('near', -90, 60) };
 
 function Probe({ docked }: { docked: boolean }) {
-  const { containerRef, projection, zoomBy, zoomTo, fitChart, transform } = useStarMapViewport({
-    nodes: NODES,
-    currentLocationId: 'sol',
-    sheetDocked: docked,
-  });
+  const { containerRef, projection, zoomBy, zoomTo, fitChart, revealNode, transform } =
+    useStarMapViewport({
+      nodes: NODES,
+      currentLocationId: 'sol',
+      sheetDocked: docked,
+    });
   const sol = projection.project({ x: lyToCanvasPx(0), y: lyToCanvasPx(0) });
+  const at = (id: keyof typeof NODES) =>
+    projection.project({ x: lyToCanvasPx(NODES[id].x), y: lyToCanvasPx(NODES[id].y) });
   return (
-    <div ref={containerRef} data-testid="probe" data-sol-x={sol.x} data-scale={transform.scale}>
+    <div
+      ref={containerRef}
+      data-testid="probe"
+      data-sol-x={sol.x}
+      data-near-y={at('near').y}
+      data-far-y={at('far').y}
+      data-scale={transform.scale}
+    >
+      <button onClick={() => revealNode('far')}>reveal far</button>
+      <button onClick={() => revealNode('near')}>reveal near</button>
+      <button onClick={() => revealNode('missing')}>reveal missing</button>
       <button onClick={() => zoomBy(1.25)}>zoom</button>
       <button onClick={() => zoomTo(2)}>zoom to 2</button>
       <button onClick={() => zoomTo(1e9)}>zoom to far</button>
@@ -118,5 +132,44 @@ describe('useStarMapViewport zoomTo', () => {
     const before = solX();
     act(() => rerender(<Probe docked />));
     expect(solX()).toBeCloseTo(before, 5);
+  });
+});
+
+describe('useStarMapViewport revealNode', () => {
+  const y = (id: 'near' | 'far') =>
+    Number(screen.getByTestId('probe').getAttribute(`data-${id}-y`));
+  const press = (name: string) => act(() => screen.getByRole('button', { name }).click());
+  const CLEAR_BOTTOM = HEIGHT - MAP_SELECTION_PEEK_RESERVE_PX;
+
+  it('lifts a star below the sheet’s top edge to that edge', () => {
+    render(<Probe docked={false} />);
+    press('zoom to far');
+    expect(y('far')).toBeGreaterThan(CLEAR_BOTTOM);
+    press('reveal far');
+    expect(y('far')).toBeCloseTo(CLEAR_BOTTOM, 1);
+  });
+
+  it('leaves a star that is already clear where it is', () => {
+    render(<Probe docked={false} />);
+    const before = y('near');
+    expect(before).toBeLessThan(CLEAR_BOTTOM);
+    press('reveal near');
+    expect(y('near')).toBe(before);
+  });
+
+  it('ignores a star the map does not show', () => {
+    render(<Probe docked={false} />);
+    const before = y('far');
+    press('reveal missing');
+    expect(y('far')).toBe(before);
+  });
+
+  it('counts as the player moving the map, so a docking sheet no longer reframes it', () => {
+    const { rerender } = render(<Probe docked={false} />);
+    press('zoom to far');
+    press('reveal far');
+    const before = solX();
+    act(() => rerender(<Probe docked />));
+    expect(solX()).toBe(before);
   });
 });

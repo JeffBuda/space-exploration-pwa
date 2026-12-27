@@ -8,7 +8,10 @@ import { GAME_CONSTANTS } from '@/engine/constants';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
-import type { ActiveTransitVisual, MapInteractionMode } from '@/engine/mapTypes';
+import type { ActiveTransitVisual } from '@/engine/mapTypes';
+import { buildSelectionSheet } from '@/app/selectionSheet';
+import { systemSelection } from '@/lib/mapSelection';
+import { useDemoSelection } from '../01-Screens/mapStageSelection';
 import { buildKnownMapView, planEditModeTap } from '@/lib/knownMap';
 import { canEngageWarp } from '@/engine/actionRules';
 import {
@@ -96,8 +99,8 @@ const AUTOPYLOT_PAUSED: GameState = withAutoPylot('PAUSED');
 
 interface StarMapDemoProps {
   start?: GameState;
-  mode?: MapInteractionMode;
-  inspectedNodeId?: string | null;
+  /** A star whose selection sheet is already open. */
+  selectedId?: string | null;
   activeTransit?: ActiveTransitVisual | null;
 }
 
@@ -119,12 +122,12 @@ function demoReducer(state: GameState, action: GameAction): GameState {
  */
 function StarMapDemo({
   start = INITIAL,
-  mode: initialMode = 'edit_route',
-  inspectedNodeId: initialInspected = null,
+  selectedId = null,
   activeTransit = null,
 }: StarMapDemoProps) {
   const [state, dispatch] = useReducer(demoReducer, start);
   const [routeError, setRouteError] = useState<string | null>(null);
+  const selection = useDemoSelection(selectedId ? systemSelection(selectedId) : null);
 
   const { nodes, edges } = buildKnownMapView(state);
   const summary = computeRouteSummary(
@@ -136,28 +139,43 @@ function StarMapDemo({
   );
   const firstLeg = summary.legs[0];
   const isScanned = state.scannedSystemIds.includes(state.currentLocationId);
+  const stageData = buildMapStageData(state, nodes, edges, summary);
+  const chartStar = (id: string) => {
+    const plan = planEditModeTap(state, id);
+    setRouteError(plan.error);
+    plan.actions.forEach((action) => dispatch(action));
+  };
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background">
       <div className="min-h-0 flex-1">
         <MapStage
-          {...buildMapStageData(state, nodes, edges, summary)}
+          {...stageData}
           activeTransit={activeTransit ?? undefined}
-          defaultMode={initialMode}
-          defaultInspectedId={initialInspected}
+          selection={selection}
+          describeSelection={(picked, options) =>
+            buildSelectionSheet(
+              {
+                state,
+                nodes,
+                badges: stageData.nodeBadges,
+                hub: true,
+                canScan: true,
+                view: {
+                  dispatch,
+                  bodies: [],
+                  onEditModeNodeTap: chartStar,
+                  onScanSystem: () => dispatch({ type: 'SCAN_CURRENT_SYSTEM' }),
+                },
+              },
+              picked,
+              options
+            )
+          }
           autopylotFollowing={autopylotFollowsShip(autopylotHudView(state.pybot))}
           routeError={routeError}
-          onEditModeNodeTap={(id) => {
-            const plan = planEditModeTap(state, id);
-            setRouteError(plan.error);
-            plan.actions.forEach((action) => dispatch(action));
-          }}
+          onEditModeNodeTap={chartStar}
           onRemoveStopAtIndex={() => dispatch({ type: 'CLEAR_ROUTE' })}
-          nodePeek={{
-            onScanSystem: () => dispatch({ type: 'SCAN_CURRENT_SYSTEM' }),
-            isCurrentSystemScanned: isScanned,
-            currentEnergy: state.currentEnergy,
-          }}
         />
       </div>
       <div className="shrink-0 border-t bg-card p-2">
@@ -274,15 +292,15 @@ export const _05_ScannedSystemRevealsNeighbors: Story = {
   },
 };
 
-export const _06_SystemInfoMode_ReadOnlyPeek: Story = {
-  name: '06_SystemInfoMode_ReadOnlyPeek',
-  args: { start: INITIAL, mode: 'info', inspectedNodeId: FIRST_HOP },
+export const _06_SelectedStar: Story = {
+  name: '06_SelectedStar',
+  args: { start: INITIAL, selectedId: FIRST_HOP },
   parameters: {
     docs: {
       description: {
-        story: `Info mode (read-only): tapping ${nameOf(
+        story: `Tapping ${nameOf(
           FIRST_HOP
-        )} opens the System Telemetry peek card without touching the route.`,
+        )} selects it and opens the selection sheet with Chart course; the route is untouched until that button is pressed.`,
       },
     },
   },

@@ -95,12 +95,9 @@ function TierDemo({ frame, state }: TierDemoProps) {
         currentLocationId="sol"
         routeAnchorId="sol"
         activeRoute={ROUTE.slice(1, 3)}
-        mode="edit_route"
         inspectedNodeId={null}
         unifiedInteraction={frame === 'desktop'}
-        onModeChange={() => {}}
-        onEditModeNodeTap={() => {}}
-        onInfoModeNodeTap={() => {}}
+        onNodeTap={() => {}}
       />
     </div>
   );

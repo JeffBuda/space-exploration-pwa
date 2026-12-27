@@ -211,8 +211,6 @@ export function renderStarTravel(
     ...view,
     node: transitNode,
     bodies: [],
-    hubBodyId: null,
-    onHubBodySelect: noop,
     sheets: NO_SHEETS,
     dockSlot: { element: null, attach: noop },
     onContinueRoute: noop,

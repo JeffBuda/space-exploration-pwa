@@ -9,7 +9,7 @@ import { resolveHudTitle } from '@/lib/hudTitle';
 import { MapDock } from '@/components/map/MapDock';
 import { noop } from '@/lib/noop';
 import { DemoMapStage } from './mapStageFixture';
-import { STAGE_BODY, STAGE_COURSE, STAGE_HUB_DOCK } from './mapStageData';
+import { STAGE_COURSE, STAGE_HUB_DOCK } from './mapStageData';
 import {
   SpaceportWelcomeActionDock,
   SpaceportWelcomeScreen,
@@ -385,7 +385,8 @@ export const StarSystemBodyPicked: Story = {
             onEngageWarp: noop,
           }}
           tier="deep"
-          hub={{ ...STAGE_HUB_DOCK, selectedBody: STAGE_BODY }}
+          hub={STAGE_HUB_DOCK}
+          selectionHasAction
         />
       )}
     >

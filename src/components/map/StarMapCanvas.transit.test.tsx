@@ -48,12 +48,9 @@ function renderCanvas(activeTransit: ActiveTransitVisual | null) {
       currentLocationId="sol"
       routeAnchorId="sol"
       activeRoute={['far']}
-      mode="edit_route"
       inspectedNodeId={null}
       activeTransit={activeTransit}
-      onModeChange={() => {}}
-      onEditModeNodeTap={() => {}}
-      onInfoModeNodeTap={() => {}}
+      onNodeTap={() => {}}
     />
   );
 }

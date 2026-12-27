@@ -75,12 +75,9 @@ function renderMap(width: number, desktop: boolean) {
       currentLocationId="sol"
       routeAnchorId="sol"
       activeRoute={['far']}
-      mode="edit_route"
       inspectedNodeId={null}
       unifiedInteraction={desktop}
-      onModeChange={() => {}}
-      onEditModeNodeTap={() => {}}
-      onInfoModeNodeTap={() => {}}
+      onNodeTap={() => {}}
     />
   );
 }
@@ -374,12 +371,9 @@ function renderVastMap() {
       currentLocationId="sol"
       routeAnchorId="sol"
       activeRoute={['far']}
-      mode="edit_route"
       inspectedNodeId={null}
       unifiedInteraction
-      onModeChange={() => {}}
-      onEditModeNodeTap={() => {}}
-      onInfoModeNodeTap={() => {}}
+      onNodeTap={() => {}}
     />
   );
 }

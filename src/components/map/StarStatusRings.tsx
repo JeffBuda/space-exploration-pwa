@@ -130,7 +130,13 @@ export function StarStatusRings({
       {isDeparted ? <DepartedOriginRing /> : null}
       {isDestination ? <LockedDestinationRing /> : null}
       {isInspected ? (
-        <circle r="17" fill="none" stroke="hsl(var(--primary))" strokeWidth="1.75" />
+        <circle
+          data-testid="map-inspected-ring"
+          r="17"
+          fill="none"
+          stroke="hsl(var(--primary))"
+          strokeWidth="1.75"
+        />
       ) : null}
       <NodeFlagMarks node={node} isCurrent={isCurrent} />
     </>

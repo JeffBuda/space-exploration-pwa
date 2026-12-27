@@ -87,10 +87,8 @@ export const STAGE_BODY: CelestialBody = {
   parentBodyId: null,
 };
 
-/** The hub dock's actions with nothing picked or due; spread `selectedBody` or `dueDeliveries` in. */
+/** The hub dock's actions with nothing due; spread `dueDeliveries` in. */
 export const STAGE_HUB_DOCK: HubDockActionsProps = {
-  onGoToBody: noop,
-  onClearSelection: noop,
   onOpenSpaceport: noop,
 };
 

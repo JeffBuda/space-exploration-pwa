@@ -1,43 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import type { StarNode } from '@/engine/mapTypes';
-import type { MapBadges } from '@/lib/mapBadges';
+import { systemSheetFixture } from '@/test/selectionSheetFixture';
 import { DesktopMapOverlays, type DesktopMapOverlaysProps } from './DesktopMapOverlays';
 
-const node = (id: string): StarNode => ({
-  id,
-  name: id.toUpperCase(),
-  x: 0,
-  y: 0,
-  isDiscovered: true,
-  hasSpaceport: false,
-  isFrontier: false,
-  bodyCount: 1,
-});
-const BADGES: MapBadges = {
-  aaa: [
-    {
-      kind: 'delivery',
-      tone: 'warning',
-      count: 1,
-      summary: '1 delivery due',
-      lines: ['Deliver Ada Okafor · 5m left'],
-    },
-  ],
-};
+const AAA = systemSheetFixture();
+const BBB = systemSheetFixture({ key: 'system:bbb', title: 'BBB' });
 
 function renderOverlays(over: Partial<DesktopMapOverlaysProps> = {}) {
-  const onClosePeek = vi.fn();
-  render(
-    <DesktopMapOverlays
-      currentLocationId="sol"
-      hoveredNode={null}
-      pinnedNode={null}
-      onClosePeek={onClosePeek}
-      {...over}
-    />
-  );
-  return { onClosePeek };
+  const onClose = vi.fn();
+  render(<DesktopMapOverlays hovered={null} pinned={null} onClose={onClose} {...over} />);
+  return { onClose };
 }
 
 describe('DesktopMapOverlays', () => {
@@ -46,36 +18,59 @@ describe('DesktopMapOverlays', () => {
     expect(screen.queryByTestId('map-inspector')).not.toBeInTheDocument();
   });
 
-  it('lists what the pinned or hovered star carries', () => {
-    renderOverlays({ pinnedNode: node('aaa'), nodeBadges: BADGES });
+  it('lists what the pinned star carries, as a card with its details showing', () => {
+    renderOverlays({
+      pinned: systemSheetFixture({
+        details: {
+          kind: 'system',
+          facts: [],
+          badges: [
+            {
+              kind: 'delivery',
+              tone: 'warning',
+              count: 1,
+              summary: '1 delivery due',
+              lines: ['Deliver Ada Okafor · 5m left'],
+            },
+          ],
+        },
+      }),
+    });
+    expect(screen.getByTestId('selection-sheet')).toHaveAttribute('data-placement', 'card');
     expect(screen.getByTestId('map-badge-lines')).toHaveTextContent('Deliver Ada Okafor · 5m left');
   });
 
   it('lists nothing for a star that carries nothing', () => {
-    renderOverlays({ pinnedNode: node('bbb'), nodeBadges: BADGES });
+    renderOverlays({ pinned: AAA });
     expect(screen.getByTestId('map-inspector')).toBeInTheDocument();
     expect(screen.queryByTestId('map-badge-lines')).not.toBeInTheDocument();
   });
 
   it('reads the pinned star, closable', () => {
-    const { onClosePeek } = renderOverlays({ pinnedNode: node('aaa') });
+    const { onClose } = renderOverlays({ pinned: AAA });
     const inspector = screen.getByTestId('map-inspector');
     expect(inspector).toHaveTextContent('AAA');
     expect(inspector).not.toHaveAttribute('data-preview');
-    screen.getByRole('button', { name: /close/i }).click();
-    expect(onClosePeek).toHaveBeenCalled();
+    screen.getByRole('button', { name: 'Close AAA' }).click();
+    expect(onClose).toHaveBeenCalled();
   });
 
-  it('previews a hovered star over the pinned one, without taking clicks', () => {
-    renderOverlays({ pinnedNode: node('aaa'), hoveredNode: node('bbb') });
+  it('previews a hovered star over the pinned one, without taking clicks or a close button', () => {
+    renderOverlays({ pinned: AAA, hovered: BBB });
     const inspector = screen.getByTestId('map-inspector');
     expect(inspector).toHaveTextContent('BBB');
     expect(inspector).toHaveAttribute('data-preview', 'true');
     expect(inspector.className).toContain('pointer-events-none');
+    expect(screen.queryByRole('button', { name: /^Close/ })).not.toBeInTheDocument();
   });
 
-  it('keeps the pinned star when the pointer rests on it', () => {
-    renderOverlays({ pinnedNode: node('aaa'), hoveredNode: node('aaa') });
-    expect(screen.getByTestId('map-inspector')).not.toHaveAttribute('data-preview');
+  it('commits through the card’s button', () => {
+    const onPress = vi.fn();
+    const { onClose } = renderOverlays({
+      pinned: systemSheetFixture({ action: { label: 'Scan Terra', onPress } }),
+    });
+    screen.getByRole('button', { name: 'Scan Terra' }).click();
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

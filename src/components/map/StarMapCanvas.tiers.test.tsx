@@ -58,11 +58,8 @@ function renderMap(detail?: StarMapDetail, piratedEdgeIds: string[] = []) {
       currentLocationId="sol"
       routeAnchorId="sol"
       activeRoute={[]}
-      mode="edit_route"
       inspectedNodeId={null}
-      onModeChange={() => {}}
-      onEditModeNodeTap={() => {}}
-      onInfoModeNodeTap={() => {}}
+      onNodeTap={() => {}}
     />
   );
 }
@@ -317,11 +314,8 @@ describe('Star Map nav tier route plan', () => {
         currentLocationId="sol"
         routeAnchorId="sol"
         activeRoute={['near', 'fog']}
-        mode="edit_route"
         inspectedNodeId={null}
-        onModeChange={() => {}}
-        onEditModeNodeTap={() => {}}
-        onInfoModeNodeTap={() => {}}
+        onNodeTap={() => {}}
       />
     );
     zoomToTier('nav');

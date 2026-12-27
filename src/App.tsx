@@ -12,6 +12,8 @@ import { useCentralizedTick } from '@/hooks/useCentralizedTick';
 import { useWallClockMs } from '@/hooks/useWallClockMs';
 import { useRouteHandlers } from '@/hooks/useRouteHandlers';
 import { useMapSheets } from '@/hooks/useMapSheets';
+import { useMapSelection } from '@/hooks/useMapSelection';
+import { bodySelection } from '@/lib/mapSelection';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
 import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { useTransitConfirm as useConfirm } from '@/app/useTransitConfirm';
@@ -123,10 +125,9 @@ export const App = () => {
     [systemBodies, state.scannedBodyIds]
   );
   const screenBodies = useMemo(() => Object.values(bodyById), [bodyById]);
-  const [hubPick, setHubPick] = useState<{ systemId: string; bodyId: string } | null>(null);
-  const hubBodyId = hubPick?.systemId === state.currentLocationId ? hubPick.bodyId : null;
-  const selectHubBody = (bodyId: string | null) =>
-    setHubPick(bodyId ? { systemId: state.currentLocationId, bodyId } : null);
+  const selection = useMapSelection(state.gamePhase);
+  const selectHubBody = (bodyId: string) =>
+    selection.select(bodySelection(state.currentLocationId, bodyId));
   const [dockElement, setDockElement] = useState<HTMLElement | null>(null);
   const { nodes: mapNodes, edges: mapEdges } = useKnownMapView(state);
   const [routeError, setRouteError] = useState<string | null>(null);
@@ -226,8 +227,7 @@ export const App = () => {
     probes,
     node,
     bodies: screenBodies,
-    hubBodyId,
-    onHubBodySelect: selectHubBody,
+    selection,
     sheets,
     dockSlot: { element: dockElement, attach: setDockElement },
     summary,
