@@ -9,6 +9,7 @@ import {
   submitCopilotInput,
   type CopilotStep,
 } from '@/lib/copilotSession';
+import type { DebugHostData } from '@/lib/debugShell/hostTypes';
 import '@/test/plugDebugShell';
 
 export const NOW_MS = new Date(2026, 11, 11, 15, 5).getTime();
@@ -50,6 +51,7 @@ export interface Turn {
   readonly actions: readonly GameAction[];
   readonly copyText: string | undefined;
   readonly pending: boolean;
+  readonly hostEffect: CopilotStep['hostEffect'];
 }
 
 /** One chat conversation against a fixed game state: each line sees the result the last one left open. */
@@ -69,6 +71,7 @@ export function talk(state: GameState): (line: string) => Turn {
       actions: step.actions,
       copyText: step.copyText,
       pending: step.session.pending !== null,
+      hostEffect: step.hostEffect,
     };
   };
 }
@@ -105,6 +108,7 @@ export function play(initial: GameState): Play {
       actions: step.actions,
       copyText: step.copyText,
       pending: step.session.pending !== null,
+      hostEffect: step.hostEffect,
     };
   };
   return {
@@ -116,5 +120,56 @@ export function play(initial: GameState): Play {
       state = gameReducer(state, action);
     },
     state: () => state,
+  };
+}
+
+/** What the app around the chat would hand the shell: a device, a few log lines and no snapshots, until a test says otherwise. */
+export function fakeHost(overrides: Partial<DebugHostData> = {}): DebugHostData {
+  return {
+    appVersion: '9.9.9',
+    device: {
+      viewport: { width: 393, height: 659 },
+      visualViewport: { width: 393, height: 659, offsetTop: 0, offsetLeft: 0, scale: 1 },
+      screen: { width: 393, height: 852, pixelRatio: 3 },
+      safeArea: { top: 59, right: 0, bottom: 34, left: 0 },
+      keyboardOpen: true,
+      displayMode: 'standalone (installed app)',
+      storagePersisted: true,
+      serviceWorker: 'controlled',
+      online: true,
+      language: 'en-US',
+      timeZone: 'America/Chicago',
+      userAgent: 'TestAgent/1.0',
+    },
+    log: [
+      { id: 1, at: '15:00:00.001', label: 'voice-api', category: 'voice', text: 'start' },
+      {
+        id: 2,
+        at: '15:00:01.002',
+        label: 'StarBot',
+        category: 'starbot',
+        text: 'ls systems -> LIST',
+      },
+      { id: 3, at: '15:00:02.003', label: 'tap-guard', category: 'ui', text: 'settled' },
+    ],
+    actions: [
+      {
+        seq: 1,
+        at: '15:00:00.500',
+        type: 'MINE_START',
+        detail: '{"bodyId":"earth"}',
+        phases: 'STAR_SYSTEM_HUB',
+      },
+      {
+        seq: 2,
+        at: '15:00:03.500',
+        type: 'DEPART',
+        detail: '',
+        phases: 'STAR_SYSTEM_HUB>IN_TRANSIT',
+      },
+    ],
+    snapshots: [],
+    lastChange: null,
+    ...overrides,
   };
 }

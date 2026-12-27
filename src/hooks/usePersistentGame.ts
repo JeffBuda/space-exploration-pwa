@@ -199,7 +199,7 @@ export function usePersistentGame(): UsePersistentGameReturn {
     setState((prev: GameState): GameState => {
       // Achievements unlock on every state transition.
       const next = withUnlockedAchievements(loggedReducer(prev, action));
-      if (action.type === 'RESET_NEW_RUN') {
+      if (action.type === 'RESET_NEW_RUN' || action.type === 'DEBUG_NEW_RUN') {
         logStorage.resetBaseline(next);
       }
       return next;

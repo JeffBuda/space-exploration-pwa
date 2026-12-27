@@ -45,7 +45,7 @@ import { debugRouteOf, debugStepOf, isDebugLine } from './copilotDebugStep';
 import { planCompoundRequest } from './copilotCompound';
 import { compoundStep } from './copilotCompoundStep';
 import { adviceStep, NO_ADVISOR } from './copilotAdviceStep';
-import { answerNow, contextualStep, copyStep, orderStep } from './copilotRunSteps';
+import { answerNow, contextualStep, copyStep, orderStep, planOutputs } from './copilotRunSteps';
 import { spendLimitBreach } from './copilotConstraints';
 import { resolveConversationReferences, type ReferenceOutcome } from './copilotReferences';
 import {
@@ -122,7 +122,7 @@ export function confirmPending(
     state,
     nowMs
   );
-  return { session: reply, actions: plan.actions, effect: plan.effect };
+  return { session: reply, ...planOutputs(plan) };
 }
 
 /** Handle one typed line; `drawUnit` and the local-time clock are injected for determinism. */

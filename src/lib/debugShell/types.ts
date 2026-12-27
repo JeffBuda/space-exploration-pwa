@@ -4,6 +4,7 @@
  */
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import type { DebugHostData, DebugHostEffect } from './hostTypes';
 
 export type FieldValue = string | number | boolean;
 
@@ -90,7 +91,20 @@ export type DebugSource =
   | { readonly kind: 'path'; readonly from: string; readonly to: string }
   | { readonly kind: 'neighbors'; readonly system: string }
   | { readonly kind: 'check' }
-  | { readonly kind: 'map'; readonly center: string; readonly hops: number };
+  | { readonly kind: 'map'; readonly center: string; readonly hops: number }
+  | { readonly kind: 'state'; readonly path: readonly PathSegment[] }
+  | { readonly kind: 'diff' }
+  | { readonly kind: 'log'; readonly which: LogWhich }
+  | { readonly kind: 'snapshots' }
+  | { readonly kind: 'report' }
+  | { readonly kind: 'device' }
+  | { readonly kind: 'seed' };
+
+/** One step into the game state: a field name, or an index into a list. */
+export type PathSegment = string | number;
+
+/** Which lines `debug log` shows: the Debug log's categories, or the engine's action log. */
+export type LogWhich = 'all' | 'voice' | 'starbot' | 'ui' | 'other' | 'actions';
 
 /** The pieces a tester can take away: a colony (by body), a freighter, a launched probe, or the pirate on a lane. */
 export type RemovalKind = 'colony' | 'freighter' | 'probe' | 'pirate';
@@ -124,7 +138,9 @@ export type WriteCommand =
   | { readonly cmd: 'removeIds'; readonly targets: readonly RemovalTarget[] }
   | { readonly cmd: 'set'; readonly setting: SettingId; readonly value: number | 'max' }
   | { readonly cmd: 'skip'; readonly seconds: number }
-  | { readonly cmd: 'reveal'; readonly systemId: string | null; readonly scan: boolean };
+  | { readonly cmd: 'reveal'; readonly systemId: string | null; readonly scan: boolean }
+  | { readonly cmd: 'newRun'; readonly seed: string }
+  | { readonly cmd: 'snapshot'; readonly op: 'save' | 'load' | 'rm'; readonly name: string };
 
 /** What a line that changes the game did: the actions to dispatch, the state they lead to, and the piece it made, when it made one. */
 export interface WriteDone {
@@ -133,6 +149,8 @@ export interface WriteDone {
   readonly text: string;
   /** The new piece as a one-row result, so `then note` or `then move` can continue from it. */
   readonly view: DebugView | null;
+  /** What the host must do once the actions are dispatched. */
+  readonly effect?: DebugHostEffect;
 }
 
 export interface DebugPipeline {
@@ -181,6 +199,10 @@ export interface DebugRunInput {
   readonly nowMs: number;
   /** True only when the player said yes to the exact line this run replays, so an `rm` may go ahead. */
   readonly confirmed?: boolean;
+  /** The app's side of the tools (logs, device, snapshots); null where there is no app around the shell. */
+  readonly host?: DebugHostData | null;
+  /** The last lines of the chat, newest last, for `debug report`. */
+  readonly chat?: readonly string[];
 }
 
 /** The debug shell as the chat sees it: one function from a typed line to what to say and do. */
@@ -196,4 +218,6 @@ export interface DebugOutcome {
   readonly blocked: string | null;
   /** Set when the line removes something: the explicit line to run once the player agrees, and what to ask. */
   readonly confirm: { readonly line: string; readonly summary: string } | null;
+  /** Set when the line saves, restores or deletes a snapshot: the host does it. */
+  readonly effect: DebugHostEffect | null;
 }

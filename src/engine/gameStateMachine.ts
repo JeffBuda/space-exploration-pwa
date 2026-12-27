@@ -86,10 +86,8 @@ import {
   createDebugHandlers,
   markDebugCommandUsed,
 } from './gameStateMachine.minigameDebug';
-import { handleDebugMovePlayer } from './gameStateMachine.debugMove';
-import { handleDebugReveal } from './gameStateMachine.debugReveal';
+import { DEBUG_PIECE_HANDLERS } from './gameStateMachine.debugPieces';
 import { handleDebugSkipTime } from './gameStateMachine.debugSkip';
-import { handleDebugRemove, handleDebugSpawn } from './gameStateMachine.debugSpawn';
 import type { EngineEnv } from './engineEnv';
 import {
   handleAcknowledgePirateLoss,
@@ -257,14 +255,8 @@ const envFreeHandlers: HandlerTable = {
   ...COMMS_HANDLERS,
   DEBUG_SET_CREDITS: (state, action) => handleDebugSetCredits(state, action),
   DEBUG_SET_ENERGY: (state, action) => handleDebugSetEnergy(state, action),
-  DEBUG_MOVE_PLAYER: (state, action) =>
-    action.type === 'DEBUG_MOVE_PLAYER'
-      ? handleDebugMovePlayer(state, action.payload.placeId)
-      : state,
   DEBUG_SET_BANKRUPTCY_LIMIT: (state, action) => handleDebugSetBankruptcyLimit(state, action),
-  DEBUG_SPAWN: handleDebugSpawn,
-  DEBUG_REMOVE: handleDebugRemove,
-  DEBUG_REVEAL: handleDebugReveal,
+  ...DEBUG_PIECE_HANDLERS,
   COMPLETE_INSTALL: (state, action) => handleCompleteInstall(state, action),
   SELECT_BODY: (state, action) => handleSelectBody(state, action),
   ENTER_SPACEPORT: handleEnterSpaceport,
@@ -345,6 +337,7 @@ const envFreeHandlers: HandlerTable = {
 /** Actions that may still run after bankruptcy: reset, passive clock/overlays, and dev overrides. */
 const BANKRUPT_ALLOWED_ACTIONS: ReadonlySet<GameAction['type']> = new Set([
   'RESET_NEW_RUN',
+  'DEBUG_NEW_RUN',
   'TICK',
   'TIME_SKIP_CLICK',
   'TOGGLE_SYSTEM_MENU',

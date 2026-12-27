@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { gameReducer } from '@/game/gameReducer';
 import { DEBUG_SHELL } from '@/lib/debugShell';
-import { bigUniverse, NOW_MS, sector } from '@/test/debugShellFixtures';
+import { bigUniverse, fakeHost, NOW_MS, sector } from '@/test/debugShellFixtures';
 
 const DOC = readFileSync(
   fileURLToPath(new URL('../../../docs/starbot/DEBUG.md', import.meta.url)),
@@ -55,7 +55,25 @@ const STATES: readonly GameState[] = [
 
 /** True when the line runs without a refusal on `state`, with a system list open for the lines that continue one. */
 function runsOn(line: string, state: GameState): boolean {
-  const input = { state, view: null, nowMs: NOW_MS };
+  const host = fakeHost({
+    snapshots: [
+      {
+        name: 'before-spawn',
+        savedAtMs: NOW_MS,
+        seed: 'abc',
+        elapsedSeconds: 60,
+        credits: 5,
+        bytes: 2048,
+      },
+    ],
+    lastChange: {
+      line: 'set credits',
+      before: state,
+      after: { ...state, credits: 5 },
+      actions: ['DEBUG_SET_CREDITS'],
+    },
+  });
+  const input = { state, view: null, nowMs: NOW_MS, host, chat: ['you: hello'] };
   const { view } = DEBUG_SHELL.run('debug ls systems', input);
   return DEBUG_SHELL.run(line, { ...input, view }).blocked === null;
 }

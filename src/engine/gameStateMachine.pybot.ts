@@ -341,7 +341,12 @@ export function applyPyBotArbitration(
   after: GameState,
   action: GameAction
 ): GameState {
-  if (action.type === 'PYBOT_STEP' || action.type === 'RESET_NEW_RUN') return after;
+  if (
+    action.type === 'PYBOT_STEP' ||
+    action.type === 'RESET_NEW_RUN' ||
+    action.type === 'DEBUG_NEW_RUN'
+  )
+    return after;
   if (after.gamePhase === 'END_GAME' && after.pybot.mode === 'ACTIVE') {
     return { ...after, pybot: { ...after.pybot, mode: 'ENDED' } };
   }

@@ -288,6 +288,19 @@ same thing; the first is the canonical form.
 | **debug check**<br>`debug` | Runs the integrity checks on lanes, discovery, colonies, freighters, probes and the ship's numbers. One row per check; where result=FAIL then cat shows every problem. | — | No. Runs at once. | `debug check` · `debug validate` · `dbg verify` |
 | **debug reveal**<br>`debug` | Shows a system on the map without scanning it. With no system it uses the one the ship is in. The run is flagged because debug commands were used. | — | No. Runs at once. | `debug reveal ghost` · `debug uncover ghost` · `dbg unfog ghost` |
 | **debug reveal scanned**<br>`debug` | Scans a system the way a real scan does, which also shows the systems next to it. Add all to scan every system. | — | No. Runs at once. | `debug reveal ghost scanned` · `debug reveal ghost scan` · `debug unfog all scanned` |
+| **debug state**<br>`debug` | Peeks at any field of the live game state by its path, for example credits, colonies or universeEdges[0]. With no path it lists the top fields. A near spelling of a field is taken. | — | No. Runs at once. | `debug state credits` · `debug peek credits` · `dbg state credts` |
+| **debug diff**<br>`debug` | Lists what the last chat command changed, one row per field with its before and after. It says so when no command has changed anything yet. | — | No. Runs at once. | `debug diff` · `debug changes` · `dbg diff` |
+| **debug log**<br>`debug` | Lists the app's Debug log with the time and label of each line, opening on the newest page. Add voice, ui, starbot or other for one category. | — | No. Runs at once. | `debug log` · `debug logs` · `dbg log all` |
+| **debug audit**<br>`debug` | Lists StarBot's own audit lines: how each line was understood and which action it ran. Equivalent to log starbot. | — | No. Runs at once. | `debug audit` · `debug log starbot` · `dbg audit` |
+| **debug log actions**<br>`debug` | Lists the engine action log: each action the game ran, with its phase and a short payload. | — | No. Runs at once. | `debug log actions` · `debug log engine` · `dbg logs action` |
+| **debug snapshot list**<br>`debug` | Lists the five snapshot slots and what each holds: seed, clock and credits. | — | No. Runs at once. | `debug snapshot` · `debug snapshots` · `dbg snap ls` |
+| **debug snapshot save**<br>`debug` | Saves the whole run into a named slot at once. Saving over a name that exists asks first. | — | No. Runs at once. | `debug snapshot save fresh` · `debug snap new fresh` · `dbg snapshot make fresh` |
+| **debug snapshot load**<br>`debug` | Restores a saved run after asking, replacing everything, including notes made since. A name can be shortened to its start. | — | No. Runs at once. | `debug snapshot load before` · `debug snapshot restore before` · `dbg snap open bef` |
+| **debug snapshot rm**<br>`debug` | Deletes a snapshot slot after asking. | — | No. Runs at once. | `debug snapshot rm before` · `debug snapshot delete before` · `dbg snap remove before` |
+| **debug seed**<br>`debug` | Shows the seed of this run. | — | No. Runs at once. | `debug seed` · `dbg seed` |
+| **debug new run**<br>`debug` | Ends the run and starts a new one from a seed you choose, after asking. The same seed builds the same universe. | — | No. Runs at once. | `debug new run seed bug-4711` · `dbg new run with seed bug-4711` · `debug create run seed bug-4711` |
+| **debug device**<br>`debug` | Prints the window and visual viewport sizes, safe-area insets, keyboard and install state, storage and service worker, language and browser. | — | No. Runs at once. | `debug device` · `debug viewport` · `dbg device` |
+| **debug report**<br>`debug` | Bundles a paste-ready bug report: version, seed, phase, counts, device, the last actions, chat lines and Debug log lines. Add then copy. | — | No. Runs at once. | `debug report` · `dbg report` |
 
 ## Not understood yet
 

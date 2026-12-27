@@ -441,6 +441,10 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
       ? { kind: 'probe', id: s.activeProbes[0]?.id ?? 'no-probe' }
       : { kind: 'pirate', edgeId: i.junk ? 'no-such-lane' : (s.universeEdges[0]?.id ?? 'none') },
   }),
+  DEBUG_NEW_RUN: ({ i }) => ({
+    type: 'DEBUG_NEW_RUN',
+    payload: { seed: i.junk ? 'two words' : `fuzz-${String(i.b % 7)}` },
+  }),
   DEBUG_REVEAL: ({ i, s }) => ({
     type: 'DEBUG_REVEAL',
     payload: {

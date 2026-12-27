@@ -36,7 +36,8 @@ const OVERVIEW = [
   '- Remove: debug rm colony <body> · rm freighter <id> · ... then rm. It always asks first.',
   '- Set: debug set credits 5000 · set energy max · set bankruptcy -250. Skip time: debug skip 10m (up to 7 days).',
   '- Map: debug path <a> [to <b>] · neighbors [<system>] · map [<system>] [within N hops] · check · reveal [<system> | all] [scanned].',
-  '- More: debug help nouns · filters · stages · map · examples.',
+  '- Playtest: debug state [path] · diff · log [voice|ui|actions] · audit · seed · device · report · snapshot [save|load|rm <name>] · new run seed <seed>.',
+  '- More: debug help nouns · filters · stages · map · playtest · examples.',
 ].join('\n');
 
 const FILTERS = [
@@ -65,6 +66,16 @@ const MAP_TOOLS = [
   '- debug reveal [<system> | all] [scanned]: show a system on the map, or scan it (which also shows its neighbours). Needs the exact name.',
 ].join('\n');
 
+const PLAYTEST_TOOLS = [
+  'Playtest tools:',
+  '- debug state [path]: peek at any field of the live state, for example "debug state credits" or "debug state colonies[0]".',
+  '- debug diff: what the last chat command changed, field by field.',
+  '- debug log [voice | ui | starbot | actions] · debug audit: the Debug log, the StarBot audit lines and the engine action log. Newest page first; "prev" goes back.',
+  '- debug snapshot [save | load | rm <name>]: five slots that hold a whole run. load and rm always ask first.',
+  '- debug seed shows the seed. debug new run seed <seed> starts a run from it, after asking.',
+  '- debug device: viewport, safe area, keyboard and install state. debug report: a paste-ready bug report; add "then copy".',
+].join('\n');
+
 const EXAMPLES = [
   'Examples:',
   '- debug ls pirated lanes then sort ly desc then head 5 then note pirates',
@@ -75,6 +86,8 @@ const EXAMPLES = [
   '- debug ls systems within 2 hops of sol',
   '- debug new colony earth 5% · debug new probe 3 mk2 · debug ls colonies then rm · debug skip 1h30m',
   '- debug path sol to tesla then move 2 · debug map sol within 3 hops then copy · debug check',
+  '- debug snapshot save before-spawn · debug new freighter · debug diff · debug snapshot load before-spawn',
+  '- debug report then copy · debug device · debug log actions then tail 10',
 ].join('\n');
 
 function nounsText(): string {
@@ -94,5 +107,6 @@ export function helpText(topic: string): string {
   if (topic.startsWith('stage') || topic.startsWith('pipe')) return STAGES;
   if (topic.startsWith('example')) return EXAMPLES;
   if (topic.startsWith('map') || topic.startsWith('tool')) return MAP_TOOLS;
+  if (topic.startsWith('play') || topic.startsWith('phone')) return PLAYTEST_TOOLS;
   return OVERVIEW;
 }

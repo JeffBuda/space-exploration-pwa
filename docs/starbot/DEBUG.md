@@ -195,8 +195,83 @@ With no system it uses the one the ship is in. `scanned` scans the system the wa
 
 ## Spelling
 
-A read with a typo is fixed, and the reply says what it took the word to mean: `I took “colnies” to mean colonies.` A line that changes the game (`move`, `dock`, `note`, `new`, `rm`, `set`, `skip`, `reveal`) runs only when spelt exactly; a typo there is refused with `Did you mean “debug move kepler-186”?` so a mis-heard word never moves the ship, spends anything or removes anything. A place named with a typo in a write is refused the same way.
+A read with a typo is fixed, and the reply says what it took the word to mean: `I took “colnies” to mean colonies.` A line that changes the game (`move`, `dock`, `note`, `new`, `rm`, `set`, `skip`, `reveal`, `snapshot`) runs only when spelt exactly; a typo there is refused with `Did you mean “debug move kepler-186”?` so a mis-heard word never moves the ship, spends anything or removes anything. A place named with a typo in a write is refused the same way.
 
-## Not yet in this page
+## Looking at the state and what changed
 
-The playtest tools (`state`, `diff`, `snapshot`, `log`, `report`, `device`, `seed`) are planned follow-ups and are not part of this page's grammar yet.
+```text
+debug state
+debug state credits
+debug state colonies
+debug state universeEdges[0]
+debug state universeNodes.sol
+debug peek credits then copy
+debug diff
+debug changes then note
+```
+
+- **`state`** (also `peek`) shows any part of the live game state by its path. With no path it lists the top-level fields. A path is field names joined with dots, and a list item is `name[0]` or `name 0`; a negative number counts from the end. A near spelling of a field is taken, with a note. A path that does not exist says which fields do.
+- **`diff`** (also `changes`) lists what the last chat command changed in the game: one row per field, with its `before` and `after`. It covers any command that dispatched an action, not only debug ones, so "what did that do?" has an answer.
+
+## The logs
+
+```text
+debug log
+debug log voice
+debug logs ui
+debug log actions
+debug log engine then grep depart
+debug audit
+debug audit then tail 5
+```
+
+- **`log`** lists the app's Debug log (the same lines as the Debug tab) with the time and label of each. `voice`, `ui`, `starbot` and `other` keep one category. It opens on the newest page, so `prev` walks back in time.
+- **`audit`** is `log starbot`: StarBot's own audit lines, which say how each line was understood and which action it ran.
+- **`log actions`** (also `engine`) lists the game's action log: each action the engine ran, with its phase and a short payload. Ticks are not logged.
+
+All of these take the usual stages: `grep`, `head`, `tail`, `where`, `then note` and `then copy`.
+
+## Snapshots
+
+A snapshot is a copy of the whole run, kept in the browser beside the save. There are 5 slots.
+
+```text
+debug snapshot
+debug snapshot save before-spawn
+debug snapshot load before-spawn
+debug snapshot restore before
+debug snapshot rm before-spawn
+debug snap ls
+```
+
+- **`save`** writes the run into a slot at once. Saving over an existing name asks first. A name is letters, digits, `-` or `_`, up to 24.
+- **`load`** (also `restore`, `open`, `revert`) always asks first, because it replaces everything in the run with the saved one, including notes made after the save. Use `then copy` on a note's text first if it matters. A name can be shortened to the start of it when that is unique.
+- **`rm`** (also `remove`, `delete`) always asks first.
+- With nothing after `snapshot` it lists the slots.
+
+A restore uses the same path as importing a save, so the chat starts over if the restored run has a different seed. The clock of a restored run starts at the moment of the restore: the time since the save is not replayed as offline progress.
+
+## Seeds and new runs
+
+```text
+debug seed
+debug new run seed bug-4711
+debug new run with seed Bug-4711
+```
+
+`seed` shows the seed of the current run and what it holds. `new run seed X` always asks first, then ends the current run and starts a new one from that seed, which marks the run as using debug commands. The same seed always builds the same universe, so a bug found on a seed can be reproduced by anyone. A seed is one word of up to 64 characters, and its case is kept.
+
+## Phone checks and bug reports
+
+```text
+debug device
+debug viewport
+debug report
+debug report then copy
+debug report then note bug-report
+```
+
+- **`device`** (also `viewport`) prints what a layout or keyboard bug needs: the window and visual viewport sizes, the screen, the safe-area insets, whether the keyboard is open, whether the page runs as an installed app or in a browser tab, whether storage is persisted and a service worker controls the page, the language and time zone and the browser agent.
+- **`report`** bundles a paste-ready bug report: the app version, seed, phase and place, the counts of what the player owns, the device lines, the last 20 actions, the last 12 chat lines and the last 20 Debug log lines. Add `then copy` to put it on the clipboard or `then note` to keep it in the game.
+
+These read the app around the chat, so they are available only in the app, not in a headless run.

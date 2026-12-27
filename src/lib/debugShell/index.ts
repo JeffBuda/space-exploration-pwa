@@ -14,6 +14,7 @@ export const DEBUG_SHELL: DebugShellPort = {
         copyText: null,
         blocked: parsed.error,
         confirm: null,
+        effect: null,
       };
     }
     return runDebug(parsed.value, { ...input, line: line.trim() });

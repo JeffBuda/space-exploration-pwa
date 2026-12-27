@@ -149,6 +149,7 @@ const PAYLOAD_ARBS: Readonly<Record<ActionType, fc.Arbitrary<unknown>>> = {
   DEBUG_MOVE_PLAYER: fc.record({ placeId: hostileText }),
   DEBUG_SPAWN: hostileAny,
   DEBUG_REMOVE: hostileAny,
+  DEBUG_NEW_RUN: hostileAny,
   DEBUG_REVEAL: hostileAny,
   DEBUG_SKIP_TIME: fc.record({ seconds: hostileNumber }),
   DEBUG_SET_MINIGAME_PARAM: hostileAny,

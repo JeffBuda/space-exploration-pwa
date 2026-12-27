@@ -12,7 +12,10 @@ import { loadDebugShell } from '@/lib/debugShellLoader';
 import { plugInDebugShell } from '@/lib/debugShellSlot';
 import { useCopilotSession } from './useCopilotSession';
 
-vi.mock('@/lib/logStorage', () => ({ copyTextToClipboard: vi.fn() }));
+vi.mock('@/lib/logStorage', () => ({
+  copyTextToClipboard: vi.fn(),
+  logStorage: { getLogSnapshotSync: () => ({ entries: [], errors: [], initialSnapshot: null }) },
+}));
 vi.mock('@/lib/downloadFile', () => ({ downloadTextFile: vi.fn() }));
 vi.mock('@/lib/debugShellLoader', () => ({ loadDebugShell: vi.fn() }));
 

@@ -8,6 +8,7 @@ import { done, noteCorrection, type FirstSegment, type ParseContext } from './pa
 import { parseStageWords } from './parseStages';
 import { allSystemCandidates, resolveMoveTarget } from './place';
 import { MAP_READERS } from './parseMap';
+import { TOOL_READERS } from './parseTools';
 import { WRITE_READERS } from './parseWrite';
 import { isMoreThan, numberAt, wordsText, type Word } from './tokens';
 import type { DebugFilter, DebugSource, NounId, Parsed } from './types';
@@ -196,7 +197,9 @@ function subjectSource(words: readonly Word[], ctx: ParseContext): Parsed<FirstS
   if (verb === 'move') return moveSource(rest, ctx);
   if (verb === 'cat') return catSource(rest);
   const writer =
-    verb === null ? undefined : (lookup(WRITE_READERS, verb) ?? lookup(MAP_READERS, verb));
+    verb === null
+      ? undefined
+      : (lookup(WRITE_READERS, verb) ?? lookup(MAP_READERS, verb) ?? lookup(TOOL_READERS, verb));
   if (writer !== undefined) return writer(rest, ctx);
   const listed = listSource(rest, verb, ctx);
   return verb === 'count' ? withCount(listed) : listed;

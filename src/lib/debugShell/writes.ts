@@ -15,7 +15,9 @@ import { resolveMoveTarget } from './place';
 import { sourceOf } from './sources';
 import { systemName } from './sources/shared';
 import { revealSystems } from './revealWrite';
+import { runToolWrite } from './toolWrites';
 import { marked } from './writeMark';
+import type { DebugHostData } from './hostTypes';
 import type { DebugView, NounId, Parsed, WriteCommand, WriteDone } from './types';
 
 type Made = Parsed<WriteDone>;
@@ -299,7 +301,8 @@ function skip(cmd: Cmd<'skip'>, state: GameState): Made {
 export function runWrite(
   write: Exclude<WriteCommand, { readonly cmd: 'remove' | 'removeIds' }>,
   state: GameState,
-  line: string
+  line: string,
+  host: DebugHostData | null
 ): Made {
   switch (write.cmd) {
     case 'colony':
@@ -316,5 +319,8 @@ export function runWrite(
       return skip(write, state);
     case 'reveal':
       return revealSystems(write, state, line);
+    case 'newRun':
+    case 'snapshot':
+      return runToolWrite(write, state, host);
   }
 }

@@ -66,8 +66,12 @@ function deriveFreshSeed(originalSeed: string): string {
   return `run-${Math.floor(rng() * 1_000_000_000).toString(36)}`;
 }
 
-export function resetNewRun(state: GameState): GameState {
-  const universe = generateUniverseFromSeed(deriveFreshSeed(state.originalSeed));
+export const resetNewRun = (state: GameState): GameState =>
+  startRunFromSeed(state, deriveFreshSeed(state.originalSeed));
+
+/** A new run on the sector `seed` makes: the starting endowment, an empty ship, nothing discovered. */
+export function startRunFromSeed(state: GameState, seed: string): GameState {
+  const universe = generateUniverseFromSeed(seed);
   return {
     ...state,
     tutorial: INITIAL_TUTORIAL,

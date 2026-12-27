@@ -4,6 +4,7 @@ import { lookup } from '../records';
 import { parseDuration } from './duration';
 import { matchWord } from './matchWord';
 import { done, noteCorrection, type FirstSegment, type Reader } from './parseContext';
+import { parseNewRun } from './parseTools';
 import { numberAt, wordsText, type Word } from './tokens';
 import type { Parsed, RemovalKind, RemovalTarget, SettingId, WriteCommand } from './types';
 import { FILLER_WORDS, NOUN_WORDS, PLACE_MARKERS } from './vocabulary';
@@ -197,6 +198,7 @@ const CREATORS: Readonly<Record<string, (args: readonly Word[]) => Parsed<FirstS
 
 const parseCreate: Reader = (rest, ctx) => {
   const words = rest.filter((word) => !FILLER_WORDS.has(word.low));
+  if (words.at(0)?.low === 'run') return parseNewRun(words.slice(1));
   const exact = words.findIndex((word) => lookup(NOUN_WORDS, word.low) !== undefined);
   const at = Math.max(exact, 0);
   const named = words.at(at);
