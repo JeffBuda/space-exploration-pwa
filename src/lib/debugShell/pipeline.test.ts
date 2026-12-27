@@ -79,6 +79,19 @@ describe('filters', () => {
     }
   });
 
+  it.each([
+    ['debug ls lanes where ly over 5', 'debug ls lanes where ly>5'],
+    ['debug ls lanes where ly under 5', 'debug ls lanes where ly<5'],
+    ['debug ls lanes where ly is less than 5', 'debug ls lanes where ly<5'],
+    ['debug ls lanes where ly more than 5 and ly below 9', 'debug ls lanes where ly>5 and ly<9'],
+  ])('reads the spoken comparison in "%s"', (spoken, symbols) => {
+    expect(replyTo(spoken)).toBe(replyTo(symbols));
+  });
+
+  it('refuses a comparison it cannot read, naming it', () => {
+    expect(replyTo('debug ls lanes where ly')).toContain("I can't read “ly”.");
+  });
+
   it('matches the name text', () => {
     expect(replyTo('debug ls systems named curie')).toContain('Curie');
     expect(replyTo('debug ls systems grep curie')).toContain('Curie');

@@ -3,7 +3,7 @@ import { lookup } from '../records';
 import { matchWord } from './matchWord';
 import { parseWhere } from './parseFilters';
 import { noteCorrection, type ParseContext } from './parseContext';
-import { numberAt, wordsText, type Word } from './tokens';
+import { isMoreThan, numberAt, wordsText, type Word } from './tokens';
 import type { DebugStage, Parsed } from './types';
 import { EXPORT_LEADS, STAGE_WORDS, type StageId } from './vocabulary';
 
@@ -44,7 +44,7 @@ function chunksOf(words: readonly Word[], ctx: ParseContext): Parsed<readonly Ch
       };
     if (typeof id !== 'string') noteCorrection(ctx, typed.raw, id.meant ?? typed.low);
     let end = at + 1;
-    while (end < words.length && !isStageWord(words[end])) end++;
+    while (end < words.length && (isMoreThan(words, end) || !isStageWord(words[end]))) end++;
     const chosen = typeof id === 'string' ? id : id.value;
     const args = words.slice(at + 1, end);
     const before = chunks.at(-1)?.id;

@@ -9,7 +9,7 @@ import { bigUniverse, NOW_MS, sector } from '@/test/debugShellFixtures';
 const DOC = readFileSync(
   fileURLToPath(new URL('../../../docs/starbot/DEBUG.md', import.meta.url)),
   'utf8'
-);
+).replace(/\r\n/g, '\n');
 
 const EXAMPLES = [...DOC.matchAll(/```text\n([\s\S]*?)```/g)]
   .flatMap((block) => block[1].split('\n'))

@@ -7,7 +7,7 @@ import { parseFilters } from './parseFilters';
 import { noteCorrection, type ParseContext } from './parseContext';
 import { parseStageWords } from './parseStages';
 import { allSystemCandidates, resolveMoveTarget } from './place';
-import { numberAt, wordsText, type Word } from './tokens';
+import { isMoreThan, numberAt, wordsText, type Word } from './tokens';
 import type { DebugFilter, DebugSource, DebugStage, NounId, Parsed } from './types';
 import {
   COMPARE_PATTERN,
@@ -66,7 +66,7 @@ function stageStart(words: readonly Word[]): number {
   let named = false;
   for (const [index, word] of words.entries()) {
     if (index === 0 && lookup(VERB_WORDS, word.low) !== undefined) continue;
-    const isStage = lookup(STAGE_WORDS, word.low) !== undefined;
+    const isStage = lookup(STAGE_WORDS, word.low) !== undefined && !isMoreThan(words, index);
     if (isStage && (named || !SHARED_STAGE_WORDS.has(word.low))) return index;
     if (!FILLER_WORDS.has(word.low)) named = true;
   }

@@ -104,12 +104,36 @@ function withinFilter(words: readonly Word[], at: number, ctx: ParseContext): St
   return done([{ kind: 'within', systemId: found.value, hops: hops.value }], run.end);
 }
 
-const OP_WORDS: readonly (readonly [RegExp, string])[] = [
-  [/\s+(?:over|above|greater than|more than)\s+/i, '>'],
-  [/\s+(?:under|below|less than)\s+/i, '<'],
-  [/\s+(?:equals|is)\s+/i, '='],
-  [/\s+(?:contains)\s+/i, '~'],
-];
+const SPOKEN_OPS: Readonly<Record<string, string>> = {
+  over: '>',
+  above: '>',
+  under: '<',
+  below: '<',
+  equals: '=',
+  is: '=',
+  contains: '~',
+};
+
+const SPOKEN_PAIRS: Readonly<Record<string, string>> = {
+  'greater than': '>',
+  'more than': '>',
+  'less than': '<',
+};
+
+/** A clause with its spoken comparisons ("over", "less than", "is") written as symbols. */
+function spokenText(words: readonly Word[]): string {
+  const out: string[] = [];
+  for (let at = 0; at < words.length; at++) {
+    const pair = lookup(SPOKEN_PAIRS, `${words[at].low} ${words.at(at + 1)?.low ?? ''}`);
+    if (pair !== undefined) {
+      out.push(pair);
+      at++;
+    } else {
+      out.push(lookup(SPOKEN_OPS, words[at].low) ?? words[at].raw);
+    }
+  }
+  return out.join(' ');
+}
 
 const COMPARE_OPS: Readonly<Record<string, CompareOp>> = {
   '=': '=',
@@ -121,23 +145,33 @@ const COMPARE_OPS: Readonly<Record<string, CompareOp>> = {
   '~': '~',
 };
 
-const CLAUSE = /^\s*([a-z][a-z0-9_]*)\s*(>=|<=|!=|=|>|<|~)\s*(.+?)\s*$/i;
+const CLAUSE = /^([a-z][a-z0-9_]*)\s*(>=|<=|!=|=|>|<|~)(.*)$/i;
 
-function parseClause(text: string): DebugFilter | null {
-  const spoken = OP_WORDS.reduce((current, [pattern, op]) => current.replace(pattern, op), text);
-  const match = CLAUSE.exec(spoken);
+function parseClause(words: readonly Word[]): DebugFilter | null {
+  const match = CLAUSE.exec(spokenText(words).trim());
   const op = match === null ? undefined : lookup(COMPARE_OPS, match[2]);
-  if (match === null || op === undefined) return null;
-  return { kind: 'where', field: match[1].toLowerCase(), op, value: match[3] };
+  const value = match?.[3].trim() ?? '';
+  if (match === null || op === undefined || value === '') return null;
+  return { kind: 'where', field: match[1].toLowerCase(), op, value };
+}
+
+/** The words of a `where`, cut into clauses at each "and". */
+function clausesOf(words: readonly Word[]): readonly (readonly Word[])[] {
+  const clauses: Word[][] = [[]];
+  for (const word of words) {
+    if (word.low === 'and') clauses.push([]);
+    else clauses[clauses.length - 1].push(word);
+  }
+  return clauses;
 }
 
 /** `where pay>500 and hops<4` and the spoken forms of the same. */
 export function parseWhere(words: readonly Word[]): Parsed<readonly DebugFilter[]> {
-  const clauses = wordsText(words).split(/\s+and\s+/i);
+  const clauses = clausesOf(words);
   const filters = clauses.map(parseClause);
   const bad = clauses.find((_, index) => filters[index] === null);
   if (bad !== undefined)
-    return { ok: false, error: `I can't read “${bad}”. Try a form like pay>500.` };
+    return { ok: false, error: `I can't read “${wordsText(bad)}”. Try a form like pay>500.` };
   return { ok: true, value: filters.filter((filter): filter is DebugFilter => filter !== null) };
 }
 
@@ -210,7 +244,7 @@ function filterAt(words: readonly Word[], at: number, ctx: ParseContext): StepRe
   const marker = markerFilter(words, at, ctx);
   if (marker !== null) return marker;
   if (COMPARE_PATTERN.test(word.low)) {
-    const clause = parseClause(word.low);
+    const clause = parseClause([word]);
     if (clause !== null) return done([clause], at + 1);
   }
   const flag = lookup(FLAG_WORDS, word.low);

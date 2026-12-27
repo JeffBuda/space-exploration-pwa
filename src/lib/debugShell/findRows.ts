@@ -19,10 +19,17 @@ const SEARCH_ORDER: readonly NounId[] = [
   'contracts',
 ];
 
+/** The digits an id ends with ("sys-012" gives "012"), or the whole id when it ends with none. */
+function trailingNumber(id: string): string {
+  let start = id.length;
+  while (start > 0 && /\d/.test(id.charAt(start - 1))) start--;
+  return start === id.length ? id : id.slice(start);
+}
+
 function candidatesOf(rows: readonly DebugRow[]) {
   return rows.map((row) => ({
     value: row.id,
-    keys: [row.id, row.name, /(\d+)$/.exec(row.id)?.[1] ?? row.id],
+    keys: [row.id, row.name, trailingNumber(row.id)],
   }));
 }
 

@@ -14,11 +14,15 @@ export function tokenize(text: string): readonly Word[] {
   return text
     .replace(/\|/g, ' | ')
     .replace(/[?!;,]+/g, ' ')
-    .split(/\s+/)
+    .split(/\s/)
     .map((raw) => raw.replace(/\.+$/, ''))
     .filter((raw) => raw !== '')
     .map((raw) => ({ raw, low: raw.toLowerCase() }));
 }
+
+/** True for the "more" of "more than", which compares a value and does not page. */
+export const isMoreThan = (words: readonly Word[], index: number): boolean =>
+  words[index].low === 'more' && words.at(index + 1)?.low === 'than';
 
 const isStageWord = (word: Word | undefined): boolean =>
   word !== undefined && (lookup(STAGE_WORDS, word.low) !== undefined || word.low === 'where');
