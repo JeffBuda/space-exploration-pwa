@@ -89,6 +89,13 @@ describe('the colony guide', () => {
     expect(tiers.getByText('45 CR/hr')).toBeInTheDocument();
   });
 
+  it('has one button to close it, Got it, rather than a Cancel next to it', async () => {
+    renderColony(colonyControls());
+    await userEvent.click(screen.getByRole('button', { name: 'How mining colonies work' }));
+    expect(within(guide()).queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(within(guide()).getByRole('button', { name: 'Got it' })).toBeInTheDocument();
+  });
+
   it('closes with Got it', async () => {
     renderColony(colonyControls());
     await userEvent.click(screen.getByRole('button', { name: 'How mining colonies work' }));

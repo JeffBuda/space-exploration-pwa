@@ -59,30 +59,30 @@ export function ColonyGuideSheet({ open, onOpenChange, tiers }: ColonyGuideSheet
       variant="adaptive"
       title="How mining colonies work"
       primaryActionLabel="Got it"
+      secondaryActionLabel=""
       onPrimaryAction={() => onOpenChange(false)}
     >
-      <div className="max-h-[55dvh] w-full space-y-3 overflow-y-auto overscroll-contain pr-1">
+      <div className="max-h-[64dvh] w-full space-y-3 overflow-y-auto overscroll-contain pr-1">
         <GuideSection title="The idea">
           <GuideText>
-            Pay {formatWholeNumber(cost)} CR once. The colony then earns you a profit share of the
-            elements mined on this body, paid in Credits every hour. There is no upkeep, and it
-            keeps paying while the app is closed.
+            Pay {formatWholeNumber(cost)} CR once for a profit share of the elements mined here,
+            paid in Credits every hour. There is no upkeep, and it pays while the app is closed.
           </GuideText>
         </GuideSection>
         <GuideSection title="Profit-share tiers">
           <GuideText>
             Your share builds one whole percent at a time, up to {formatWholeNumber(max)}%. Each
-            tier takes {formatWholeNumber(slowdown)}× the time of the one before. Tap to accelerate.
-            Once you hold {formatWholeNumber(min)}%, finish from Colony Status to lock in the share
-            you have earned. Taking off forfeits partial progress; completed tiers are kept.
+            tier takes {formatWholeNumber(slowdown)}× the time of the one before; tap to accelerate.
+            From {formatWholeNumber(min)}%, finish in Colony Status to lock in your share. Taking
+            off forfeits partial progress; completed tiers are kept.
           </GuideText>
           <FactList facts={tierFacts(tiers)} ariaLabel="Tier schedule" />
         </GuideSection>
         <GuideSection title="Toward victory">
           <GuideText>
             You win by logging all {formatWholeNumber(TOTAL_CODEX_ELEMENTS)} elements. Colony income
-            is paid first each hour, so it keeps your Credits above the bankruptcy line, and it pays
-            for the probes and elements that fill your Codex.
+            is paid first each hour, so it keeps your Credits above the bankruptcy line and pays for
+            the probes that fill your Codex.
           </GuideText>
         </GuideSection>
         <GuideSection title="Where the proceeds go">

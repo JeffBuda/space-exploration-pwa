@@ -97,7 +97,9 @@ export default defineConfig({
     ? [['list']]
     : [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   timeout: 30_000,
-  globalTimeout: 10 * 60_000,
+  // CI shards the suite per browser, so a shard fits in 10 minutes; one local run of the whole
+  // suite does not, and the cut-off would report the unfinished tests as failures. 0 = no limit.
+  globalTimeout: process.env.CI ? 10 * 60_000 : 0,
   expect: { timeout: 5_000 },
   use: { ...BASE_USE, baseURL: APP_URL },
   projects: [
