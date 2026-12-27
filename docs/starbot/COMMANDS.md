@@ -231,7 +231,7 @@ same thing; the first is the canonical form.
 | **how do I warp**<br>`howto` | How warping works, for the screen you are on. | — | No. Answers at once. | `how do i warp` · `how to warp` |
 | **how do contracts work**<br>`howto` | How contracts work. | — | No. Answers at once. | `how do i use contracts` · `how do contracts work` |
 | **give me a hint**<br>`advice` | A gentle hint. Asking again makes it more specific. | — | No. Answers at once. | `i'm stuck` · `give me a hint` · `i need a hint` |
-| **what should I do next**<br>`advice` | The next move, named plainly. StarBot never runs it for you. | — | No. Answers at once. | `what should i do next` · `what now` · `what's next` · `what can i do here` |
+| **what should I do next**<br>`advice` | The next move, named plainly. StarBot never runs it for you. | — | No. Answers at once. | `what should i do next` · `what now` · `what's next` · `what can i do here` · `what can we do next` · `what's our next best course of action` · `what do you suggest` · `what would you recommend` · `any suggestions` · `what are our next moves` · `what's the plan` · `make me a plan` |
 
 ## Conversation
 

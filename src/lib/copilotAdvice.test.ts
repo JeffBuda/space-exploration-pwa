@@ -57,6 +57,20 @@ describe('advice phrases', () => {
     ["What's the best next move?", 'next'],
     ['what is the best move', 'next'],
     ['just tell me what to do', 'next'],
+    ['What can we do next?', 'next'],
+    ["What's our next best course of action?", 'next'],
+    ['what is the next best move', 'next'],
+    ['What do you suggest?', 'next'],
+    ['what would you recommend we do', 'next'],
+    ['what would you do?', 'next'],
+    ['Any suggestions?', 'next'],
+    ['got any ideas', 'next'],
+    ['What are our next moves?', 'next'],
+    ['what else can we do', 'next'],
+    ["What's the plan?", 'next'],
+    ['Make me a plan', 'next'],
+    ['give us a game plan', 'next'],
+    ['plan my next few moves', 'next'],
     ["I'm stuck.", 'hint'],
     ['Give me a hint', 'hint'],
     ['can you give me a hint please', 'hint'],
@@ -76,6 +90,15 @@ describe('advice phrases', () => {
 
   it('does not take a command that merely contains the words', () => {
     expect(detectOnboardingCommand('select tesla, give me a hint')).toBeNull();
+  });
+
+  it('leaves route planning and topic questions to their own commands', () => {
+    expect(detectOnboardingCommand('plan a new route')).toBeNull();
+    expect(detectOnboardingCommand('plan a course')).toBeNull();
+    expect(detectOnboardingCommand('any suggestions for contracts?')).not.toEqual({
+      kind: 'advice',
+      ask: 'next',
+    });
   });
 });
 
