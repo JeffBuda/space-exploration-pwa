@@ -270,7 +270,7 @@ function preParserProposal(
   state: GameState,
   contractOrder: ContractListOrder | null
 ): ParsedCopilotProposal | null {
-  const debug = resolveDebugLine(clause, state);
+  const debug = resolveDebugLine(clause);
   if (debug) {
     const audit = preParserAudit(intentIdOf(debug));
     return proposalFromResolution(clause.trim(), debug, state, undefined, undefined, audit);

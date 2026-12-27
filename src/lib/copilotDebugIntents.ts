@@ -1,42 +1,23 @@
 /**
- * Catalog intents of the `debug` commands. Only `copilotDebugParser`, which claims a line that opens
- * with the word `debug`, can reach them, so the classifier never ranks them.
+ * Catalog intent of the `debug` commands. Only `copilotDebugParser`, which claims a line that opens
+ * with the word `debug` or `dbg`, can reach it, so the classifier never ranks it.
  */
-import type { IntentDefinition, SemanticIntentId } from './copilotIntentCatalogContracts';
-import type { DebugCommand } from './copilotDebugTypes';
+import type { IntentDefinition } from './copilotIntentCatalogContracts';
 
-type DebugRow = readonly [
-  id: SemanticIntentId,
-  kind: DebugCommand['kind'],
-  readOnly: boolean,
-  examples: readonly string[],
-];
-
-const DEBUG_ROWS: readonly DebugRow[] = [
-  ['debug_help', 'debug_help', true, ['debug', 'debug help']],
-  [
-    'debug_list_freighters',
-    'debug_freighters',
-    true,
-    ['debug freighters', 'debug list freighters'],
-  ],
-  ['debug_list_colonies', 'debug_colonies', true, ['debug colonies', 'debug list colonies']],
-  [
-    'debug_find_element',
-    'debug_find_element',
-    true,
-    ['debug find iron', 'debug systems with gold'],
-  ],
-  ['debug_move_player', 'debug_move', false, ['debug move sol', 'debug move earth in sol']],
-];
-
-export const DEBUG_INTENTS: readonly IntentDefinition[] = DEBUG_ROWS.map(
-  ([id, commandKind, readOnly, examples]) => ({
-    id,
-    examples,
+export const DEBUG_INTENTS: readonly IntentDefinition[] = [
+  {
+    id: 'debug',
+    examples: [
+      'debug help',
+      'debug ls colonies',
+      'debug find iron',
+      'dbg ls lanes then tail 3',
+      'debug move sol',
+      'debug ls contracts top 1 then move',
+    ],
     aliases: [],
-    readOnly,
-    commandKind,
+    readOnly: false,
+    commandKind: 'debug',
     exactOnly: true,
-  })
-);
+  },
+];

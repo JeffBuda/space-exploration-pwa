@@ -16,6 +16,7 @@ import { CANCEL_WORDS, CONFIRM_WORDS, VERB_PHRASES } from '@/lib/copilotVocabula
 import { parseCopilotCommand } from '@/lib/shipCopilotParser';
 import { REFERENCE_ENTRIES, UNSUPPORTED_PHRASES } from '@/starbot/reference/commandReference';
 import type { ReferenceEntry } from '@/starbot/reference/referenceTypes';
+import '@/test/plugDebugShell';
 import { REFERENCE_STATES } from './referenceStates';
 import { renderCommandReference } from './renderCommandReference';
 

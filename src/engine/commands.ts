@@ -43,7 +43,7 @@ export const COMMANDS = {
     args: ['destinationHasSpaceport'],
     pybot: 'acknowledge_toll',
   },
-  NOTE_CREATE: { callers: ['ui'], risk: 'internal', args: ['title', 'body'] },
+  NOTE_CREATE: { callers: ['ui', 'starbot'], risk: 'internal', args: ['title', 'body'] },
   NOTE_UPDATE: { callers: ['ui'], risk: 'internal', args: ['id', 'patch'] },
   NOTE_DELETE: { callers: ['ui'], risk: 'internal', args: ['id'] },
   HACK_BOT_ARM: {
