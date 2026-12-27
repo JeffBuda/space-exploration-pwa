@@ -1,7 +1,6 @@
 {
   "defaultSeconds": 0.4,
   "files": {
-    "src/pybot/reference/acceptance.test.ts": 219.6,
     "src/test/starbot/commandReference.test.ts": 125.2,
     "src/pybot/vm/random/randomOracle.test.ts": 74.3,
     "src/engine/contractsAndLoans.fuzz.test.ts": 58.4,
