@@ -20,9 +20,7 @@ const node = (id: string, x: number, overrides: Partial<StarNode> = {}): StarNod
   isDiscovered: true,
   hasSpaceport: id === 'sol',
   isFrontier: false,
-  safety: 'Safe',
   bodyCount: 2,
-  resourceHints: ['He'],
   ...overrides,
 });
 

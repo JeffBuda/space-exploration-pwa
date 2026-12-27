@@ -40,7 +40,7 @@ const FILTERS = [
   '- Place: in sol · at kepler · within 3 hops of sol · from sol · to tesla',
   '- Element: with iron · with Au',
   '- State words: scanned, unscanned, revealed, hidden, visited, pirated, hacked, docked, flying, active, building, listed, unlocked',
-  '- Compare: where pay>500 · pay>=500 and hops<4 · safety=unsafe · name~kepler',
+  '- Compare: where pay>500 · pay>=500 and hops<4 · port=yes · name~kepler',
   '- Text: named kep · grep gold',
 ].join('\n');
 

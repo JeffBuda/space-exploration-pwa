@@ -56,7 +56,6 @@ describe('system overview', () => {
     const rows = cardRows("What's in Kepler-186?", state);
     expect(rows).toContainEqual(expect.objectContaining({ label: 'Bodies' }));
     expect(rows).not.toContainEqual({ label: 'Bodies', value: UNKNOWN });
-    expect(rows).toContainEqual({ label: 'Spectral hints', value: UNKNOWN });
     expect(rows).toContainEqual({ label: 'Minerals (scanned)', value: UNKNOWN });
   });
 
@@ -133,8 +132,6 @@ describe('body details', () => {
             parentBodyId: null,
             kind: 'planet',
             name: 'Lunar Base',
-            safety: 'Safe',
-            resourceHints: ['Au'],
             minableElements: ['Au'],
           },
         ],
@@ -289,8 +286,6 @@ describe('questions that name nothing the player knows', () => {
             parentBodyId: null,
             kind: 'planet' as const,
             name: 'Earth',
-            safety: 'Safe' as const,
-            resourceHints: [],
             minableElements: [],
           },
         ],

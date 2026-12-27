@@ -106,8 +106,6 @@ export interface CelestialBody {
   type: 'star' | 'planet' | 'moon';
   /** Parent planet id for moons; null/undefined for planets. */
   parentBodyId?: string | null;
-  safety: 'safe' | 'unsafe';
-  preScanHints: string[]; // element symbols likely minable here
   scanned: boolean;
   minableElements: { symbol: string; extractionDuration: number }[];
 }

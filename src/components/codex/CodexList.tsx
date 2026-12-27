@@ -9,7 +9,6 @@ export interface CodexListProps {
 
 const TONE: Record<CodexEntry['status'], StatusTone> = {
   discovered: 'success',
-  hinted: 'caution',
   unknown: 'neutral',
 };
 

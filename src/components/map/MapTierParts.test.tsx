@@ -99,9 +99,7 @@ const SOL: StarNode = {
   isDiscovered: true,
   hasSpaceport: true,
   isFrontier: false,
-  safety: 'Safe',
   bodyCount: 4,
-  resourceHints: [],
 };
 
 function planned(unitPx: number): PlannedSystem {
@@ -191,11 +189,11 @@ describe('Tier 3 system: SystemOrbits', () => {
     expect(huge.body / small.body).toBeLessThanOrEqual(1.5 / 0.5 + 0.001);
   });
 
-  it('rims an unsafe scanned body red and draws surface art only when detailed', () => {
+  it('rims every body in the primary colour', () => {
     renderOrbits(1, true);
     const rim = (id: string) =>
       screen.getByTestId(`map-body-${id}`).querySelector(':scope > circle:last-of-type');
-    expect(rim('sol-b')?.getAttribute('stroke')).toBe('hsl(var(--destructive))');
+    expect(rim('sol-b')?.getAttribute('stroke')).toBe('hsl(var(--primary))');
     expect(rim('sol-a')?.getAttribute('stroke')).toBe('hsl(var(--primary))');
   });
 
@@ -217,7 +215,6 @@ describe('MapBodySphere', () => {
             bodyId="b1"
             isMoon={isMoon}
             radiusPx={10}
-            rim="red"
             detailed={false}
           />
         </svg>
@@ -234,14 +231,7 @@ describe('MapBodySphere', () => {
     const html = () => {
       const { container, unmount } = render(
         <svg>
-          <MapBodySphere
-            originalSeed="s"
-            bodyId="b"
-            isMoon={false}
-            radiusPx={10}
-            rim="x"
-            detailed
-          />
+          <MapBodySphere originalSeed="s" bodyId="b" isMoon={false} radiusPx={10} detailed />
         </svg>
       );
       const out = container.innerHTML
@@ -255,11 +245,10 @@ describe('MapBodySphere', () => {
 });
 
 describe('Tier 4 deep: MapReadoutText', () => {
-  it('writes the title, a red warning and the element rows at a fixed size', () => {
+  it('writes the title and the element rows at a fixed size', () => {
     const body = bodyDetail({
       id: 'x',
       name: 'Brine',
-      unsafe: true,
       elements: richSystem('s').bodies[0].elements,
     });
     render(
@@ -270,7 +259,6 @@ describe('Tier 4 deep: MapReadoutText', () => {
     const root = screen.getByTestId('r');
     expect(root).toHaveAttribute('font-size', '11.5');
     expect(screen.getByText('Brine')).toBeInTheDocument();
-    expect(screen.getByText('⚠ Unsafe')).toHaveAttribute('fill', 'hsl(var(--destructive))');
     expect(root.querySelectorAll('[data-knowledge]')).toHaveLength(3);
   });
 

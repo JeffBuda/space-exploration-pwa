@@ -8,7 +8,14 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { settleLayout } from './helpers/settle';
-import { N1, PHASE_SCENARIOS, SAFE, baseSeed, bodyFocus, hubSeed } from './helpers/phaseScenarios';
+import {
+  N1,
+  PHASE_SCENARIOS,
+  SOL_BODY,
+  baseSeed,
+  bodyFocus,
+  hubSeed,
+} from './helpers/phaseScenarios';
 import { cycleDurationForRarity, getElementBySymbol } from '../../src/lib/game';
 import { INITIAL_KNOWN_IDS, getKnownIdsAfterScan, nodeName } from './helpers/universe';
 import { badgeSeed } from './helpers/badgeScenario';
@@ -102,7 +109,7 @@ test.describe('Begin Transit leaves wherever the ship is', () => {
       phase: 'LANDED_MINING',
       state: baseSeed({
         gamePhase: 'LANDED_MINING',
-        miningElement: SAFE.minableElements[0] ?? null,
+        miningElement: SOL_BODY.minableElements[0] ?? null,
         ...bodyFocus,
       }),
     },
@@ -226,9 +233,9 @@ test.describe('one highlighted button per state', () => {
 
 test.describe('winning the game from the desktop deck', () => {
   test('the last element mined ends the run on the CODEX COMPLETE screen', async ({ page }) => {
-    const symbol = SAFE.minableElements[0];
+    const symbol = SOL_BODY.minableElements[0];
     const element = symbol ? getElementBySymbol(symbol) : undefined;
-    if (!symbol || !element) throw new Error('the Safe body has no minable element');
+    if (!symbol || !element) throw new Error('the Sol body has no minable element');
     await open(
       page,
       baseSeed({

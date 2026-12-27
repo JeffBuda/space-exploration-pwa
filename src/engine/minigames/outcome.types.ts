@@ -13,11 +13,6 @@ export type Effect =
   | { readonly kind: 'RETURN_TO'; readonly phase: GamePhase }
   | { readonly kind: 'MILESTONE'; readonly counter: OutcomeCounter }
   | { readonly kind: 'ENERGY'; readonly delta: number }
-  /** Energy by the safety of the body the ship is at (a Safe body when none is selected). */
-  | {
-      readonly kind: 'ENERGY_BY_SAFETY';
-      readonly delta: Readonly<Record<'Safe' | 'Unsafe', number>>;
-    }
   /** The ship starts mining the first minable element of the body it is on, when none is chosen. */
   | { readonly kind: 'DEFAULT_MINING_ELEMENT' }
   /** The body the ship is orbiting counts as scanned, revealing its minable elements. */

@@ -57,8 +57,7 @@ function bodyDetail(body: CelestialBody, state: GameState): MapBodyDetail {
     kind: body.kind,
     parentBodyId: body.parentBodyId,
     scanned,
-    unsafe: scanned && body.safety === 'Unsafe',
-    elements: readoutOf(scanned ? body.minableElements : body.resourceHints, state),
+    elements: readoutOf(scanned ? body.minableElements : [], state),
     colony: bodyColony(state, body.id),
   };
 }
@@ -89,7 +88,6 @@ function systemDetail(systemId: string, state: GameState): MapSystemDetail {
   return {
     systemId,
     bodies: bodies.map((body) => bodyDetail(body, state)),
-    hasMineable: bodies.some((body) => body.resourceHints.length > 0),
     port: node?.hasSpaceport ? portDetail(systemId, state) : null,
   };
 }

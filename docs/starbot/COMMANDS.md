@@ -214,7 +214,7 @@ same thing; the first is the canonical form.
 | **space base**<br>`inspect` | Whether the system has a space base. | — | No. Answers at once. | `is there a space base here` · `is there a space base at Sol` · `is there a base at Sol` |
 | **contracts of a system**<br>`inspect` | How many jobs a visited system has posted. | — | No. Answers at once. | `what contracts are available at Kepler-186` |
 | **market of a system**<br>`inspect` | How many elements the port of a visited system quotes. | — | No. Answers at once. | `what elements are for sale` · `what elements are for sale here` · `what elements are for sale at Sol` |
-| **inspect a body**<br>`body_info` | A planet or moon: its kind and, once scanned, its safety and minables. | — | No. Answers at once. | `inspect Earth` · `info on Earth` · `tell me about Earth` |
+| **inspect a body**<br>`body_info` | A planet or moon: its kind and, once scanned, its minables. | — | No. Answers at once. | `inspect Earth` · `info on Earth` · `tell me about Earth` |
 | **inspect a located body**<br>`body_info` | A body named with its system ("Hawking c-1 in Hawking") resolves inside that revealed system. | — | No. Answers at once. | `tell me about Hawking c-1 in Hawking` |
 
 ## Questions and advice

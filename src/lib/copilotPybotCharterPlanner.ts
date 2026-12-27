@@ -60,12 +60,6 @@ function describeOrdersChange(
   if (change.bodyFilter !== undefined) {
     parts.push(after.bodyFilter === 'PLANETS_ONLY' ? 'planets only' : 'all bodies');
   }
-  if (change.stopOnSafeBody !== undefined) {
-    parts.push(`stop on safe body ${after.stopOnSafeBody ? 'on' : 'off'}`);
-  }
-  if (change.stopOnUnsafeBody !== undefined) {
-    parts.push(`stop on unsafe body ${after.stopOnUnsafeBody ? 'on' : 'off'}`);
-  }
   if (change.allowMinigameD100 !== undefined) {
     parts.push(`d100 assist ${after.allowMinigameD100 ? 'on' : 'off'}`);
   }

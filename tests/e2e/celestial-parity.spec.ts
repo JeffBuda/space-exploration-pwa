@@ -7,8 +7,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import {
-  SAFE,
-  SAFE_BODY_SPEC as SPEC,
+  SOL_BODY,
+  SOL_BODY_SPEC as SPEC,
   SOL_STAR_SPEC as STAR,
   SCAN_RUN,
   baseSeed,
@@ -38,7 +38,7 @@ test('the same body keeps its palette and rings across hub, orbiting, scan and m
   const star = page.getByTestId('orbit-star');
   await expect(star).toHaveAttribute('data-spectral-class', STAR.spectralClass);
   await expect(star).toHaveAttribute('data-star-color', STAR.color);
-  await expect(page.getByTestId(`map-body-${SAFE.id}`)).toHaveAttribute(
+  await expect(page.getByTestId(`map-body-${SOL_BODY.id}`)).toHaveAttribute(
     'data-ring-count',
     String(SPEC.ringCount)
   );
@@ -69,7 +69,7 @@ test('the same body keeps its palette and rings across hub, orbiting, scan and m
     state: baseSeed({
       gamePhase: 'MINIGAME',
       minigames: SCAN_RUN,
-      selectedBodyId: SAFE.id,
+      selectedBodyId: SOL_BODY.id,
       currentLocationId: 'sol',
     }),
     lastTimestampMs: Date.now(),
@@ -85,7 +85,7 @@ test('the same body keeps its palette and rings across hub, orbiting, scan and m
   await seedGameRun(page, {
     state: baseSeed({
       gamePhase: 'LANDED_MINING',
-      miningElement: SAFE.minableElements[0] ?? null,
+      miningElement: SOL_BODY.minableElements[0] ?? null,
       ...bodyFocus,
     }),
     lastTimestampMs: Date.now(),

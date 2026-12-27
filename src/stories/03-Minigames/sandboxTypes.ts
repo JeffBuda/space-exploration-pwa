@@ -6,5 +6,4 @@ export type SandboxArgs = Readonly<Record<string, number | string>>;
 export interface SandboxStoryOptions {
   readonly course?: Course;
   readonly bodyName?: string;
-  readonly safety?: 'Safe' | 'Unsafe';
 }

@@ -26,8 +26,6 @@ function body(id: string, name: string, systemId: string): CelestialBody {
     parentBodyId: null,
     kind: 'planet',
     name,
-    safety: 'Safe',
-    resourceHints: ['Fe'],
     minableElements: ['Fe'],
   };
 }

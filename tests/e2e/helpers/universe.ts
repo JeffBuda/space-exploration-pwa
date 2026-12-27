@@ -59,21 +59,21 @@ export const SOL_NEIGHBOR_IDS: readonly string[] = getDirectNeighborIds(
   UAT_UNIVERSE.universeEdges
 );
 
-/** First Sol body that is Safe and has at least one minable element. */
+/** First Sol body with at least one minable element. */
 export function getSafeSolBody(): CelestialBody {
   const bodies = UAT_UNIVERSE.universeBodies.sol ?? [];
-  const body = bodies.find((b) => b.safety === 'Safe' && b.minableElements.length > 0);
-  if (!body) throw new Error('generated Sol has no Safe minable body');
+  const body = bodies.find((b) => b.minableElements.length > 0);
+  if (!body) throw new Error('generated Sol has no minable body');
   return body;
 }
 
-/** First Unsafe body anywhere in the generated sector, with its system id. */
-export function getUnsafeBody(): { systemId: string; body: CelestialBody } {
+/** First body outside Sol with at least one minable element, with its system id. */
+export function getFarBody(): { systemId: string; body: CelestialBody } {
   for (const [systemId, bodies] of Object.entries(UAT_UNIVERSE.universeBodies)) {
-    const body = bodies.find((b) => b.safety === 'Unsafe');
+    const body = systemId === 'sol' ? undefined : bodies.find((b) => b.minableElements.length > 0);
     if (body) return { systemId, body };
   }
-  throw new Error('generated sector has no Unsafe body');
+  throw new Error('generated sector has no minable body outside Sol');
 }
 
 /** First direct neighbor of Sol (deterministic). */

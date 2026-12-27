@@ -72,10 +72,7 @@ function cargoOf(state: GameState, symbol: string): number {
 
 function safeBodyId(state: GameState): string {
   const bodies = lookup(state.universeBodies, state.currentLocationId) ?? [];
-  return must(
-    bodies.find((body) => body.safety === 'Safe'),
-    'a safe body in this system'
-  ).id;
+  return must(bodies.at(0), 'a safe body in this system').id;
 }
 
 function firstPirateFreeNeighbour(state: GameState): string {

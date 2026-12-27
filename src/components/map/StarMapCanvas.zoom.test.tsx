@@ -16,9 +16,7 @@ const node = (id: string, x: number, extra: Partial<StarNode> = {}): StarNode =>
   isDiscovered: true,
   hasSpaceport: false,
   isFrontier: false,
-  safety: 'Safe',
   bodyCount: 1,
-  resourceHints: [],
   ...extra,
 });
 

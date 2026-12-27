@@ -22,7 +22,6 @@ function setup() {
       dispatch={dispatch}
       frames={frames}
       bodyName=""
-      safety="Safe"
     />
   );
   const play = (count: number, from = 0) =>

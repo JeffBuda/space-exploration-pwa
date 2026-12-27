@@ -56,11 +56,10 @@ describe('starmap', () => {
       });
     });
 
-    it('all systems have bodyCount and resourceHints', () => {
+    it('all systems have a bodyCount', () => {
       STAR_CLUSTER.forEach((sys) => {
         expect(typeof sys.bodyCount).toBe('number');
         expect(sys.bodyCount).toBeGreaterThanOrEqual(0);
-        expect(Array.isArray(sys.resourceHints)).toBe(true);
       });
     });
   });
@@ -215,7 +214,6 @@ describe('starmap', () => {
         status: 'discovered',
         hasSpaceport: false,
         bodyCount: 3,
-        resourceHints: ['H', 'He'],
       };
       expect(node.id).toBe('test');
     });

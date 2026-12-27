@@ -7,7 +7,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
 import { minimizePhaseSheet, showStarMap } from './helpers/drawer';
-import { N1, PHASE_SCENARIOS, SAFE, baseSeed, hubSeed } from './helpers/phaseScenarios';
+import { N1, PHASE_SCENARIOS, SOL_BODY, baseSeed, hubSeed } from './helpers/phaseScenarios';
 import { panIntoView, zoomOutToSector } from './helpers/mapView';
 
 const routed = baseSeed({ ...hubSeed, activeRoute: [N1] });
@@ -37,7 +37,7 @@ test.describe('Inspect-first selection at a star system hub', () => {
   }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
     const dock = page.getByTestId('screen-action-dock');
-    const body = page.getByRole('button', { name: `Inspect ${SAFE.name}`, exact: true });
+    const body = page.getByRole('button', { name: `Inspect ${SOL_BODY.name}`, exact: true });
     await panIntoView(page, body);
     await body.click();
     await expect(dock.getByTestId('body-info-card')).toBeVisible();

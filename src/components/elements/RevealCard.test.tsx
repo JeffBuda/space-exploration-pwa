@@ -17,7 +17,6 @@ const props: RevealCardProps = {
     { symbol: 'Fe', atomicNumber: 26, discovered: true },
     { symbol: 'Co', atomicNumber: 27, discovered: false },
   ],
-  hint: 'Next hint: Co at Compton · 4 EN',
 };
 
 describe('RevealCard', () => {
@@ -33,13 +32,6 @@ describe('RevealCard', () => {
     const row = screen.getByRole('list', { name: 'Nearby elements' });
     expect(within(row).getAllByRole('listitem')).toHaveLength(3);
     expect(within(row).getByTitle('Not found yet')).toHaveTextContent('Co');
-  });
-
-  it('shows the hint line only when there is one', () => {
-    const { rerender } = render(<RevealCard {...props} />);
-    expect(screen.getByText('Next hint: Co at Compton · 4 EN')).toBeInTheDocument();
-    rerender(<RevealCard {...props} hint={null} />);
-    expect(screen.queryByText(/Next hint/)).not.toBeInTheDocument();
   });
 
   it('calls an f-block element f-block, not a group', () => {

@@ -3,6 +3,8 @@ import { createInitialGameState } from './gameStateMachine';
 import { gameReducer } from '@/game/gameReducer';
 import type { GameAction, GameState } from './gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from './constants';
+import { marketAt } from './portMarkets';
+import { getElementBySymbol } from '@/lib/game';
 import { portQuote } from '@/test/portQuote';
 import { mineUnits } from '@/test/mineUnits';
 
@@ -43,21 +45,24 @@ describe('lastDiscovery', () => {
   });
 
   it('is set by a market buy of a new element, but not by a sell', () => {
-    const market = base({ gamePhase: 'SPACEPORT_MARKET', credits: 1_000_000, cargo: { Au: 2 } });
+    const open = base({ gamePhase: 'SPACEPORT_MARKET', credits: 1_000_000 });
+    const symbol = Object.keys(marketAt(open.portMarkets, open.currentLocationId).prices)[0];
+    const atomicNumber = getElementBySymbol(symbol)?.atomicNumber ?? 0;
+    const market = { ...open, cargo: { [symbol]: 2 } };
     expect(
-      gameReducer(market, buy(79, 'Au', portQuote(market, 'Au', 'BUY'))).lastDiscovery
+      gameReducer(market, buy(atomicNumber, symbol, portQuote(market, symbol, 'BUY'))).lastDiscovery
     ).toMatchObject({
-      symbol: 'Au',
+      symbol,
       source: 'MARKET',
     });
     const sell: GameAction = {
       type: 'EXECUTE_TRADE',
       payload: {
         direction: 'SELL',
-        symbol: 'Au',
+        symbol,
         quantity: 1,
-        price: portQuote(market, 'Au', 'SELL'),
-        atomicNumber: 79,
+        price: portQuote(market, symbol, 'SELL'),
+        atomicNumber,
       },
     };
     expect(gameReducer(market, sell).lastDiscovery).toBeNull();

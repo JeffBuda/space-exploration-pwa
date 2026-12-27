@@ -15,9 +15,7 @@ const node = (id: string, x: number, extra: Partial<StarNode> = {}): StarNode =>
   isDiscovered: true,
   hasSpaceport: false,
   isFrontier: false,
-  safety: 'Safe',
   bodyCount: 3,
-  resourceHints: [],
   ...extra,
 });
 
@@ -206,18 +204,12 @@ describe('Star Map deep tier', () => {
 });
 
 describe('Star Map cues', () => {
-  it('fades a scanned system with nothing to mine, and marks unscanned systems as needing a scan', () => {
-    const barren = starMapDetail([
+  it('marks unscanned systems as needing a scan', () => {
+    const detail = starMapDetail([
       richSystem('sol'),
-      systemDetail('near', [bodyDetail({ id: 'n1' })], { hasMineable: false }),
+      systemDetail('near', [bodyDetail({ id: 'n1' })]),
     ]);
-    renderMap(barren);
-    expect(screen.getByRole('button', { name: /^NEAR/ }).classList.contains('opacity-40')).toBe(
-      true
-    );
-    expect(screen.getByRole('button', { name: /^SOL/ }).classList.contains('opacity-40')).toBe(
-      false
-    );
+    renderMap(detail);
     const ring = (name: string) =>
       screen.getByRole('button', { name }).querySelectorAll('circle[stroke-dasharray="3 2"]');
     expect(ring('FOG')).toHaveLength(1);
@@ -263,10 +255,7 @@ describe.each(['sector', 'nav', 'system', 'deep'] as const)(
     beforeEach(() => {
       renderMap(
         starMapDetail(
-          [
-            richSystem('sol'),
-            systemDetail('near', [bodyDetail({ id: 'n1' })], { hasMineable: false }),
-          ],
+          [richSystem('sol'), systemDetail('near', [bodyDetail({ id: 'n1' })])],
           ['sol-near']
         ),
         ['sol-near']
@@ -275,7 +264,7 @@ describe.each(['sector', 'nav', 'system', 'deep'] as const)(
       recenterShip();
     });
 
-    it('keeps the spaceport diamond, the needs-scan ring and the barren fade', () => {
+    it('keeps the spaceport diamond and the needs-scan ring', () => {
       expect(
         screen
           .getByRole('button', { name: /^SOL/ })
@@ -286,7 +275,6 @@ describe.each(['sector', 'nav', 'system', 'deep'] as const)(
           .getByRole('button', { name: /^FOG/ })
           .querySelectorAll('circle[stroke-dasharray="3 2"]')
       ).toHaveLength(1);
-      expect(screen.getByRole('button', { name: /^NEAR/ })).toHaveClass('opacity-40');
     });
 
     it('draws the contract lane with its halo and the pirate lane with its badge', () => {

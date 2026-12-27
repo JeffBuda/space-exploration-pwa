@@ -6,15 +6,11 @@ import { PillGroup } from '@/components/elements/InputControls';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { useCodexViewport } from '@/hooks/useCodexViewport';
-import { codexEntries, type CodexEntry, type CodexHint } from '@/lib/codexView';
+import { codexEntries, type CodexEntry } from '@/lib/codexView';
 
 interface ElementCodexProps {
   /** Atomic numbers discovered so far, live from the reducer. */
   discoveredElementIds: readonly number[];
-  /** Undiscovered atomic numbers that a revealed system hints at. */
-  hintedElementIds?: readonly number[];
-  /** For each hinted element, the cheapest revealed system that hints at it. */
-  hintSources?: Readonly<Record<number, CodexHint>>;
 }
 
 type CodexLayout = 'table' | 'list';
@@ -46,17 +42,10 @@ function CodexSummary({ count }: { count: number }) {
 
 /**
  * ElementCodex — the 118-element Codex as a zoomable table or a list, with a detail sheet per
- * element. The Elements sub-tab of Missions shows it; "Where next?" lives in the Next sub-tab.
+ * element. The Elements sub-tab of Missions shows it.
  */
-export function ElementCodex({
-  discoveredElementIds,
-  hintedElementIds = [],
-  hintSources,
-}: ElementCodexProps) {
-  const entries = useMemo(
-    () => codexEntries(discoveredElementIds, hintedElementIds, hintSources),
-    [discoveredElementIds, hintedElementIds, hintSources]
-  );
+export function ElementCodex({ discoveredElementIds }: ElementCodexProps) {
+  const entries = useMemo(() => codexEntries(discoveredElementIds), [discoveredElementIds]);
   const viewport = useCodexViewport();
   const [layout, setLayout] = useState<CodexLayout>('table');
   const [selected, setSelected] = useState<CodexEntry | null>(null);

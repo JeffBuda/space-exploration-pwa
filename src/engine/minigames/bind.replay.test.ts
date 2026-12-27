@@ -20,14 +20,14 @@ describe('binding.replayTo and simRevision', () => {
   });
 
   it('replays under the setup it is given', () => {
-    const key = 'bind-replay::MINING_PROBE_LANDER::b|Unsafe|moon::1';
-    const setup = { course: { kind: 'moon', safety: 'Unsafe' } };
+    const key = 'bind-replay::MINING_PROBE_LANDER::b|moon::1';
+    const setup = { course: { kind: 'moon' } };
     const log = LANDER_BINDING.solve(key, setup);
     expect(LANDER_BINDING.replayTo(key, log, setup, log.steps).won).toBe(true);
   });
 
-  it('the jammer is at sim revision 2 (amplitude replaced period); the lander is still at 1', () => {
+  it('pins the sim revision of the jammer and of the lander at 2', () => {
     expect(SIGNAL_JAMMER_BINDING.simRevision).toBe(2);
-    expect(LANDER_BINDING.simRevision).toBe(1);
+    expect(LANDER_BINDING.simRevision).toBe(2);
   });
 });

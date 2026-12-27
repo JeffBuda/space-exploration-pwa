@@ -26,7 +26,6 @@ function setup() {
       dispatch={dispatch}
       frames={frames}
       bodyName=""
-      safety="Safe"
     />
   );
   let clock = 0;
@@ -84,7 +83,6 @@ describe('Soldiering on the host', () => {
     const descriptor = SOLDIERING_CIRCUIT_UI.useInstructionsFor({
       runKey: RUN_KEY,
       bodyName: '',
-      safety: 'Safe',
       stakes: '',
     });
     expect(descriptor.title).toBe('Soldiering Circuit');

@@ -3,7 +3,7 @@
  * - Static Check passes for every built-in preset & blank custom script
  * - Full 1:1 AutoBot Survey Charter behavioral parity (all 4 objectives, all 8 standing orders,
  *   pirate-lane avoidance, transit credit expense guard, energy reserve hold, port sub-screen hold,
- *   manual-helm pause, opt-in d100 assist, stop-on-safe/unsafe body, auto-completion)
+ *   manual-helm pause, opt-in d100 assist, auto-completion)
  * - In-place built-in editing, modified detection, Reset to Default, clone, and custom creation
  */
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -282,26 +282,6 @@ describe('AutoBot Survey Charter — 1:1 behavioral parity in the PyBot VM', () 
     expect(afterPirateCheck.pybot.mode).toBe('PAUSED');
     expect(readScriptStatusFromMemory(afterPirateCheck.pybot.memory).statusReason).toContain(
       'pirated lane'
-    );
-  });
-
-  it('triggers stop_on_safe_body immediately when a safe body is newly scanned', () => {
-    const base = started({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 100 });
-    const safeBody = (base.universeBodies[base.currentLocationId] ?? []).find(
-      (b) => b.safety === 'Safe'
-    );
-    expect(safeBody).toBeDefined();
-    const charter = activateCharter(
-      { ...base, scannedBodyIds: safeBody ? [safeBody.id] : [] },
-      {
-        objective: 'SURVEY_SYSTEMS',
-        orders: { stopOnSafeBody: true, scanBodies: true },
-      }
-    );
-    const after = runOneStep(charter);
-    expect(after.pybot.mode).toBe('PAUSED');
-    expect(readScriptStatusFromMemory(after.pybot.memory).statusReason).toContain(
-      'Stop rule triggered: safe body'
     );
   });
 

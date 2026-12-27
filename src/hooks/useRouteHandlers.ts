@@ -27,9 +27,7 @@ function resolveMapNode(currentLocationId: string, nodes: Record<string, StarNod
       isDiscovered: true,
       hasSpaceport: false,
       isFrontier: false,
-      safety: 'Safe',
       bodyCount: 0,
-      resourceHints: [],
     }
   );
 }

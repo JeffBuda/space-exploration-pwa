@@ -15,7 +15,6 @@ describe('Core Ignition in the shell registry', () => {
         runKey="container::core-ignition::registry"
         dispatch={vi.fn<GameDispatch>()}
         bodyName=""
-        safety="Safe"
       />
     );
     expect(await screen.findByText('MK-IV Tokamak')).toBeInTheDocument();

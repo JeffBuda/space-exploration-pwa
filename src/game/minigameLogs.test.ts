@@ -29,8 +29,8 @@ function memoryStore(): MinigameLogStore & { rows: Record<string, StoredAttempt[
   };
 }
 
-const LANDER_KEY = 'seed::MINING_PROBE_LANDER::b|Unsafe|moon::1';
-const LANDER_SETUP = { course: { kind: 'moon', safety: 'Unsafe' } };
+const LANDER_KEY = 'seed::MINING_PROBE_LANDER::b|moon::1';
+const LANDER_SETUP = { course: { kind: 'moon' } };
 
 describe('the minigame log sink', () => {
   it('files a finished attempt under its game, with the mode and the time', async () => {

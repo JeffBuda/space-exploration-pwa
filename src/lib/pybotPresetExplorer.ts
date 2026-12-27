@@ -6,7 +6,6 @@ export const FULL_CODEX_EXPLORER_SOURCE = `# Full Codex Explorer (PlayKit / PyBo
 # Explores revealed systems, mines undiscovered elements, sells cargo, and buys missing elements.
 # Active minigames are resolved automatically by the host via the d100 roll.
 from pybot.v1 import (
-    Safety,
     acknowledge_toll,
     back_to_system,
     buy,
@@ -150,7 +149,7 @@ def main():
         if not body.scanned and "scan_body" in legal:
             memory["_status"] = "Scanning " + body.name
             return scan_body(body.id)
-        if body.safety == Safety.SAFE and ship.cargo_used < cargo_target and "land" in legal:
+        if ship.cargo_used < cargo_target and "land" in legal:
             memory["_status"] = "Landing on " + body.name
             return land()
         if "back_to_system" in legal:

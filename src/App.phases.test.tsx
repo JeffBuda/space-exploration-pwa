@@ -37,14 +37,14 @@ const dispatch = vi.fn<(action: GameAction) => void>();
 
 const BASE = withTutorialOff(createInitialGameState('test-seed'));
 const SOL_BODIES = BASE.universeBodies.sol ?? [];
-const SAFE_BODY = SOL_BODIES.find((b) => b.safety === 'Safe' && b.minableElements.length > 0);
+const MINEABLE_BODY = SOL_BODIES.find((b) => b.minableElements.length > 0);
 
 function need<T>(value: T | undefined, what: string): T {
   if (value === undefined) throw new Error(`fixture missing: ${what}`);
   return value;
 }
 
-const safeBody: CelestialBody = need(SAFE_BODY, 'safe Sol body');
+const mineableBody: CelestialBody = need(MINEABLE_BODY, 'mineable Sol body');
 
 /** Game chunks load on first use; loading them up front keeps the first cold Suspense retry out of the specs. */
 beforeAll(async () => {
@@ -224,43 +224,41 @@ describe('STAR_SYSTEM_HUB', () => {
 
   it('tapping a body on the map only picks it; Scan <body> then starts the scan run', async () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
-    await userEvent.click(screen.getByRole('button', { name: `Inspect ${safeBody.name}` }));
+    await userEvent.click(screen.getByRole('button', { name: `Inspect ${mineableBody.name}` }));
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
     const card = within(dock()).getByTestId('body-info-card');
-    expect(card).toHaveTextContent(safeBody.name);
-    const go = dockButton(`Scan ${safeBody.name}`);
+    expect(card).toHaveTextContent(mineableBody.name);
+    const go = dockButton(`Scan ${mineableBody.name}`);
     expect(go.className).toContain('bg-primary');
     expect(dockButton(/Back to Spaceport/).className).toContain('bg-secondary');
     await userEvent.click(go);
     expect(dispatch).toHaveBeenCalledWith({
       type: 'START_OR_ADVANCE_SCAN',
-      payload: { bodyId: safeBody.id },
+      payload: { bodyId: mineableBody.id },
     });
   });
 
-  it('hides Safe/Unsafe tags until scanned, then reveals them and the minable resources', async () => {
+  it('hides the minable resources until the body is scanned', async () => {
     renderPhase('STAR_SYSTEM_HUB', {
       scannedBodyIds: [],
       scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
     });
-    await userEvent.click(screen.getByRole('button', { name: `Inspect ${safeBody.name}` }));
+    await userEvent.click(screen.getByRole('button', { name: `Inspect ${mineableBody.name}` }));
     const card = within(dock()).getByTestId('body-info-card');
     expect(card).toHaveTextContent('Unscanned');
-    expect(card).toHaveTextContent('Spectral hints');
-    expect(screen.queryByText('Safe')).not.toBeInTheDocument();
-    expect(screen.queryByText('Unsafe')).not.toBeInTheDocument();
+    expect(card).not.toHaveTextContent('Resources');
+    for (const symbol of mineableBody.minableElements) expect(card).not.toHaveTextContent(symbol);
   });
 
-  it('shows the safety tag and full resource list for a scanned body', async () => {
+  it('shows the full resource list for a scanned body', async () => {
     renderPhase('STAR_SYSTEM_HUB', {
-      scannedBodyIds: [safeBody.id],
+      scannedBodyIds: [mineableBody.id],
       scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
     });
-    await userEvent.click(screen.getByRole('button', { name: `Inspect ${safeBody.name}` }));
+    await userEvent.click(screen.getByRole('button', { name: `Inspect ${mineableBody.name}` }));
     const card = within(dock()).getByTestId('body-info-card');
-    expect(card).toHaveTextContent('Safe');
     expect(card).toHaveTextContent('Resources');
-    for (const symbol of safeBody.minableElements) expect(card).toHaveTextContent(symbol);
+    for (const symbol of mineableBody.minableElements) expect(card).toHaveTextContent(symbol);
   });
 
   it('tapping the ship’s own system in Edit zooms to its orbits and plots nothing', async () => {
@@ -352,7 +350,7 @@ describe('Map course controls', () => {
   });
 
   it('in orbit the sheet holds the dock, the map keeps the route and warp is not offered', async () => {
-    renderPhase('ORBITING_BODY', { ...plottedCourse, selectedBodyId: safeBody.id });
+    renderPhase('ORBITING_BODY', { ...plottedCourse, selectedBodyId: mineableBody.id });
     expect(screen.getByTestId('phase-sheet')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Begin Transit' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^Route to/ }));
@@ -501,24 +499,24 @@ describe('Top HUD stats', () => {
   });
 
   it('names the system and the body while orbiting it', () => {
-    renderPhase('ORBITING_BODY', { selectedBodyId: safeBody.id });
-    expect(hud()).toHaveTextContent(`Sol › ${safeBody.name}`);
+    renderPhase('ORBITING_BODY', { selectedBodyId: mineableBody.id });
+    expect(hud()).toHaveTextContent(`Sol › ${mineableBody.name}`);
   });
 });
 
 describe('ORBITING_BODY', () => {
-  const orbit = { selectedBodyId: safeBody.id };
+  const orbit = { selectedBodyId: mineableBody.id };
 
   it('unscanned: offers Scan <body>, hides Land, Back to System dispatches', async () => {
     renderPhase('ORBITING_BODY', orbit);
-    expect(hud()).toHaveTextContent(`Orbiting ${safeBody.name}`);
-    expect(screen.getByRole('heading', { name: safeBody.name })).toBeInTheDocument();
+    expect(hud()).toHaveTextContent(`Orbiting ${mineableBody.name}`);
+    expect(screen.getByRole('heading', { name: mineableBody.name })).toBeInTheDocument();
     expect(screen.queryByText('Safe')).not.toBeInTheDocument();
     expect(within(dock()).queryByRole('button', { name: 'Land' })).not.toBeInTheDocument();
-    await userEvent.click(dockButton(new RegExp(`Scan ${safeBody.name}`)));
+    await userEvent.click(dockButton(new RegExp(`Scan ${mineableBody.name}`)));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'START_OR_ADVANCE_SCAN',
-      payload: { bodyId: safeBody.id },
+      payload: { bodyId: mineableBody.id },
     });
     await userEvent.click(dockButton(/Back to System/));
     expect(dispatch).toHaveBeenCalledWith({ type: 'BACK_TO_SYSTEM' });
@@ -527,11 +525,11 @@ describe('ORBITING_BODY', () => {
   it('scanned: reveals minable elements and Land, with no Safe badge', async () => {
     renderPhase('ORBITING_BODY', {
       ...orbit,
-      scannedBodyIds: [safeBody.id],
+      scannedBodyIds: [mineableBody.id],
     });
     expect(screen.queryByText('Safe')).not.toBeInTheDocument();
     expect(
-      within(dock()).queryByRole('button', { name: new RegExp(`Scan ${safeBody.name}`) })
+      within(dock()).queryByRole('button', { name: new RegExp(`Scan ${mineableBody.name}`) })
     ).not.toBeInTheDocument();
     await userEvent.click(dockButton('Land'));
     expect(dispatch).toHaveBeenCalledWith({ type: 'APPROACH_LANDING' });
@@ -541,8 +539,8 @@ describe('ORBITING_BODY', () => {
 describe('landing entry', () => {
   it('has no descent screen: Land starts the lander run straight away', async () => {
     renderPhase('ORBITING_BODY', {
-      selectedBodyId: safeBody.id,
-      scannedBodyIds: [safeBody.id],
+      selectedBodyId: mineableBody.id,
+      scannedBodyIds: [mineableBody.id],
     });
     expectNoWip();
     expect(screen.queryByText(/Time to landing/)).not.toBeInTheDocument();
@@ -553,26 +551,16 @@ describe('landing entry', () => {
 });
 
 describe('MINING_PROBE_LANDER', () => {
-  const landing = (safety: 'Safe' | 'Unsafe') => {
-    const [systemId, bodies] = need(
-      Object.entries(BASE.universeBodies).find(([, list]) => list.some((b) => b.safety === safety)),
-      `${safety} body`
-    );
-    const body = need(
-      bodies.find((b) => b.safety === safety),
-      `${safety} body`
-    );
-    return {
-      currentLocationId: systemId,
-      selectedBodyId: body.id,
-      scannedBodyIds: [body.id],
-      minigames: {
-        attempts: {},
-        lastAssist: null,
-        active: { kind: 'MINING_PROBE_LANDER' as const, key: 'phases::lander::1', attempt: 1 },
-      },
-    };
-  };
+  const landing = () => ({
+    currentLocationId: 'sol',
+    selectedBodyId: mineableBody.id,
+    scannedBodyIds: [mineableBody.id],
+    minigames: {
+      attempts: {},
+      lastAssist: null,
+      active: { kind: 'MINING_PROBE_LANDER' as const, key: 'phases::lander::1', attempt: 1 },
+    },
+  });
   const playerActions = () => dispatch.mock.calls.map(([a]) => a).filter((a) => a.type !== 'TICK');
   const restoreCanvas = stubCanvasContext();
   afterAll(restoreCanvas);
@@ -580,7 +568,7 @@ describe('MINING_PROBE_LANDER', () => {
   it(
     'opens chromeless on Instructions with Start Landing + Flip a Quark, then plays with no dock',
     async () => {
-      await renderMinigame(landing('Safe'));
+      await renderMinigame(landing());
       expect(screen.getByTestId('app-shell')).toHaveAttribute('data-screen-chrome', 'none');
       expect(screen.queryByTestId('top-hud-bar')).not.toBeInTheDocument();
       expect(screen.queryByTestId('bottom-drawer')).not.toBeInTheDocument();
@@ -599,14 +587,8 @@ describe('MINING_PROBE_LANDER', () => {
     COLD_MINIGAME_MS
   );
 
-  it('badges an Unsafe body once playing', async () => {
-    await renderMinigame(landing('Unsafe'));
-    await userEvent.click(stageButton('Start Landing'));
-    expect(await screen.findByText('Unsafe')).toBeInTheDocument();
-  });
-
   it('Start Landing enables the thrusters and dispatches nothing', async () => {
-    await renderMinigame(landing('Safe'));
+    await renderMinigame(landing());
     expect(screen.queryByRole('button', { name: /Main thrust thruster/ })).not.toBeInTheDocument();
     await userEvent.click(stageButton('Start Landing'));
     expect(screen.getByRole('button', { name: /Main thrust thruster/ })).toBeEnabled();
@@ -615,7 +597,7 @@ describe('MINING_PROBE_LANDER', () => {
   });
 
   it('Flip a Quark on Instructions dispatches MINIGAME_ASSIST; no abort is offered', async () => {
-    await renderMinigame(landing('Safe'));
+    await renderMinigame(landing());
     expect(screen.queryByRole('button', { name: 'Abort Landing' })).not.toBeInTheDocument();
     await userEvent.click(stageButton(/Flip a Quark/));
     expect(playerActions()).toEqual([{ type: 'MINIGAME_ASSIST' }]);
@@ -625,15 +607,15 @@ describe('MINING_PROBE_LANDER', () => {
 describe('LANDED_MINING', () => {
   it('lists minable elements, selecting dispatches SELECT_MINING_ELEMENT, Take Off dispatches TAKE_OFF', async () => {
     renderPhase('LANDED_MINING', {
-      selectedBodyId: safeBody.id,
-      scannedBodyIds: [safeBody.id],
+      selectedBodyId: mineableBody.id,
+      scannedBodyIds: [mineableBody.id],
       miningElement: null,
     });
-    expect(hud()).toHaveTextContent(`Mining on ${safeBody.name}`);
+    expect(hud()).toHaveTextContent(`Mining on ${mineableBody.name}`);
     expect(hud()).toHaveTextContent('100/100');
     expect(screen.getByText('Element to Mine')).toBeInTheDocument();
     expectNoWip();
-    const symbol = need(safeBody.minableElements[0], 'minable element');
+    const symbol = need(mineableBody.minableElements[0], 'minable element');
     const list = screen.getByText('Element to Mine').parentElement as HTMLElement;
     await userEvent.click(within(list).getAllByRole('button')[0]);
     expect(dispatch).toHaveBeenCalledWith({
@@ -646,10 +628,10 @@ describe('LANDED_MINING', () => {
 });
 
 describe('LANDED_MINING dock', () => {
-  const landedOverrides = { selectedBodyId: safeBody.id, scannedBodyIds: [safeBody.id] };
+  const landedOverrides = { selectedBodyId: mineableBody.id, scannedBodyIds: [mineableBody.id] };
 
   it('Tap to accelerate is the live primary CTA; Take Off is the secondary Back button to its left', async () => {
-    const symbol = need(safeBody.minableElements[0], 'minable element');
+    const symbol = need(mineableBody.minableElements[0], 'minable element');
     renderPhase('LANDED_MINING', { ...landedOverrides, miningElement: symbol });
     const [second, first] = within(dock()).getAllByRole('button');
     expect(first).toHaveTextContent('Tap to accelerate');

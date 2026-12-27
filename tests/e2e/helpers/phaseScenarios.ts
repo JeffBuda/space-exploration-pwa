@@ -18,14 +18,14 @@ import {
   getFirstNeighborId,
   getSafeSolBody,
   getSecondNeighborId,
-  getUnsafeBody,
+  getFarBody,
   UAT_SEED,
 } from './universe';
 
 export const N1 = getFirstNeighborId();
 export const N2 = getSecondNeighborId();
-export const UNSAFE = getUnsafeBody();
-export const SAFE = getSafeSolBody();
+export const FAR_BODY = getFarBody();
+export const SOL_BODY = getSafeSolBody();
 
 const JAMMER_KEY = 'e2e::jammer::1';
 
@@ -48,11 +48,11 @@ export const JAMMER_RUN: GameState['minigames'] = {
   lastAssist: null,
 };
 
-/** The seeded key of the first landing attempt on the Unsafe body. */
-const LANDER_CONTEXT = landerContext(UNSAFE.body.id, UNSAFE.body);
+/** The seeded key of the first landing attempt on the far body. */
+const LANDER_CONTEXT = landerContext(FAR_BODY.body.id, FAR_BODY.body);
 export const LANDER_KEY = `e2e::MINING_PROBE_LANDER::${LANDER_CONTEXT}::1`;
 
-/** An active Mining Probe Lander run on the Unsafe body; the key fixes its course and d100. */
+/** An active Mining Probe Lander run on the far body; the key fixes its course and d100. */
 export const LANDER_RUN: GameState['minigames'] = {
   attempts: {},
   active: {
@@ -60,8 +60,8 @@ export const LANDER_RUN: GameState['minigames'] = {
     key: LANDER_KEY,
     attempt: 1,
     context: LANDER_CONTEXT,
-    subject: UNSAFE.body.id,
-    course: landerCourse(UNSAFE.body),
+    subject: FAR_BODY.body.id,
+    course: landerCourse(FAR_BODY.body),
     traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
   },
   lastAssist: null,
@@ -122,23 +122,23 @@ export async function holdMinigameClock(page: Page, phase: string): Promise<void
 export const JAMMER_ASSIST = MINIGAME_DEFS.SIGNAL_JAMMER.assistRoll(JAMMER_KEY);
 
 /** The canonical appearance of the Safe Sol body every parity spec checks against. */
-export const SAFE_BODY_SPEC = getBodyVisualSpec(UAT_SEED, { id: SAFE.id, kind: SAFE.kind });
+export const SOL_BODY_SPEC = getBodyVisualSpec(UAT_SEED, { id: SOL_BODY.id, kind: SOL_BODY.kind });
 /** The canonical appearance of Sol, the host star of the seeded hub. */
 export const SOL_STAR_SPEC = getStarVisualSpec(UAT_SEED, 'sol');
 
-/** The seeded key of the first scan attempt on the Safe body. */
-export const SCAN_KEY = `${UAT_SEED}::ORBITAL_PLANET_SCANR::${SAFE.id}::1`;
+/** The seeded key of the first scan attempt on the Sol body. */
+export const SCAN_KEY = `${UAT_SEED}::ORBITAL_PLANET_SCANR::${SOL_BODY.id}::1`;
 
-/** An active scan run on the Safe body, with the course facts that fix its appearance. */
+/** An active scan run on the Sol body, with the course facts that fix its appearance. */
 export const SCAN_RUN: GameState['minigames'] = {
   attempts: {},
   active: {
     kind: 'ORBITAL_PLANET_SCANR',
     key: SCAN_KEY,
     attempt: 1,
-    context: SAFE.id,
-    subject: SAFE.id,
-    course: { seed: UAT_SEED, bodyId: SAFE.id, kind: SAFE.kind },
+    context: SOL_BODY.id,
+    subject: SOL_BODY.id,
+    course: { seed: UAT_SEED, bodyId: SOL_BODY.id, kind: SOL_BODY.kind },
     traits: MINIGAME_DEFS.ORBITAL_PLANET_SCANR.traits,
   },
   lastAssist: null,
@@ -185,7 +185,7 @@ export interface PhaseScenario {
 }
 
 export const hopN1toN2 = { fromNodeId: N1, toNodeId: N2, remainingSeconds: 300, energyCost: 72 };
-export const bodyFocus = { selectedBodyId: SAFE.id, scannedBodyIds: [SAFE.id] };
+export const bodyFocus = { selectedBodyId: SOL_BODY.id, scannedBodyIds: [SOL_BODY.id] };
 
 export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
   { name: 'INSTALL_GATE', state: baseSeed({ gamePhase: 'INSTALL_GATE' }), dock: true },
@@ -229,9 +229,9 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
     state: {
       ...hubSeed,
       gamePhase: 'MINIGAME',
-      currentLocationId: UNSAFE.systemId,
-      selectedBodyId: UNSAFE.body.id,
-      scannedBodyIds: [UNSAFE.body.id],
+      currentLocationId: FAR_BODY.systemId,
+      selectedBodyId: FAR_BODY.body.id,
+      scannedBodyIds: [FAR_BODY.body.id],
       minigames: LANDER_RUN,
     },
     dock: false,
@@ -241,7 +241,7 @@ export const PHASE_SCENARIOS: readonly PhaseScenario[] = [
     name: 'LANDED_MINING',
     state: baseSeed({
       gamePhase: 'LANDED_MINING',
-      miningElement: SAFE.minableElements[0] ?? null,
+      miningElement: SOL_BODY.minableElements[0] ?? null,
       ...bodyFocus,
     }),
     dock: true,

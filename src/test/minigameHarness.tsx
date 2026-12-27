@@ -13,7 +13,6 @@ export function mountMinigameUi(
   ui: MinigameUi,
   runKey: string,
   bodyName: string,
-  safety: 'Safe' | 'Unsafe',
   kind: MinigameKind = 'SIGNAL_JAMMER'
 ) {
   const frames = createFakeFrames();
@@ -25,7 +24,6 @@ export function mountMinigameUi(
       dispatch={dispatch}
       frames={frames}
       bodyName={bodyName}
-      safety={safety}
     />
   );
   const play = (count: number, from = 0) =>

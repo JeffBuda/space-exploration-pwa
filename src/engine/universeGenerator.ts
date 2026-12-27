@@ -5,10 +5,10 @@
  *  1. A single connected sector graph of star systems (`universeNodes`) and
  *     hyperlane edges (`universeEdges`), anchored at `sol`.
  *  2. Planets and moons (`universeBodies`) with astronomy-style Star Codex
- *     names (`<Star> b/c/d` and `<Planet>-1/-2`), Safe/Unsafe status,
- *     minable Periodic Table elements, and matching pre-scan resource hints.
+ *     names (`<Star> b/c/d` and `<Planet>-1/-2`) and minable Periodic Table
+ *     elements, which stay unknown to the player until the body is scanned.
  *  3. Guaranteed coverage of all 118 Periodic Table elements (atomic numbers
- *     1..118) across Safe minable bodies.
+ *     1..118) across minable bodies.
  *  4. Initial fog-of-war visibility (`revealedNodeIds` / `scannedSystemIds`):
  *     `sol` is known and pre-scanned, revealing its 1..5 direct neighbors.
  *     Discovery rules live in `starMapDiscovery.ts`.
@@ -16,7 +16,6 @@
  * Strictly pure TypeScript: zero React, DOM, Date, or Math.random() calls,
  * and zero array mutations (`.push`, `.pop`, `.splice`, `.sort`, `.reverse`).
  */
-import { lookup } from '@/lib/records';
 import { PIRATE_EDGE_RATE } from './pirates';
 import {
   ELEMENTS_BY_TIER,
@@ -42,6 +41,9 @@ import {
 } from './codexNaming';
 import { createInitialDiscoveryState, syncEdgeDistancesToCoordinates } from './starMapDiscovery';
 import { dockingFeeForNode } from './financials';
+
+/** Share of systems, besides Sol and its nearest neighbour, that have a Spaceport. */
+const SPACEPORT_RATE = 0.08;
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -79,36 +81,19 @@ function pickRingTier(rng: SeededRng, radialRing: number, isStarter: boolean): P
 }
 
 /**
- * Picks initial minable elements for a Safe body based on its sector depth ring.
+ * Picks initial minable elements for a body based on its sector depth ring.
  */
 export function rollInitialBodyElements(
   rng: SeededRng,
   radialRing: number,
-  safety: 'Safe' | 'Unsafe',
   isStarterSolBody: boolean
 ): readonly string[] {
-  if (safety === 'Unsafe') return [];
-  // ~15% of non-Sol safe bodies are barren (0 minable elements).
+  // ~15% of non-Sol bodies are barren (0 minable elements).
   if (!isStarterSolBody && rng() < 0.15) return [];
   const count = isStarterSolBody ? randomIntInclusive(rng, 2, 3) : randomIntInclusive(rng, 1, 3);
   return dedupeStrings(
     Array.from({ length: count }, () => pickRingTier(rng, radialRing, isStarterSolBody).symbol)
   );
-}
-
-function resolvePlanetSafety(
-  rng: SeededRng,
-  isSol: boolean,
-  systemSafety: 'Safe' | 'Unsafe'
-): 'Safe' | 'Unsafe' {
-  if (isSol) return 'Safe';
-  if (systemSafety === 'Unsafe') return rng() < 0.65 ? 'Unsafe' : 'Safe';
-  return rng() < 0.2 ? 'Unsafe' : 'Safe';
-}
-
-function resolveMoonSafety(rng: SeededRng, isSol: boolean): 'Safe' | 'Unsafe' {
-  if (isSol) return 'Safe';
-  return rng() < 0.25 ? 'Unsafe' : 'Safe';
 }
 
 interface BodyAcc {
@@ -126,16 +111,13 @@ function buildMoonBody(
   rng: SeededRng
 ): BodyAcc {
   const moonNameAlloc = generateCodexMoonName(planetName, moonIndex, acc.usedNames);
-  const moonSafety = resolveMoonSafety(rng, isSol);
-  const moonElements = rollInitialBodyElements(rng, draft.radialRing, moonSafety, isSol);
+  const moonElements = rollInitialBodyElements(rng, draft.radialRing, isSol);
   const moonBody: CelestialBody = {
     id: `${planetId}:m${moonIndex}`,
     systemId: draft.id,
     parentBodyId: planetId,
     kind: 'moon',
     name: moonNameAlloc.name,
-    safety: moonSafety,
-    resourceHints: moonElements,
     minableElements: moonElements,
   };
   return { bodies: [...acc.bodies, moonBody], usedNames: moonNameAlloc.usedNames };
@@ -145,28 +127,19 @@ function buildPlanetWithMoons(
   acc: BodyAcc,
   draft: RawNodeDraft,
   hostStarName: string,
-  systemSafety: 'Safe' | 'Unsafe',
   isSol: boolean,
   planetIndex: number,
   rng: SeededRng
 ): BodyAcc {
   const planetNameAlloc = generateCodexPlanetName(hostStarName, planetIndex, acc.usedNames);
   const planetId = `${draft.id}:p${planetIndex}`;
-  const planetSafety = resolvePlanetSafety(rng, isSol, systemSafety);
-  const planetElements = rollInitialBodyElements(
-    rng,
-    draft.radialRing,
-    planetSafety,
-    isSol && planetIndex < 2
-  );
+  const planetElements = rollInitialBodyElements(rng, draft.radialRing, isSol && planetIndex < 2);
   const planetBody: CelestialBody = {
     id: planetId,
     systemId: draft.id,
     parentBodyId: null,
     kind: 'planet',
     name: planetNameAlloc.name,
-    safety: planetSafety,
-    resourceHints: planetElements,
     minableElements: planetElements,
   };
   const moonCount =
@@ -186,7 +159,6 @@ export function generateSystemBodies(
   originalSeed: string,
   draft: RawNodeDraft,
   hostStarName: string,
-  systemSafety: 'Safe' | 'Unsafe',
   usedNames: ReadonlySet<string>
 ): { readonly bodies: readonly CelestialBody[]; readonly usedNames: ReadonlySet<string> } {
   const rng = createScopedRng(`${originalSeed}::bodies::${draft.id}`);
@@ -194,7 +166,7 @@ export function generateSystemBodies(
   const planetCount = isSol ? 3 : randomIntInclusive(rng, 1, 4);
   return Array.from({ length: planetCount }).reduce<BodyAcc>(
     (acc, _, planetIndex) =>
-      buildPlanetWithMoons(acc, draft, hostStarName, systemSafety, isSol, planetIndex, rng),
+      buildPlanetWithMoons(acc, draft, hostStarName, isSol, planetIndex, rng),
     { bodies: [], usedNames }
   );
 }
@@ -205,25 +177,23 @@ function collectPresentSymbols(
   bodiesBySystem: Readonly<Record<string, readonly CelestialBody[]>>
 ): ReadonlySet<string> {
   return new Set(
-    Object.values(bodiesBySystem).flatMap((bodies) =>
-      bodies.filter((b) => b.safety === 'Safe').flatMap((b) => b.minableElements)
-    )
+    Object.values(bodiesBySystem).flatMap((bodies) => bodies.flatMap((b) => b.minableElements))
   );
 }
 
 function assignMissingElements(
   missing: readonly PeriodicElementSpec[],
-  deepSafeBodies: readonly CelestialBody[],
-  allSafeBodies: readonly CelestialBody[],
+  deepBodies: readonly CelestialBody[],
+  allBodies: readonly CelestialBody[],
   rng: SeededRng
 ): ReadonlyMap<string, readonly string[]> {
-  const candidatePool = deepSafeBodies.length > 0 ? deepSafeBodies : allSafeBodies;
+  const candidatePool = deepBodies.length > 0 ? deepBodies : allBodies;
   return missing.reduce<ReadonlyMap<string, readonly string[]>>((acc, missingEl, idx) => {
     const preferDeep =
       missingEl.rarity === 'EXOTIC' ||
       missingEl.rarity === 'SUPERHEAVY' ||
       missingEl.rarity === 'RARE';
-    const pool = preferDeep && deepSafeBodies.length > 0 ? deepSafeBodies : candidatePool;
+    const pool = preferDeep && deepBodies.length > 0 ? deepBodies : candidatePool;
     const targetBody = pool[(idx + Math.floor(rng() * pool.length)) % pool.length];
     const existing = acc.get(targetBody.id) ?? [];
     const updated = dedupeStrings([...existing, missingEl.symbol]);
@@ -237,12 +207,12 @@ function applyInjectedElements(
 ): CelestialBody {
   if (!injected) return body;
   const merged = dedupeStrings([...body.minableElements, ...injected]);
-  return { ...body, minableElements: merged, resourceHints: merged };
+  return { ...body, minableElements: merged };
 }
 
 /**
  * Deterministic coverage pass guaranteeing that all 118 Periodic Table elements
- * (atomic numbers 1..118) appear on at least one Safe minable celestial body.
+ * (atomic numbers 1..118) appear on at least one minable celestial body.
  */
 export function ensureAll118ElementsCovered(
   originalSeed: string,
@@ -253,17 +223,15 @@ export function ensureAll118ElementsCovered(
   const missingElements = FULL_PERIODIC_ELEMENTS.filter((el) => !presentSymbols.has(el.symbol));
   if (missingElements.length === 0) return bodiesBySystem;
 
-  const allSafeBodies = Object.values(bodiesBySystem).flatMap((bodies) =>
-    bodies.filter((b) => b.safety === 'Safe')
-  );
-  if (allSafeBodies.length === 0) return bodiesBySystem;
+  const allBodies = Object.values(bodiesBySystem).flat();
+  if (allBodies.length === 0) return bodiesBySystem;
 
   const ringBySystem = new Map(drafts.map((d) => [d.id, d.radialRing] as const));
-  const deepSafeBodies = allSafeBodies.filter(
+  const deepBodies = allBodies.filter(
     (b) => (ringBySystem.get(b.systemId) ?? 1) >= 2 && b.systemId !== 'sol'
   );
   const rng = createScopedRng(`${originalSeed}::coverage-118`);
-  const additions = assignMissingElements(missingElements, deepSafeBodies, allSafeBodies, rng);
+  const additions = assignMissingElements(missingElements, deepBodies, allBodies, rng);
 
   return Object.fromEntries(
     Object.entries(bodiesBySystem).map(([systemId, bodies]) => [
@@ -292,20 +260,11 @@ function buildSystemEntry(
   const nameAlloc = isSol
     ? { name: 'Sol', usedNames: acc.usedNames }
     : generateCodexSystemName(originalSeed, draft.id, acc.usedNames);
-  const safety: 'Safe' | 'Unsafe' =
-    isSol || forceStarterPort ? 'Safe' : systemRng() < 0.32 ? 'Unsafe' : 'Safe';
   // Starter Sol and its nearest neighbor always have a Spaceport, so Sol's job
-  // board has a reachable destination from the first scan; ~12% of other Safe
-  // systems have one.
-  const hasSpaceport = isSol || forceStarterPort || (safety === 'Safe' && systemRng() < 0.12);
-  const bodyResult = generateSystemBodies(
-    originalSeed,
-    draft,
-    nameAlloc.name,
-    safety,
-    nameAlloc.usedNames
-  );
-  const systemHints = dedupeStrings(bodyResult.bodies.flatMap((b) => b.resourceHints));
+  // board has a reachable destination from the first scan; ~8% of other systems
+  // have one.
+  const hasSpaceport = isSol || forceStarterPort || systemRng() < SPACEPORT_RATE;
+  const bodyResult = generateSystemBodies(originalSeed, draft, nameAlloc.name, nameAlloc.usedNames);
   const starNode: StarNode = {
     id: draft.id,
     name: nameAlloc.name,
@@ -320,9 +279,7 @@ function buildSystemEntry(
       hasSpaceport,
     }),
     isFrontier: !isSol,
-    safety,
     bodyCount: bodyResult.bodies.length,
-    resourceHints: [...systemHints],
   };
   return {
     nodes: { ...acc.nodes, [draft.id]: starNode },
@@ -331,42 +288,20 @@ function buildSystemEntry(
   };
 }
 
-function syncSystemResourceHints(
-  nodes: Readonly<Record<string, StarNode>>,
-  bodiesBySystem: Readonly<Record<string, readonly CelestialBody[]>>
-): Readonly<Record<string, StarNode>> {
-  return Object.fromEntries(
-    Object.entries(nodes).map(([systemId, node]) => [
-      systemId,
-      {
-        ...node,
-        resourceHints: [
-          ...dedupeStrings((bodiesBySystem[systemId] ?? []).flatMap((b) => b.resourceHints)),
-        ],
-      },
-    ])
-  );
-}
-
 /**
  * Seeds which hyperlanes are pirated: one draw per edge (in edge order) from a
  * dedicated RNG stream, so adding this pass never perturbs other generation.
- * Sol lanes are pirate-immune; lanes touching an Unsafe system are riskier.
+ * Sol lanes are pirate-immune.
  */
 export function assignPirateEdges(
   originalSeed: string,
-  nodes: Readonly<Record<string, StarNode>>,
   edges: readonly RouteEdge[]
 ): readonly RouteEdge[] {
   const rng = createScopedRng(`${originalSeed}::pirate-edges`);
   return edges.map((edge) => {
     const draw = rng();
     if (edge.sourceId === 'sol' || edge.targetId === 'sol') return { ...edge, hasPirates: false };
-    const unsafe =
-      lookup(nodes, edge.sourceId)?.safety === 'Unsafe' ||
-      lookup(nodes, edge.targetId)?.safety === 'Unsafe';
-    const rate = unsafe ? PIRATE_EDGE_RATE.unsafe : PIRATE_EDGE_RATE.safe;
-    return { ...edge, hasPirates: draw < rate };
+    return { ...edge, hasPirates: draw < PIRATE_EDGE_RATE };
   });
 }
 
@@ -405,19 +340,17 @@ export function generateUniverseFromSeed(
   );
 
   const bodiesWithFullCoverage = ensureAll118ElementsCovered(normalizedSeed, drafts, built.bodies);
-  const syncedNodes = syncSystemResourceHints(built.nodes, bodiesWithFullCoverage);
   // Keep every hyperlane's distance (and thus energy/duration) equal to its drawn length.
   const edges = assignPirateEdges(
     normalizedSeed,
-    syncedNodes,
-    syncEdgeDistancesToCoordinates(syncedNodes, rawEdges)
+    syncEdgeDistancesToCoordinates(built.nodes, rawEdges)
   );
   // Initial fog of war: 'sol' is known and pre-scanned, revealing its 1..5 neighbors.
   const discovery = createInitialDiscoveryState(edges);
 
   return {
     originalSeed: normalizedSeed,
-    universeNodes: syncedNodes,
+    universeNodes: built.nodes,
     universeEdges: edges,
     universeBodies: bodiesWithFullCoverage,
     revealedNodeIds: discovery.revealedNodeIds,

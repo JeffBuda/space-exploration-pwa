@@ -18,9 +18,7 @@ const star = (id: string, name: string, x: number, y: number, o: Partial<StarNod
     isDiscovered: true,
     hasSpaceport: false,
     isFrontier: false,
-    safety: 'Safe',
     bodyCount: 3,
-    resourceHints: [],
     ...o,
   }) satisfies StarNode;
 

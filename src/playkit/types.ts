@@ -44,7 +44,7 @@ export interface FirstLeg {
   readonly durationSeconds: number;
 }
 
-/** A body of the current system. Safety and minable elements show only after a scan. */
+/** A body of the current system. Minables show after a scan; `resourceHints` and `safety` are PyBot stubs. */
 export interface ObservedBody {
   readonly id: string;
   readonly name: string;

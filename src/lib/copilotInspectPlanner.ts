@@ -1,6 +1,6 @@
 /**
  * Read-only inspection of a revealed system and its bodies: the planets, the space base, the job
- * board and the market. A revealed system's bodies are known. Minerals, spectral hints, the
+ * board and the market. A revealed system's bodies are known. Minerals, the
  * market and the jobs are known only after a visit, and show as unknown until then. Pure.
  */
 import type {
@@ -51,7 +51,6 @@ export function systemOverviewRows(state: GameState, systemId: string): CopilotC
   const bodies = bodiesOf(state, systemId);
   const scanned = bodies.filter((body) => state.scannedBodyIds.includes(body.id));
   const rows: CopilotCardRow[] = [
-    { label: 'Safety', value: node?.safety ?? 'Unknown' },
     { label: 'Spaceport', value: node?.hasSpaceport ? 'Yes' : 'No' },
     { label: 'Frontier', value: node?.isFrontier ? 'Yes (unscanned)' : 'No' },
     { label: 'Stars', value: '1' },
@@ -61,10 +60,6 @@ export function systemOverviewRows(state: GameState, systemId: string): CopilotC
       value: visited
         ? listOr(uniqueSorted(scanned.flatMap((body) => body.minableElements)), 'None scanned yet')
         : UNKNOWN_UNTIL_VISIT,
-    },
-    {
-      label: 'Spectral hints',
-      value: visited ? listOr(node?.resourceHints ?? [], 'None detected') : UNKNOWN_UNTIL_VISIT,
     },
   ];
   if (node?.hasSpaceport) {

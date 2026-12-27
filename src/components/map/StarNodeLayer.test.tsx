@@ -14,9 +14,7 @@ const star = (id: string, extra: Partial<StarNode> = {}): StarNode => ({
   isDiscovered: true,
   hasSpaceport: false,
   isFrontier: false,
-  safety: 'Safe',
   bodyCount: 1,
-  resourceHints: [],
   ...extra,
 });
 
@@ -56,26 +54,15 @@ describe('StarNodeLayer tags', () => {
   });
 
   it('shows exactly the supplied tags, at a legible size', () => {
-    renderLayer({ far: { text: '★ S · Ti', tone: 'codex' } });
-    expect(screen.queryByText('PORT')).not.toBeInTheDocument();
+    renderLayer({ far: { text: 'PORT', tone: 'port' } });
+    expect(screen.getAllByText('PORT')).toHaveLength(1);
     expect(screen.queryByText('unscanned')).not.toBeInTheDocument();
-    expect(Number(screen.getByText('★ S · Ti').getAttribute('font-size'))).toBeGreaterThanOrEqual(
-      13.4
-    );
+    expect(Number(screen.getByText('PORT').getAttribute('font-size'))).toBeGreaterThanOrEqual(13.4);
   });
 });
 
 describe('StarNodeLayer scan detail', () => {
-  const dimmed = (name: string) =>
-    screen
-      .getByRole('button', { name: new RegExp(`^${name}`, 'i') })
-      .classList.contains('opacity-40');
-  const system = (systemId: string, hasMineable: boolean): MapSystemDetail => ({
-    systemId,
-    bodies: [],
-    hasMineable,
-    port: null,
-  });
+  const system = (systemId: string): MapSystemDetail => ({ systemId, bodies: [], port: null });
   const detail = (systems: MapSystemDetail[]): StarMapDetail => ({
     originalSeed: 'seed',
     backdrop: buildSectorBackdrop('seed'),
@@ -83,24 +70,8 @@ describe('StarNodeLayer scan detail', () => {
     contractEdgeIds: [],
   });
 
-  it('fades a scanned system with nothing to mine, but not the ship or a mineable one', () => {
-    renderLayer(
-      undefined,
-      detail([system('sol', false), system('dock', true), system('far', false)])
-    );
-    expect(['SOL', 'DOCK', 'FAR'].map(dimmed)).toEqual([false, false, true]);
-  });
-
-  it('never fades a system just because it is unscanned', () => {
-    renderLayer(undefined, detail([system('sol', true)]));
-    expect(['SOL', 'DOCK', 'FAR'].map(dimmed)).toEqual([false, false, false]);
-  });
-
   it('marks every revealed system outside the scanned set as needing a scan', () => {
-    const { container } = renderLayer(
-      undefined,
-      detail([system('sol', true), system('far', true)])
-    );
+    const { container } = renderLayer(undefined, detail([system('sol'), system('far')]));
     const rings = (name: string) =>
       screen
         .getByRole('button', { name: new RegExp(`^${name}`, 'i') })
@@ -123,8 +94,8 @@ describe('StarNodeLayer spaceports and contract route', () => {
       .getByRole('button', { name: new RegExp(`^${name}`, 'i') })
       .querySelectorAll('[data-testid="spaceport-mark"]').length;
 
-  it('draws the diamond on a port system only, even when a ★ tag replaces PORT', () => {
-    renderLayer({ dock: { text: '★ S', tone: 'codex' } });
+  it('draws the diamond on a port system only', () => {
+    renderLayer({ dock: { text: 'PORT', tone: 'port' } });
     expect(marks('DOCK')).toBe(1);
     expect(marks('SOL')).toBe(0);
     expect(marks('FAR')).toBe(0);
@@ -214,23 +185,5 @@ describe('StarNodeLayer badges', () => {
     );
     const sol = screen.getByRole('button', { name: 'SOL (Current Location)' });
     expect(sol).not.toHaveAttribute('aria-describedby');
-  });
-
-  it('keeps a barren star that carries something at full strength', () => {
-    const barren = (id: string): MapSystemDetail => ({
-      systemId: id,
-      bodies: [],
-      hasMineable: false,
-      port: null,
-    });
-    const detail: StarMapDetail = {
-      originalSeed: 'seed',
-      backdrop: buildSectorBackdrop('seed'),
-      systems: { sol: barren('sol'), far: barren('far') },
-      contractEdgeIds: [],
-    };
-    renderWithBadges(detail);
-    const far = screen.getByRole('button', { name: /^FAR/ });
-    expect(far.getAttribute('class')).not.toContain('opacity-40');
   });
 });

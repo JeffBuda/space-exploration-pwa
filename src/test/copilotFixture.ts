@@ -20,9 +20,7 @@ function node(id: string, name: string, x: number, extra: Partial<StarNode> = {}
     isDiscovered: true,
     hasSpaceport: false,
     isFrontier: false,
-    safety: 'Safe',
     bodyCount: 2,
-    resourceHints: ['Fe', 'C'],
     ...extra,
   };
 }
@@ -34,8 +32,6 @@ function body(id: string, name: string, kind: 'planet' | 'moon', extra = {}): Ce
     parentBodyId: kind === 'moon' ? 'sol-earth' : null,
     kind,
     name,
-    safety: 'Safe',
-    resourceHints: ['Fe'],
     minableElements: ['Fe', 'C'],
     ...extra,
   };
@@ -58,7 +54,7 @@ export function buildCopilotState(overrides: Partial<GameState> = {}): GameState
   const universeNodes = {
     sol: node('sol', 'Sol', 0, { hasSpaceport: true }),
     'kepler-186': node('kepler-186', 'Kepler-186', 3, { bodyCount: 5 }),
-    tesla: node('tesla', 'Tesla', 7, { isFrontier: true, safety: 'Unsafe' }),
+    tesla: node('tesla', 'Tesla', 7, { isFrontier: true }),
     ghost: node('ghost', 'Ghost', 9),
   };
   return {

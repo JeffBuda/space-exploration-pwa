@@ -1,5 +1,3 @@
-import { Shield, ShieldAlert } from 'lucide-react';
-import { StatusBadge } from '@/components/elements/StatusBadge';
 import { LanderCanvas } from './LanderCanvas';
 import type { LanderStepSubscribe } from './useLanderPainter';
 import { LanderTelemetry } from './LanderTelemetry';
@@ -12,7 +10,6 @@ import type { MinigameStage } from '@/minigames/host/hostTypes';
 
 export interface MiningProbeLanderScreenProps {
   bodyName: string;
-  safety: 'Safe' | 'Unsafe';
   config: LanderConfig;
   stage: MinigameStage;
   /** The sim as of the last HUD update (about 10 Hz); the canvas paints every step itself. */
@@ -29,29 +26,10 @@ function canvasLabel({ altitude, vy, fuel }: Telemetry): string {
   return `Probe lander view. Altitude ${String(altitude)} metres, descending ${vy.toFixed(1)} metres per second, fuel ${String(Math.round(fuel))} percent.`;
 }
 
-function LanderHeader({
-  bodyName,
-  safety,
-}: Pick<MiningProbeLanderScreenProps, 'bodyName' | 'safety'>) {
-  const unsafe = safety === 'Unsafe';
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <h2 className="text-lg font-bold text-foreground">{bodyName}</h2>
-      <StatusBadge
-        tone={unsafe ? 'danger' : 'success'}
-        compact
-        icon={unsafe ? <ShieldAlert /> : <Shield />}
-      >
-        {safety}
-      </StatusBadge>
-    </div>
-  );
-}
-
 /**
  * MiningProbeLanderScreen (MINING_PROBE_LANDER): fly the probe onto a flat pad. It renders the
- * run the host plays, chromeless; the reducer judges it. The body header stays: which body and
- * how safe it is are gameplay facts, not shell chrome (the telemetry readouts are gameplay too).
+ * run the host plays, chromeless; the reducer judges it. The body header stays: which body it is
+ * is a gameplay fact, not shell chrome (the telemetry readouts are gameplay too).
  *
  * The thruster pad is what you fly with, so the whole screen must fit the viewport: the header,
  * readouts and pad keep their size, and the canvas takes 40% of the viewport height (11 to 26rem).
@@ -61,7 +39,7 @@ export function MiningProbeLanderScreen(props: MiningProbeLanderScreenProps) {
   const { config, stage, state, telemetry, thrust } = props;
   return (
     <div className="flex flex-col gap-3 p-3">
-      <LanderHeader bodyName={props.bodyName} safety={props.safety} />
+      <h2 className="text-lg font-bold text-foreground">{props.bodyName}</h2>
       <LanderTelemetry telemetry={telemetry} config={config} />
       <div
         data-testid="lander-stage"

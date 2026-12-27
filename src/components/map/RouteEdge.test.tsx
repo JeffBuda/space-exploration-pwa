@@ -17,9 +17,7 @@ const star = (id: string, x: number): StarNode => ({
   isDiscovered: true,
   hasSpaceport: false,
   isFrontier: false,
-  safety: 'Safe',
   bodyCount: 1,
-  resourceHints: [],
 });
 
 const NODES = { a: star('a', 0), b: star('b', 4), c: star('c', 8) };

@@ -145,7 +145,7 @@ const NAV =
 const SYSTEM =
   'Scanned systems open into their host star, planets and moons in the orbit art. Unscanned systems stay single dots.';
 const DEEP =
-  'Deep zoom: crisp text under each body with its Unsafe warning (scanned unsafe bodies only) and its elements marked held (●), discovered (✓) or unseen (?); a starport lists its stock with bids and an ellipsis for the rest.';
+  'Deep zoom: crisp text under each body with its elements marked held (●), discovered (✓) or unseen (?); a starport lists its stock with bids and an ellipsis for the rest.';
 const OVERLAP =
   'A lane that is both on the contract route and known-pirated: the contract stroke and halo carry the route, a red dashed rail and a ⚠ badge on the other side carry the hazard, and the distance pill stays plain.';
 

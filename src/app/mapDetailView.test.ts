@@ -126,33 +126,22 @@ describe('buildStarMapDetail', () => {
     expect(Object.keys(hidden.systems)).toEqual([]);
   });
 
-  it('reads body elements by cargo and codex state and flags unsafe only on scanned bodies', () => {
+  it('reveals a body’s elements only once it is scanned', () => {
     const id = 'sol';
     const bodies = jobBoard.universeBodies[id];
-    const target = bodies.find((b) => b.resourceHints.length > 0);
+    const target = bodies.find((b) => b.minableElements.length > 0);
     if (!target) throw new Error('fixture Sol has nothing to mine');
-    const symbol = target.resourceHints[0];
+    const symbol = target.minableElements[0];
     const unscanned = buildStarMapDetail(known({ scannedBodyIds: [], cargo: { [symbol]: 2 } }));
     const body = unscanned.systems[id].bodies.find((b) => b.id === target.id);
     expect(body?.scanned).toBe(false);
-    expect(body?.unsafe).toBe(false);
-    expect(body?.elements.find((e) => e.symbol === symbol)?.knowledge).toBe('held');
-    const scanned = buildStarMapDetail(known({ scannedBodyIds: [target.id] }));
-    expect(scanned.systems[id].bodies.find((b) => b.id === target.id)?.scanned).toBe(true);
-  });
-
-  it('marks a system with nothing minable so the map can fade it', () => {
-    const barren = Object.fromEntries(
-      Object.entries(jobBoard.universeBodies).map(([id, bodies]) => [
-        id,
-        bodies.map((b) => ({ ...b, resourceHints: [], minableElements: [] })),
-      ])
+    expect(body?.elements).toEqual([]);
+    const scanned = buildStarMapDetail(
+      known({ scannedBodyIds: [target.id], cargo: { [symbol]: 2 } })
     );
-    const detail = buildStarMapDetail(known({ universeBodies: barren }));
-    expect(Object.values(detail.systems).every((s) => !s.hasMineable)).toBe(true);
-    expect(Object.values(buildStarMapDetail(known()).systems).some((s) => s.hasMineable)).toBe(
-      true
-    );
+    const seen = scanned.systems[id].bodies.find((b) => b.id === target.id);
+    expect(seen?.scanned).toBe(true);
+    expect(seen?.elements.find((e) => e.symbol === symbol)?.knowledge).toBe('held');
   });
 
   it('lists a port only for spaceport systems, held first, capped with a hidden count', () => {

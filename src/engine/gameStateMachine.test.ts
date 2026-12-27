@@ -873,7 +873,7 @@ describe('MINING_PROBE_LANDER', () => {
   it('a crashed flight → ORBITING_BODY with an energy cost', () => {
     const result = crashProbe(lander());
     expect(result.gamePhase).toBe('ORBITING_BODY');
-    expect(result.currentEnergy).toBe(50 - LANDER.FAILURE_ENERGY_COST.Safe);
+    expect(result.currentEnergy).toBe(50 - LANDER.FAILURE_ENERGY_COST);
   });
 });
 
@@ -984,7 +984,7 @@ describe('LANDED_MINING detailed', () => {
 // ── Slice 3: complete planetary flow variations ────────────────────────────
 
 describe('Slice 3 planetary flow variations', () => {
-  it('A crashed Unsafe landing keeps the cargo and returns to orbit', () => {
+  it('A crashed landing keeps the cargo and returns to orbit', () => {
     let state = freshState({
       gamePhase: 'STAR_SYSTEM_HUB',
       cargo: { Fe: 10, Au: 3 },
@@ -1410,7 +1410,7 @@ describe('purity (zero mutation)', () => {
 // ── Slice 3 end-to-end: planetary flow ────────────────────────────────────
 
 describe('Slice 3 end-to-end planetary flow', () => {
-  it('walks orbit → scan → land (Safe) → mine → take off → orbit → land (Unsafe) → tow recovery', () => {
+  it('walks orbit → scan → land → mine → take off → orbit → land → tow recovery', () => {
     // ── Arrive in the hub and select Earth ──
     let state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
     state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
@@ -1442,7 +1442,7 @@ describe('Slice 3 end-to-end planetary flow', () => {
     expect(state.gamePhase).toBe('ORBITING_BODY');
     expect(state.miningElement).toBeNull();
 
-    // ── Select Mercury (Unsafe), scan, approach ──
+    // ── Select Mercury, scan, approach ──
     state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'mercury' } });
     state = winScan(state, 'mercury');
     state = gameReducer(state, { type: 'APPROACH_LANDING' });

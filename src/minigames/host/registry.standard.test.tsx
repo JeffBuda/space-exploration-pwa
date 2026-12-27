@@ -87,7 +87,6 @@ function containerFor(kind: string, dispatch: ReturnType<typeof vi.fn<GameDispat
     dispatch,
     frames: createFakeFrames(),
     bodyName: '',
-    safety: 'Safe',
   };
   return container;
 }

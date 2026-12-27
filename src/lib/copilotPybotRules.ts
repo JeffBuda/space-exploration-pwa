@@ -2,7 +2,7 @@
  * Phrase rules for AutoPylot / AutoBot charter launches and standing orders:
  * - Launches: "survey [N] systems", "scan system", "scan bodies/planets", "route to <system> and scan"
  * - Standing orders: "keep N energy", "max hops N", "scan systems on/off", "scan bodies on/off",
- *   "planets only" / "all bodies", "stop on safe [on/off]", "stop on unsafe [on/off]", "d100 [assist] on/off".
+ *   "planets only" / "all bodies", "d100 [assist] on/off".
  * Target systems resolve strictly against revealed systems (fog of war). Pure.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
@@ -95,11 +95,6 @@ function hopsRule(match: RegExpExecArray): Resolved {
   );
 }
 
-function stopRuleRule(match: RegExpExecArray): Resolved {
-  const on = group(match, 2) !== 'off';
-  return orders(group(match, 1) === 'safe' ? { stopOnSafeBody: on } : { stopOnUnsafeBody: on });
-}
-
 function toggleRule(match: RegExpExecArray): Resolved {
   const on = group(match, 2) === 'on';
   return orders(group(match, 1) === 'systems' ? { scanSystems: on } : { scanBodies: on });
@@ -155,10 +150,6 @@ const ORDER_RULES: readonly Rule[] = [
   {
     pattern: /^(?:all bodies|body filter all|planets and moons)$/,
     build: () => orders({ bodyFilter: 'ALL' }),
-  },
-  {
-    pattern: /^stop on (safe|unsafe)(?: body| bodies| planet| planets)?(?: (on|off))?$/,
-    build: (match) => stopRuleRule(match),
   },
   {
     pattern: /^(?:allow )?(?:minigame )?(?:d100|assist)(?: assist| minigames?)?(?: (on|off))?$/,

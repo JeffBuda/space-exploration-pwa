@@ -10,7 +10,6 @@ export function bodyDetail(
     kind: 'planet',
     parentBodyId: null,
     scanned: true,
-    unsafe: false,
     elements: [],
     colony: null,
     ...extra,
@@ -25,7 +24,6 @@ export function systemDetail(
   return {
     systemId,
     bodies,
-    hasMineable: bodies.some((body) => body.elements.length > 0),
     port: null,
     ...extra,
   };
@@ -43,7 +41,7 @@ export function starMapDetail(
   };
 }
 
-/** A system with a planet, its moon, an unsafe planet and one barren planet, a port with stock. */
+/** A system with a planet, its moon, a barren planet and an unscanned one, a port with stock. */
 export function richSystem(systemId: string): MapSystemDetail {
   return systemDetail(
     systemId,
@@ -64,7 +62,7 @@ export function richSystem(systemId: string): MapSystemDetail {
         parentBodyId: `${systemId}-a`,
         elements: [{ symbol: 'Ti', knowledge: 'discovered' }],
       }),
-      bodyDetail({ id: `${systemId}-b`, name: 'Brine', unsafe: true }),
+      bodyDetail({ id: `${systemId}-b`, name: 'Brine' }),
       bodyDetail({ id: `${systemId}-c`, name: 'Cinder', scanned: false }),
     ],
     {

@@ -5,7 +5,6 @@ import type { GameAction } from '@/engine/gameStateMachine.types';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { nextObjective, type Objective } from '@/playkit/autopilot/objective';
 import {
-  destinationHandler,
   resolveAwayNextStrip,
   resolveNextStrip,
   resolveStripTap,
@@ -104,21 +103,6 @@ describe('resolveAwayNextStrip (Welcome Back button)', () => {
     const state = { ...findState('53', () => true), gamePhase: 'END_GAME' as const };
     expect(resolveNextStrip(state, spyHandlers())?.title).toBe('Screenshot your run');
     expect(resolveAwayNextStrip(state, spyHandlers())).toBeUndefined();
-  });
-});
-
-describe('destinationHandler (Where next? Go)', () => {
-  it('does exactly what a Next strip trip tap does for the same destination', () => {
-    const state = findState('53', (o) => o.kind === 'TRAVEL_TO');
-    const objective = nextObjective(state);
-    if (objective.kind !== 'TRAVEL_TO') throw new Error('expected a trip');
-    const viaStrip = spyHandlers();
-    resolveNextStrip(state, viaStrip)?.onPress?.();
-    const viaGo = spyHandlers();
-    destinationHandler(state, viaGo)(objective.nodeId);
-    expect(viaGo.dispatched).toEqual(viaStrip.dispatched);
-    expect(viaGo.showMap).toHaveBeenCalledTimes(1);
-    expect(viaGo.dispatched.every((a) => a.type !== 'ENGAGE_WARP')).toBe(true);
   });
 });
 

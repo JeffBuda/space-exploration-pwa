@@ -38,7 +38,6 @@ export function MinigameHost<C, S extends SimState, I, K>({
   sink = NO_SINK,
   stakes = '',
   bodyName,
-  safety,
 }: MinigameHostProps<C, S, I, K>) {
   const [started, setStarted] = useState(true);
   const [finished, setFinished] = useState(false);
@@ -73,7 +72,6 @@ export function MinigameHost<C, S extends SimState, I, K>({
       onStart={onStart}
       stakes={stakes}
       bodyName={bodyName}
-      safety={safety}
       state={runner.state}
       controls={controls}
       onStep={runner.onStep}

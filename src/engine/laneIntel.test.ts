@@ -3,19 +3,12 @@ import { createInitialGameState, type GameState } from './gameStateMachine';
 import { gameReducer } from '@/game/gameReducer';
 import { advanceProbesBySeconds, launchProbe } from './probeEngine';
 import { resolveOfflineProgression } from './offlineProgression';
-import {
-  lanePriorRate,
-  laneRisk,
-  learnAmbush,
-  learnHopCompleted,
-  learnProbeFlight,
-  routeRisk,
-} from './laneIntel';
-import { computePirateToll, PIRATE_EDGE_RATE } from './pirates';
+import { laneRisk, learnAmbush, learnHopCompleted, learnProbeFlight, routeRisk } from './laneIntel';
+import { computePirateToll } from './pirates';
 import type { RouteEdge, StarNode } from './mapTypes';
 import { deepFreeze } from '@/test/deepFreeze';
 
-const node = (id: string, x: number, safety: 'Safe' | 'Unsafe' = 'Safe'): StarNode => ({
+const node = (id: string, x: number): StarNode => ({
   id,
   name: id.toUpperCase(),
   x,
@@ -23,9 +16,7 @@ const node = (id: string, x: number, safety: 'Safe' | 'Unsafe' = 'Safe'): StarNo
   isDiscovered: true,
   hasSpaceport: false,
   isFrontier: false,
-  safety,
   bodyCount: 1,
-  resourceHints: [],
 });
 
 const edge = (a: string, b: string, hasPirates: boolean): RouteEdge => ({
@@ -36,8 +27,8 @@ const edge = (a: string, b: string, hasPirates: boolean): RouteEdge => ({
   hasPirates,
 });
 
-/** sol — a — b — c — d, with a–b and c–d pirated; d is Unsafe. */
-const NODES = [node('sol', 0), node('a', 4), node('b', 8), node('c', 12), node('d', 16, 'Unsafe')];
+/** sol — a — b — c — d, with a–b and c–d pirated. */
+const NODES = [node('sol', 0), node('a', 4), node('b', 8), node('c', 12), node('d', 16)];
 const EDGES = [
   edge('sol', 'a', false),
   edge('a', 'b', true),
@@ -234,16 +225,5 @@ describe('routeRisk', () => {
 
   it('treats a leg with no lane as unknown', () => {
     expect(routeRisk(known, legs('a', 'd'))).toMatchObject({ unknown: 1 });
-  });
-});
-
-describe('lanePriorRate', () => {
-  it('is the safe-lane prior, or the higher one when the lane touches an Unsafe system', () => {
-    expect(lanePriorRate(world(), 'a--b')).toBe(PIRATE_EDGE_RATE.safe);
-    expect(lanePriorRate(world(), 'c--d')).toBe(PIRATE_EDGE_RATE.unsafe);
-  });
-
-  it('falls back to the safe prior for an unknown lane id', () => {
-    expect(lanePriorRate(world(), 'x--y')).toBe(PIRATE_EDGE_RATE.safe);
   });
 });

@@ -188,9 +188,9 @@ describe('advice during a minigame (CBS-3)', () => {
         lastAssist: null,
         active: {
           kind: 'MINING_PROBE_LANDER',
-          key: 'copilot-test::MINING_PROBE_LANDER::sol-earth|Safe|planet::1',
+          key: 'copilot-test::MINING_PROBE_LANDER::sol-earth|planet::1',
           attempt: 1,
-          context: 'sol-earth|Safe|planet',
+          context: 'sol-earth|planet',
           subject: 'sol-earth',
           traits: { cadence: 'IDLE', onBody: true, routeLocked: false, inTransitFamily: false },
         },

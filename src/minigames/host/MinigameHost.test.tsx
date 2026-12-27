@@ -71,7 +71,6 @@ function setup(props: Partial<MinigameContainerProps> = {}) {
       sink={{ record }}
       stakes=""
       bodyName=""
-      safety="Safe"
       {...props}
     />
   );

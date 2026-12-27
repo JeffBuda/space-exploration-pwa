@@ -99,7 +99,7 @@ describe('unknown or malformed minigame state is repaired, never fatal', () => {
         gamePhase: 'MINING_PROBE_LANDER',
         minigames: { ...base.minigames, active: { ...active, ...fields } },
       })?.state.minigames.active;
-    const good = { course: { kind: 'moon', safety: 'Unsafe' }, subject: 'body-1' };
+    const good = { course: { kind: 'moon' }, subject: 'body-1' };
     const traits = MINIGAME_DEFS.MINING_PROBE_LANDER.traits;
     expect(withFields(good)).toEqual({ ...active, ...good, traits });
     expect(withFields({ course: { kind: 4 }, subject: 7 })).toEqual({ ...active, traits });

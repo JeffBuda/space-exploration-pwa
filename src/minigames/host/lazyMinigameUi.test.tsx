@@ -19,7 +19,6 @@ const containerProps = {
   runKey: 'k::1',
   dispatch: noop,
   bodyName: '',
-  safety: 'Safe',
 } as const;
 
 describe('lazyMinigameUi', () => {

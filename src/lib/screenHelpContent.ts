@@ -125,9 +125,9 @@ const IN_TRANSIT_HELP = screenHelpEntry(
 const ORBITING_BODY_HELP = screenHelpEntry(
   'orbiting-body',
   'Orbiting Body',
-  "You're in high orbit around a planet or moon, checking its orbital clues before a scan — or reviewing its safety rating and Periodic Table elements once scanned.",
+  "You're in high orbit around a planet or moon, checking it before a scan — or reviewing its Periodic Table elements once scanned.",
   [
-    'Scan the Surface: Run an orbital scan (or tap rapidly to speed it up) to reveal whether the surface is Safe or Unsafe and which elements can be mined.',
+    'Scan the Surface: Run an orbital scan (or tap rapidly to speed it up) to reveal which elements can be mined.',
     'Approach Landing: Once scanned, begin your descent toward the surface.',
     'Return to the Star System: Pull back to system orbit to inspect other bodies or plot a new jump.',
   ]
@@ -139,7 +139,7 @@ const LANDING_APPROACH_HELP = screenHelpEntry(
   "You're descending toward the surface — piloting your probe onto a flat pad, or letting your ship's auto-landing roll settle the outcome.",
   [
     'Land Safely to Start Mining: Touch down gently on a flat pad (or accept a passing auto-landing roll) to reach the surface and begin extracting elements.',
-    'Watch Out for Hazards: Crashing, missing the flat pad, or descending onto an Unsafe world costs Energy and returns you to orbit.',
+    'Watch Out for Hazards: Crashing or missing the flat pad costs Energy and returns you to orbit.',
     'Abort Descent: Break off your approach and return to the star system hub before touchdown.',
   ]
 );
@@ -147,7 +147,7 @@ const LANDING_APPROACH_HELP = screenHelpEntry(
 const SURFACE_MINING_HELP = screenHelpEntry(
   'surface-mining',
   'Surface Mining',
-  "You're landed on a safe surface extracting Periodic Table elements. Your solar arrays are stowed while mining, so Energy pauses until you take off again.",
+  "You're landed on the surface, extracting Periodic Table elements. Your solar arrays are stowed while mining, so Energy pauses until you take off again.",
   [
     'Pick an Element to Mine: Choose any element available on this world — mining continues automatically even while the app is closed.',
     'Speed Up Extraction: Tap rapidly to accelerate the active extraction cycle and collect units faster.',
@@ -172,15 +172,6 @@ const BREACH_REPORT_HELP = screenHelpEntry(
   [
     'Review Your Losses: Check which Periodic Table elements were stolen from your hold — or see the minor thruster energy drain if your hold was empty.',
     'Continue Transit: Acknowledge the report to get back underway toward your destination system.',
-  ]
-);
-
-const UNSAFE_RECOVERY_HELP = screenHelpEntry(
-  'unsafe-recovery',
-  'Unsafe Recovery',
-  'Your ship took critical damage during a hazardous landing attempt, wiping your current cargo hold — though your Credits and Codex discoveries are safe.',
-  [
-    'Accept Tow to Spaceport: Request emergency recovery back to your last visited Spaceport so you can recharge and regroup.',
   ]
 );
 
@@ -218,7 +209,6 @@ export const SCREEN_HELP_CONTENT: Readonly<Record<ScreenHelpId, ScreenHelpConten
   'surface-mining': SURFACE_MINING_HELP,
   'pirate-ambush': PIRATE_AMBUSH_HELP,
   'breach-report': BREACH_REPORT_HELP,
-  'unsafe-recovery': UNSAFE_RECOVERY_HELP,
   'codex-victory': CODEX_VICTORY_HELP,
   'tab-hold': TAB_HOLD_HELP,
   'tab-starbot': TAB_STARBOT_HELP,

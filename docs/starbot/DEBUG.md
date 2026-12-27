@@ -46,7 +46,7 @@ debug ls systems top 3
 debug ls systems last 2
 debug ls lanes sort ly desc then head 5
 debug ls systems then reverse then head 1
-debug ls systems top 4 then fields port safety
+debug ls systems top 4 then fields port bodies
 debug ls bodies grep gold then count
 debug ls systems | head 3 | fields port
 debug ls systems > head 3

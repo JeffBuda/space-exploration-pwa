@@ -7,8 +7,6 @@ const KEPLER_B: CelestialBody = {
   name: 'Kepler b',
   type: 'planet',
   parentBodyId: null,
-  safety: 'unsafe',
-  preScanHints: ['Fe', 'Ni'],
   scanned: false,
   minableElements: [
     { symbol: 'Fe', extractionDuration: 30 },
@@ -25,7 +23,7 @@ const meta: Meta<typeof BodyInfoCard> = {
     docs: {
       description: {
         component:
-          'Info card for the planet or moon selected in the Star System Hub. Safe/Unsafe and the full resource list stay hidden until the body is scanned; before that it shows spectral hints only.',
+          'Info card for the planet or moon selected in the Star System Hub. The resource list stays hidden until the body is scanned.',
       },
     },
   },
@@ -44,9 +42,9 @@ type Story = StoryObj<typeof BodyInfoCard>;
 
 export const Unscanned: Story = {};
 
-export const ScannedUnsafe: Story = { args: { body: { ...KEPLER_B, scanned: true } } };
+export const Scanned: Story = { args: { body: { ...KEPLER_B, scanned: true } } };
 
-export const ScannedSafeMoon: Story = {
+export const ScannedMoon: Story = {
   args: {
     body: {
       ...KEPLER_B,
@@ -54,7 +52,6 @@ export const ScannedSafeMoon: Story = {
       name: 'Kepler b-1',
       type: 'moon',
       parentBodyId: 'kepler:p0',
-      safety: 'safe',
       scanned: true,
     },
     parentName: 'Kepler b',

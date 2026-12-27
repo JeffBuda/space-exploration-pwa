@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeObjectiveElaboration } from './objectiveCopy';
+import { describeObjective, describeObjectiveElaboration } from './objectiveCopy';
 import type { Objective } from '@/playkit/autopilot/objective';
 
 const names = {
@@ -16,9 +16,9 @@ function asObjective(kind: Objective['kind']): Objective {
     case 'MINE':
       return { kind, bodyId: 'b1', newSymbols: ['Fe'] };
     case 'SCAN_BODY':
-      return { kind, bodyId: 'b1', newSymbols: ['Fe'] };
+      return { kind, bodyId: 'b1' };
     case 'TRAVEL_TO':
-      return { kind, nodeId: 'n1', reason: 'CONTRACT', newSymbols: [], energyCost: 10 };
+      return { kind, nodeId: 'n1', reason: 'CONTRACT', energyCost: 10 };
     case 'ARRIVING':
       return { kind, nodeId: 'n1', secondsLeft: 30 };
     case 'WAIT_FOR_ENERGY':
@@ -62,30 +62,39 @@ describe('describeObjectiveElaboration', () => {
 
   it('travel-to uses reason-specific words', () => {
     const contract = describeObjectiveElaboration(
-      { kind: 'TRAVEL_TO', nodeId: 'n1', reason: 'CONTRACT', newSymbols: [], energyCost: 10 },
+      { kind: 'TRAVEL_TO', nodeId: 'n1', reason: 'CONTRACT', energyCost: 10 },
       names
     );
     expect(contract.explanation).toContain('a delivery destination');
     expect(contract.missionConnection).toContain('Delivering the contract');
 
-    const hint = describeObjectiveElaboration(
-      { kind: 'TRAVEL_TO', nodeId: 'n1', reason: 'CODEX_HINT', newSymbols: [], energyCost: 10 },
+    const survey = describeObjectiveElaboration(
+      { kind: 'TRAVEL_TO', nodeId: 'n1', reason: 'SURVEY', energyCost: 10 },
       names
     );
-    expect(hint.explanation).toContain('a Codex hint');
+    expect(survey.explanation).toContain('a system with bodies left to scan');
 
     const frontier = describeObjectiveElaboration(
-      { kind: 'TRAVEL_TO', nodeId: 'n1', reason: 'FRONTIER', newSymbols: [], energyCost: 10 },
+      { kind: 'TRAVEL_TO', nodeId: 'n1', reason: 'FRONTIER', energyCost: 10 },
       names
     );
     expect(frontier.explanation).toContain('an unscanned frontier system');
     expect(frontier.missionConnection).toContain('Charting new systems');
 
     const finance = describeObjectiveElaboration(
-      { kind: 'TRAVEL_TO', nodeId: 'n1', reason: 'FINANCE', newSymbols: [], energyCost: 10 },
+      { kind: 'TRAVEL_TO', nodeId: 'n1', reason: 'FINANCE', energyCost: 10 },
       names
     );
     expect(finance.explanation).toContain('the nearest port that buys your cargo');
+  });
+
+  it('travel details say why the trip is worth its energy', () => {
+    const detailOf = (reason: 'CONTRACT' | 'SURVEY' | 'FRONTIER' | 'FINANCE') =>
+      describeObjective({ kind: 'TRAVEL_TO', nodeId: 'n1', reason, energyCost: 10 }, names).detail;
+    expect(detailOf('CONTRACT')).toContain('Delivery destination');
+    expect(detailOf('SURVEY')).toContain('Bodies left to scan');
+    expect(detailOf('FRONTIER')).toContain('Unscanned frontier');
+    expect(detailOf('FINANCE')).toContain('Port to sell cargo');
   });
 
   it('mine and scan name the target body', () => {
@@ -94,10 +103,7 @@ describe('describeObjectiveElaboration', () => {
       names
     );
     expect(mine.explanation).toContain('Body b1');
-    const scan = describeObjectiveElaboration(
-      { kind: 'SCAN_BODY', bodyId: 'b1', newSymbols: ['Fe'] },
-      names
-    );
+    const scan = describeObjectiveElaboration({ kind: 'SCAN_BODY', bodyId: 'b1' }, names);
     expect(scan.explanation).toContain('Body b1');
   });
 

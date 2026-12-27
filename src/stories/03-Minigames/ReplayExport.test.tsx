@@ -36,7 +36,7 @@ describe('ReplayExport', () => {
   });
 
   it('flags an export from another sim revision', () => {
-    const old = landerFixture.replace('"simRevision": 1', '"simRevision": 0');
+    const old = landerFixture.replace('"simRevision": 2', '"simRevision": 0');
     render(<ReplayExport initialJson={old} />);
     expect(screen.getByText('Needs re-record: another sim revision')).toBeInTheDocument();
   });
