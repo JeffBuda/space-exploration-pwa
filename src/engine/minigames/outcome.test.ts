@@ -139,11 +139,11 @@ describe('a game that declares its outcomes', () => {
 });
 
 describe('the Lander declares its outcomes', () => {
-  const orbit = (safety: 'Safe' | 'Unsafe'): GameState => {
+  const orbit = (): GameState => {
     const [systemId, bodies] = Object.entries(base.universeBodies).find(([, list]) =>
-      list.some((body) => body.safety === safety)
+      list.some((body) => body.minableElements.length > 0)
     ) ?? ['', []];
-    const body = bodies.find((candidate) => candidate.safety === safety);
+    const body = bodies.find((candidate) => candidate.minableElements.length > 0);
     return {
       ...base,
       currentLocationId: systemId,
@@ -154,32 +154,28 @@ describe('the Lander declares its outcomes', () => {
   };
 
   it('wins onto the surface, raises the landing count and starts mining', () => {
-    const won = LANDER_BINDING.onWin(orbit('Safe'));
+    const won = LANDER_BINDING.onWin(orbit());
     expect(won.gamePhase).toBe('LANDED_MINING');
     expect(won.milestones.safeLandingsCount).toBe(base.milestones.safeLandingsCount + 1);
     expect(won.miningElement).not.toBeNull();
   });
 
-  it('loses back to orbit and pays more energy on an Unsafe body', () => {
-    const safe = LANDER_BINDING.onLose(orbit('Safe'));
-    const unsafe = LANDER_BINDING.onLose(orbit('Unsafe'));
-    expect(safe.gamePhase).toBe('ORBITING_BODY');
-    expect(base.currentEnergy - safe.currentEnergy).toBe(5);
-    expect(base.currentEnergy - unsafe.currentEnergy).toBe(10);
+  it('loses back to orbit and pays the failure cost in energy', () => {
+    const lost = LANDER_BINDING.onLose(orbit());
+    expect(lost.gamePhase).toBe('ORBITING_BODY');
+    expect(base.currentEnergy - lost.currentEnergy).toBe(5);
   });
 
-  it('charges the Safe cost when no body is selected, and never below 0', () => {
-    const none = { ...orbit('Safe'), selectedBodyId: null, currentEnergy: 3 };
+  it('never drops energy below 0', () => {
+    const none = { ...orbit(), selectedBodyId: null, currentEnergy: 3 };
     expect(LANDER_BINDING.onLose(none).currentEnergy).toBe(0);
     expect(
-      applyOutcome({ ...none, currentEnergy: 40 }, [
-        { kind: 'ENERGY_BY_SAFETY', delta: { Safe: -7, Unsafe: -9 } },
-      ]).currentEnergy
+      applyOutcome({ ...none, currentEnergy: 40 }, [{ kind: 'ENERGY', delta: -7 }]).currentEnergy
     ).toBe(33);
   });
 
   it('does not start mining when it is not landed or the body has nothing to mine', () => {
-    const orbiting = { ...orbit('Safe'), gamePhase: 'ORBITING_BODY' as const };
+    const orbiting = { ...orbit(), gamePhase: 'ORBITING_BODY' as const };
     expect(applyOutcome(orbiting, [{ kind: 'DEFAULT_MINING_ELEMENT' }]).miningElement).toBeNull();
   });
 });

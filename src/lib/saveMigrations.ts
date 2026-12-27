@@ -280,7 +280,6 @@ export function isStarNodeMap(value: unknown): value is Readonly<Record<string, 
     Object.values(value).every(
       (node) =>
         isRecord(node) &&
-        Array.isArray(node.resourceHints) &&
         isFiniteNumber(node.x) &&
         isFiniteNumber(node.y) &&
         typeof node.hasSpaceport === 'boolean'

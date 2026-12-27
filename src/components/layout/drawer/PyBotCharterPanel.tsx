@@ -78,16 +78,6 @@ function StandingOrdersSection(props: {
           checked={orders.scanBodies}
           onChange={(scanBodies) => onChange({ scanBodies })}
         />
-        <ToggleSwitch
-          label="Stop on safe body"
-          checked={orders.stopOnSafeBody}
-          onChange={(stopOnSafeBody) => onChange({ stopOnSafeBody })}
-        />
-        <ToggleSwitch
-          label="Stop on unsafe body"
-          checked={orders.stopOnUnsafeBody}
-          onChange={(stopOnUnsafeBody) => onChange({ stopOnUnsafeBody })}
-        />
       </div>
       <div className="space-y-1">
         <span className="text-xs text-muted-foreground">Body filter</span>

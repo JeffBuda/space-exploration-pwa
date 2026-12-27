@@ -8,7 +8,7 @@
  *  - every system has `>= 1` body
  *  - every body minable element is a valid Periodic Table symbol
  *  - lanes touching `sol` are pirate-immune (`hasPirates === false`)
- *  - all 118 Periodic Table elements are covered on at least one Safe body
+ *  - all 118 Periodic Table elements are covered on at least one body
  *  - `sol` is always revealed and pre-scanned
  *
  * Pure engine only: no React / DOM, no `Date.now()` / `Math.random()`. Runs are
@@ -108,15 +108,13 @@ describe('generateUniverseFromSeed structural invariants', () => {
           const universe = deepFreeze(generateUniverseFromSeed(seed, systemCount));
           const covered = new Set(
             Object.values(universe.universeBodies).flatMap((bodies) =>
-              bodies
-                .filter((body) => body.safety === 'Safe')
-                .flatMap((body) => body.minableElements)
+              bodies.flatMap((body) => body.minableElements)
             )
           );
           for (const element of FULL_PERIODIC_ELEMENTS) {
             expect(
               covered.has(element.symbol),
-              `element ${element.symbol} not covered on a Safe body`
+              `element ${element.symbol} not covered on any body`
             ).toBe(true);
           }
         }

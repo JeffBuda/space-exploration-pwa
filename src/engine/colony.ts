@@ -149,7 +149,7 @@ function criterion(
 
 /**
  * The rules for a colony on `bodyId`, in the order the player meets them. Any planet or moon
- * qualifies: scanning, safety and minable elements are not required, and builds on other
+ * qualifies: scanning and minable elements are not required, and builds on other
  * bodies never get in the way.
  */
 export function colonyCriteria(state: GameState, bodyId: string): readonly ColonyCriterion[] {

@@ -1,6 +1,6 @@
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import type { NextStepProps } from '@/components/layout/NextStepModal';
-import { nextObjective, visibleObjective } from '@/playkit/autopilot/objective';
+import { nextObjective } from '@/playkit/autopilot/objective';
 
 /** The one button the hub highlights when nothing else on screen is primary. */
 export interface SuggestedAction {
@@ -20,7 +20,7 @@ export function suggestedAction(
   dispatch: (action: GameAction) => void
 ): SuggestedAction | undefined {
   if (state.gamePhase !== 'STAR_SYSTEM_HUB' || !strip) return undefined;
-  const objective = visibleObjective(state, nextObjective(state));
+  const objective = nextObjective(state);
   if (objective.kind === 'COMPLETE_CONTRACT') return undefined;
   if (objective.kind === 'SCAN_BODY') {
     return {

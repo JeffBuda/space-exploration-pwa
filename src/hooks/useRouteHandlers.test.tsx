@@ -112,9 +112,7 @@ const createMockMapNodes = (): Record<string, StarNode> => ({
     isDiscovered: true,
     hasSpaceport: true,
     isFrontier: false,
-    safety: 'Safe',
     bodyCount: 0,
-    resourceHints: [],
   },
   alpha: {
     id: 'alpha',
@@ -124,9 +122,7 @@ const createMockMapNodes = (): Record<string, StarNode> => ({
     isDiscovered: true,
     hasSpaceport: false,
     isFrontier: false,
-    safety: 'Safe',
     bodyCount: 0,
-    resourceHints: [],
   },
   beta: {
     id: 'beta',
@@ -136,9 +132,7 @@ const createMockMapNodes = (): Record<string, StarNode> => ({
     isDiscovered: true,
     hasSpaceport: true,
     isFrontier: true,
-    safety: 'Unsafe',
     bodyCount: 0,
-    resourceHints: [],
   },
 });
 
@@ -274,9 +268,7 @@ describe('useRouteHandlers', () => {
             isDiscovered: true,
             hasSpaceport: false,
             isFrontier: true,
-            safety: 'Unsafe',
             bodyCount: 0,
-            resourceHints: [],
           },
         },
         _mapEdges: [],
@@ -604,6 +596,5 @@ describe('useRouteHandlers', () => {
     expect(result.current.node.id).toBe('unknown');
     expect(result.current.node.name).toBe('unknown');
     expect(result.current.node.hasSpaceport).toBe(false);
-    expect(result.current.node.safety).toBe('Safe');
   });
 });

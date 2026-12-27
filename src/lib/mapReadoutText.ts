@@ -29,9 +29,7 @@ export interface ReadoutToken {
 /** The text block under a body or beside a port: a few lines, each a list of coloured tokens. */
 export interface ReadoutBlock {
   readonly title: string;
-  /** Red line under the title, e.g. `⚠ Unsafe`; null when there is nothing to warn about. */
-  readonly warning: string | null;
-  /** Colony line under the warning, e.g. `⚑ Colony 3%`; null when the body has no colony. */
+  /** Colony line under the title, e.g. `⚑ Colony 3%`; null when the body has no colony. */
   readonly colony: string | null;
   /** Element tokens, wrapped into short rows so a block stays narrow on a phone. */
   readonly rows: readonly (readonly ReadoutToken[])[];
@@ -61,30 +59,27 @@ function rowChars(row: readonly ReadoutToken[]): number {
 
 interface BlockHeader {
   readonly title: string;
-  readonly warning: string | null;
   readonly colony: string | null;
 }
 
 function blockOf(
-  { title, warning, colony }: BlockHeader,
+  { title, colony }: BlockHeader,
   tokens: readonly ReadoutToken[],
   truncated: boolean,
   perRow: number
 ): ReadoutBlock {
   const rows = wrapRows(tokens, perRow);
   const widest =
-    Math.max(title.length, warning?.length ?? 0, colony?.length ?? 0, ...rows.map(rowChars)) +
-    (truncated ? 1 : 0);
+    Math.max(title.length, colony?.length ?? 0, ...rows.map(rowChars)) + (truncated ? 1 : 0);
   // An ellipsis with no tokens still needs a row to sit on.
   const lines = rows.length === 0 && truncated ? 1 : rows.length;
   return {
     title,
-    warning,
     colony,
     rows,
     truncated,
     widthChars: widest,
-    lineCount: 1 + (warning ? 1 : 0) + (colony ? 1 : 0) + lines,
+    lineCount: 1 + (colony ? 1 : 0) + lines,
   };
 }
 
@@ -94,13 +89,12 @@ export function colonyLine(colony: MapBodyColony | null): string | null {
   return colony.state === 'active' ? `⚑ Colony ${colony.pct}%` : `⚒ Building ${colony.pct}%`;
 }
 
-/** Name, an Unsafe warning only on scanned unsafe bodies, the colony line, then the capped element list. */
+/** Name, the colony line, then the capped element list. */
 export function bodyReadout(body: MapBodyDetail): ReadoutBlock {
   const shown = body.elements.slice(0, MAP_READOUT_MAX_ELEMENTS);
   return blockOf(
     {
       title: body.name,
-      warning: body.unsafe ? '⚠ Unsafe' : null,
       colony: colonyLine(body.colony),
     },
     shown.map((element) => tokenOf(element)),
@@ -113,7 +107,7 @@ export function bodyReadout(body: MapBodyDetail): ReadoutBlock {
 export function portReadout(port: MapPortDetail): ReadoutBlock {
   const tokens = port.elements.map((element) => tokenOf(element, ` ${element.bid}`));
   return blockOf(
-    { title: 'PORT STOCK', warning: null, colony: null },
+    { title: 'PORT STOCK', colony: null },
     tokens,
     port.hiddenCount > 0,
     PORT_TOKENS_PER_ROW

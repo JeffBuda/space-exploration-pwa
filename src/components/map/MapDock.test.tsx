@@ -31,8 +31,6 @@ const BODY: CelestialBody = {
   name: 'Aster I',
   type: 'planet',
   scanned: false,
-  safety: 'safe',
-  preScanHints: ['Fe'],
   minableElements: [],
   parentBodyId: null,
 };

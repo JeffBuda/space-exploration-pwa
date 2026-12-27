@@ -14,18 +14,12 @@ describe('ElementCodex', () => {
     expect(screen.getByTestId('codex-table')).toBeInTheDocument();
   });
 
-  it('zooms the table, opens a cell and shows its hint in the sheet', async () => {
-    render(
-      <ElementCodex
-        discoveredElementIds={[1]}
-        hintedElementIds={[2]}
-        hintSources={{ 2: { systemName: 'Kepler', energyCost: 4 } }}
-      />
-    );
+  it('zooms the table, opens a cell and shows its status in the sheet', async () => {
+    render(<ElementCodex discoveredElementIds={[1]} />);
     await userEvent.click(screen.getByRole('button', { name: 'Zoom in to explore' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Helium (He), hinted' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Helium (He), unknown' }));
     expect(screen.getByRole('dialog', { name: 'Helium (He)' })).toBeInTheDocument();
-    expect(screen.getByText('Hinted in Kepler · 4 EN')).toBeInTheDocument();
+    expect(screen.getByText('Not found yet')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

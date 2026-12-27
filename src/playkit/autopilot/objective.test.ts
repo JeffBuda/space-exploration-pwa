@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
+import type { GameState } from '@/engine/gameStateMachine';
 import { INITIAL_MINIGAMES } from '@/engine/gameStateMachine.minigames';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { walk } from '@/test/autopilotWalk';
 import { buildCopilotState } from '@/test/copilotFixture';
-import { rankDestinations, knownMapOf } from './advisor';
 import { pursuableStops } from './contractRules';
 import { deliverableHere } from './contracts';
-import { nextObjective, visibleObjective, type Objective } from './objective';
+import { nextObjective, type Objective } from './objective';
 
 const SEEDS = ['sol-prime-001', '53', '259', '89'];
 
@@ -150,9 +149,9 @@ describe('nextObjective phases and rules', () => {
 
   it('keeps the body objective while the probe lander runs, not a travel suggestion', () => {
     const orbiting = firstStateAnySeed(
-      (s) => s.gamePhase === 'ORBITING_BODY' && nextObjective(s).kind === 'SCAN_BODY'
+      (s) => s.gamePhase === 'ORBITING_BODY' && nextObjective(s).kind === 'MINE'
     );
-    const scan = nextObjective(orbiting);
+    const mine = nextObjective(orbiting);
     const landerRun = {
       ...INITIAL_MINIGAMES,
       active: {
@@ -163,32 +162,49 @@ describe('nextObjective phases and rules', () => {
       },
     } as const;
     const flying = nextObjective({ ...orbiting, gamePhase: 'MINIGAME', minigames: landerRun });
-    expect(flying).toEqual(
-      expect.objectContaining({
-        kind: 'MINE',
-        bodyId: scan.kind === 'SCAN_BODY' ? scan.bodyId : '',
-      })
-    );
+    expect(flying).toEqual(mine);
   });
 
-  it('keeps hint targets at the top of the ranking when no contract is pursuable', () => {
-    const state = firstState(
-      '259',
-      (s) =>
-        s.gamePhase === 'STAR_SYSTEM_HUB' &&
-        s.activeContracts.length === 0 &&
-        rankDestinations(s, 1, knownMapOf(s)).length > 0
-    );
-    const objective = nextObjective(state);
-    const top = rankDestinations(state, 1)[0];
-    const travelling = { kind: 'TRAVEL_TO', nodeId: top.nodeId, reason: 'CODEX_HINT' };
-    expect(objective).toEqual(
-      expect.toBeOneOf([
-        travelling,
-        expect.objectContaining({ kind: 'SCAN_BODY' }),
-        expect.objectContaining({ kind: 'WAIT_FOR_ENERGY' }),
-      ])
-    );
+  describe('surveying', () => {
+    const base = buildCopilotState({
+      scannedBodyIds: ['sol-earth', 'sol-luna'],
+      discoveredElementIds: [6, 26],
+    });
+    const keplerB = {
+      id: 'kepler-b',
+      systemId: 'kepler-186',
+      parentBodyId: null,
+      kind: 'planet' as const,
+      name: 'Kepler b',
+      minableElements: ['Fe'],
+    };
+    const withKeplerBody = (overrides: Partial<GameState> = {}): GameState => ({
+      ...base,
+      universeBodies: { ...base.universeBodies, 'kepler-186': [keplerB] },
+      ...overrides,
+    });
+
+    it('travels to a scanned system that still has a body to scan once the local ones are done', () => {
+      expect(nextObjective(withKeplerBody())).toMatchObject({
+        kind: 'TRAVEL_TO',
+        nodeId: 'kepler-186',
+        reason: 'SURVEY',
+      });
+    });
+
+    it('treats a system that has not been scanned as a frontier, not a survey', () => {
+      const unscanned = withKeplerBody({ scannedSystemIds: ['sol'] });
+      expect(nextObjective(unscanned)).toMatchObject({
+        kind: 'TRAVEL_TO',
+        nodeId: 'kepler-186',
+        reason: 'FRONTIER',
+      });
+    });
+
+    it('has no survey target once every body there is scanned and mined out', () => {
+      const exhausted = withKeplerBody({ scannedBodyIds: [...base.scannedBodyIds, 'kepler-b'] });
+      expect(nextObjective(exhausted)).toMatchObject({ reason: 'FRONTIER' });
+    });
   });
 });
 
@@ -227,7 +243,7 @@ describe('nextObjective finance leg (P-02)', () => {
     expect(objective.kind === 'TRAVEL_TO' && objective.reason === 'FINANCE').toBe(false);
   });
 
-  it('moves to the next hinted body when the surface underfoot is exhausted', () => {
+  it('moves to the next unscanned body when the surface underfoot is exhausted', () => {
     const state = buildCopilotState({
       gamePhase: 'LANDED_MINING',
       selectedBodyId: 'sol-earth',
@@ -241,8 +257,6 @@ describe('nextObjective finance leg (P-02)', () => {
             parentBodyId: null,
             kind: 'planet',
             name: 'Earth',
-            safety: 'Safe',
-            resourceHints: ['Fe'],
             minableElements: ['Fe', 'C'],
           },
           {
@@ -251,45 +265,12 @@ describe('nextObjective finance leg (P-02)', () => {
             parentBodyId: 'sol-earth',
             kind: 'moon',
             name: 'Luna',
-            safety: 'Safe',
-            resourceHints: ['Sn'],
             minableElements: ['Sn'],
           },
         ],
       },
     });
-    expect(nextObjective(state)).toEqual({
-      kind: 'SCAN_BODY',
-      bodyId: 'sol-luna',
-      newSymbols: ['Sn'],
-    });
-  });
-});
-
-describe('visibleObjective (fog of war)', () => {
-  it('lists only elements found on scanned bodies at the destination', () => {
-    const base = createInitialGameState('next-strip-fog');
-    const [nodeId, bodies] = Object.entries(base.universeBodies).find(([, list]) =>
-      list.some((b) => b.minableElements.length > 0)
-    ) ?? ['', []];
-    const body = bodies.find((b) => b.minableElements.length > 0);
-    const symbol = body?.minableElements[0] ?? 'H';
-    const objective: Objective = {
-      kind: 'TRAVEL_TO',
-      nodeId,
-      reason: 'CODEX_HINT',
-      newSymbols: [symbol, 'Zz'],
-      energyCost: 1,
-    };
-    expect(visibleObjective(base, objective)).toMatchObject({ newSymbols: [] });
-    const scanned = { ...base, scannedBodyIds: [...base.scannedBodyIds, body?.id ?? ''] };
-    expect(visibleObjective(scanned, objective)).toMatchObject({ newSymbols: [symbol] });
-  });
-
-  it('leaves non-travel objectives untouched', () => {
-    const base = createInitialGameState('next-strip-fog-other');
-    const objective: Objective = { kind: 'SCAN_SYSTEM' };
-    expect(visibleObjective(base, objective)).toBe(objective);
+    expect(nextObjective(state)).toEqual({ kind: 'SCAN_BODY', bodyId: 'sol-luna' });
   });
 });
 

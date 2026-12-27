@@ -19,31 +19,24 @@ interface Difficulty {
   readonly safeMaxVx: number;
 }
 
-/** Gravity per step in mm/s: 2.8 and 4.5 m/s² (moon, planet), one more on an Unsafe body. */
-const GRAVITY_STEP = {
-  moon: { Safe: 47, Unsafe: 63 },
-  planet: { Safe: 75, Unsafe: 92 },
-} as const;
+/** Gravity per step in mm/s: 2.8 and 4.5 m/s² (moon, planet). */
+const GRAVITY_STEP = { moon: 47, planet: 75 } as const;
 
-function difficultyFor({ kind, safety }: LanderProfile): Difficulty {
-  const unsafe = safety === 'Unsafe';
+function difficultyFor({ kind }: LanderProfile): Difficulty {
   return {
-    gravityStep: GRAVITY_STEP[kind][safety],
-    roughness: unsafe ? 1.05 : 0.8,
-    padCount: kind === 'moon' || unsafe ? 2 : 3,
-    safeMaxVy: unsafe ? 14_000 : 18_000,
-    safeMaxVx: unsafe ? 7000 : 10_000,
+    gravityStep: GRAVITY_STEP[kind],
+    roughness: 0.8,
+    padCount: kind === 'moon' ? 2 : 3,
+    safeMaxVy: 18_000,
+    safeMaxVx: 10_000,
   };
 }
 
 const PAD_SEGMENTS = 3;
 
-/** The profile of a run's course; a run without one (an older save) is a Safe planet. */
+/** The profile of a run's course; a run without one (an older save) is a planet. */
 export function landerProfileOf(course: Course | undefined): LanderProfile {
-  return {
-    kind: course?.kind === 'moon' ? 'moon' : 'planet',
-    safety: course?.safety === 'Unsafe' ? 'Unsafe' : 'Safe',
-  };
+  return { kind: course?.kind === 'moon' ? 'moon' : 'planet' };
 }
 
 function roughHeights(rng: SeededRng, roughness: number): readonly number[] {

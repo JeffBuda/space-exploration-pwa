@@ -142,10 +142,7 @@ export interface CelestialBody {
   readonly parentBodyId: string | null;
   readonly kind: 'planet' | 'moon';
   readonly name: string;
-  readonly safety: 'Safe' | 'Unsafe';
-  /** Pre-scan spectral clues derived from `minableElements`. */
-  readonly resourceHints: readonly string[];
-  /** Empty [] on barren or Unsafe bodies. */
+  /** Unknown to the player until the body is scanned; empty [] on barren bodies. */
   readonly minableElements: readonly string[];
 }
 

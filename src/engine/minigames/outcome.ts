@@ -7,13 +7,6 @@ import { applyCreditDelta } from '../financials';
 import type { GameState } from '../gameStateMachine.types';
 import type { CargoGrantItem, Effect } from './outcome.types';
 
-function bodySafety(state: GameState): 'Safe' | 'Unsafe' {
-  const body = lookup(state.universeBodies, state.currentLocationId)?.find(
-    (candidate) => candidate.id === state.selectedBodyId
-  );
-  return body?.safety ?? 'Safe';
-}
-
 const changeEnergy = (state: GameState, delta: number): GameState => ({
   ...state,
   currentEnergy: Math.min(state.maxEnergy, Math.max(0, state.currentEnergy + Math.trunc(delta))),
@@ -48,8 +41,6 @@ function applyEffect(state: GameState, effect: Effect): GameState {
       return { ...state, milestones: bumpMilestone(state.milestones, effect.counter) };
     case 'ENERGY':
       return changeEnergy(state, effect.delta);
-    case 'ENERGY_BY_SAFETY':
-      return changeEnergy(state, effect.delta[bodySafety(state)]);
     case 'DEFAULT_MINING_ELEMENT':
       return withDefaultMiningElement(state);
     case 'MARK_BODY_SCANNED': {

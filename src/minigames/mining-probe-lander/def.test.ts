@@ -7,12 +7,7 @@ import { LANDER_SIM } from './sim';
 import type { LanderProfile } from './types';
 import { gameReducer } from '@/game/gameReducer';
 
-const PROFILES: readonly LanderProfile[] = [
-  { kind: 'planet', safety: 'Safe' },
-  { kind: 'moon', safety: 'Safe' },
-  { kind: 'planet', safety: 'Unsafe' },
-  { kind: 'moon', safety: 'Unsafe' },
-];
+const PROFILES: readonly LanderProfile[] = [{ kind: 'planet' }, { kind: 'moon' }];
 
 const keyFor = (profile: LanderProfile, index: number, attempt = 1): string =>
   `seed-${String(index)}::MINING_PROBE_LANDER::${landerContext(`body-${String(index)}`, profile)}::${String(attempt)}`;
@@ -27,17 +22,17 @@ describe('landerProfileOf', () => {
     }
   });
 
-  it('treats a run without a course, or with a junk one, as a Safe planet', () => {
-    const safePlanet = { kind: 'planet', safety: 'Safe' };
-    expect(landerProfileOf(undefined)).toEqual(safePlanet);
-    expect(landerProfileOf({ kind: 'star', safety: 'Lava' })).toEqual(safePlanet);
+  it('treats a run without a course, or with a junk one, as a planet', () => {
+    const planet = { kind: 'planet' };
+    expect(landerProfileOf(undefined)).toEqual(planet);
+    expect(landerProfileOf({ kind: 'star' })).toEqual(planet);
   });
 
   it('builds a different course for each profile and none from the key alone', () => {
     const terrain = (profile: LanderProfile) =>
       landerConfigFor('same::key::1', undefined, landerCourse(profile)).terrain;
-    expect(terrain(PROFILES[0])).not.toEqual(terrain(PROFILES[2]));
-    expect(landerConfigFor('same::key::b|Unsafe|moon::1').gravityStep).toBe(
+    expect(terrain(PROFILES[0])).not.toEqual(terrain(PROFILES[1]));
+    expect(landerConfigFor('same::key::b|moon::1').gravityStep).toBe(
       landerConfigFor('same::key::1', undefined, landerCourse(PROFILES[0])).gravityStep
     );
   });
@@ -90,18 +85,16 @@ describe('landerConfigFor', () => {
     }
   });
 
-  it('makes Unsafe bodies harder than Safe ones', () => {
-    const safe = configOf({ kind: 'planet', safety: 'Safe' }, 1);
-    const unsafe = configOf({ kind: 'planet', safety: 'Unsafe' }, 1);
-    expect(unsafe.gravityStep).toBeGreaterThan(safe.gravityStep);
-    expect(unsafe.safeMaxVy).toBeLessThan(safe.safeMaxVy);
-    expect(unsafe.safeMaxVx).toBeLessThan(safe.safeMaxVx);
+  it('pulls less on a moon than on a planet', () => {
+    const planet = configOf({ kind: 'planet' }, 1);
+    const moon = configOf({ kind: 'moon' }, 1);
+    expect(moon.gravityStep).toBeLessThan(planet.gravityStep);
   });
 });
 
 describe('a run judges on the course it carries', () => {
   it('wins on its own course and does not owe the key a profile', () => {
-    const profile = PROFILES[3];
+    const profile = PROFILES[1];
     const key = keyFor(profile, 9);
     const setup = { course: landerCourse(profile) };
     const log = LANDER_BINDING.solve(key, setup);
@@ -115,9 +108,9 @@ describe('a run judges on the course it carries', () => {
     const base = createInitialGameState('lander-entry');
     const entry = LANDER_BINDING.entry?.({ ...base, selectedBodyId: 'no-such-body' });
     expect(entry).toEqual({
-      context: 'no-such-body|Safe|planet',
+      context: 'no-such-body|planet',
       subject: 'no-such-body',
-      course: { kind: 'planet', safety: 'Safe', seed: 'lander-entry', bodyId: 'no-such-body' },
+      course: { kind: 'planet', seed: 'lander-entry', bodyId: 'no-such-body' },
     });
   });
 });
@@ -135,7 +128,7 @@ describe('the oracle pilot', () => {
   }, 60_000);
 
   it('only logs a change of held thrusters', () => {
-    const plan = planLanding(configOf(PROFILES[2], 4));
+    const plan = planLanding(configOf(PROFILES[1], 4));
     expect(plan.length).toBeGreaterThan(0);
     plan.forEach((entry, i) => {
       if (i === 0) return;
@@ -149,11 +142,10 @@ describe('the oracle pilot', () => {
 describe('landing outcomes', () => {
   const state = (): GameState => ({ ...createInitialGameState('lander-out'), currentEnergy: 50 });
 
-  it('a lost landing costs energy, and more on an Unsafe body', () => {
-    expect(LANDER.FAILURE_ENERGY_COST.Unsafe).toBeGreaterThan(LANDER.FAILURE_ENERGY_COST.Safe);
+  it('a lost landing costs energy', () => {
     const lost = LANDER_BINDING.onLose(state());
     expect(lost.gamePhase).toBe('ORBITING_BODY');
-    expect(lost.currentEnergy).toBe(50 - LANDER.FAILURE_ENERGY_COST.Safe);
+    expect(lost.currentEnergy).toBe(50 - LANDER.FAILURE_ENERGY_COST);
   });
 
   it('a won landing starts mining', () => {

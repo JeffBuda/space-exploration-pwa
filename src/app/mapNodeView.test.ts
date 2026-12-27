@@ -24,15 +24,12 @@ describe('buildMapNodeTags', () => {
     }
   });
 
-  it('marks a system with undiscovered elements ★ and uses PORT or unscanned otherwise', () => {
+  it('tags a system PORT or unscanned and nothing else', () => {
     const tags = states.flatMap((state) =>
       Object.values(buildMapNodeTags(state, knownMapOf(state).nodes))
     );
-    expect(tags.some((tag) => tag.tone === 'codex')).toBe(true);
-    for (const tag of tags) {
-      expect(['codex', 'port', 'unscanned']).toContain(tag.tone);
-      if (tag.tone === 'codex') expect(tag.text.startsWith('★ ')).toBe(true);
-    }
+    expect(tags.some((tag) => tag.tone === 'port')).toBe(true);
+    for (const tag of tags) expect(['port', 'unscanned']).toContain(tag.tone);
   });
 
   it('offers the origin a tag again while the ship is flying away from it', () => {

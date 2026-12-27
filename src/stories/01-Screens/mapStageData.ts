@@ -13,16 +13,14 @@ const node = (id: string, name: string, x: number, y: number, over: Partial<Star
   isDiscovered: true,
   hasSpaceport: false,
   isFrontier: false,
-  safety: 'Safe' as const,
   bodyCount: 3,
-  resourceHints: ['Fe', 'He'],
   ...over,
 });
 
 export const STAGE_NODES: Record<string, StarNode> = {
   sol: node('sol', 'Sol', 0, 0, { hasSpaceport: true }),
   proxima: node('proxima', 'Proxima', 8, -4, { hasSpaceport: true }),
-  rigel: node('rigel', 'Rigel', -7, -6, { safety: 'Unsafe' }),
+  rigel: node('rigel', 'Rigel', -7, -6),
   vega: node('vega', 'Vega', 5, 9, { isFrontier: true }),
 };
 
@@ -85,8 +83,6 @@ export const STAGE_BODY: CelestialBody = {
   name: 'Earth',
   type: 'planet',
   scanned: false,
-  safety: 'safe',
-  preScanHints: ['Fe', 'He'],
   minableElements: [],
   parentBodyId: null,
 };

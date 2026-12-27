@@ -73,18 +73,17 @@ describe('universeGenerator (full-universe seed generation)', () => {
     expect(namesU1).not.toEqual(namesUOther);
   });
 
-  it('starts at Sol with a Spaceport and Safe starter bodies, and keeps all nodes reachable', () => {
+  it('starts at Sol with a Spaceport and minable starter bodies, and keeps all nodes reachable', () => {
     const universe = generateUniverseFromSeed(SEED);
     const solNode = universe.universeNodes.sol;
 
     expect(solNode).toBeDefined();
     expect(solNode.name).toBe('Sol');
     expect(solNode.hasSpaceport).toBe(true);
-    expect(solNode.safety).toBe('Safe');
 
     const solBodies = universe.universeBodies.sol ?? [];
     expect(solBodies.length).toBeGreaterThan(0);
-    expect(solBodies.some((b) => b.safety === 'Safe' && b.minableElements.length > 0)).toBe(true);
+    expect(solBodies.some((b) => b.minableElements.length > 0)).toBe(true);
 
     const reachable = collectAllReachableFromSol(universe.universeNodes, universe.universeEdges);
     expect(reachable.size).toBe(Object.keys(universe.universeNodes).length);
@@ -120,21 +119,14 @@ describe('universeGenerator (full-universe seed generation)', () => {
     expect(new Set(allNames).size).toBe(allNames.length);
   });
 
-  it('covers all 118 Periodic Table elements across Safe minable bodies and matches resourceHints', () => {
+  it('covers all 118 Periodic Table elements across minable bodies', () => {
     const universe = generateUniverseFromSeed(SEED);
     const safeMinableSymbols = new Set<string>();
 
     for (const bodies of Object.values(universe.universeBodies)) {
       for (const body of bodies) {
-        if (body.safety === 'Unsafe') {
-          expect(body.minableElements).toEqual([]);
-        } else {
-          for (const hint of body.resourceHints) {
-            expect(body.minableElements).toContain(hint);
-          }
-          for (const sym of body.minableElements) {
-            safeMinableSymbols.add(sym);
-          }
+        for (const sym of body.minableElements) {
+          safeMinableSymbols.add(sym);
         }
       }
     }
@@ -236,68 +228,26 @@ describe('universeGenerator — additional invariants', () => {
     expect(expandedRevealed.length).toBeLessThanOrEqual(allNodeIds.length);
   });
 
-  it('Unsafe bodies have empty minableElements; Safe bodies resourceHints subset of minableElements', () => {
+  it('no body lists the same minable element twice', () => {
     const universe = generateUniverseFromSeed(SEED);
 
     for (const bodies of Object.values(universe.universeBodies)) {
       for (const body of bodies) {
-        if (body.safety === 'Unsafe') {
-          expect(body.minableElements).toEqual([]);
-          expect(body.resourceHints).toEqual([]);
-        } else {
-          // Safe body: resourceHints must be subset of minableElements (with zero duplicates)
-          for (const hint of body.resourceHints) {
-            expect(body.minableElements).toContain(hint);
-          }
-          // No duplicates in resourceHints
-          expect(new Set(body.resourceHints).size).toBe(body.resourceHints.length);
-          // No duplicates in minableElements
-          expect(new Set(body.minableElements).size).toBe(body.minableElements.length);
-        }
+        expect(new Set(body.minableElements).size).toBe(body.minableElements.length);
       }
     }
   });
 
-  it('StarSystemScreen only exposes resourceHints before scan; OrbitingScreen reveals minableElements after scan', () => {
-    const universe = generateUniverseFromSeed(SEED);
-    const solBodies = universe.universeBodies.sol ?? [];
-
-    // StarSystemScreen receives bodies with preScanHints = resourceHints (mapped by App.tsx)
-    for (const body of solBodies) {
-      // Engine type has resourceHints; screen layer maps to preScanHints
-      expect(body.resourceHints).toBeDefined();
-      // minableElements should exist but not be exposed by StarSystemScreen pre-scan
-      // This is a UI contract: StarSystemScreen shows preScanHints (resourceHints)
-      // OrbitingScreen shows spectralHints (resourceHints) pre-scan, minableElements post-scan
-    }
-
-    // OrbitingScreen contract: isScanned=false → spectralHints; isScanned=true → minableElements
-    const safeBody = solBodies.find((b) => b.safety === 'Safe' && b.minableElements.length > 0);
-    expect(safeBody).toBeDefined();
-    if (safeBody) {
-      // Pre-scan: only spectralHints (resourceHints) visible
-      expect(safeBody.resourceHints.length).toBeGreaterThan(0);
-      expect(safeBody.minableElements.length).toBeGreaterThanOrEqual(safeBody.resourceHints.length);
-      // Post-scan: minableElements revealed
-      expect(safeBody.minableElements.length).toBeGreaterThanOrEqual(safeBody.resourceHints.length);
-    }
-  });
-
-  it('rollInitialBodyElements: Unsafe returns empty; Safe starter has 2-3 elements; Safe non-starter has 1-3 or 0', () => {
-    // Use a proper seeded RNG for deterministic testing
+  it('rollInitialBodyElements: a starter has 2-3 elements; a non-starter has 1-3 or 0', () => {
     const rng = createScopedRng('test-roll-seed');
 
-    const unsafe = rollInitialBodyElements(rng, 1, 'Unsafe', false);
-    expect(unsafe).toEqual([]);
+    const starter = rollInitialBodyElements(rng, 1, true);
+    expect(starter.length).toBeGreaterThanOrEqual(2);
+    expect(starter.length).toBeLessThanOrEqual(3);
 
-    const starterSafe = rollInitialBodyElements(rng, 1, 'Safe', true);
-    expect(starterSafe.length).toBeGreaterThanOrEqual(2);
-    expect(starterSafe.length).toBeLessThanOrEqual(3);
-
-    // Non-starter safe can be barren (0) or have 1-3 elements
-    const nonStarterSafe = rollInitialBodyElements(rng, 2, 'Safe', false);
-    expect(nonStarterSafe.length).toBeGreaterThanOrEqual(0);
-    expect(nonStarterSafe.length).toBeLessThanOrEqual(3);
+    const nonStarter = rollInitialBodyElements(rng, 2, false);
+    expect(nonStarter.length).toBeGreaterThanOrEqual(0);
+    expect(nonStarter.length).toBeLessThanOrEqual(3);
   });
 
   it('generateUniverseFromSeed produces deeply immutable outputs (deep-frozen)', () => {

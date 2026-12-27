@@ -55,7 +55,6 @@ export interface MinigameInstructionsDescriptor {
 /** The run facts an instruction descriptor may be resolved from. */
 export interface MinigameInstructionsContext {
   readonly bodyName: string;
-  readonly safety: 'Safe' | 'Unsafe';
   /** What losing costs in the current situation (shell-computed); empty when the game has no stakes line. */
   readonly stakes: string;
   /** The freighter the run breaches, when it is a breach run; a game worded for one reads it. */
@@ -82,7 +81,6 @@ export interface MinigameViewProps<C, S extends SimState, K> {
   /** Leaves the briefing and starts the clock; only a briefed game is ever 'ready'. */
   readonly onStart: () => void;
   readonly bodyName: string;
-  readonly safety: 'Safe' | 'Unsafe';
   /** The sim state as of the last HUD update. */
   readonly state: S;
   /** What the game's controls say (a slider position, a thruster), made by `useControls`. */
@@ -137,7 +135,6 @@ export interface MinigameContainerProps {
   readonly stakes?: string;
   /** The body the ship is at; a game with no use for it ignores it. */
   readonly bodyName: string;
-  readonly safety: 'Safe' | 'Unsafe';
 }
 
 /**

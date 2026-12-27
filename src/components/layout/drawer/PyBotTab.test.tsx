@@ -59,10 +59,10 @@ describe('PyBotTab', () => {
     );
 
     // Standing orders toggle dispatches PYBOT_PATCH_MEMORY
-    fireEvent.click(screen.getByRole('switch', { name: 'Stop on safe body' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Scan bodies' }));
     expect(onPatchMemory).toHaveBeenCalledOnce();
     const patchArg = onPatchMemory.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
-    expect(patchArg?.orders).toMatchObject({ stop_on_safe_body: true });
+    expect(patchArg?.orders).toMatchObject({ scan_bodies: false });
 
     // Launch Charter activates AutoBot Survey Charter with charter memory
     fireEvent.click(screen.getByTestId('pybot-launch-charter'));

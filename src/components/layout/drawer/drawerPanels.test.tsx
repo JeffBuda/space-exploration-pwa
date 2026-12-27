@@ -46,26 +46,16 @@ describe('the Missions panels in the flat drawer', () => {
       unlockedAchievementIds: [],
     }),
     discoveredElementIds: [1],
-    whereNext: [
-      {
-        nodeId: 'kep',
-        name: 'Kepler',
-        energyCost: 4,
-        newSymbols: ['He'],
-        safety: { tone: 'success', label: '✓ Safe lanes' },
-      },
-    ],
-    onGoToDestination: vi.fn(),
   };
 
   it('renders the Next and Elements panels on their own', () => {
     const { unmount } = render(<>{renderDrawerPanel('next', MISSIONS, noop)}</>);
-    expect(screen.getByRole('region', { name: 'Where next?' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Next goal' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Discovery Codex' })).not.toBeInTheDocument();
     unmount();
     render(<>{renderDrawerPanel('elements', MISSIONS, noop)}</>);
     expect(screen.getByRole('region', { name: 'Discovery Codex' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Where next?' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Next goal' })).not.toBeInTheDocument();
   });
 });
 

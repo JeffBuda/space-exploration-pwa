@@ -42,7 +42,7 @@ export function elementList(symbols: readonly string[]): string {
 
 const GENTLE: Readonly<Record<TravelReason, string>> = {
   CONTRACT: 'A delivery is waiting at another system.',
-  CODEX_HINT: 'Another system looks promising for elements you have not found.',
+  SURVEY: 'Another system has worlds you have not scanned yet.',
   FRONTIER: 'There are uncharted systems nearby worth a look.',
   FINANCE: 'Your credits are running low, but your hold is not empty.',
 };
@@ -72,14 +72,10 @@ export function travelDraft(
   const cost = `about ${Math.ceil(objective.energyCost)} EN`;
   const gentle = GENTLE[objective.reason];
   const rationale = rationaleOf(objective.reason);
-  const found =
-    objective.reason !== 'FINANCE' && objective.newSymbols.length > 0
-      ? ` You could find ${elementList(objective.newSymbols)}.`
-      : '';
   const stopLine =
     objective.reason === 'FINANCE'
       ? `${place} is the nearest port to sell your cargo, ${cost} away.`
-      : `${place} is your best next stop, ${cost} away.${found}`;
+      : `${place} is your best next stop, ${cost} away.`;
   const firstMove = warpFirstMove(scene);
   if (firstMove !== null) {
     return {

@@ -11,9 +11,7 @@ const SEED = 'colony-properties-seed';
 /** A scanned, Safe, minable body of Sol, with credits for a few establishments. */
 function orbitingSafeBody(): { state: GameState; bodyId: string } {
   const initial = createInitialGameState(SEED);
-  const body = initial.universeBodies.sol.find(
-    (b) => b.safety === 'Safe' && b.minableElements.length > 0
-  );
+  const body = initial.universeBodies.sol.find((b) => b.minableElements.length > 0);
   if (!body) throw new Error('fixture lacks a safe minable body');
   const state: GameState = {
     ...initial,

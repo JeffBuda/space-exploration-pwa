@@ -115,10 +115,16 @@ describe('seedHackBots', () => {
 
   it('seeds nothing where no pair of ports is profitable, which a larger universe would not have', () => {
     const universe = generateUniverseFromSeed('sol');
+    const twoPorts = Object.fromEntries(
+      Object.entries(universe.universeNodes).map(([id, node]) => [
+        id,
+        { ...node, hasSpaceport: id === 'sol' || id === 'sys-003' },
+      ])
+    );
     expect(
       seedHackBots({
         originalSeed: universe.originalSeed,
-        universeNodes: universe.universeNodes,
+        universeNodes: twoPorts,
         universeEdges: universe.universeEdges,
       })
     ).toEqual([]);

@@ -20,8 +20,8 @@ describe('binding.replayTo and simRevision', () => {
   });
 
   it('replays under the setup it is given', () => {
-    const key = 'bind-replay::MINING_PROBE_LANDER::b|Unsafe|moon::1';
-    const setup = { course: { kind: 'moon', safety: 'Unsafe' } };
+    const key = 'bind-replay::MINING_PROBE_LANDER::b|moon::1';
+    const setup = { course: { kind: 'moon' } };
     const log = LANDER_BINDING.solve(key, setup);
     expect(LANDER_BINDING.replayTo(key, log, setup, log.steps).won).toBe(true);
   });

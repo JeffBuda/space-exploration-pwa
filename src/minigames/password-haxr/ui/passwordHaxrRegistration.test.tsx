@@ -15,7 +15,6 @@ describe('Password Haxr in the game list', () => {
         dispatch={vi.fn()}
         frames={createFakeFrames()}
         bodyName=""
-        safety="Safe"
       />
     );
     expect(await screen.findByText('TTL 40.0s')).toBeInTheDocument();

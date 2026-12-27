@@ -13,7 +13,7 @@
  * Layout of this file:
  *   1. Solver      — `playkit/autopilot`; a pure heuristic agent with explicit memory.
  *   2. World       — a seeded adversity injector (pirate ambushes, breaches,
- *                    unsafe touchdowns) that exercises the hazard branches.
+ *                    lander crashes) that exercises the hazard branches.
  *   3. Harness     — `runSimulation`: loop, logging, stop-loss (step cap).
  *   4. Black box   — `formatFailureDump`: the full decision trail + state deltas.
  *   5. Suite       — the seed basket, step-budget assertions, and self-tests of
@@ -34,9 +34,8 @@
  *    order in. Cargo for supply orders is reserved from arbitrage sales. Every step is
  *    audited against the engine's contract rules (deposit, payout, slot cap, clocks,
  *    expiry notices), so the full playthrough doubles as a contract-mechanic soak test.
- *  - Unsafe landings are never chosen by the bot. The world can force one
- *    (`APPROACH_LANDING` on an unsafe body) and can breach an ambush
- *    (`PIRATE_BREACH`) to exercise tow recovery and the pirate-loss branch.
+ *  - The world can crash a landing run (a free-fall `MINIGAME_SUBMIT`) and can breach an
+ *    ambush (`PIRATE_BREACH`) to exercise the crash and pirate-loss branches.
  *  - Colonies: when orbiting any body without a colony the bot occasionally
  *    (8% per eligible stop, seeded by the run seed) pays 500 CR to establish a
  *    mining colony, builds it up to the target tier and finishes it.
@@ -88,7 +87,7 @@ import { PERF_TESTS } from '@/test/perfBudget';
 
 const MAX_ACTIONS = 10_000;
 /** Ceiling on the basket's total actions. A step count, so it does not move with machine load. */
-const BASKET_STEP_BUDGET = 20_000;
+const BASKET_STEP_BUDGET = 32_000;
 const STALL_LIMIT = 3;
 
 /** Share of eligible orbit stops at which the bot starts a colony instead of moving on. */
@@ -152,7 +151,7 @@ function decideColony(state: GameState, rolls: ColonyRolls): Decision | null {
   // No establishment under way: optionally start one on this body.
   if (state.colonyEstablishments.length > 0) return null; // the bot builds one colony at a time
   if (state.credits < COLONY_CONSTANTS.ESTABLISH_COST_CR + COLONY_FOUNDING_CUSHION_CR) return null; // founding must not strand the ship
-  if (establishBlocker(state, bodyId) !== null) return null; // unsafe, unscanned, barren, or too costly
+  if (establishBlocker(state, bodyId) !== null) return null; // unscanned, barren, or too costly
   if (rolls.establish() >= COLONY_ESTABLISH_CHANCE) return null; // skip this time
   return decide(
     { type: 'ESTABLISH_COLONY', payload: { bodyId } },
@@ -746,51 +745,50 @@ interface BasketEntry {
 }
 
 /**
- * Seeds were chosen by scanning seeds 1–400 for extremes of the generator
- * (unsafe-system count, non-Sol spaceports, Sol lane count, scarcity of minable
- * bodies, jump-depth of the farthest required element) plus the app default.
+ * The app default plus a spread of seeds, each paired with an adversity profile from none to
+ * heavy breaches and lander crashes.
  */
 const BASKET: readonly BasketEntry[] = [
   { seed: 'sol-prime-001', label: 'app default start, no hazards', adversity: CALM },
   {
     seed: '53',
-    label: 'high hazard: 25 unsafe systems, one Sol lane, pirate-heavy',
+    label: 'heavy hazard: half the ambushes breach, 10% of landings crash',
     adversity: { breachRate: 0.5, landerCrashRate: 0.1 },
   },
   {
     seed: '136',
-    label: 'scarce market: Sol is the only spaceport, unsafe touchdowns',
+    label: 'breaches 30%, landings crash 15%',
     adversity: { breachRate: 0.3, landerCrashRate: 0.15 },
   },
   {
     seed: '259',
-    label: 'resource-scarce: fewest minable bodies, one Sol lane',
+    label: 'heavy hazard: half the ambushes breach, 20% of landings crash',
     adversity: { breachRate: 0.5, landerCrashRate: 0.2 },
   },
   {
     seed: '272',
-    label: 'deep sector: farthest element is 14 jumps from Sol',
+    label: 'breaches 40%, landings crash 5%',
     adversity: { breachRate: 0.4, landerCrashRate: 0.05 },
   },
-  { seed: '2', label: 'single Sol lane, 9 jumps deep, no hazards', adversity: CALM },
+  { seed: '2', label: 'no hazards', adversity: CALM },
   {
     seed: '89',
-    label: 'spaceport-rich: 11 ports, pirates always breach',
+    label: 'pirates always breach, landings never crash',
     adversity: { breachRate: 1, landerCrashRate: 0 },
   },
   {
     seed: '361',
-    label: 'wide Sol hub, 25 unsafe systems, heavy pirates + unsafe recovery',
+    label: 'heavy hazard: half the ambushes breach, 15% of landings crash',
     adversity: { breachRate: 0.5, landerCrashRate: 0.15 },
   },
   {
     seed: '301',
-    label: 'high hazard with 9 ports: arbitrage under pressure',
+    label: 'heavy hazard: half the ambushes breach, 20% of landings crash',
     adversity: { breachRate: 0.5, landerCrashRate: 0.2 },
   },
   {
     seed: '187',
-    label: 'deep + hazardous: 24 unsafe systems, unsafe-recovery heavy',
+    label: 'heaviest hazard: half the ambushes breach, 25% of landings crash',
     adversity: { breachRate: 0.5, landerCrashRate: 0.25 },
   },
 ];

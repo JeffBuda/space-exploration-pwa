@@ -43,9 +43,7 @@ const alphaNode = (id: string, name: string) => ({
   isDiscovered: true,
   hasSpaceport: false,
   isFrontier: false,
-  safety: 'Safe' as const,
   bodyCount: 2,
-  resourceHints: ['Fe', 'C'],
 });
 
 function ambiguousSystemsState() {

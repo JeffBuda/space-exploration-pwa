@@ -27,7 +27,7 @@ import {
 } from './colony';
 import type { CelestialBody, GameState } from './gameStateMachine.types';
 
-/** Orbiting a scanned Safe body of Sol that has minables, with enough credits to establish. */
+/** Orbiting a scanned body of Sol that has minables, with enough credits to establish. */
 function bodyNameIn(state: GameState, bodyId: string): string {
   return state.universeBodies.sol.find((b) => b.id === bodyId)?.name ?? bodyId;
 }
@@ -35,7 +35,7 @@ function bodyNameIn(state: GameState, bodyId: string): string {
 function readyToEstablish(seed: string): { state: GameState; bodyId: string } {
   const initial = createInitialGameState(seed);
   const bodies = initial.universeBodies.sol;
-  const body = bodies.find((b) => b.safety === 'Safe' && b.minableElements.length > 0);
+  const body = bodies.find((b) => b.minableElements.length > 0);
   if (!body) throw new Error('fixture lacks a safe minable body');
   const bodyId = body.id;
   const state: GameState = deepFreeze({
@@ -104,26 +104,10 @@ describe('eligibility', () => {
     expect(establishBlocker({ ...state, scannedBodyIds: [] }, bodyId)).toBeNull();
   });
 
-  it('accepts an unsafe body', () => {
-    const initial = createInitialGameState('colony-eligibility-seed');
-    const unsafe = Object.values(initial.universeBodies)
-      .flat()
-      .find((b) => b.safety === 'Unsafe');
-    if (!unsafe) throw new Error('fixture lacks an unsafe body');
-    const state: GameState = deepFreeze({
-      ...initial,
-      gamePhase: 'ORBITING_BODY',
-      currentLocationId: unsafe.systemId,
-      selectedBodyId: unsafe.id,
-      credits: COLONY_CONSTANTS.ESTABLISH_COST_CR,
-    });
-    expect(establishBlocker(state, unsafe.id)).toBeNull();
-  });
-
   it('accepts a barren body with nothing to mine', () => {
     const { state, bodyId } = readyToEstablish('colony-eligibility-seed');
     const barren = state.universeBodies.sol.map((b) =>
-      b.id === bodyId ? { ...b, minableElements: [], resourceHints: [] } : b
+      b.id === bodyId ? { ...b, minableElements: [] } : b
     );
     const withBarren = { ...state, universeBodies: { ...state.universeBodies, sol: barren } };
     expect(establishBlocker(withBarren, bodyId)).toBeNull();

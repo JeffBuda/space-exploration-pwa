@@ -29,9 +29,7 @@ export function testNode(id: string, name: string, x = 0, y = 0): StarNode {
     isDiscovered: true,
     hasSpaceport: true,
     isFrontier: false,
-    safety: 'Safe',
     bodyCount: 1,
-    resourceHints: [],
   };
 }
 

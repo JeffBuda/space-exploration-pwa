@@ -30,8 +30,7 @@ function travelDetail(objective: Extract<Objective, { kind: 'TRAVEL_TO' }>): str
   if (objective.reason === 'CONTRACT') return `Delivery destination · ${cost}`;
   if (objective.reason === 'FRONTIER') return `Unscanned frontier · ${cost}`;
   if (objective.reason === 'FINANCE') return `Port to sell cargo · ${cost}`;
-  if (objective.newSymbols.length === 0) return `Nothing new known · ${cost}`;
-  return `${symbolList(objective.newSymbols)} · ${cost}`;
+  return `Bodies left to scan · ${cost}`;
 }
 
 /** Player-facing words for an objective. Engine and playkit return data only. */
@@ -62,7 +61,7 @@ export function describeObjective(objective: Objective, names: ObjectiveNames): 
     case 'SCAN_BODY':
       return {
         title: `Scan ${names.body(objective.bodyId)}`,
-        detail: symbolList(objective.newSymbols),
+        detail: 'Reveals what it holds.',
       };
     case 'TRAVEL_TO':
       return {
@@ -148,7 +147,7 @@ export function describeObjectiveElaboration(
       const cost = `costing ${formatEnergyNeeded(objective.energyCost)} EN`;
       const reason = (): string => {
         if (objective.reason === 'CONTRACT') return 'a delivery destination';
-        if (objective.reason === 'CODEX_HINT') return 'a Codex hint';
+        if (objective.reason === 'SURVEY') return 'a system with bodies left to scan';
         if (objective.reason === 'FRONTIER') return 'an unscanned frontier system';
         return 'the nearest port that buys your cargo';
       };
@@ -157,8 +156,8 @@ export function describeObjectiveElaboration(
         missionConnection: (() => {
           if (objective.reason === 'CONTRACT')
             return 'Delivering the contract is direct Mission progress and pays for end game.';
-          if (objective.reason === 'CODEX_HINT')
-            return 'Following a Codex hint expands your map and uncovers the discoveries that drive Mission completion.';
+          if (objective.reason === 'SURVEY')
+            return 'Scanning the bodies there fills in the Codex and uncovers the discoveries that drive Mission completion.';
           if (objective.reason === 'FRONTIER')
             return 'Charting new systems reveals resources and lanes, advancing discovery and end-game readiness.';
           return 'Selling cargo funds fuel and repairs, keeping you solvent to complete missions.';

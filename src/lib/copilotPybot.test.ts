@@ -431,12 +431,8 @@ describe('autobot / autopylot charters and standing orders', () => {
     const afterHops = hopsStep.actions.reduce(gameReducer, afterReserve);
     expect(afterHops.pybot.memory.orders).toMatchObject({ min_energy_reserve: 25, max_hops: 15 });
 
-    const safeStep = say('autobot stop on safe', afterHops);
-    const afterSafe = safeStep.actions.reduce(gameReducer, afterHops);
-    expect(afterSafe.pybot.memory.orders).toMatchObject({ stop_on_safe_body: true });
-
-    const d100Step = say('autobot d100 on', afterSafe);
-    const afterD100 = d100Step.actions.reduce(gameReducer, afterSafe);
+    const d100Step = say('autobot d100 on', afterHops);
+    const afterD100 = d100Step.actions.reduce(gameReducer, afterHops);
     expect(afterD100.pybot.memory.orders).toMatchObject({ allow_minigame_d100: true });
 
     const filterStep = say('autobot planets only', afterD100);

@@ -51,7 +51,6 @@ interface StarNodeMarkerProps {
   projection: MapProjection;
   nodeTags: Readonly<Record<string, MapNodeTag>> | undefined;
   badges: readonly MapBadge[] | undefined;
-  isDimmed: boolean;
   onNodeTap: (nodeId: string) => void;
   onNodeHover?: (nodeId: string | null) => void;
 }
@@ -65,17 +64,9 @@ function ariaLabelFor(props: StarNodeMarkerProps): string {
   return `${props.node.name}${flags.join('')}`;
 }
 
-/** Barren systems fade back, but the ship, planned stops and the inspected star never do. */
 function markerClass(props: StarNodeMarkerProps): string {
-  const essential =
-    props.isCurrent ||
-    props.isSelected ||
-    props.isInspected ||
-    props.focus !== null ||
-    props.badges !== undefined;
   return cn(
-    'cursor-pointer touch-none transition-opacity',
-    props.isDimmed && !essential && 'opacity-40',
+    'cursor-pointer touch-none',
     props.showLabels && props.isCurrent ? 'pointer-events-auto' : undefined
   );
 }
@@ -93,9 +84,7 @@ function StarNodeMarker(props: StarNodeMarkerProps) {
     hitSlopSize,
   } = props;
   const at = projection.project({ x: lyToCanvasPx(node.x), y: lyToCanvasPx(node.y) });
-  const tag = props.nodeTags
-    ? (lookup(props.nodeTags, node.id) ?? null)
-    : nodeTag(node, [], isCurrent);
+  const tag = props.nodeTags ? (lookup(props.nodeTags, node.id) ?? null) : nodeTag(node, isCurrent);
   const descriptionId = useId();
   const summary = badgeSummaryOf(props.badges);
   const handleClick = (event: ReactMouseEvent<SVGGElement>) => {
@@ -156,11 +145,6 @@ function focusRoleOf(focusNodeIds: readonly string[], nodeId: string): FocusRole
   return focusNodeIds.at(-1) === nodeId ? 'destination' : 'path';
 }
 
-/** A scanned system with nothing to mine fades back so worthwhile systems stand out. */
-function isBarren(node: StarNode, detail: StarMapDetail | undefined): boolean {
-  return detail !== undefined && lookup(detail.systems, node.id)?.hasMineable === false;
-}
-
 /** Without scan data a star keeps its own frontier flag; with it, unscanned means needs-scan. */
 function withScanState(node: StarNode, detail: StarMapDetail | undefined): StarNode {
   if (!detail) return node;
@@ -201,7 +185,6 @@ export function StarNodeLayer({
           projection={projection}
           nodeTags={nodeTags}
           badges={nodeBadges ? lookup(nodeBadges, node.id) : undefined}
-          isDimmed={isBarren(node, detail)}
           onNodeTap={onNodeTap}
           onNodeHover={onNodeHover}
         />

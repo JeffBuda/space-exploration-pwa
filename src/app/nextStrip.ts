@@ -4,7 +4,7 @@ import type { NextStepProps } from '@/components/layout/NextStepModal';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { knownMapOf } from '@/playkit/autopilot/advisor';
 import { pathTo } from '@/playkit/autopilot/graph';
-import { nextObjective, visibleObjective, type Objective } from '@/playkit/autopilot/objective';
+import { nextObjective, type Objective } from '@/playkit/autopilot/objective';
 import {
   describeObjective,
   describeObjectiveElaboration,
@@ -78,16 +78,6 @@ export function resolveStripTap(state: GameState, objective: Objective): StripTa
   }
 }
 
-/** A handler that plots the route to a destination and opens the map, exactly as the Next strip does. */
-export function destinationHandler(
-  state: GameState,
-  handlers: StripHandlers
-): (nodeId: string) => void {
-  return (nodeId) => {
-    pressFor(travelTap(state, nodeId), handlers)();
-  };
-}
-
 function pressFor(tap: StripTap, handlers: StripHandlers): () => void {
   switch (tap.kind) {
     case 'OPEN_PANEL':
@@ -128,7 +118,7 @@ export function resolveNextStrip(
       onPress: undefined,
     };
   }
-  const objective = visibleObjective(state, nextObjective(state));
+  const objective = nextObjective(state);
   const { title, detail } = describeObjective(objective, namesOf(state));
   const { explanation, missionConnection, primaryLabel } = describeObjectiveElaboration(
     objective,

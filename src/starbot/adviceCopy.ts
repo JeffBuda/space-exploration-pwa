@@ -57,12 +57,9 @@ function scanBodyDraft(
   }
   const name = scene.names.body(objective.bodyId);
   const orbiting = scene.gamePhase === 'ORBITING_BODY';
-  const hints =
-    objective.newSymbols.length > 0
-      ? `${name} shows signs of ${elementList(objective.newSymbols)}.`
-      : `${name} has not been scanned yet.`;
+  const hints = `${name} has not been scanned yet.`;
   const topic = `scan-body:${objective.bodyId}`;
-  const gentle = 'A world nearby may be hiding an element you have not found.';
+  const gentle = 'A world nearby has not been scanned yet.';
   const rationale = 'A scan shows what a world holds before you spend time landing.';
   // From the surface or another body's orbit the scan cannot run yet: the move
   // that gets the ship back to the hub is the runnable first step.

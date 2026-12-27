@@ -273,9 +273,7 @@ describe('Probe Engine - Purchase and Launch Constraints', () => {
         isDiscovered: true,
         hasSpaceport: true,
         isFrontier: false,
-        safety: 'Safe' as const,
         bodyCount: 1,
-        resourceHints: [],
       },
       b: {
         id: 'b',
@@ -285,9 +283,7 @@ describe('Probe Engine - Purchase and Launch Constraints', () => {
         isDiscovered: false,
         hasSpaceport: false,
         isFrontier: true,
-        safety: 'Safe' as const,
         bodyCount: 1,
-        resourceHints: [],
       },
       c: {
         id: 'c',
@@ -297,9 +293,7 @@ describe('Probe Engine - Purchase and Launch Constraints', () => {
         isDiscovered: false,
         hasSpaceport: false,
         isFrontier: true,
-        safety: 'Safe' as const,
         bodyCount: 1,
-        resourceHints: [],
       },
     };
     const edges = [

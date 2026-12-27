@@ -30,9 +30,8 @@ export interface MapBodyDetail {
   readonly name: string;
   readonly kind: 'planet' | 'moon';
   readonly parentBodyId: string | null;
-  /** Safety is only known once the body has been scanned. */
+  /** Its elements are known only once the body has been scanned. */
   readonly scanned: boolean;
-  readonly unsafe: boolean;
   readonly elements: readonly MapElementReadout[];
   /** null when nothing has been settled on the body. */
   readonly colony: MapBodyColony | null;
@@ -48,8 +47,6 @@ export interface MapPortDetail {
 export interface MapSystemDetail {
   readonly systemId: string;
   readonly bodies: readonly MapBodyDetail[];
-  /** False when no body has anything to mine. */
-  readonly hasMineable: boolean;
   readonly port: MapPortDetail | null;
 }
 

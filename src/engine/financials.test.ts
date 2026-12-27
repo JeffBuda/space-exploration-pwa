@@ -116,19 +116,16 @@ describe('docking fees', () => {
     expect(ports.length).toBeGreaterThan(0);
     for (const port of ports) expect(port.dockingFeeCredits ?? 0).toBeGreaterThan(0);
 
-    const sorted = [...ports].sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
-    const nearest = sorted[0];
-    const farthest = sorted.at(-1);
-    expect(nearest).toBeDefined();
-    expect(farthest).toBeDefined();
-    if (nearest && farthest) {
-      expect((farthest.dockingFeeCredits ?? 0) >= (nearest.dockingFeeCredits ?? 0)).toBe(true);
+    for (const port of ports) {
+      const fee = dockingFeeForNode('docking-seed', port);
+      expect(fee).toBe(port.dockingFeeCredits);
+      const farther = { ...port, x: port.x * 2, y: port.y * 2 };
+      expect(dockingFeeForNode('docking-seed', farther)).toBeGreaterThanOrEqual(fee);
     }
     // Deterministic: same seed, same fee.
     const again = generateUniverseFromSeed('docking-seed');
-    expect(again.universeNodes[nearest?.id ?? '']?.dockingFeeCredits).toBe(
-      nearest?.dockingFeeCredits
-    );
+    const first = ports[0];
+    expect(again.universeNodes[first.id]?.dockingFeeCredits).toBe(first.dockingFeeCredits);
   });
 
   it('charges the fee on every spaceport entry', () => {

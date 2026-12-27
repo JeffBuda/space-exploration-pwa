@@ -20,8 +20,6 @@ function ghostBody(id: string, name: string, minable: readonly string[]): Celest
     parentBodyId: null,
     kind: 'planet',
     name,
-    safety: 'Safe',
-    resourceHints: minable,
     minableElements: minable,
   };
 }

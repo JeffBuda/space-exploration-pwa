@@ -54,8 +54,6 @@ export function toScreenBody(body: EngineCelestialBody, scanned: boolean): Celes
     name: body.name,
     type: body.kind,
     parentBodyId: body.parentBodyId,
-    safety: body.safety === 'Safe' ? 'safe' : 'unsafe',
-    preScanHints: [...body.resourceHints],
     scanned,
     minableElements: body.minableElements.map((symbol) => {
       const element = getElementBySymbol(symbol);

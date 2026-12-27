@@ -21,7 +21,6 @@ export function createMinigameUi<C, S extends SimState, I, K>(
     const config = view.configFor(input.runKey, input.setup?.params ?? {}, input.setup?.course);
     const ctx = {
       bodyName: input.bodyName,
-      safety: input.safety,
       stakes: input.stakes,
       freighter: input.freighter,
     };

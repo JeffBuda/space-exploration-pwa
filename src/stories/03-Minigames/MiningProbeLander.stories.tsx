@@ -11,8 +11,8 @@ import { sandboxStories } from './minigameSandboxStories';
 import { landerCourse } from '@/minigames/mining-probe-lander/def';
 
 const FROZEN_FRAMES: FrameSource = { subscribe: () => noop };
-const SAFE_KEY = 'story::MINING_PROBE_LANDER::b|Safe|planet::1';
-const UNSAFE_KEY = 'story::MINING_PROBE_LANDER::b|Unsafe|moon::1';
+const PLANET_KEY = 'story::MINING_PROBE_LANDER::b|planet::1';
+const MOON_KEY = 'story::MINING_PROBE_LANDER::b|moon::1';
 
 const meta: Meta<typeof MiningProbeLanderScreen> = {
   title: '03-Minigames/Mining Probe Lander',
@@ -33,12 +33,11 @@ const meta: Meta<typeof MiningProbeLanderScreen> = {
 export default meta;
 type Story = StoryObj<typeof MiningProbeLanderScreen>;
 
-function props(key: string, safety: 'Safe' | 'Unsafe', patch: Partial<LanderSimState> = {}) {
+function props(key: string, patch: Partial<LanderSimState> = {}) {
   const config = landerConfigFor(key);
   const state: LanderSimState = { ...LANDER_SIM.init(config), ...patch };
   return {
     bodyName: 'Landau c-1',
-    safety,
     config,
     state,
     telemetry: toTelemetry(state, landerAltitudeMeters(config, state), config.flightSteps),
@@ -50,20 +49,20 @@ function props(key: string, safety: 'Safe' | 'Unsafe', patch: Partial<LanderSimS
 }
 
 export const Briefing: Story = {
-  name: '01 Briefing (Safe)',
-  render: () => <MiningProbeLanderScreen {...props(SAFE_KEY, 'Safe')} stage="ready" />,
+  name: '01 Briefing (planet)',
+  render: () => <MiningProbeLanderScreen {...props(PLANET_KEY)} stage="ready" />,
 };
 
-export const UnsafeBriefing: Story = {
-  name: '02 Briefing (Unsafe moon)',
-  render: () => <MiningProbeLanderScreen {...props(UNSAFE_KEY, 'Unsafe')} stage="ready" />,
+export const MoonBriefing: Story = {
+  name: '02 Briefing (moon)',
+  render: () => <MiningProbeLanderScreen {...props(MOON_KEY)} stage="ready" />,
 };
 
 export const Burning: Story = {
   name: '03 Main thruster burning',
   render: () => (
     <MiningProbeLanderScreen
-      {...props(SAFE_KEY, 'Safe', { up: 1, vy: 9000, fuel: 62_000 })}
+      {...props(PLANET_KEY, { up: 1, vy: 9000, fuel: 62_000 })}
       thrust={{ left: 0, right: 0, up: 1 }}
       stage="playing"
     />
@@ -74,7 +73,7 @@ export const Landed: Story = {
   name: '04 Landed',
   render: () => (
     <MiningProbeLanderScreen
-      {...props(SAFE_KEY, 'Safe', { mode: 'LANDED', vy: 3000, vx: 800 })}
+      {...props(PLANET_KEY, { mode: 'LANDED', vy: 3000, vx: 800 })}
       stage="done"
     />
   ),
@@ -84,7 +83,7 @@ export const Crashed: Story = {
   name: '05 Crashed',
   render: () => (
     <MiningProbeLanderScreen
-      {...props(UNSAFE_KEY, 'Unsafe', { mode: 'CRASHED_IMPACT', vy: 21_000 })}
+      {...props(MOON_KEY, { mode: 'CRASHED_IMPACT', vy: 21_000 })}
       stage="done"
     />
   ),
@@ -95,9 +94,8 @@ export const FrozenLiveRun: Story = {
   render: () => (
     <LANDER_UI.Container
       kind="MINING_PROBE_LANDER"
-      runKey={SAFE_KEY}
+      runKey={PLANET_KEY}
       bodyName="Landau c-1"
-      safety="Safe"
       dispatch={noop}
       frames={FROZEN_FRAMES}
     />
@@ -105,9 +103,8 @@ export const FrozenLiveRun: Story = {
 };
 
 const SANDBOX = sandboxStories('MINING_PROBE_LANDER', {
-  course: landerCourse({ kind: 'moon', safety: 'Unsafe' }),
+  course: landerCourse({ kind: 'moon' }),
   bodyName: 'Landau c-1',
-  safety: 'Unsafe',
 });
 export const Playable = SANDBOX.playable;
 export const AutoplayOracle = SANDBOX.autoplay;

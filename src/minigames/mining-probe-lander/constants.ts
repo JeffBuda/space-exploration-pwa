@@ -26,8 +26,8 @@ export const LANDER = {
   SIDE_BURN_STEP: 63,
   /** Vertical speed (mm/s) above which the telemetry shows a caution. */
   CAUTION_VY: 12_000,
-  /** Energy lost when a landing fails; bigger on an Unsafe body. */
-  FAILURE_ENERGY_COST: { Safe: 5, Unsafe: 10 },
+  /** Energy lost when a landing fails. */
+  FAILURE_ENERGY_COST: 5,
   /** An assist roll at or above this lands the probe. */
   D100_SUCCESS_THRESHOLD: 50,
 } as const;

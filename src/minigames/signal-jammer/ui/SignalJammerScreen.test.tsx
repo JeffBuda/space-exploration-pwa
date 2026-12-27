@@ -79,7 +79,6 @@ describe('the Signal Jammer dock and stage contract', () => {
     const descriptor = SIGNAL_JAMMER_UI.useInstructionsFor({
       runKey: 'container::jammer::1',
       bodyName: '',
-      safety: 'Safe',
       stakes: 'Lose 2 × Gold — half of your most valuable stack',
     });
     expect(descriptor.title).toBe('Pirate Interception!');

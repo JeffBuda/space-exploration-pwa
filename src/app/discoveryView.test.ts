@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { buildRevealView, nextHintLine } from './discoveryView';
+import { buildRevealView } from './discoveryView';
 
 const base: GameState = createInitialGameState('reveal-seed');
 const found = { symbol: 'Fe', atomicNumber: 26, source: 'MINING' } as const;
@@ -37,17 +37,5 @@ describe('buildRevealView', () => {
       ['Co', false],
       ['Ni', false],
     ]);
-  });
-});
-
-describe('nextHintLine', () => {
-  it('names an undiscovered element a revealed system hints at', () => {
-    const line = nextHintLine(base);
-    expect(line).toMatch(/^Next hint: [A-Z][a-z]? at .+ · \d+ EN$/);
-  });
-
-  it('is null once every hinted element is already discovered', () => {
-    const everything = Array.from({ length: 118 }, (_, i) => i + 1);
-    expect(nextHintLine({ ...base, discoveredElementIds: everything })).toBeNull();
   });
 });

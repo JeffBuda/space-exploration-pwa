@@ -36,11 +36,10 @@ export const TAB_NEXT_HELP = screenHelpEntry(
 export const TAB_ELEMENTS_HELP = screenHelpEntry(
   'tab-elements',
   'Elements',
-  'The Discovery Codex: every element on the Periodic Table, with the ones you have found and the clues to the rest.',
+  'The Discovery Codex: every element on the Periodic Table, with the ones you have found marked.',
   [
     'Track Discovery Progress: The meter shows how much of the table you have found, out of 118.',
-    'Follow a Hint: An undiscovered element with a clue names the revealed system that hints at it.',
-    'Find More: Scan orbiting bodies and mine safe surfaces to grow your collection.',
+    'Find More: Scan orbiting bodies to see what they hold, then land and mine to grow your collection.',
   ]
 );
 

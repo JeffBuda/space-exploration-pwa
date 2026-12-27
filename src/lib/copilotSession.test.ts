@@ -352,7 +352,7 @@ describe('transcript', () => {
   it('lists card rows under the reply', () => {
     const done = send(EMPTY_COPILOT_SESSION, 'tell me about tesla').session;
     const text = formatCopilotTranscript(done, { seed: 's', exportedAtMs: NOW });
-    expect(text).toContain('  - Safety: Unsafe');
+    expect(text).toContain('  - Spaceport: No');
     expect(text).toContain('  - From here: 2 hops, 2 EN · 7.0 LY');
   });
 });
@@ -419,7 +419,7 @@ describe('rolling the d100 (CBS-3)', () => {
   /** A landing run over Earth whose seeded d100 roll succeeds. */
   function landingState(): GameState {
     for (let attempt = 1; attempt <= 50; attempt += 1) {
-      const key = `copilot-test::MINING_PROBE_LANDER::sol-earth|Safe|planet::${String(attempt)}`;
+      const key = `copilot-test::MINING_PROBE_LANDER::sol-earth|planet::${String(attempt)}`;
       if (!MINIGAME_DEFS.MINING_PROBE_LANDER.assistRoll(key).succeeded) continue;
       return buildCopilotState({
         gamePhase: 'MINIGAME',
@@ -431,7 +431,7 @@ describe('rolling the d100 (CBS-3)', () => {
             kind: 'MINING_PROBE_LANDER',
             key,
             attempt,
-            context: 'sol-earth|Safe|planet',
+            context: 'sol-earth|planet',
             subject: 'sol-earth',
             traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
           },

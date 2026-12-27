@@ -6,7 +6,6 @@ import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 import type { ContractFocus } from '@/lib/contractFocus';
 import type { ProbeLaunchView } from '@/lib/probeView';
 import { type ContractAlertEntry, type LogEntry } from './logFormat';
-import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 import type { FinancialsView } from '@/lib/financialsView';
 import type { ActiveLoanView } from '@/lib/loanView';
@@ -34,13 +33,6 @@ export interface BottomDrawerTabData {
   systemNameOf?: SystemNameResolver;
   /** Goals tab: atomic numbers discovered so far (live from gameReducer), for the Periodic Table grid. */
   discoveredElementIds?: readonly number[];
-  /** Goals tab: undiscovered atomic numbers a revealed system hints at (from the app layer). */
-  hintedElementIds?: readonly number[];
-  /** Goals tab: the cheapest hinting system per hinted element. */
-  hintSources?: Readonly<Record<number, CodexHint>>;
-  /** Goals tab: the advisor's picks and the shell's Go handler. */
-  whereNext?: readonly WhereNextView[];
-  onGoToDestination?: (nodeId: string) => void;
   chat?: ChatTabProps;
   pybot?: PyBotTabProps;
   logEntries?: LogEntry[];

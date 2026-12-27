@@ -75,7 +75,6 @@ export function buildProbeHostContext(state: GameState, probe: ActiveProbe): Pro
       name: body.name,
       kind: body.kind,
       scanned: true,
-      safety: body.safety,
       elements: body.minableElements,
       elementsCataloged,
     };

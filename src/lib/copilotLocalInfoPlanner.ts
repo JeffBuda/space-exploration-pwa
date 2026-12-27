@@ -2,8 +2,7 @@
  * Read-only local inspection for the Ship Co-Pilot: the bodies of the current
  * system, one body's details, and what can be mined here. Fog of war is the
  * whole point of these replies — an unscanned body is named with its kind only,
- * and its safety, resource hints and minable elements are never shown until the
- * player has scanned it. Pure: reads `state`, dispatches nothing.
+ * and its minable elements are never shown until the player has scanned it. Pure: reads `state`, dispatches nothing.
  */
 import { lookup } from '@/lib/records';
 import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
@@ -56,7 +55,7 @@ function minablesLabel(state: GameState, symbols: readonly string[]): string {
 /** One listing line per body. An unscanned body shows its kind only — nothing more is known. */
 function bodyLine(state: GameState, body: CelestialBody): string {
   if (!isScanned(state, body)) return `${body.name} (${body.kind}) — unscanned`;
-  return `${body.name} (${body.kind}) — scanned · Safety: ${body.safety} · Minables: ${minablesLabel(state, body.minableElements)}`;
+  return `${body.name} (${body.kind}) — scanned · Minables: ${minablesLabel(state, body.minableElements)}`;
 }
 
 function bodiesLabel(count: number): string {
@@ -101,7 +100,7 @@ function locateBody(state: GameState, bodyId: string): LocatedBody | undefined {
   return undefined;
 }
 
-/** One body's details. Safety and minables appear only once the body has been scanned. */
+/** One body's details. Minables appear only once the body has been scanned. */
 export function planBodyInfo(state: GameState, bodyId: string): CopilotPlan {
   const located = locateBody(state, bodyId);
   if (!located) {
@@ -117,11 +116,11 @@ export function planBodyInfo(state: GameState, bodyId: string): CopilotPlan {
         ? `Orbit ${body.name} and scan it first — Try saying: "orbit ${body.name}".`
         : `Travel to ${home} first, then orbit ${body.name} and scan it.`;
     return readOnlyPlan(`Inspect ${body.name}`, {
-      text: `${body.name} is a ${body.kind} in ${home}. It hasn't been scanned yet, so I can't tell you its safety or what's minable there. ${guidance}`,
+      text: `${body.name} is a ${body.kind} in ${home}. It hasn't been scanned yet, so I can't tell you what's minable there. ${guidance}`,
     });
   }
   return readOnlyPlan(`Inspect ${body.name}`, {
-    text: `${body.name} is a ${body.kind} in ${home} (scanned). Safety: ${body.safety}. Minables: ${minablesLabel(state, body.minableElements)}.`,
+    text: `${body.name} is a ${body.kind} in ${home} (scanned). Minables: ${minablesLabel(state, body.minableElements)}.`,
   });
 }
 

@@ -3,11 +3,7 @@ import { lookup } from '@/lib/records';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { knownMapOf, nearestUnscanned } from '@/playkit/autopilot/advisor';
 import { extractionSecondsLeft } from '@/playkit/autopilot/extraction';
-import {
-  SCAN_SYSTEM_ENERGY_COST,
-  nextObjective,
-  visibleObjective,
-} from '@/playkit/autopilot/objective';
+import { SCAN_SYSTEM_ENERGY_COST, nextObjective } from '@/playkit/autopilot/objective';
 import type { CopilotAdvisor, CopilotHint, HintLevel } from '@/lib/copilotTypes';
 import { draftFor, hintAt, type AdviceScene } from './adviceCopy';
 
@@ -35,7 +31,7 @@ function sceneOf(state: GameState): AdviceScene {
 }
 
 export function getNextHint(state: Readonly<GameState>, level: HintLevel): CopilotHint | null {
-  const objective = visibleObjective(state, nextObjective(state));
+  const objective = nextObjective(state);
   const draft = draftFor(objective, sceneOf(state));
   return draft === null ? null : hintAt(draft, level);
 }

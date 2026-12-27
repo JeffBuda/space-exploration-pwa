@@ -25,9 +25,7 @@ const node = (id: string, x: number, y = 0): StarNode => ({
   isDiscovered: true,
   hasSpaceport: false,
   isFrontier: false,
-  safety: 'Safe',
   bodyCount: 3,
-  resourceHints: [],
 });
 
 const VIEWPORT = { width: 390, height: 844 };

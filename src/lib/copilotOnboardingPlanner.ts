@@ -117,7 +117,7 @@ function mineText(state: GameState): string {
     const elements = body?.minableElements.join(', ') ?? 'none';
     return `Say "mine <element>", for example "mine Fe". Minable here: ${elements}.`;
   }
-  return 'Mining happens on the surface: orbit a body, say "scan", then "land" on a safe body and "mine <element>".';
+  return 'Mining happens on the surface: orbit a body, say "scan", then "land" and "mine <element>".';
 }
 
 function tradeText(state: GameState): string {

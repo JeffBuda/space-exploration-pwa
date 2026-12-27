@@ -5,7 +5,7 @@ import type { CelestialBody, GameState } from '@/engine/gameStateMachine.types';
 import { getPortLoanOffers } from '@/engine/loans';
 import { miningCycleSeconds } from '@/engine/mining';
 import { DISCOVERY_CONSTANTS } from '@/engine/starMapDiscovery';
-import { bestHintTarget, bestLocalBody, nearestUnscanned } from './advisor';
+import { bestLocalBody, bestSurveyTarget, nearestUnscanned } from './advisor';
 import { shouldBorrow } from './loanAdvice';
 import { contractGoal } from './contractRules';
 import { decide, wait, waitForEnergy } from './decisions';
@@ -56,7 +56,7 @@ function knownMap(state: GameState, memory: AutopilotMemory): KnownMap {
 /**
  * Where to go next, as a stop list from the current system. Priority:
  * (0) the nearest system with a deliverable active contract,
- * (1) the revealed system with the best undiscovered-element payoff,
+ * (1) the scanned system whose bodies still offer the most to survey,
  * (2) once the current system is scanned, the nearest unscanned frontier,
  * (3) otherwise null: the caller scans in place.
  */
@@ -64,7 +64,7 @@ function chooseDestination(state: GameState, memory: AutopilotMemory): string[] 
   const map = knownMap(state, memory);
   const target =
     contractGoal(state, map.table) ??
-    bestHintTarget(state, map) ??
+    bestSurveyTarget(state, map) ??
     (isScannedHere(state) ? nearestUnscanned(state, map) : null);
   return target === null ? null : pathTo(map.table, state.currentLocationId, target);
 }
@@ -92,10 +92,10 @@ function continueRoute(state: GameState, memory: AutopilotMemory): Decision {
 function scanOrWait(state: GameState): Decision {
   const cost = DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST;
   if (state.currentEnergy < cost) return waitForEnergy(state, cost, 'energy for system scan');
-  return decide({ type: 'SCAN_CURRENT_SYSTEM' }, 'no hinted targets: reveal neighbours');
+  return decide({ type: 'SCAN_CURRENT_SYSTEM' }, 'nothing left to survey: reveal neighbours');
 }
 
-/** STAR_MAP behaviour: plot toward unvisited sectors likely to hold undiscovered elements. */
+/** STAR_MAP behaviour: plot toward systems with bodies left to survey, then the unscanned frontier. */
 function decideNavigation(state: GameState, memory: AutopilotMemory): Decision {
   if (state.activeRoute.length > 0) return continueRoute(state, memory);
   const path = chooseDestination(state, memory);
@@ -199,7 +199,6 @@ function decideDock(state: GameState, memory: AutopilotMemory): Decision {
 }
 
 function landingWorthwhile(state: GameState, body: CelestialBody): boolean {
-  if (body.safety !== 'Safe') return false;
   return undiscoveredSymbols(state, body.minableElements).length > 0 || sweepWanted(state, body);
 }
 
@@ -213,9 +212,9 @@ function decideOrbit(state: GameState): Decision {
     );
   }
   if (landingWorthwhile(state, body)) {
-    return decide({ type: 'APPROACH_LANDING' }, `land on safe ${body.id}`);
+    return decide({ type: 'APPROACH_LANDING' }, `land on ${body.id}`);
   }
-  return decide({ type: 'BACK_TO_SYSTEM' }, `${body.id} exhausted or unsafe`);
+  return decide({ type: 'BACK_TO_SYSTEM' }, `${body.id} exhausted`);
 }
 
 /** Select the element, then tick the clock through `cycles` extraction cycles. */

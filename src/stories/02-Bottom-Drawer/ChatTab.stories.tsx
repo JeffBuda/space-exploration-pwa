@@ -297,11 +297,9 @@ export const TelemetryCard: Story = {
             card: {
               title: 'Kepler-186',
               rows: [
-                { label: 'Safety', value: 'Safe' },
                 { label: 'Spaceport', value: 'Yes' },
                 { label: 'Frontier', value: 'No' },
                 { label: 'Bodies', value: '5' },
-                { label: 'Spectral hints', value: 'Fe, C, H' },
                 { label: 'From here', value: '2 hops, 14 EN · 6.1 LY' },
               ],
             },

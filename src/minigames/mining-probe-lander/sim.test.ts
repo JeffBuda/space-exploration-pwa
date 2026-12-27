@@ -167,7 +167,7 @@ describe('Lander sim: touchdown', () => {
 
 describe('Lander sim: purity and totality', () => {
   it('does not mutate its frozen inputs, and never produces NaN', () => {
-    const course = deepFreeze(landerConfigFor('purity::MINING_PROBE_LANDER::b|Unsafe|moon::1'));
+    const course = deepFreeze(landerConfigFor('purity::MINING_PROBE_LANDER::b|moon::1'));
     const frozen = deepFreeze(sim.init(course));
     const next = sim.step(course, frozen, { left: 1, right: 0, up: 1 });
     expect(
@@ -177,7 +177,7 @@ describe('Lander sim: purity and totality', () => {
   });
 
   it('every random input log terminates inside the step cap and never throws', () => {
-    const course = landerConfigFor('fuzz::MINING_PROBE_LANDER::b|Safe|planet::1');
+    const course = landerConfigFor('fuzz::MINING_PROBE_LANDER::b|planet::1');
     const input = fc.record({
       step: fc.nat(LANDER_MAX_STEPS + 50),
       input: fc.array(fc.integer({ min: -3, max: 3 }), { maxLength: 5 }),
@@ -198,7 +198,7 @@ describe('Lander sim: purity and totality', () => {
   });
 
   it('an unattended flight (empty log) is lost', () => {
-    const course = landerConfigFor('afk::MINING_PROBE_LANDER::b|Safe|planet::1');
+    const course = landerConfigFor('afk::MINING_PROBE_LANDER::b|planet::1');
     expect(replay(sim, course, { steps: LANDER_MAX_STEPS, events: [] }).won).toBe(false);
   });
 });

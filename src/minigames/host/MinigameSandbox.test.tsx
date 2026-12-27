@@ -68,7 +68,6 @@ describe('MinigameSandbox', () => {
     expect(seen[0].runKey).toBe('sandbox::TOY::s1::1');
     expect(seen[0].setup).toEqual({ params: { power: 3 }, course: { kind: 'moon' } });
     expect(seen[0].bodyName).toBe('Sandbox');
-    expect(seen[0].safety).toBe('Safe');
   });
 
   it('judges a submitted log with the game’s own judge and shows the verdict', async () => {

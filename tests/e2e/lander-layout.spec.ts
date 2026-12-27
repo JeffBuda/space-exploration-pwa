@@ -7,7 +7,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { LANDER_RUN, UNSAFE, holdMinigameClock, hubSeed } from './helpers/phaseScenarios';
+import { LANDER_RUN, FAR_BODY, holdMinigameClock, hubSeed } from './helpers/phaseScenarios';
 
 const SHELLS = [
   { name: 'iPhone 15 (installed PWA)', width: 393, height: 852 },
@@ -19,9 +19,9 @@ const SHELLS = [
 const LANDING = {
   ...hubSeed,
   gamePhase: 'MINIGAME',
-  currentLocationId: UNSAFE.systemId,
-  selectedBodyId: UNSAFE.body.id,
-  scannedBodyIds: [UNSAFE.body.id],
+  currentLocationId: FAR_BODY.systemId,
+  selectedBodyId: FAR_BODY.body.id,
+  scannedBodyIds: [FAR_BODY.body.id],
   minigames: LANDER_RUN,
 } as const;
 

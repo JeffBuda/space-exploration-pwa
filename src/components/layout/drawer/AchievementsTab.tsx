@@ -1,5 +1,4 @@
 import type { AchievementsViewModel } from '@/lib/achievements';
-import type { CodexHint, WhereNextView } from '@/lib/codexView';
 import type { ContractFocus } from '@/lib/contractFocus';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 import { ElementCodex } from './ElementCodex';
@@ -17,15 +16,11 @@ interface AchievementsTabProps {
   onComplete?: (contractId: string) => void;
   /** Atomic numbers discovered so far, for the 118-element Periodic Table grid. */
   discoveredElementIds?: readonly number[];
-  hintedElementIds?: readonly number[];
-  hintSources?: Readonly<Record<number, CodexHint>>;
-  whereNext?: readonly WhereNextView[];
-  onGoToDestination?: (nodeId: string) => void;
 }
 
 /**
  * AchievementsTab — the whole Goals panel for the desktop deck, as one scroll surface: the
- * milestone progress, the contracts in flight, the next goal and where next, the 118-element table, then the milestones.
+ * milestone progress, the contracts in flight, the next goal, the 118-element table, then the milestones.
  * The phone's Missions tab shows the same parts as three sub-tabs instead.
  */
 export function AchievementsTab({
@@ -35,10 +30,6 @@ export function AchievementsTab({
   focus,
   onComplete,
   discoveredElementIds = [],
-  hintedElementIds = [],
-  hintSources,
-  whereNext,
-  onGoToDestination,
 }: AchievementsTabProps) {
   return (
     <div className="space-y-3">
@@ -49,14 +40,8 @@ export function AchievementsTab({
         nameOf={nameOf}
         focus={focus}
         onComplete={onComplete}
-        whereNext={whereNext}
-        onGoToDestination={onGoToDestination}
       />
-      <ElementCodex
-        discoveredElementIds={discoveredElementIds}
-        hintedElementIds={hintedElementIds}
-        hintSources={hintSources}
-      />
+      <ElementCodex discoveredElementIds={discoveredElementIds} />
       <MilestoneList viewModel={viewModel} />
     </div>
   );

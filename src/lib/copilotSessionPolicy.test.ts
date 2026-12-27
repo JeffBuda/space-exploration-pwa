@@ -99,7 +99,7 @@ describe('mining runs without confirmation when it is valid', () => {
     const step = send('Mine iron');
     expect(step.actions).toEqual([]);
     expect(step.session.pending).toBeNull();
-    expect(replyTo('Mine iron')).toContain('Mining needs a landing on a safe body');
+    expect(replyTo('Mine iron')).toContain('Mining needs a landing on a body');
   });
 });
 

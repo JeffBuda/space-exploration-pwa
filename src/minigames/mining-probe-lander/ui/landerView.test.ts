@@ -25,7 +25,7 @@ const STATE: LanderSimState = {
 
 const lost = (finalMode: string): MinigameResult => ({
   kind: 'MINING_PROBE_LANDER',
-  context: 'b|Safe|planet',
+  context: 'b|planet',
   won: false,
   finalMode,
 });

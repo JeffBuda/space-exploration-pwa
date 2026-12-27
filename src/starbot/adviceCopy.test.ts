@@ -26,7 +26,7 @@ function explicit(objective: Objective, over: Partial<AdviceScene> = {}) {
 }
 
 describe('advice while orbiting an unscanned body', () => {
-  const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: ['Fe'] };
+  const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b' };
   const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
 
   it('suggests running the scan minigame before landing', () => {
@@ -64,7 +64,6 @@ describe('advice beside a frontier', () => {
     kind: 'TRAVEL_TO',
     nodeId: 't',
     reason: 'FRONTIER',
-    newSymbols: [],
     energyCost: 4,
   };
 
@@ -102,17 +101,16 @@ describe('advice copy', () => {
     expect(draftFor({ kind: 'END_GAME' }, SCENE)).toBeNull();
   });
 
-  it('points at a system, naming the elements it may hold, and offers to plot it', () => {
+  it('points at a system and offers to plot it', () => {
     const travel: Objective = {
       kind: 'TRAVEL_TO',
       nodeId: 'k',
-      reason: 'CODEX_HINT',
-      newSymbols: ['Fe'],
+      reason: 'SURVEY',
       energyCost: 3.2,
     };
     const draft = draftFor(travel, SCENE);
     expect(draft && hintAt(draft, 'specific').text).toBe(
-      'System k is your best next stop, about 4 EN away. You could find Iron (Fe).'
+      'System k is your best next stop, about 4 EN away.'
     );
     expect(explicit(travel)).toMatchObject({
       text: 'Chart a course to System k, about 4 EN away.',
@@ -125,7 +123,6 @@ describe('advice copy', () => {
       kind: 'TRAVEL_TO',
       nodeId: 'k',
       reason: 'CONTRACT',
-      newSymbols: [],
       energyCost: 1,
     };
     expect(explicit(travel, { route: ['a', 'k'] })).toMatchObject({
@@ -139,8 +136,7 @@ describe('advice copy', () => {
     const travel: Objective = {
       kind: 'TRAVEL_TO',
       nodeId: 'k',
-      reason: 'CODEX_HINT',
-      newSymbols: [],
+      reason: 'SURVEY',
       energyCost: 2,
     };
     const plotted = { route: ['k'] };
@@ -183,12 +179,11 @@ describe('advice copy', () => {
     });
   });
 
-  it('tells a frontier trip from a hint-led one', () => {
+  it('tells a frontier trip from a survey trip', () => {
     const frontier: Objective = {
       kind: 'TRAVEL_TO',
       nodeId: 'k',
       reason: 'FRONTIER',
-      newSymbols: [],
       energyCost: 1,
     };
     const draft = draftFor(frontier, SCENE);
@@ -196,12 +191,12 @@ describe('advice copy', () => {
   });
 
   it('scans a body from the hub by orbiting it, and from orbit by speeding the scan up', () => {
-    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: ['Fe'] };
+    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b' };
     expect(explicit(scan)).toMatchObject({ suggestedUtterance: 'orbit Body b' });
     expect(explicit(scan, { gamePhase: 'ORBITING_BODY' })).toMatchObject({
       suggestedUtterance: 'scan',
     });
-    const bare: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: [] };
+    const bare: Objective = { kind: 'SCAN_BODY', bodyId: 'b' };
     const draft = draftFor(bare, SCENE);
     expect(draft && hintAt(draft, 'specific').text).toBe('Body b has not been scanned yet.');
   });
@@ -264,15 +259,14 @@ describe('advice copy', () => {
     expect(mineHint?.suggestedUtterance).toBe('roll');
     expect(mineHint?.text).toContain('Roll the d100');
     expect(mineHint?.text).not.toContain('Land on');
-    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: ['Fe'] };
+    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b' };
     const scanHint = explicit(scan, minigame);
     expect(scanHint?.suggestedUtterance).toBe('roll');
     expect(scanHint?.text).not.toContain('scan');
     const travel: Objective = {
       kind: 'TRAVEL_TO',
       nodeId: 'k',
-      reason: 'CODEX_HINT',
-      newSymbols: [],
+      reason: 'SURVEY',
       energyCost: 1,
     };
     expect(explicit(travel, minigame)?.suggestedUtterance).toBe('roll');
@@ -296,7 +290,6 @@ describe('advice copy', () => {
       kind: 'TRAVEL_TO',
       nodeId: 'sol',
       reason: 'FINANCE',
-      newSymbols: [],
       energyCost: 3,
     };
     expect(explicit(finance, { frontierName: 'Tesla' })).toMatchObject({
@@ -305,8 +298,8 @@ describe('advice copy', () => {
     });
   });
 
-  it('heads back toward the hub when the hinted body is not the one underfoot', () => {
-    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'sol-luna', newSymbols: ['Sn'] };
+  it('heads back toward the hub when the target body is not the one underfoot', () => {
+    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'sol-luna' };
     expect(
       explicit(scan, { gamePhase: 'LANDED_MINING', selectedBodyId: 'sol-earth' })
     ).toMatchObject({
@@ -324,7 +317,7 @@ describe('advice copy', () => {
   it('outside a minigame the land and scan moves are unchanged', () => {
     const mine: Objective = { kind: 'MINE', bodyId: 'b', newSymbols: ['Fe'] };
     expect(explicit(mine, { gamePhase: 'ORBITING_BODY' })?.suggestedUtterance).toBe('land');
-    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b', newSymbols: [] };
+    const scan: Objective = { kind: 'SCAN_BODY', bodyId: 'b' };
     expect(explicit(scan, { gamePhase: 'ORBITING_BODY' })?.suggestedUtterance).toBe('scan');
   });
 });

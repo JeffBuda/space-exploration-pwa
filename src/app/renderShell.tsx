@@ -8,7 +8,6 @@ import type { BottomDrawerTabData } from '@/components/layout/BottomDrawer';
 import { resolveHudStats } from '@/lib/hudStats';
 import { selectAchievementsViewModel, toMilestoneSnapshot } from '@/lib/achievements';
 import { type HubView } from '@/app/shellTypes';
-import { buildHintSources, buildWhereNext, hintedElementIds } from '@/app/codexView';
 import { minigameLogOf } from '@/game/minigamePresentation';
 import { minigameDebugProps } from '@/app/minigameDebug';
 import { buildLogEntries, cargoSlots, resolveShellHudTitle } from '@/app/viewModels';
@@ -150,10 +149,6 @@ export function renderShell(
           onDismissFinancialAlert: (alertId) =>
             dispatch?.({ type: 'DISMISS_FINANCIAL_ALERT', payload: { alertId } }),
           discoveredElementIds,
-          hintedElementIds: hintedElementIds(state),
-          hintSources: buildHintSources(state),
-          whereNext: buildWhereNext(state),
-          onGoToDestination: view.onGoToDestination,
           chat: view.drawer.chat,
           pybot: pybotTabProps,
           // Log: state-transition entries from the live logStorage mirror (synchronous —

@@ -199,10 +199,8 @@ export function renderStarTravel(
   const transitNode = mapNodes[hop.fromNodeId] ?? {
     id: hop.fromNodeId,
     name: fromName,
-    safety: 'Safe' as const,
     hasSpaceport: false,
     bodyCount: 0,
-    resourceHints: [],
     isDiscovered: true,
     isFrontier: false,
     x: 0,
@@ -218,7 +216,6 @@ export function renderStarTravel(
     sheets: NO_SHEETS,
     dockSlot: { element: null, attach: noop },
     onContinueRoute: noop,
-    onGoToDestination: noop,
     isCurrentSystemScanned: true,
     onScanSystem: noop,
   };

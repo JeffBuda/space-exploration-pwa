@@ -33,7 +33,6 @@ export const FrozenLiveRun: Story = {
       dispatch={noop}
       frames={FROZEN_FRAMES}
       bodyName=""
-      safety="Safe"
     />
   ),
 };

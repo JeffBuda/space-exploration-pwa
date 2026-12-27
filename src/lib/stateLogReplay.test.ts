@@ -35,8 +35,8 @@ const tick = (seconds: number): GameAction => ({
  * It opens no minigame (scans and landings do), so every action it logs is replayable.
  */
 function buildSession(initial: GameState): readonly GameAction[] {
-  const body = (initial.universeBodies.sol ?? []).find((b) => b.safety === 'Safe');
-  if (!body) throw new Error('test setup: sol has no safe body');
+  const body = (initial.universeBodies.sol ?? []).at(0);
+  if (!body) throw new Error('test setup: sol has no body with something to mine');
   const neighbor = getDirectNeighborIds('sol', initial.universeEdges).find(
     (id) =>
       !initial.universeEdges.some(

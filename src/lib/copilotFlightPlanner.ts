@@ -216,16 +216,12 @@ function planLand(state: GameState): CopilotPlan {
   if (state.gamePhase !== 'ORBITING_BODY' || !body) {
     return blockedPlan('Land', wrongScreen(state, 'Landing needs you to be orbiting a body.'));
   }
-  const hazard = body.safety === 'Unsafe' ? ' WARNING: unsafe surface, expect hull loss.' : '';
   if (!state.scannedBodyIds.includes(body.id)) {
     return blockedPlan(`Land on ${body.name}`, 'Finish the orbital scan first — say "scan".');
   }
-  return actionPlan(
-    state,
-    `Begin landing on ${body.name}${hazard}`,
-    [{ type: 'APPROACH_LANDING' }],
-    () => ({ text: `Landing begun on ${body.name}.${hazard}` })
-  );
+  return actionPlan(state, `Begin landing on ${body.name}`, [{ type: 'APPROACH_LANDING' }], () => ({
+    text: `Landing begun on ${body.name}.`,
+  }));
 }
 
 function planTakeoff(state: GameState): CopilotPlan {
@@ -241,7 +237,7 @@ function planTakeoff(state: GameState): CopilotPlan {
 export function miningBlock(state: GameState): string | null {
   return state.gamePhase === 'LANDED_MINING'
     ? null
-    : wrongScreen(state, 'Mining needs a landing on a safe body.');
+    : wrongScreen(state, 'Mining needs a landing on a body.');
 }
 
 /** The element symbols the selected body offers for mining. */

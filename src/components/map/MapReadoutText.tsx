@@ -34,7 +34,7 @@ const HALO = {
 } as const;
 
 function elementRows(block: ReadoutBlock) {
-  const first = 1 + (block.warning ? 1 : 0) + (block.colony ? 1 : 0);
+  const first = 1 + (block.colony ? 1 : 0);
   const rows = block.rows.length === 0 && block.truncated ? [[]] : block.rows;
   return rows.map((row, i) => (
     <text key={`row-${i}`} y={READOUT_LINE_PX * (first + i)} {...HALO}>
@@ -56,27 +56,16 @@ export interface MapReadoutTextProps {
   y: number;
 }
 
-/** Crisp screen-space text: title, optional red warning, then the element tokens and an ellipsis. */
+/** Crisp screen-space text: title, optional colony line, then the element tokens and an ellipsis. */
 export function MapReadoutText({ block, testId, x, y }: MapReadoutTextProps) {
   const lines = [
     <text key="title" y={0} fill="hsl(var(--foreground))" fontWeight={600} {...HALO}>
       {block.title}
     </text>,
-    block.warning ? (
-      <text
-        key="warning"
-        y={READOUT_LINE_PX}
-        fill="hsl(var(--destructive))"
-        fontWeight={600}
-        {...HALO}
-      >
-        {block.warning}
-      </text>
-    ) : null,
     block.colony ? (
       <text
         key="colony"
-        y={READOUT_LINE_PX * (block.warning ? 2 : 1)}
+        y={READOUT_LINE_PX}
         fill="hsl(var(--color-success))"
         fontWeight={600}
         data-testid="map-colony-readout"

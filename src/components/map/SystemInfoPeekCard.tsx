@@ -68,27 +68,10 @@ export function SystemInfoPeekCard({
 
       <div className="grid grid-cols-3 gap-2 text-xs">
         <InfoTile label="Status">{node.isDiscovered ? 'Discovered' : 'Uncharted'}</InfoTile>
-        <InfoTile label="Classification">
-          <span
-            className={
-              node.safety === 'Safe'
-                ? 'text-[hsl(var(--color-success))]'
-                : 'text-[hsl(var(--color-danger))]'
-            }
-          >
-            {node.safety}
-          </span>
-        </InfoTile>
         <InfoTile label="Spaceport">
           <span className="text-primary">{node.hasSpaceport ? 'Active Port' : 'None'}</span>
         </InfoTile>
-      </div>
-
-      <div className="text-xs text-muted-foreground">
-        <span>Spectral Resource Hints ({node.bodyCount} bodies): </span>
-        <span className="font-mono text-[hsl(var(--color-success))]">
-          {node.resourceHints.join(', ')}
-        </span>
+        <InfoTile label="Bodies">{node.bodyCount}</InfoTile>
       </div>
       <MapBadgeLines badges={badges} />
       {actions ? (
