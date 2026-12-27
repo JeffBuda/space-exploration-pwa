@@ -14,6 +14,7 @@ import type { HubView } from '@/app/shellTypes';
 import { buildMapStageData } from '@/app/mapStageView';
 import { buildFocusPath } from '@/app/contractFocusView';
 import { routeAnchorId } from '@/engine/routeEngine';
+import { DOCK_SLOT_MARKER } from '@/lib/sheetDock';
 
 export interface MapStageOptions {
   /** A blocking sheet holds the ship (mining, ambush loss, colony build): the map is inert. */
@@ -125,5 +126,12 @@ function hubDockSlot(state: GameState, view: HubView): MapDockSlot {
 
 /** The shell's dock for a hub: an empty mount that the map fills with its tier-aware actions. */
 export function renderMapDock(view: HubView): ReactNode {
-  return <div ref={view.dockSlot.attach} className="contents" data-testid="map-dock-slot" />;
+  return (
+    <div
+      ref={view.dockSlot.attach}
+      className="contents"
+      data-testid="map-dock-slot"
+      {...DOCK_SLOT_MARKER}
+    />
+  );
 }

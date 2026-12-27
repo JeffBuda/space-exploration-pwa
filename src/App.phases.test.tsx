@@ -154,6 +154,15 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
+  it('mounts the hub dock as strip > slot > content, the chain the empty-dock fold selects', () => {
+    renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
+    const slot = screen.getByTestId('map-dock-slot');
+    expect(slot).toHaveAttribute('data-dock-slot');
+    expect(slot.parentElement).toBe(dock());
+    expect(slot.firstElementChild).toBe(screen.getByTestId('map-dock'));
+    expect(screen.getByTestId('map-dock')).toHaveAttribute('data-empty-dock');
+  });
+
   it('keeps the hub’s actions out of the dock until the map is zoomed in to its orbits', () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     expect(dockButton(/Spaceport/)).toBeInTheDocument();
