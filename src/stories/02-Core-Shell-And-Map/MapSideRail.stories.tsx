@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { MapSideRail, type MapSideRailProps } from '@/components/map/MapSideRail';
-import type { MapInteractionMode } from '@/engine/mapTypes';
 import { noop } from '@/lib/noop';
 
 const meta: Meta<typeof MapSideRail> = {
@@ -13,7 +12,7 @@ const meta: Meta<typeof MapSideRail> = {
     docs: {
       description: {
         component:
-          'The phone map’s controls: a single 44px column at the map’s right edge. Edit, View and the ship button stack at the top; the zoom slider takes all the height under them, widest view at the bottom and closest at the top. Desktop keeps its top bar of zoom buttons.',
+          'The phone map’s controls: a single 44px column at the map’s right edge. The ship button sits at the top; the zoom slider takes all the height under it, widest view at the bottom and closest at the top. There is no Edit / View switch: a tap selects and the selection sheet’s button commits. Desktop keeps its top bar of zoom buttons.',
       },
     },
   },
@@ -26,14 +25,11 @@ function RailDemo({
   initialScale = 1,
   ...props
 }: Partial<MapSideRailProps> & { initialScale?: number }) {
-  const [mode, setMode] = useState<MapInteractionMode>('edit_route');
   const [scale, setScale] = useState(initialScale);
   return (
     <div className="flex h-[480px] bg-space">
       <div className="w-24 flex-1" />
       <MapSideRail
-        mode={mode}
-        onModeChange={setMode}
         shipFocusStep="recenter"
         onFocusShip={noop}
         scale={scale}
@@ -51,12 +47,7 @@ export const _02_ZoomedIn: Story = {
   render: () => <RailDemo initialScale={8} />,
 };
 
-export const _03_LockedBySheet: Story = {
-  name: '03_LockedBySheet',
-  render: () => <RailDemo locked />,
-};
-
-export const _04_ReadOnly: Story = {
-  name: '04_ReadOnly',
-  render: () => <RailDemo mode={undefined} onModeChange={undefined} shipFocusStep="locked" />,
+export const _03_ShipButtonLocked: Story = {
+  name: '03_ShipButtonLocked',
+  render: () => <RailDemo shipFocusStep="locked" />,
 };

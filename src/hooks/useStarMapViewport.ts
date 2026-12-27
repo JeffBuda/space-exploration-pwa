@@ -12,6 +12,7 @@ import {
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { StarNode, ViewportTransform } from '@/engine/mapTypes';
 import { useMapPointerGestures } from '@/hooks/useMapPointerGestures';
+import { revealOffset } from '@/lib/mapReveal';
 import { MAP_ZOOM_TIER_START } from '@/lib/mapZoomTier';
 import { centerOnPoint, shipFocusStepFor, type ShipFocusStep } from '@/lib/shipFocus';
 import { useKeepShipCentred } from '@/hooks/useKeepShipCentred';
@@ -68,6 +69,8 @@ export interface StarMapViewportApi {
   minZoom: number;
   /** Centre a system and zoom to the deep tier, where its bodies and moons are tappable. */
   focusSystem: (nodeId: string) => void;
+  /** Pan a star out from under the selection sheet that opens over the map's bottom edge. */
+  revealNode: (nodeId: string) => void;
   /** Multiply the zoom by `factor` (clamped to min/max) around `anchor` (container px);
    *  defaults to the centre of the visible map area. */
   zoomBy: (factor: number, anchor?: MapPoint) => void;
@@ -284,6 +287,18 @@ export function useStarMapViewport({
     [nodes, transform.scale, visibleSize]
   );
 
+  const revealNode = useCallback(
+    (nodeId: string) => {
+      const point = systemPoint(nodes, nodeId);
+      if (!point) return;
+      const lift = revealOffset(transform.y + point.y * transform.scale, visibleSize.height);
+      if (lift === 0) return;
+      setUserMoved(true);
+      setTransform((t) => ({ ...t, y: t.y + lift }));
+    },
+    [nodes, transform, visibleSize.height]
+  );
+
   const shipFocusStep = useMemo(() => {
     const centred = shipPoint ? centerOnPoint(shipPoint, transform.scale, visibleSize) : null;
     return shipFocusStepFor(transform, centred, shipFocus === null);
@@ -414,6 +429,7 @@ export function useStarMapViewport({
     fitChart,
     minZoom,
     focusSystem,
+    revealNode,
     zoomBy,
     zoomTo,
     handleWheel,

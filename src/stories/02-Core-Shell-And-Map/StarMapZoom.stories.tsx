@@ -70,12 +70,9 @@ function ZoomDemo({ frame }: ZoomDemoProps) {
         currentLocationId="sol"
         routeAnchorId="sol"
         activeRoute={['alpha', 'wolf']}
-        mode="edit_route"
         inspectedNodeId={null}
         unifiedInteraction={frame === 'desktop'}
-        onModeChange={() => {}}
-        onEditModeNodeTap={() => {}}
-        onInfoModeNodeTap={() => {}}
+        onNodeTap={() => {}}
       />
     </div>
   );

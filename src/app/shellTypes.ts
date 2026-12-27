@@ -13,6 +13,7 @@ import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
 import type { MapSheetsControl } from '@/hooks/useMapSheets';
 import type { ContractFocus } from '@/lib/contractFocus';
 import type { SuggestedAction } from '@/app/suggestedAction';
+import type { MapSelectionControl } from '@/lib/mapSelection';
 
 /** Shell-owned help slot: the Next strip (undefined when hidden) and its Game-menu toggle. */
 export interface HelpBarControl {
@@ -78,9 +79,8 @@ export interface HubView {
   probes: ProbesView;
   node: StarNode;
   bodies: readonly CelestialBody[];
-  /** Hub-only preview selection (tap a body on the map for details; Go to … commits). Not game state. */
-  hubBodyId: string | null;
-  onHubBodySelect: (bodyId: string | null) => void;
+  /** What the player tapped on the map and has not yet acted on (UI state, never saved). */
+  selection: MapSelectionControl;
   /** Inspect-first sheet state over the map (folded phase sheet). */
   sheets: MapSheetsControl;
   /** The shell's dock mount where the map shows the hub's zoom-dependent actions. */
@@ -103,6 +103,7 @@ export interface HubView {
 
 export interface TransitView {
   dispatch: GameDispatch;
+  selection: MapSelectionControl;
   drawer: DrawerControl;
   contracts: ContractsView;
   probes: ProbesView;

@@ -1,34 +1,43 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { DesktopMapOverlays } from '@/components/map/DesktopMapOverlays';
-import { PhoneNodePeek, StageFooter, StageStatusCard } from '@/components/map/MapStageParts';
+import { StageFooter } from '@/components/map/MapStageParts';
 import { StarMapCanvas, type StarMapCanvasProps } from '@/components/map/StarMapCanvas';
-import type { NodePeekActions } from '@/components/map/NodePeek';
-import type { MapInteractionMode, RouteSummary, StarNode } from '@/engine/mapTypes';
+import { useStageCanvas, type StageDockSlot } from '@/components/map/useStageCanvas';
+import type { RouteSummary, StarNode } from '@/engine/mapTypes';
 import type { RouteSheetView } from '@/lib/routeSheetView';
-import { useMapInspection } from '@/hooks/useMapInspection';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import type { MapSelectionControl } from '@/lib/mapSelection';
 import type { ShipStatusView } from '@/lib/shipStatus';
 import { DESKTOP_SHEET_QUERY } from '@/lib/sheetDock';
+import type { DescribeSelection } from '@/lib/stageSelection';
 
 export type MapStageCanvasProps = Omit<
   StarMapCanvasProps,
-  | 'mode'
   | 'inspectedNodeId'
-  | 'onModeChange'
-  | 'onEditModeNodeTap'
-  | 'onInfoModeNodeTap'
+  | 'selectedBodyId'
+  | 'onNodeTap'
+  | 'onChartNode'
+  | 'onNodeHover'
+  | 'revealOnSelect'
+  | 'unifiedInteraction'
+  | 'sheet'
+  | 'overlay'
+  | 'dock'
   | 'onBodyTap'
   | 'onPortTap'
   | 'onBackgroundTap'
-  | 'locked'
   | 'sheetDocked'
 >;
 
 export interface MapStageProps extends MapStageCanvasProps {
-  /** Edit mode: a tap on another system goes to the route planner. */
+  /** Mount point and builder for the hub's tier-dependent actions. */
+  dock?: StageDockSlot;
+  /** Desktop: a click on a star charts the course to it. A phone's sheet button commits the same way. */
   onEditModeNodeTap: (nodeId: string) => void;
-  /** Inspect-first: a body of the ship's own system was picked (null clears the pick). */
-  onSelectBody?: (bodyId: string | null) => void;
+  /** What the player tapped and has not yet acted on; the sheet describes it. */
+  selection: MapSelectionControl;
+  /** The sheet's content for a selection: its name, its one button and its details. */
+  describeSelection: DescribeSelection;
   /** The planned route's peek and its stop list; null/omitted when nothing is planned. */
   routeSheet?: RouteSheetView | null;
   summary?: RouteSummary;
@@ -37,20 +46,14 @@ export interface MapStageProps extends MapStageCanvasProps {
   onEngageWarp?: () => void;
   onClearRoute?: () => void;
   onRemoveStopAtIndex?: (legIndex: number) => void;
-  /** Frontier action of the telemetry peek: scan the ship's own system. */
-  nodePeek?: NodePeekActions;
   /** A blocking sheet holds the ship: on a phone the map is inert; the route footer is always locked. */
   locked?: boolean;
   /** A dismissible sheet is open over the map. On phones it covers the map (inert); on desktop it docks at the right and the map stays live. */
   covered?: boolean;
-  /** Where the ship is and what it can do from there, floated over the map (a line on a phone). */
+  /** Where the ship is and what it can do from there, floated over the map (desktop only). */
   shipStatus?: ShipStatusView | null;
   /** Desktop: the course controls under the map for phases that have no dock of their own. */
   courseDock?: ReactNode;
-  /** The mode the stage opens in (default Edit). */
-  defaultMode?: MapInteractionMode;
-  /** A star whose telemetry peek is already open. */
-  defaultInspectedId?: string | null;
   /** The phase sheet or other overlay drawn over the whole stage. */
   children?: ReactNode;
 }
@@ -65,7 +68,6 @@ function useSheetDock(locked: boolean, covered: boolean) {
   return {
     desktop,
     mapInert: !desktop && (locked || covered),
-    modeLocked: locked && !desktop,
     sheetDocked: desktop && (locked || covered),
   };
 }
@@ -74,38 +76,28 @@ function useSheetDock(locked: boolean, covered: boolean) {
  * MapStage — the Star Map as the main screen. Every game phase renders its contextual sheet as
  * `children` over it, so the map (zoom, pan) stays mounted underneath.
  *
- * On a phone it has an Edit / View mode and an inline telemetry peek; a sheet covering the map or
- * a blocking one holding the ship makes the whole map `inert`, and the route footer is locked.
+ * A tap on a star, a body or a Spaceport selects it and opens the selection sheet at the map's
+ * bottom edge; the sheet's one button commits (chart, scan, go to). A sheet covering the map or a
+ * blocking one holding the ship makes the whole map `inert`, and the route footer is locked.
  *
- * On desktop there is one interaction and nothing is ever inert: a click charts the course (the
- * engine allows it in every phase) and pins the star's telemetry, hovering previews a star
- * without charting it, and the ship's status card, the course controls and Show whole chart stay
- * on screen beside the docked sheet. A tap on the ship's own system zooms to its orbits.
+ * On desktop nothing is ever inert: a click also charts the course (the engine allows it in every
+ * phase), hovering previews a star in a card without charting it, and the ship's status card, the
+ * course controls and Show whole chart stay on screen beside the docked sheet.
  */
 export function MapStage(props: MapStageProps) {
-  const { onEditModeNodeTap, onSelectBody } = props;
-  const { locked = false, covered = false, nodePeek, children } = props;
-  const [mode, setMode] = useState<MapInteractionMode>(props.defaultMode ?? 'edit_route');
-  const inspection = useMapInspection(props.nodes, props.defaultInspectedId);
-  const { inspectedId, setInspectedId, closePeek, inspectedNode } = inspection;
-  const { desktop, mapInert, modeLocked, sheetDocked } = useSheetDock(locked, covered);
-  // Desktop has one interaction: a click charts the course and pins the star's telemetry.
-  const handleEditTap = useCallback(
-    (nodeId: string) => {
-      if (desktop) setInspectedId(nodeId);
-      onEditModeNodeTap(nodeId);
-    },
-    [desktop, setInspectedId, onEditModeNodeTap]
-  );
-
-  const handleBodyTap = useCallback(
-    (systemId: string, bodyId: string) => {
-      if (systemId === props.currentLocationId && onSelectBody) onSelectBody(bodyId);
-      else setInspectedId(systemId);
-    },
-    [props.currentLocationId, onSelectBody, setInspectedId]
-  );
-  const handleBackgroundTap = useCallback(() => onSelectBody?.(null), [onSelectBody]);
+  const { locked = false, covered = false, children } = props;
+  const { desktop, mapInert, sheetDocked } = useSheetDock(locked, covered);
+  const { views, canvas } = useStageCanvas({
+    control: props.selection,
+    describeSelection: props.describeSelection,
+    dock: props.dock,
+    frameSystemId: props.frameSystemId,
+    shipStatus: props.shipStatus,
+    nodeBadges: props.nodeBadges,
+    onChartStar: props.onEditModeNodeTap,
+    desktop,
+    mapInert,
+  });
 
   return (
     <div data-testid="map-stage" className="flex h-full min-h-0 flex-col">
@@ -127,53 +119,18 @@ export function MapStage(props: MapStageProps) {
               detail={props.detail}
               focusPath={props.focusPath}
               autopylotFollowing={props.autopylotFollowing}
-              mode={desktop ? 'edit_route' : mode}
-              unifiedInteraction={desktop}
-              onNodeHover={desktop ? inspection.setHoveredId : undefined}
-              locked={modeLocked}
-              sheetDocked={sheetDocked}
-              inspectedNodeId={inspectedId}
-              onModeChange={setMode}
               frameSystemId={props.frameSystemId}
-              selectedBodyId={props.selectedBodyId}
-              dock={props.dock}
-              overlay={
-                <StageStatusCard
-                  status={props.shipStatus}
-                  nodeBadges={props.nodeBadges}
-                  desktop={desktop}
-                  mapHasOverlay={props.transitReadout !== undefined}
-                />
-              }
-              onEditModeNodeTap={handleEditTap}
-              onInfoModeNodeTap={setInspectedId}
-              onBodyTap={handleBodyTap}
-              onPortTap={setInspectedId}
-              onBackgroundTap={handleBackgroundTap}
+              sheetDocked={sheetDocked}
+              {...canvas}
             />
             {desktop ? (
               <DesktopMapOverlays
-                currentLocationId={props.currentLocationId}
-                hoveredNode={inspection.hoveredNode}
-                pinnedNode={inspectedNode}
-                nodePeek={nodePeek}
-                nodeBadges={props.nodeBadges}
-                onClosePeek={closePeek}
+                hovered={views.hovered}
+                pinned={views.pinned}
+                onClose={props.selection.clear}
               />
             ) : null}
           </div>
-          <PhoneNodePeek
-            node={inspectedNode}
-            desktop={desktop}
-            sheetDocked={sheetDocked}
-            nodeBadges={props.nodeBadges}
-            peek={{
-              mode,
-              isCurrent: inspectedNode?.id === props.currentLocationId,
-              actions: nodePeek,
-              onClose: closePeek,
-            }}
-          />
         </div>
         {children}
       </div>

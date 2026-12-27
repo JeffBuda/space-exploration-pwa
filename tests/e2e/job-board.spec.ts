@@ -15,7 +15,7 @@ import {
   type GameState,
 } from '../../src/lib/universe';
 import { seedGameRun } from './helpers/seedIndexedDb';
-import { panIntoView } from './helpers/mapView';
+import { chartStar } from './helpers/mapView';
 import { confirmTransit, minimizePhaseSheet, waitForDrawerSettled } from './helpers/drawer';
 
 const MAP_SELECTOR = '[data-testid="star-map-canvas"]';
@@ -256,8 +256,7 @@ test.describe('Spaceport Job Board', () => {
     // asynchronously) instead of sleeping a fixed interval.
     const destinationStar = page.locator(`svg g[aria-label="${destination}"]`);
     await expect(destinationStar).toBeVisible();
-    await panIntoView(page, destinationStar);
-    await tap(page, destinationStar);
+    await chartStar(page, destinationStar, destination);
     await tap(page, page.getByRole('button', { name: /^Route to / }));
     await tap(
       page,

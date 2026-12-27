@@ -22,16 +22,16 @@
 
 ## Before and after
 
-| Measure (desktop, every map phase)                                | Before                                                           | After                                                                                   |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Enabled primary-coloured buttons                                  | 2 in every phase with its own CTA; at an idle hub only StarBot's | exactly 1 in every phase, including the idle hub                                        |
-| Edit / View buttons                                               | present                                                          | none                                                                                    |
-| Map `inert` under a sheet                                         | footer inert while locked                                        | never                                                                                   |
-| Course controls (Set course, Clear, Begin Transit)                | hub only                                                         | every phase                                                                             |
-| Whole-chart view                                                  | clamped at 0.1×                                                  | **Show whole chart** button, down to `MIN_MAP_ZOOM`                                     |
-| State on the stars (deliveries, colonies, hacked bots, freighter) | none, in sheets and tabs only                                    | badges on the stars, telemetry lines on hover or tap, key in the status card; phone too |
-| Drake planet orbit radii at 3.5× (px)                             | 42 / 87 / 231 / 326                                              | 133 / 277 / 735 / 1036 (full orbit size, no overlap, no label collisions)               |
-| Clicks to chart a star two lanes away                             | one per hop                                                      | 1                                                                                       |
+| Measure (desktop, every map phase)                                | Before                                                           | After                                                                                                             |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Enabled primary-coloured buttons                                  | 2 in every phase with its own CTA; at an idle hub only StarBot's | exactly 1 in every phase, including the idle hub                                                                  |
+| Edit / View buttons                                               | present                                                          | none                                                                                                              |
+| Map `inert` under a sheet                                         | footer inert while locked                                        | never                                                                                                             |
+| Course controls (Set course, Clear, Begin Transit)                | hub only                                                         | every phase                                                                                                       |
+| Whole-chart view                                                  | clamped at 0.1×                                                  | **Show whole chart** button, down to `MIN_MAP_ZOOM`                                                               |
+| State on the stars (deliveries, colonies, hacked bots, freighter) | none, in sheets and tabs only                                    | badges on the stars, telemetry lines on hover or tap, key in the status card (desktop) or the Help dialog (phone) |
+| Drake planet orbit radii at 3.5× (px)                             | 42 / 87 / 231 / 326                                              | 133 / 277 / 735 / 1036 (full orbit size, no overlap, no label collisions)                                         |
+| Clicks to chart a star two lanes away                             | one per hop                                                      | 1                                                                                                                 |
 
 ## Design: one map, one interaction
 
@@ -47,21 +47,21 @@ flowchart LR
 ```
 
 1. **The map is never inert on desktop.** No mode switch. A click always charts and pins; hover previews without charting. The engine already allowed this: only `ENGAGE_WARP` is phase-gated (`canEngageWarp`).
-2. **Say where the ship is.** The ship status card (top left) names the state in plain words (_In star system, Docked, In orbit, Landed · mining, Under warp, Ambushed_), what works here, what waits for another place, and what charting does from here. It collapses to one line.
+2. **Say where the ship is.** On desktop the ship status card (top left) names the state in plain words (_In star system, Docked, In orbit, Landed · mining, Under warp, Ambushed_), what works here, what waits for another place, and what charting does from here. It collapses to one line.
 3. **Charting is cheap.** On desktop a click on a distant star charts the shortest known path (extending the current course, or replacing it from the anchor when the path would double back). With no known path the map says what to do (scan a system along the way). Phones keep one-hop-per-tap.
 4. **Begin Transit works from anywhere.** `departureActions(state)` is the engine's list of the steps that leave the current place (leave the market, job board or bank; back to system from orbit; take off from the surface). `handleEngageWarp` dispatches them, then `ENGAGE_WARP`. A colony being established, or a pirate ambush, blocks it (`canDepart` is false and the button is absent).
 5. **One highlighted button.** The phase's own CTA is the primary. At an idle hub the Next strip's step becomes the primary (a body to scan goes straight to its scan). StarBot's idle buttons use the secondary style on the deck and turn primary only while listening.
 6. **The stars carry the state.** A row of badges above a star shows what is riding on it: a delivery due (warning under ten minutes), a mining colony (dashed while it builds), a hacked bot (filled when it has stopped on a fault) and an unhacked freighter drifting at the ship's own star, with its breach cost and odds. Shape names the kind and the ring style the urgency, so nothing relies on colour alone. A badge never names a star the map does not show, and a freighter is only visible where the ship is. The same facts are in the star's accessible description (its name is unchanged, so existing lookups by name keep working), the telemetry card (hover or tap) and a key inside the status card.
-7. **Phones get the same state.** The badges, the telemetry lines and the status card are on the phone map too. The status card opens collapsed to one line with a 44px toggle; Edit / View and one hop per tap are unchanged.
+7. **Phones get the same state.** The badges and the telemetry lines are on the phone map too. A tap selects: it opens the selection sheet at its peek, whose one button charts one hop, adds a stop, scans or goes there, and its handle expands the telemetry lines. The phone has no status card and no Edit / View switch; the badge key lives in the Help dialog.
 8. **Room to see the chart.** **Show whole chart** zooms to every known star. Orbits use the drawn star spacing, so the player sees the vastness of the system rather than a cluster.
 
 ## What shipped
 
-- Course controls, auto-routing, hover preview and Show whole chart are desktop only, gated by `useMediaQuery(DESKTOP_SHEET_QUERY)` / `xl:` classes. Phones share the orbit-spacing fix (`neighbourOrbitCap` in `src/lib/mapZoomTier.ts`) and the badges, telemetry lines and status card.
+- Course controls, auto-routing, hover preview and Show whole chart are desktop only, gated by `useMediaQuery(DESKTOP_SHEET_QUERY)` / `xl:` classes. Phones share the orbit-spacing fix (`neighbourOrbitCap` in `src/lib/mapZoomTier.ts`) and the badges and telemetry lines (in the selection sheet).
 - Engine: `departureActions`, `canDepart` (`src/engine/actionRules.ts`).
 - Lib: `planEditModeTap(..., { autoRoute })` (`src/lib/knownMap.ts`), `describeShipStatus` (`src/lib/shipStatus.ts`).
 - Lib: `buildMapBadges` (`src/lib/mapBadges.ts`): deliveries due, colonies (built or building), hacked bots (docked, or flying in to their destination) and a freighter at the ship's star.
-- UI: `ShipStatusCard`, `DesktopMapOverlays`, `useMapInspection`, the Fit control, the dock suggestion (`suggestedAction`), `StarNodeBadges`, `MapBadgeKey`, `MapBadgeLines`.
+- UI: `ShipStatusCard`, `DesktopMapOverlays`, `SelectionSheet`, `useMapSelection`, the Fit control, the dock suggestion (`suggestedAction`), `StarNodeBadges`, `MapBadgeKey`, `MapBadgeLines`.
 - Tests: unit tests for each of the above; `tests/e2e/desktop-star-map-primary.spec.ts` covers all eight map phases, departure from four places, hover versus click, two-hop auto-route, whole-chart fit, idle and charted primary, and ending the run on the CODEX COMPLETE screen. It also covers the badges: chips and accessible descriptions on the stars, the key, and the telemetry lines on hover. `tests/e2e/mobile-map-badges.spec.ts` covers the same state on a phone.
 
 ## Ideas deferred (not built)

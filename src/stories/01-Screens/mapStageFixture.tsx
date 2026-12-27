@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { MapStage, type MapStageProps } from '@/components/map/MapStage';
+import type { MapSelection } from '@/lib/mapSelection';
 import { noop } from '@/lib/noop';
+import { describeStageSelection, useDemoSelection } from './mapStageSelection';
 import {
   STAGE_COURSE,
   STAGE_EDGES,
@@ -12,8 +14,10 @@ import {
 /** The Star Map stage with story fixtures filled in; any prop can be overridden. */
 export function DemoMapStage({
   children,
+  initialSelection = null,
   ...over
-}: Partial<MapStageProps> & { children?: ReactNode }) {
+}: Partial<MapStageProps> & { children?: ReactNode; initialSelection?: MapSelection | null }) {
+  const selection = useDemoSelection(initialSelection);
   const planned = over.activeRoute?.length !== 0 && over.activeRoute !== undefined;
   return (
     <MapStage
@@ -29,7 +33,8 @@ export function DemoMapStage({
       onRemoveStopAtIndex={noop}
       onEngageWarp={noop}
       onClearRoute={noop}
-      nodePeek={{ onScanSystem: noop, isCurrentSystemScanned: true, currentEnergy: 86 }}
+      selection={selection}
+      describeSelection={describeStageSelection}
       {...over}
     >
       {children}

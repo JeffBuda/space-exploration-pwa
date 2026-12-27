@@ -98,6 +98,11 @@ function renderPhase(phase: GamePhase, overrides: Partial<GameState> = {}): Game
 const hud = () => screen.getByTestId('top-hud-bar');
 const dock = () => screen.getByTestId('screen-action-dock');
 const dockButton = (name: string | RegExp) => within(dock()).getByRole('button', { name });
+const bodySheet = (name: string) => screen.getByRole('region', { name: `${name} details` });
+async function expandedBodySheet(name: string) {
+  await userEvent.click(screen.getByRole('button', { name: `Show details of ${name}` }));
+  return bodySheet(name);
+}
 /** A minigame stage is chromeless: its CTA stack is the stage's own dock, not the shell's. */
 const stageDock = () => screen.getByTestId('fullscreen-stage-dock');
 const stageButton = (name: string | RegExp) => within(stageDock()).getByRole('button', { name });
@@ -171,11 +176,12 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(within(dock()).queryByRole('button', { name: /Spaceport/ })).not.toBeInTheDocument();
   });
 
-  it('deselects the picked body from its card', async () => {
+  it('closes the picked body’s sheet from its close button', async () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     await userEvent.click(screen.getByRole('button', { name: `Inspect ${SOL_BODY.name}` }));
-    await userEvent.click(dockButton(`Deselect ${SOL_BODY.name}`));
-    expect(within(dock()).queryByTestId('body-info-card')).not.toBeInTheDocument();
+    expect(bodySheet(SOL_BODY.name)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: `Close ${SOL_BODY.name}` }));
+    expect(screen.queryByTestId('selection-sheet')).not.toBeInTheDocument();
   });
 
   it('at an unscanned system the hub dock offers Scan System as primary and dispatches the scan', async () => {
@@ -231,9 +237,9 @@ describe('STAR_SYSTEM_HUB', () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     await userEvent.click(screen.getByRole('button', { name: `Inspect ${mineableBody.name}` }));
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
-    const card = within(dock()).getByTestId('body-info-card');
-    expect(card).toHaveTextContent(mineableBody.name);
-    const go = dockButton(`Scan ${mineableBody.name}`);
+    const sheet = bodySheet(mineableBody.name);
+    expect(sheet).toHaveTextContent(mineableBody.name);
+    const go = within(sheet).getByRole('button', { name: `Scan ${mineableBody.name}` });
     expect(go.className).toContain('bg-primary');
     expect(dockButton(/Back to Spaceport/).className).toContain('bg-secondary');
     await userEvent.click(go);
@@ -249,7 +255,7 @@ describe('STAR_SYSTEM_HUB', () => {
       scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
     });
     await userEvent.click(screen.getByRole('button', { name: `Inspect ${mineableBody.name}` }));
-    const card = within(dock()).getByTestId('body-info-card');
+    const card = await expandedBodySheet(mineableBody.name);
     expect(card).toHaveTextContent('Unscanned');
     expect(card).not.toHaveTextContent('Resources');
     for (const symbol of mineableBody.minableElements) expect(card).not.toHaveTextContent(symbol);
@@ -261,12 +267,12 @@ describe('STAR_SYSTEM_HUB', () => {
       scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
     });
     await userEvent.click(screen.getByRole('button', { name: `Inspect ${mineableBody.name}` }));
-    const card = within(dock()).getByTestId('body-info-card');
+    const card = await expandedBodySheet(mineableBody.name);
     expect(card).toHaveTextContent('Resources');
     for (const symbol of mineableBody.minableElements) expect(card).toHaveTextContent(symbol);
   });
 
-  it('tapping the ship’s own system in Edit zooms to its orbits and plots nothing', async () => {
+  it('tapping the ship’s own system zooms to its orbits and plots nothing', async () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     for (let i = 0; i < 60; i++) {
       if (screen.getByTestId('star-map-canvas').dataset.zoomTier === 'nav') break;

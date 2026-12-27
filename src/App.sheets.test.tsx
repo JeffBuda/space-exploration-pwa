@@ -141,10 +141,8 @@ describe('locked loop sheets (mining, ambush loss)', () => {
     expect(screen.queryByTestId('phase-sheet-peek')).not.toBeInTheDocument();
   });
 
-  it.each(LOCKED_PHASES)('%s locks Edit and leaves the map inert', (phase) => {
+  it.each(LOCKED_PHASES)('%s leaves the map inert', (phase) => {
     renderSheetPhase(phase);
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'View' })).toBeDisabled();
     expect(screen.getByTestId('star-map-canvas').closest('[inert]')).not.toBeNull();
   });
 
@@ -181,7 +179,7 @@ describe('locked loop sheets (mining, ambush loss)', () => {
 });
 
 describe('the hub dock and the transit stage', () => {
-  it('the hub dock has no cyan CTA while nothing is charted or picked, and one once a body is picked', async () => {
+  it('the hub dock has no cyan CTA while nothing is charted; a picked body puts the one in its sheet', async () => {
     renderPhase('STAR_SYSTEM_HUB', {
       scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
       hackBots: [],
@@ -189,8 +187,10 @@ describe('the hub dock and the transit stage', () => {
     expect(screen.getAllByTestId('screen-action-dock')).toHaveLength(1);
     expect(cyan(screen.getByTestId('screen-action-dock'))).toEqual([]);
     expect(screen.queryByTestId('phase-sheet')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('selection-sheet')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: `Inspect ${BODY?.name}` }));
-    expect(cyan(screen.getByTestId('screen-action-dock'))).toEqual([`Scan ${BODY?.name}`]);
+    expect(cyan(screen.getByTestId('screen-action-dock'))).toEqual([]);
+    expect(cyan(screen.getByTestId('selection-sheet'))).toEqual([`Scan ${BODY?.name}`]);
   });
 
   it('the hub dock has one cyan CTA, Begin Transit, once a course is charted', () => {
@@ -208,7 +208,7 @@ describe('the hub dock and the transit stage', () => {
   it('inspecting never changes the phase: no phase action is dispatched until a commit CTA', async () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     await userEvent.click(screen.getByRole('button', { name: `Inspect ${BODY?.name}` }));
-    await userEvent.click(screen.getByRole('button', { name: `Deselect ${BODY?.name}` }));
+    await userEvent.click(screen.getByRole('button', { name: `Close ${BODY?.name}` }));
     expect(dispatch.mock.calls.filter(([action]) => action.type !== 'TICK')).toEqual([]);
   });
 

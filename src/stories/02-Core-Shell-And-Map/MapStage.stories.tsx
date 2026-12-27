@@ -4,6 +4,7 @@ import { PhaseSheet } from '@/components/layout/PhaseSheet';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
 import { PirateLossActionDock, PirateLossScreen } from '@/components/screens/PirateLossScreen';
 import { SpaceportMarketActionDock } from '@/components/screens/SpaceportMarketScreen';
+import { systemSelection } from '@/lib/mapSelection';
 import { noop } from '@/lib/noop';
 import { DemoMapStage } from '../01-Screens/mapStageFixture';
 
@@ -54,24 +55,24 @@ export const _01_LiveMap: Story = {
     docs: {
       description: {
         story:
-          'The Star Map is the screen. Edit and Inspect are an explicit toggle; the route peek under the map keeps the planned course whichever mode is on.',
+          'The Star Map is the screen. A tap on a star selects it and opens the selection sheet; the route peek under the map keeps the planned course.',
       },
     },
   },
 };
 
-export const _02_InspectPeek: Story = {
-  name: '02_InspectPeek',
+export const _02_SelectedStar: Story = {
+  name: '02_SelectedStar',
   render: () => (
     <Frame>
-      <DemoMapStage activeRoute={['proxima']} defaultMode="info" defaultInspectedId="vega" />
+      <DemoMapStage activeRoute={['proxima']} initialSelection={systemSelection('vega')} />
     </Frame>
   ),
   parameters: {
     docs: {
       description: {
         story:
-          'Inspect mode: a tap reads a star’s telemetry (Frontier only on stars away from the ship) and never touches the planned route.',
+          'A tapped star opens the selection sheet at its peek: its name, Frontier tag and the one button that charts it. Nothing changes until that button is pressed; Close or a tap on empty space dismisses it.',
       },
     },
   },
@@ -111,7 +112,7 @@ export const _04_MiningLocked: Story = {
     docs: {
       description: {
         story:
-          'A locked loop sheet: no minimize and no backdrop dismissal. On a phone the map beneath is inert with Edit disabled; on the desktop deck it stays live beside the sheet (see Desktop Map Interactivity).',
+          'A locked loop sheet: no minimize and no backdrop dismissal. On a phone the map beneath is inert; on the desktop deck it stays live beside the sheet (see Desktop Map Interactivity).',
       },
     },
   },

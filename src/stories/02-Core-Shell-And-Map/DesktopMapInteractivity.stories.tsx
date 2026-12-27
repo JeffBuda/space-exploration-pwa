@@ -15,6 +15,7 @@ import type { ContractFocus } from '@/lib/contractFocus';
 import { buildKnownMapView } from '@/lib/knownMap';
 import { noop } from '@/lib/noop';
 import { DemoMapStage } from '../01-Screens/mapStageFixture';
+import { describeStageSelection, useDemoSelection } from '../01-Screens/mapStageSelection';
 
 /**
  * Desktop (1440×900) tour of the live Star Map: the map stays interactive beside a docked sheet
@@ -58,6 +59,7 @@ interface RouteDemoProps {
 /** The Job Board beside the live map: every Route button drives the same highlight the app draws. */
 function JobBoardRouteDemo({ initialDestination, withActive = false }: RouteDemoProps) {
   const [picked, setPicked] = useState<string | null>(initialDestination);
+  const selection = useDemoSelection();
   const state: GameState = { ...LATE, activeContracts: withActive ? [HELD] : [] };
   const { nodes, edges } = buildKnownMapView(state);
   const summary = computeRouteSummary(nodes, edges, routeAnchorId(state), [], state.currentEnergy);
@@ -73,6 +75,8 @@ function JobBoardRouteDemo({ initialDestination, withActive = false }: RouteDemo
         {...buildMapStageData(state, nodes, edges, summary)}
         focusPath={focusPath}
         covered
+        selection={selection}
+        describeSelection={describeStageSelection}
         onEditModeNodeTap={noop}
         onRemoveStopAtIndex={noop}
       >
@@ -124,7 +128,7 @@ export const MiningMapStaysLive: Story = {
     docs: {
       description: {
         story:
-          'On the desktop deck a locked sheet (mining, ambush, colony build) no longer dims or inerts the map: zoom, Edit / View, node peeks and pan all work beside it. Drag the map in any direction: the pan has no limit. Engage Warp stays locked until Take Off.',
+          'On the desktop deck a locked sheet (mining, ambush, colony build) no longer dims or inerts the map: zoom, charting, the pinned star card and pan all work beside it. Drag the map in any direction: the pan has no limit. Engage Warp stays locked until Take Off.',
       },
     },
   },
@@ -134,7 +138,7 @@ export const PortsAndPlainStars: Story = {
   name: '02 Spaceports are diamonds',
   render: () => (
     <Frame>
-      <DemoMapStage currentLocationId="vega" routeAnchorId="vega" defaultMode="info" />
+      <DemoMapStage currentLocationId="vega" routeAnchorId="vega" />
     </Frame>
   ),
   parameters: {

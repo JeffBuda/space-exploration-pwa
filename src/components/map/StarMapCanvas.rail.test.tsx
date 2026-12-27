@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { stubPointerEvents, translateOf } from '@/test/mapDom';
@@ -32,7 +32,6 @@ const lane = (id: string, target: string): RouteEdge => ({
 
 function renderCanvas(extra: Partial<StarMapCanvasProps> = {}, farLY = 40) {
   const nodes = { sol: node('sol', 0), near: node('near', 1), far: node('far', farLY) };
-  const onModeChange = vi.fn();
   render(
     <StarMapCanvas
       nodes={nodes}
@@ -40,15 +39,11 @@ function renderCanvas(extra: Partial<StarMapCanvasProps> = {}, farLY = 40) {
       currentLocationId="sol"
       routeAnchorId="sol"
       activeRoute={[]}
-      mode="edit_route"
       inspectedNodeId={null}
-      onModeChange={onModeChange}
-      onEditModeNodeTap={() => {}}
-      onInfoModeNodeTap={() => {}}
+      onNodeTap={() => {}}
       {...extra}
     />
   );
-  return { onModeChange };
 }
 
 /** The slider's track is 300px tall at the top of the page; jsdom has no layout of its own. */
@@ -93,21 +88,27 @@ describe('StarMapCanvas side rail', () => {
     expect(screen.queryByRole('button', { name: /^Zoom (in|out)$/ })).not.toBeInTheDocument();
   });
 
-  it('switches the mode from the rail', () => {
-    const { onModeChange } = renderCanvas();
-    fireEvent.click(screen.getByRole('button', { name: 'View' }));
-    expect(onModeChange).toHaveBeenCalledWith('info');
-  });
-
-  it('locks the mode buttons with the map', () => {
-    renderCanvas({ locked: true });
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled();
-  });
-
-  it('has no mode buttons on a read-only map', () => {
-    renderCanvas({ readOnly: true });
+  it('holds only the ship button and the zoom slider, with no Edit or View switch', () => {
+    renderCanvas();
+    const rail = screen.getByTestId('map-side-rail');
+    expect(within(rail).getAllByRole('button')).toEqual([screen.getByTestId('ship-focus-button')]);
+    expect(within(rail).getByRole('slider', { name: 'Map zoom' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
-    expect(screen.getByRole('slider', { name: 'Map zoom' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument();
+  });
+
+  it('draws the selection sheet in the map column, left of the rail', () => {
+    renderCanvas({ sheet: <p>Sheet</p> });
+    const slot = screen.getByTestId('selection-sheet-slot');
+    expect(slot).toHaveTextContent('Sheet');
+    expect(slot.className).toContain('bottom-0');
+    expect(slot.parentElement).toBe(screen.getByTestId('star-map-viewport').parentElement);
+    expect(slot.parentElement?.nextElementSibling).toBe(screen.getByTestId('map-side-rail'));
+  });
+
+  it('draws no sheet slot without a sheet', () => {
+    renderCanvas();
+    expect(screen.queryByTestId('selection-sheet-slot')).not.toBeInTheDocument();
   });
 
   it('zooms to the closest view at the top of the slider and the widest at the bottom', () => {

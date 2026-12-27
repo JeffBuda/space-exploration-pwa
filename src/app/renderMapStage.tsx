@@ -3,12 +3,13 @@ import type { GameState } from '@/engine/gameStateMachine';
 import type { RouteEdge, StarNode } from '@/engine/mapTypes';
 import { canDepart, canEngageWarp } from '@/engine/actionRules';
 import { MapStage } from '@/components/map/MapStage';
+import type { StageDockSlot } from '@/components/map/useStageCanvas';
 import { MapDock } from '@/components/map/MapDock';
 import type { TransitReadoutView } from '@/components/map/TransitReadout';
 import { RouteActionDock } from '@/components/map/RouteActionDock';
 import { describeShipStatus } from '@/lib/shipStatus';
-import type { MapDockSlot } from '@/components/map/StarMapCanvas';
 import { buildHubDockActions } from '@/app/hubDock';
+import { buildSelectionSheet } from '@/app/selectionSheet';
 import { autopylotFollowsShip, autopylotHudView } from '@/lib/autopylotHud';
 import type { HubView } from '@/app/shellTypes';
 import { buildMapStageData } from '@/app/mapStageView';
@@ -27,14 +28,14 @@ export interface MapStageOptions {
   transitReadout?: TransitReadoutView;
   /** The sheet drawn over the map. */
   sheet?: ReactNode;
-  /** Scan System is offered from the telemetry peek (not while underway). */
+  /** The selection sheet offers Scan System on the ship's own star (not while underway). */
   canScan?: boolean;
 }
 
 /**
  * The live Star Map as the main screen of a phase. Every phase that is not a pre-game gate, the
  * end screen or an arcade stage is this map plus a contextual sheet; the map keeps its zoom and
- * mode across phases that render it from the same position.
+ * selection across phases that render it from the same position.
  */
 export function renderMapStage(
   state: GameState,
@@ -59,20 +60,21 @@ export function renderMapStage(
       covered={covered}
       transitReadout={transitReadout}
       onEditModeNodeTap={view.onEditModeNodeTap}
+      selection={view.selection}
+      describeSelection={(selection, describe) =>
+        buildSelectionSheet(
+          { state, nodes, badges: data.nodeBadges, hub, canScan, view },
+          selection,
+          describe
+        )
+      }
       frameSystemId={hub ? state.currentLocationId : null}
-      selectedBodyId={hub ? view.hubBodyId : null}
-      onSelectBody={hub ? view.onHubBodySelect : undefined}
       dock={hub ? hubDockSlot(state, view) : undefined}
       onEngageWarp={view.onContinueRoute}
       onClearRoute={view.onClearRoute}
       onRemoveStopAtIndex={view.onRemoveStopAtIndex}
       shipStatus={describeShipStatus(state)}
       courseDock={hub ? undefined : courseDock(state, view)}
-      nodePeek={{
-        onScanSystem: canScan ? view.onScanSystem : undefined,
-        isCurrentSystemScanned: view.isCurrentSystemScanned,
-        currentEnergy: state.currentEnergy,
-      }}
     >
       {sheet}
     </MapStage>
@@ -104,7 +106,7 @@ function courseDock(state: GameState, view: HubView): ReactNode {
 }
 
 /** The hub's dock: mounts in the shell's dock slot and reads the map's zoom tier to pick its actions. */
-function hubDockSlot(state: GameState, view: HubView): MapDockSlot {
+function hubDockSlot(state: GameState, view: HubView): StageDockSlot {
   const route = {
     summary: view.summary,
     hasCourse: state.activeRoute.length > 0,
@@ -117,10 +119,18 @@ function hubDockSlot(state: GameState, view: HubView): MapDockSlot {
     onClearRoute: view.onClearRoute,
     onEngageWarp: view.onContinueRoute,
   };
-  const hub = buildHubDockActions(state, view);
+  const hub = buildHubDockActions(view);
   return {
     target: view.dockSlot.element,
-    render: (tier) => <MapDock route={route} tier={tier} hub={hub} suggestion={view.nextAction} />,
+    render: (tier, selectionHasAction) => (
+      <MapDock
+        route={route}
+        tier={tier}
+        hub={hub}
+        selectionHasAction={selectionHasAction}
+        suggestion={view.nextAction}
+      />
+    ),
   };
 }
 

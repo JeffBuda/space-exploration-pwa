@@ -3,9 +3,6 @@
  * Pure TypeScript — no React dependencies.
  */
 
-/** Interaction mode of the Star Map. */
-export type MapInteractionMode = 'edit_route' | 'info';
-
 /** A star system node on the map. */
 export interface StarNode {
   id: string;

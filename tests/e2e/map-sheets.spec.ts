@@ -1,7 +1,6 @@
 /**
  * The Star Map is the main screen and every secondary loop is a sheet over it: inspecting never
- * changes the game phase, the Edit / View toggle never touches the planned course, a
- * dismissible sheet folds to a peek bar, a blocking sheet cannot be dismissed, and aborting the
+ * changes the game phase, a dismissible sheet folds to a peek bar, a blocking sheet cannot be dismissed, and aborting the
  * transit confirmation keeps the course. Geometry and ARIA only, no pixel snapshots.
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -32,19 +31,19 @@ test.describe('Inspect-first selection at a star system hub', () => {
     await expect(page.getByRole('button', { name: /Back to Spaceport/ })).toBeVisible();
   });
 
-  test('picking a body shows its card and Scan CTA; empty space and the card clear it', async ({
+  test('picking a body opens its sheet with a Scan button; its close button clears it', async ({
     page,
   }) => {
     await seedGameRun(page, { state: hubSeed, lastTimestampMs: Date.now() });
-    const dock = page.getByTestId('screen-action-dock');
     const body = page.getByRole('button', { name: `Inspect ${SOL_BODY.name}`, exact: true });
     await panIntoView(page, body);
     await body.click();
-    await expect(dock.getByTestId('body-info-card')).toBeVisible();
-    await expect(dock.getByRole('button', { name: /^(Scan|Go to) / })).toBeVisible();
+    const sheet = page.getByRole('region', { name: `${SOL_BODY.name} details` });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /^(Scan|Go to) / })).toBeVisible();
     await expect(page.getByTestId('top-hud-bar')).toContainText('Star System Hub');
-    await dock.getByRole('button', { name: /^Deselect / }).click();
-    await expect(dock.getByTestId('body-info-card')).toHaveCount(0);
+    await sheet.getByRole('button', { name: `Close ${SOL_BODY.name}` }).click();
+    await expect(sheet).toHaveCount(0);
   });
 
   test('zooming out hides the hub’s actions; tapping the ship’s own star frames it again', async ({
@@ -58,28 +57,6 @@ test.describe('Inspect-first selection at a star system hub', () => {
     await expect(canvas).toHaveAttribute('data-zoom-tier', 'deep');
     await expect(page.getByRole('button', { name: /Back to Spaceport/ })).toBeVisible();
     await expect(page.getByTestId('top-hud-bar')).toContainText('Star System Hub');
-  });
-});
-
-test.describe('Edit / View toggle', () => {
-  test('switching modes in either direction keeps the planned course', async ({ page }) => {
-    await seedGameRun(page, { state: routed, lastTimestampMs: Date.now() });
-    const canvas = page.getByTestId('star-map-canvas');
-    await expect(routePeek(page)).toBeVisible();
-
-    await canvas.getByRole('button', { name: 'View', exact: true }).click();
-    await expect(canvas.getByRole('button', { name: 'View', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    await expect(routePeek(page)).toBeVisible();
-
-    await canvas.getByRole('button', { name: 'Edit', exact: true }).click();
-    await expect(canvas.getByRole('button', { name: 'Edit', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    await expect(routePeek(page)).toBeVisible();
   });
 });
 

@@ -230,25 +230,27 @@ new alias in routed and empty-route states; session test for the
 bare-cancel regression above.
 ```
 
-## P1-6 — Frontier-scan button on the map Info card
+## P1-6 — Frontier-scan button on the map selection sheet
 
 ```
-Add a "Scan frontier" action to the star map's system telemetry card so
+Add a "Scan frontier" action to the star map's system selection sheet so
 CHART_FRONTIER_EDGE is reachable from the map, not only from chat.
 
 Context: The map offers Scan System only for the current system
-(RouteActionDock needsScan). Tapping an unscanned revealed system in
-Info mode shows SystemInfoPeekCard (src/components/drawer/RouteTab.tsx)
-with no scan action; no component dispatches CHART_FRONTIER_EDGE today.
+(RouteActionDock needsScan). Tapping an unscanned revealed system opens
+its selection sheet (buildSelectionSheet in src/app/selectionSheet.ts),
+whose one button charts a course; no component dispatches
+CHART_FRONTIER_EDGE today. The sheet has a single commit button, so the
+plan must say which action a scan candidate gets.
 Chat has had "scan frontier <system>" all along — map users must know
 to switch to chat.
 
 Changes (elemental UI only — ActionButton from src/components/elements):
-- In SystemInfoPeekCard, when the inspected node is a scan candidate
+- In buildSelectionSheet, when the selected node is a scan candidate
   (revealed, unscanned, unvisited, not the current system), show
   "Scan frontier (5 EN)"; dispatch CHART_FRONTIER_EDGE with that node id.
-  Thread a new optional callback through NavTab → RouteTab from the app
-  shell, mirroring onScanSystem's existing wiring. Cost from
+  Thread a new optional callback through HubView from the app shell,
+  mirroring onScanSystem's existing wiring. Cost from
   GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST, never a literal.
 - Disable with a reason when energy is short, and hide/disable outside
   the phases where the engine accepts the scan (hub/spaceport welcome,
@@ -257,9 +259,9 @@ Changes (elemental UI only — ActionButton from src/components/elements):
 - After a successful scan the card should not offer it again (state
   refresh handles this; assert it in tests).
 
-Tests: RouteTab component test for button presence/absence/disablement;
+Tests: selectionSheet test for button presence/absence/disablement;
 a shell-level test that the callback dispatches CHART_FRONTIER_EDGE.
-Add/update a Storybook story showing the card with the button.
+Add/update a Storybook story showing the sheet with the button.
 This PR changes UI: run the CLAUDE.md UI checks (e2e, storybook build,
 screenshots) once at PR creation.
 ```

@@ -78,3 +78,21 @@ export async function panIntoView(page: Page, target: Locator): Promise<void> {
   }
   throw new Error('could not pan the target into view');
 }
+
+/**
+ * Presses the one button of a tapped star's selection sheet: charts the course there, or adds it
+ * as the next stop when a course is already charted.
+ */
+export async function pressStarCourseAction(page: Page, name: string): Promise<void> {
+  const sheet = page.getByRole('region', { name: `${name} details` });
+  await sheet
+    .getByRole('button', { name: new RegExp(`^(Chart course to|Add stop at) ${name}`) })
+    .click();
+}
+
+/** Pans a star into view, taps it, and presses its sheet's course button: one hop charted. */
+export async function chartStar(page: Page, star: Locator, name: string): Promise<void> {
+  await panIntoView(page, star);
+  await star.click();
+  await pressStarCourseAction(page, name);
+}

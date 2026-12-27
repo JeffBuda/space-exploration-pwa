@@ -35,6 +35,35 @@ describe('ScreenHelpButton', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('lists what every map badge means on the Star Map screens, whatever is on the map', async () => {
+    render(<Harness content={SCREEN_HELP_CONTENT['star-system-hub']} title="Star Map" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    const legend = within(screen.getByRole('dialog')).getByRole('region', {
+      name: 'Map badges legend',
+    });
+    expect(within(legend).getByTestId('map-badge-key')).toHaveTextContent(
+      /Delivery due.*Mining colony.*Hacked bot.*Freighter to breach/
+    );
+  });
+
+  it('shows the same legend while underway, and none on other screens', async () => {
+    const { unmount } = render(
+      <Harness content={SCREEN_HELP_CONTENT['in-transit']} title="Star Travel" />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    expect(screen.getByTestId('map-badge-key')).toBeInTheDocument();
+    unmount();
+    render(<Harness content={SCREEN_HELP_CONTENT['spaceport-market']} title="Market" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    expect(screen.queryByTestId('map-badge-key')).not.toBeInTheDocument();
+  });
+
+  it('no longer mentions the Edit and View switch on the Star Map', () => {
+    const copy = SCREEN_HELP_CONTENT['star-system-hub'].nextSteps.join(' ');
+    expect(copy).not.toMatch(/Edit|View/);
+    expect(copy).toMatch(/Select:/);
+  });
+
   it('shows no tutorial check when tutorial mode is off', async () => {
     render(<Harness content={SCREEN_HELP_CONTENT.fallback} title="Somewhere" />);
     await userEvent.click(screen.getByRole('button', { name: 'Help' }));
