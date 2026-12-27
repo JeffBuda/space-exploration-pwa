@@ -3,12 +3,10 @@ import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import { lookup } from '../records';
 import { parseDuration } from './duration';
 import { matchWord } from './matchWord';
-import { done, noteCorrection, type FirstSegment, type ParseContext } from './parseContext';
+import { done, noteCorrection, type FirstSegment, type Reader } from './parseContext';
 import { numberAt, wordsText, type Word } from './tokens';
 import type { Parsed, RemovalKind, RemovalTarget, SettingId, WriteCommand } from './types';
 import { FILLER_WORDS, NOUN_WORDS, PLACE_MARKERS } from './vocabulary';
-
-type Reader = (words: readonly Word[], ctx: ParseContext) => Parsed<FirstSegment>;
 
 const write = (cmd: WriteCommand): Parsed<FirstSegment> => done({ kind: 'write', write: cmd });
 const fail = (error: string): Parsed<FirstSegment> => ({ ok: false, error });

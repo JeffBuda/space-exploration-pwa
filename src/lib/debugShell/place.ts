@@ -60,7 +60,7 @@ export type MoveTarget =
   | { readonly kind: 'place'; readonly id: string }
   | { readonly kind: 'error'; readonly error: string };
 
-function ambiguousText(query: string, ids: readonly string[], state: GameState): string {
+export function ambiguousText(query: string, ids: readonly string[], state: GameState): string {
   const names = ids.map((id) => placeLabel(state, id));
   return `“${query}” matches several places: ${listNames(names)}. Say one of those ids, or "<body> in <system>".`;
 }

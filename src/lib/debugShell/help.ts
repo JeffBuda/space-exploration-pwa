@@ -35,7 +35,8 @@ const OVERVIEW = [
   '- Make: debug new colony <body> [5%] · new freighter [at <port>] [to <port>] [hacked] · new probe [N] [mk2] [at <system> NE] · new pirate [on <lane>].',
   '- Remove: debug rm colony <body> · rm freighter <id> · ... then rm. It always asks first.',
   '- Set: debug set credits 5000 · set energy max · set bankruptcy -250. Skip time: debug skip 10m (up to 7 days).',
-  '- More: debug help nouns · filters · stages · examples.',
+  '- Map: debug path <a> [to <b>] · neighbors [<system>] · map [<system>] [within N hops] · check · reveal [<system> | all] [scanned].',
+  '- More: debug help nouns · filters · stages · map · examples.',
 ].join('\n');
 
 const FILTERS = [
@@ -55,6 +56,15 @@ const STAGES = [
   '- note [title] · copy · move [N | dest] · dock · rm (asks first)',
 ].join('\n');
 
+const MAP_TOOLS = [
+  'Map tools (they see every system, revealed or not):',
+  '- debug path sol to tesla: the cheapest chain of lanes, one row per lane, with ly, energy and time. One place means "from here".',
+  '- debug neighbors [<system>]: the systems one lane away, nearest first.',
+  '- debug map [<system>] [within N hops]: an outline of the sector around a system, 2 hops by default, at most 8.',
+  '- debug check: runs every integrity check on the lanes, discovery, colonies, freighters and probes. Add "then where result=FAIL then cat" for every problem.',
+  '- debug reveal [<system> | all] [scanned]: show a system on the map, or scan it (which also shows its neighbours). Needs the exact name.',
+].join('\n');
+
 const EXAMPLES = [
   'Examples:',
   '- debug ls pirated lanes then sort ly desc then head 5 then note pirates',
@@ -64,6 +74,7 @@ const EXAMPLES = [
   '- debug cat colony earth',
   '- debug ls systems within 2 hops of sol',
   '- debug new colony earth 5% · debug new probe 3 mk2 · debug ls colonies then rm · debug skip 1h30m',
+  '- debug path sol to tesla then move 2 · debug map sol within 3 hops then copy · debug check',
 ].join('\n');
 
 function nounsText(): string {
@@ -82,5 +93,6 @@ export function helpText(topic: string): string {
   if (topic.startsWith('filter')) return FILTERS;
   if (topic.startsWith('stage') || topic.startsWith('pipe')) return STAGES;
   if (topic.startsWith('example')) return EXAMPLES;
+  if (topic.startsWith('map') || topic.startsWith('tool')) return MAP_TOOLS;
   return OVERVIEW;
 }

@@ -86,7 +86,11 @@ export type DebugSource =
   | { readonly kind: 'find'; readonly query: string }
   | { readonly kind: 'view' }
   | { readonly kind: 'move'; readonly placeId: string }
-  | { readonly kind: 'write'; readonly write: WriteCommand };
+  | { readonly kind: 'write'; readonly write: WriteCommand }
+  | { readonly kind: 'path'; readonly from: string; readonly to: string }
+  | { readonly kind: 'neighbors'; readonly system: string }
+  | { readonly kind: 'check' }
+  | { readonly kind: 'map'; readonly center: string; readonly hops: number };
 
 /** The pieces a tester can take away: a colony (by body), a freighter, a launched probe, or the pirate on a lane. */
 export type RemovalKind = 'colony' | 'freighter' | 'probe' | 'pirate';
@@ -119,7 +123,17 @@ export type WriteCommand =
   | { readonly cmd: 'remove'; readonly ref: string; readonly noun: NounId | null }
   | { readonly cmd: 'removeIds'; readonly targets: readonly RemovalTarget[] }
   | { readonly cmd: 'set'; readonly setting: SettingId; readonly value: number | 'max' }
-  | { readonly cmd: 'skip'; readonly seconds: number };
+  | { readonly cmd: 'skip'; readonly seconds: number }
+  | { readonly cmd: 'reveal'; readonly systemId: string | null; readonly scan: boolean };
+
+/** What a line that changes the game did: the actions to dispatch, the state they lead to, and the piece it made, when it made one. */
+export interface WriteDone {
+  readonly actions: readonly GameAction[];
+  readonly next: GameState;
+  readonly text: string;
+  /** The new piece as a one-row result, so `then note` or `then move` can continue from it. */
+  readonly view: DebugView | null;
+}
 
 export interface DebugPipeline {
   readonly source: DebugSource;
@@ -140,7 +154,7 @@ export interface ParsedDebug {
 export type Parsed<T> =
   { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string };
 
-export type ViewLayout = 'list' | 'record';
+export type ViewLayout = 'list' | 'record' | 'tree';
 
 /** The last result of the chat: every row after the stages ran, and which page is showing. */
 export interface DebugView {

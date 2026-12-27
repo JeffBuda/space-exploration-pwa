@@ -28,6 +28,7 @@ function recordLines(row: DebugRow): readonly string[] {
 
 /** Every line of the result, before paging. A record view expands each row to its fields. */
 export function viewLines(view: DebugView): readonly string[] {
+  if (view.layout === 'tree') return view.rows.map((row) => row.name);
   if (view.layout === 'list') return view.rows.map((row) => rowLine(row, view.columns));
   return view.rows.flatMap((row, index) =>
     index === 0 ? recordLines(row) : ['', ...recordLines(row)]

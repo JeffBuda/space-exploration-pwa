@@ -14,15 +14,9 @@ import { viewOf } from './findRows';
 import { resolveMoveTarget } from './place';
 import { sourceOf } from './sources';
 import { systemName } from './sources/shared';
-import type { DebugView, NounId, Parsed, WriteCommand } from './types';
-
-export interface WriteDone {
-  readonly actions: readonly GameAction[];
-  readonly next: GameState;
-  readonly text: string;
-  /** The new piece as a one-row result, so `then note` or `then move` can continue from it. */
-  readonly view: DebugView | null;
-}
+import { revealSystems } from './revealWrite';
+import { marked } from './writeMark';
+import type { DebugView, NounId, Parsed, WriteCommand, WriteDone } from './types';
 
 type Made = Parsed<WriteDone>;
 type Cmd<K extends WriteCommand['cmd']> = Extract<WriteCommand, { readonly cmd: K }>;
@@ -31,10 +25,6 @@ const ok = <T>(value: T): Parsed<T> => ({ ok: true, value });
 const err = (error: string): Parsed<never> => ({ ok: false, error });
 
 const MAX_HOLD_SPAWN = 99;
-
-/** Said once, the first time a line changes the game: the run is flagged as using debug commands. */
-const marked = (before: GameState): string =>
-  before.debug.commandUsed ? '' : ' This run is now marked as using debug commands.';
 
 function systemOf(text: string, state: GameState, fallback: string | null): Parsed<string> {
   if (text === '') {
@@ -324,5 +314,7 @@ export function runWrite(
       return setting(write, state);
     case 'skip':
       return skip(write, state);
+    case 'reveal':
+      return revealSystems(write, state, line);
   }
 }

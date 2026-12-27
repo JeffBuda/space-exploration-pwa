@@ -13,6 +13,7 @@ export const INTERNAL_COMMANDS = {
   DEBUG_MOVE_PLAYER: { callers: ['starbot'], risk: 'internal', args: ['placeId'] },
   DEBUG_RESET_MINIGAME_PARAMS: { callers: ['ui'], risk: 'internal', args: ['kind', 'paramId'] },
   DEBUG_REMOVE: { callers: ['starbot'], risk: 'internal', args: ['kind'] },
+  DEBUG_REVEAL: { callers: ['starbot'], risk: 'internal', args: ['systemIds', 'scan'] },
   DEBUG_SET_BANKRUPTCY_LIMIT: {
     callers: ['ui', 'starbot'],
     risk: 'internal',

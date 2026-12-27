@@ -17,6 +17,7 @@ const INTERNAL = [
   'DEBUG_MOVE_PLAYER',
   'DEBUG_REMOVE',
   'DEBUG_RESET_MINIGAME_PARAMS',
+  'DEBUG_REVEAL',
   'DEBUG_SET_BANKRUPTCY_LIMIT',
   'DEBUG_SET_CREDITS',
   'DEBUG_SET_ENERGY',
@@ -114,9 +115,9 @@ describe('INTENT_LEDGER classification', () => {
     expect('ADVANCE_MINING' in INTENT_LEDGER).toBe(false);
   });
 
-  it('classifies all 84 actions', () => {
+  it('classifies all 85 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(84);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(85);
   });
 });
 

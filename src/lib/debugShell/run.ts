@@ -1,8 +1,10 @@
 /** Running a parsed pipeline against the game: build the source's rows, apply each stage, and collect what the chat must do. */
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import { checkView } from './checkView';
 import { applyFilter } from './filters';
 import { catView, findView, viewOf } from './findRows';
 import { helpText } from './help';
+import { mapToolView } from './mapViews';
 import { dockStep, moveStep } from './movement';
 import {
   removalActions,
@@ -18,7 +20,7 @@ import { exportText, renderView } from './render';
 import { sourceOf } from './sources';
 import { isoStamp } from './stamp';
 import { reshapeStage } from './stages';
-import { runWrite, type WriteDone } from './writes';
+import { runWrite } from './writes';
 import type {
   Correction,
   DebugOutcome,
@@ -29,6 +31,7 @@ import type {
   DebugView,
   Parsed,
   WriteCommand,
+  WriteDone,
 } from './types';
 
 export interface RunInput {
@@ -93,6 +96,12 @@ function startView(
       return { ok: true, value: placeView(source.placeId, input) };
     case 'write':
       return { ok: true, value: null };
+    case 'check':
+      return { ok: true, value: checkView(input.state, input.line) };
+    case 'path':
+    case 'neighbors':
+    case 'map':
+      return mapToolView(source, input.state, input.line);
   }
 }
 

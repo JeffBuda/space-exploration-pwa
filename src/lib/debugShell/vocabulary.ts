@@ -6,7 +6,20 @@
 import type { FlagTest, NounId } from './types';
 
 export type VerbId =
-  'list' | 'find' | 'count' | 'cat' | 'move' | 'create' | 'remove' | 'set' | 'skip';
+  | 'list'
+  | 'find'
+  | 'count'
+  | 'cat'
+  | 'move'
+  | 'create'
+  | 'remove'
+  | 'set'
+  | 'skip'
+  | 'path'
+  | 'neighbors'
+  | 'check'
+  | 'map'
+  | 'reveal';
 
 export type StageId =
   | 'head'
@@ -66,10 +79,21 @@ export const VERB_WORDS: Readonly<Record<string, VerbId>> = Object.fromEntries([
   ...wordsFor<VerbId>('remove', 'rm remove delete del kill drop'),
   ...wordsFor<VerbId>('set', 'set'),
   ...wordsFor<VerbId>('skip', 'skip wait advance ff'),
+  ...wordsFor<VerbId>('path', 'path route'),
+  ...wordsFor<VerbId>('neighbors', 'neighbors neighbours neighbor neighbour adjacent adj'),
+  ...wordsFor<VerbId>('check', 'check validate verify'),
+  ...wordsFor<VerbId>('map', 'map chart'),
+  ...wordsFor<VerbId>('reveal', 'reveal uncover unfog'),
 ]);
 
 /** The verbs that change the game: a typo in one of them is never run, only suggested. */
-export const WRITE_VERBS: ReadonlySet<VerbId> = new Set(['create', 'remove', 'set', 'skip']);
+export const WRITE_VERBS: ReadonlySet<VerbId> = new Set([
+  'create',
+  'remove',
+  'set',
+  'skip',
+  'reveal',
+]);
 
 /** Words that may come before an export stage: "to note", "new note", "save to clipboard". */
 export const EXPORT_LEADS: ReadonlySet<string> = new Set(['to', 'new', 'save', 'into', 'as']);
