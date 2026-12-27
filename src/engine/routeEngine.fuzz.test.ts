@@ -56,9 +56,7 @@ function makeStarNode(id: string, index: number): StarNode {
     isDiscovered: true,
     hasSpaceport: false,
     isFrontier: id !== 'sol',
-    safety: 'Safe',
     bodyCount: 1,
-    resourceHints: [],
     dockingFeeCredits: 0,
   };
 }
@@ -283,9 +281,7 @@ describe('route engine structural invariants', () => {
             isDiscovered: true,
             hasSpaceport: false,
             isFrontier: false,
-            safety: 'Safe',
             bodyCount: 1,
-            resourceHints: [],
             dockingFeeCredits: 0,
           };
           const b: StarNode = {
@@ -296,9 +292,7 @@ describe('route engine structural invariants', () => {
             isDiscovered: true,
             hasSpaceport: false,
             isFrontier: false,
-            safety: 'Safe',
             bodyCount: 1,
-            resourceHints: [],
             dockingFeeCredits: 0,
           };
           const d1 = computeDistanceLY(a, b);

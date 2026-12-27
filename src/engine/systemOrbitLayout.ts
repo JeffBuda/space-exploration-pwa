@@ -100,8 +100,6 @@ export interface SystemOrbitLayout {
 export const PLANET_DOT_RADIUS = 5.5;
 export const MOON_DOT_RADIUS = 3;
 export const LABEL_CHAR_WIDTH = 4.6;
-/** Extra width reserved for the Unsafe warning icon beside the name. */
-export const LABEL_ICON_WIDTH = 12;
 const MIN_LABEL_WIDTH = 44;
 /** Name line sits this far below the dot; the element line a further LABEL_LINE_GAP below it. */
 export const LABEL_NAME_OFFSET = 9;
@@ -209,7 +207,7 @@ function groupPlanets(
 /** Bounding box of a body's dot plus its two-line label, in layout space. */
 export function getLabelBox(body: OrbitLayoutBody, placement: OrbitPlacement): LabelBox {
   const dot = placement.parentBodyId === null ? PLANET_DOT_RADIUS : MOON_DOT_RADIUS;
-  const nameWidth = (body.name ?? body.id).length * LABEL_CHAR_WIDTH + LABEL_ICON_WIDTH;
+  const nameWidth = (body.name ?? body.id).length * LABEL_CHAR_WIDTH;
   const half = Math.max(nameWidth, MIN_LABEL_WIDTH) / 2;
   return {
     x0: placement.x - half,

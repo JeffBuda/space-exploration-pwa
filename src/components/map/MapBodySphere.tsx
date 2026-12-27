@@ -8,8 +8,6 @@ export interface MapBodySphereProps {
   isMoon: boolean;
   /** Screen px radius before the art's own relative size. */
   radiusPx: number;
-  /** Rim colour: red for scanned unsafe bodies, otherwise neutral. */
-  rim: string;
   /** Surface bands and markings are drawn only once the body is big enough to show them. */
   detailed: boolean;
 }
@@ -20,7 +18,6 @@ export function MapBodySphere({
   bodyId,
   isMoon,
   radiusPx,
-  rim,
   detailed,
 }: MapBodySphereProps) {
   const visuals = useMemo(
@@ -39,7 +36,7 @@ export function MapBodySphere({
         <circle r={r} fill={visuals.palette.base} />
         {detailed ? <SurfacePattern visuals={visuals} radius={r} /> : null}
       </g>
-      <circle r={r} fill="none" stroke={rim} strokeWidth={1} />
+      <circle r={r} fill="none" stroke="hsl(var(--primary))" strokeWidth={1} />
       <BodyRings visuals={visuals} radius={r} front />
     </g>
   );

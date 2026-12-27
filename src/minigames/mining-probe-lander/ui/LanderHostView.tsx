@@ -19,12 +19,10 @@ export function LanderHostView({
   controls,
   onStep,
   bodyName,
-  safety,
 }: MinigameViewProps<LanderViewConfig, LanderSimState, LanderControls>) {
   return (
     <MiningProbeLanderScreen
       bodyName={bodyName}
-      safety={safety}
       visualSpec={config.visualSpec}
       config={config}
       stage={stage}

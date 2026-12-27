@@ -16,14 +16,6 @@ const FRESH: MilestoneSnapshot = {
 };
 const VIEW: AchievementsViewModel = selectAchievementsViewModel(FRESH);
 
-const PICK = {
-  nodeId: 'kep',
-  name: 'Kepler',
-  energyCost: 4,
-  newSymbols: ['He'],
-  safety: { tone: 'success', label: '✓ Safe lanes' } as const,
-};
-
 describe('MilestonesSection', () => {
   it('shows the progress summary above the ordered milestone list', () => {
     render(<MilestonesSection viewModel={VIEW} />);
@@ -59,20 +51,10 @@ describe('MilestonesSection', () => {
 });
 
 describe('NextSection', () => {
-  it('shows the next goal, the contracts in flight and Where next? with a Go button', async () => {
-    const onGo = vi.fn();
-    render(
-      <NextSection
-        viewModel={VIEW}
-        contracts={[deliveryItem()]}
-        whereNext={[PICK]}
-        onGoToDestination={onGo}
-      />
-    );
+  it('shows the next goal and the contracts in flight', () => {
+    render(<NextSection viewModel={VIEW} contracts={[deliveryItem()]} />);
     expect(screen.getByRole('region', { name: 'Next goal' })).toBeInTheDocument();
     expect(screen.getByText('Active Contracts (1 / 4)')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Go to Kepler' }));
-    expect(onGo).toHaveBeenCalledWith('kep');
   });
 
   it('completes a due delivery from the Next sub-tab, and only where it can be handed in', async () => {
@@ -90,13 +72,6 @@ describe('NextSection', () => {
     expect(screen.queryByRole('button', { name: /^Complete Delivery/ })).not.toBeInTheDocument();
     rerender(<NextSection viewModel={VIEW} contracts={[deliveryItem({ atDestination: true })]} />);
     expect(screen.queryByRole('button', { name: /^Complete Delivery/ })).not.toBeInTheDocument();
-  });
-
-  it('shows Where next? only when the shell can plot a route', () => {
-    const { rerender } = render(<NextSection viewModel={VIEW} whereNext={[PICK]} />);
-    expect(screen.queryByRole('region', { name: 'Where next?' })).not.toBeInTheDocument();
-    rerender(<NextSection viewModel={VIEW} whereNext={[PICK]} onGoToDestination={vi.fn()} />);
-    expect(screen.getByRole('region', { name: 'Where next?' })).toBeInTheDocument();
   });
 
   it('omits the contracts when none are passed and the goal card once every milestone is done', () => {

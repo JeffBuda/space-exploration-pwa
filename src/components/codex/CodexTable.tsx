@@ -12,11 +12,10 @@ export interface CodexTableProps {
 
 const TONE: Record<CodexEntry['status'], StatusTone> = {
   discovered: 'success',
-  hinted: 'caution',
   unknown: 'neutral',
 };
 
-const VARIANT = { discovered: 'secondary', hinted: 'outline', unknown: 'ghost' } as const;
+const VARIANT = { discovered: 'secondary', unknown: 'ghost' } as const;
 
 function cellLabel(entry: CodexEntry): string {
   return `${entry.element.name} (${entry.element.symbol}), ${entry.status}`;

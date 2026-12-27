@@ -2,7 +2,7 @@
  * AutoPylot (`autopylot` / `pybot` / `autobot`) lines for the Ship Co-Pilot:
  * - Charter launches: "survey 3 systems", "scan system", "scan planets", "route to Vega and scan"
  * - Standing orders: "keep 25 energy", "max hops 12", "scan systems on/off", "planets only",
- *   "stop on safe", "stop on unsafe", "d100 on/off"
+ *   "d100 on/off"
  * - Lifecycle & inspection: status, memory dump, run/activate, script <name>, pause/hold,
  *   resume, abort/stop/deactivate, test (read-only trial), reset memory, list scripts, log.
  * A negation, suggestion, or condition is refused, never read as an order. Pure.

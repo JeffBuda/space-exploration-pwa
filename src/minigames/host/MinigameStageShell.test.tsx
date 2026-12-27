@@ -70,7 +70,6 @@ function setup(
     dispatch,
     ...(params ? { setup: { params } } : {}),
     bodyName: 'Toyland',
-    safety: 'Safe',
   };
   const view = render(
     <MinigameStageShell
@@ -171,7 +170,6 @@ describe('MinigameStageShell', () => {
           runKey: 'toy::1',
           dispatch: vi.fn<GameDispatch>(),
           bodyName: 'Toyland',
-          safety: 'Safe',
         }}
         pendingResult={{
           result: { kind: 'CORE_IGNITION', context: '', won: true, finalMode: 'ASSIST' },

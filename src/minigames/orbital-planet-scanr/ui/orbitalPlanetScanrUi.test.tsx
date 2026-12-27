@@ -13,7 +13,7 @@ import { ORBITAL_PLANET_SCANR_UI } from './orbitalPlanetScanrUi';
 const KEY = 'container::ORBITAL_PLANET_SCANR::1';
 
 function mount() {
-  return mountMinigameUi(ORBITAL_PLANET_SCANR_UI, KEY, '', 'Safe', 'ORBITAL_PLANET_SCANR');
+  return mountMinigameUi(ORBITAL_PLANET_SCANR_UI, KEY, '', 'ORBITAL_PLANET_SCANR');
 }
 
 describe('Orbital Planet Scanr on the host', () => {
@@ -99,7 +99,6 @@ describe('Orbital Planet Scanr on the host', () => {
             course: { seed: 'seed-a', bodyId: 'kepler-b', kind: 'planet' },
           }}
           bodyName="Kepler b"
-          safety="Safe"
         />
       );
       const canvas = screen.getByTestId('planet-canvas');
@@ -118,7 +117,6 @@ describe('Orbital Planet Scanr on the host', () => {
     const descriptor = ORBITAL_PLANET_SCANR_UI.useInstructionsFor({
       runKey: KEY,
       bodyName: 'Kepler b',
-      safety: 'Safe',
       stakes: '',
     });
     expect(descriptor.title).toBe('Scan Kepler b');

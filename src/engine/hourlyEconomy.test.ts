@@ -15,7 +15,7 @@ import type { GameState } from './gameStateMachine.types';
 function withColony(seed: string): { state: GameState; bodyId: string } {
   const initial = createInitialGameState(seed);
   const bodies = initial.universeBodies.sol;
-  const body = bodies.find((b) => b.safety === 'Safe' && b.minableElements.length > 0);
+  const body = bodies.find((b) => b.minableElements.length > 0);
   if (!body) throw new Error('fixture lacks a safe minable body');
   const bodyId = body.id;
   let state: GameState = deepFreeze({

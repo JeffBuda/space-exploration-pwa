@@ -24,7 +24,6 @@ function systemRow(state: GameState, node: StarNode): DebugRow {
     elements: minablesOf(bodies),
     fields: {
       port: yn(node.hasSpaceport),
-      safety: node.safety.toLowerCase(),
       bodies: node.bodyCount,
       revealed: yn(state.revealedNodeIds.includes(node.id)),
       scanned: yn(state.scannedSystemIds.includes(node.id)),
@@ -34,7 +33,6 @@ function systemRow(state: GameState, node: StarNode): DebugRow {
       here: yn(state.currentLocationId === node.id),
       x: round1(node.x),
       y: round1(node.y),
-      hints: listOrNone(node.resourceHints),
     },
     detail: bodies.map(bodyLine),
   };
@@ -87,7 +85,6 @@ function bodyRow(state: GameState, body: CelestialBody): DebugRow {
     fields: {
       system: body.systemId,
       kind: body.kind,
-      safety: body.safety.toLowerCase(),
       parent: body.parentBodyId ?? 'none',
       minables: listOrNone(body.minableElements),
       scanned: yn(state.scannedBodyIds.includes(body.id)),

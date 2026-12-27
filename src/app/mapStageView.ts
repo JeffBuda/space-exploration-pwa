@@ -22,9 +22,7 @@ function anchorNodeOf(state: GameState, nodes: Record<string, StarNode>): StarNo
       isDiscovered: true,
       hasSpaceport: false,
       isFrontier: false,
-      safety: 'Safe',
       bodyCount: 0,
-      resourceHints: [],
     }
   );
 }

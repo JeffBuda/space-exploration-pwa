@@ -23,8 +23,8 @@ describe('bodyVisualSpecFromCourse', () => {
 
   it('parses a lander run key (bodyRef carries its kind after a pipe)', () => {
     const spec = bodyVisualSpecFromCourse(
-      { kind: 'planet', safety: 'Safe' },
-      'seed-a::SOME_KIND::kepler-b1|Safe|moon::2'
+      { kind: 'planet' },
+      'seed-a::SOME_KIND::kepler-b1|moon::2'
     );
     expect(spec).toEqual(getBodyVisualSpec('seed-a', { id: 'kepler-b1', kind: 'moon' }));
   });

@@ -14,7 +14,7 @@ const VIEW: MinigameView<LanderViewConfig, LanderSimState, LanderInput, LanderCo
   instructions: (config, ctx) => ({
     title: `Land on ${ctx.bodyName}`,
     startLabel: 'Start Landing',
-    stakes: `If the probe is lost, you return to orbit and lose ${String(LANDER.FAILURE_ENERGY_COST[ctx.safety])} energy.`,
+    stakes: `If the probe is lost, you return to orbit and lose ${String(LANDER.FAILURE_ENERGY_COST)} energy.`,
     body: [
       `Steer onto a flat green pad and keep touchdown at or under ${toMetersPerSecond(config.safeMaxVy).toFixed(0)} m/s down and ${toMetersPerSecond(config.safeMaxVx).toFixed(0)} m/s drift.`,
     ],

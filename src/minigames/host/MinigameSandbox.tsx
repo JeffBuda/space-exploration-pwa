@@ -30,7 +30,6 @@ export interface SandboxGame {
   /** The course facts of the run (what a landing's body is); absent means the defaults. */
   readonly course?: Course;
   readonly bodyName?: string;
-  readonly safety?: 'Safe' | 'Unsafe';
 }
 
 export interface MinigameSandboxProps {
@@ -92,7 +91,6 @@ export function MinigameSandbox(props: MinigameSandboxProps) {
         frames={frames}
         sink={sink}
         bodyName={game.bodyName ?? 'Sandbox'}
-        safety={game.safety ?? 'Safe'}
       />
       {run.outcome ? <SandboxVerdict outcome={run.outcome} /> : null}
       <div className="flex flex-col gap-2 p-3">

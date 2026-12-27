@@ -54,7 +54,7 @@ export const PYBOT_INTENTS: readonly IntentDefinition[] = [
     examples: [
       'autopylot keep 25 energy',
       'autobot max hops 12',
-      'autobot stop on safe',
+      'autobot planets only',
       'autobot d100 on',
     ],
     aliases: [],

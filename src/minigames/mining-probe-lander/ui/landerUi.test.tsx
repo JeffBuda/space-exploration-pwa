@@ -6,7 +6,7 @@ import { LANDER_SIM } from '../sim';
 import { LANDER_UI } from './landerUi';
 import { FRAME_MS, mountMinigameUi, submittedLog } from '@/test/minigameHarness';
 
-const KEY = 'lander-ui::MINING_PROBE_LANDER::b|Unsafe|moon::1';
+const KEY = 'lander-ui::MINING_PROBE_LANDER::b|moon::1';
 
 describe('the Mining Probe Lander on the host', () => {
   beforeEach(() => {
@@ -14,20 +14,14 @@ describe('the Mining Probe Lander on the host', () => {
   });
 
   it('plays at mount: no briefing overlay, no Start button, flight countdown showing', () => {
-    mountMinigameUi(LANDER_UI, KEY, 'Landau c-1', 'Unsafe', 'MINING_PROBE_LANDER');
+    mountMinigameUi(LANDER_UI, KEY, 'Landau c-1', 'MINING_PROBE_LANDER');
     expect(screen.queryByRole('button', { name: 'Start Landing' })).not.toBeInTheDocument();
     expect(screen.getByText('Flight time left')).toBeInTheDocument();
     expect(screen.getByText('120.0s')).toBeInTheDocument();
   });
 
   it('runs the clock from mount and submits the flight itself the moment it ends', () => {
-    const { dispatch, play } = mountMinigameUi(
-      LANDER_UI,
-      KEY,
-      'Landau c-1',
-      'Unsafe',
-      'MINING_PROBE_LANDER'
-    );
+    const { dispatch, play } = mountMinigameUi(LANDER_UI, KEY, 'Landau c-1', 'MINING_PROBE_LANDER');
     play(2000);
     expect(dispatch).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
@@ -36,13 +30,7 @@ describe('the Mining Probe Lander on the host', () => {
   });
 
   it('submits once, however many frames follow the finish', () => {
-    const { dispatch, play } = mountMinigameUi(
-      LANDER_UI,
-      KEY,
-      'Landau c-1',
-      'Unsafe',
-      'MINING_PROBE_LANDER'
-    );
+    const { dispatch, play } = mountMinigameUi(LANDER_UI, KEY, 'Landau c-1', 'MINING_PROBE_LANDER');
     play(2000);
     play(500, 2000 * FRAME_MS);
     expect(dispatch).toHaveBeenCalledTimes(1);
@@ -58,11 +46,10 @@ describe('the Mining Probe Lander on the host', () => {
     const descriptor = LANDER_UI.useInstructionsFor({
       runKey: KEY,
       bodyName: 'Landau c-1',
-      safety: 'Unsafe',
       stakes: '',
     });
     expect(descriptor?.title).toBe('Land on Landau c-1');
-    expect(descriptor?.stakes).toContain('10 energy');
+    expect(descriptor?.stakes).toContain('5 energy');
     expect(descriptor?.body.join(' ')).toMatch(/flat green pad/);
     const wonLines = LANDER_UI.summarizeHeld({
       result: { kind: 'MINING_PROBE_LANDER', context: '', won: true, finalMode: 'LANDED' },

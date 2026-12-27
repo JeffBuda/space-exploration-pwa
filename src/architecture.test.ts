@@ -28,7 +28,7 @@ import { App } from '@/App';
 
 const BASE = createInitialGameState('architecture-seed');
 const SOL_NEIGHBOR = BASE.universeEdges.find((e) => e.sourceId === 'sol')?.targetId ?? 'sol';
-const SAFE_BODY = (BASE.universeBodies.sol ?? []).find((b) => b.safety === 'Safe');
+const SAFE_BODY = (BASE.universeBodies.sol ?? []).at(0);
 const hop = { fromNodeId: 'sol', toNodeId: SOL_NEIGHBOR, remainingSeconds: 60, energyCost: 5 };
 const bodyOverrides = {
   selectedBodyId: SAFE_BODY?.id ?? null,

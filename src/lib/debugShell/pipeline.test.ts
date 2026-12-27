@@ -132,7 +132,7 @@ describe('stages', () => {
   it('chooses the columns to show', () => {
     const reply = replyTo('debug ls systems top 2 then fields port');
     expect(reply).toContain('sol · Sol · port=yes');
-    expect(reply).not.toContain('safety=');
+    expect(reply).not.toContain('bodies=');
   });
 
   it('shows every field of one record with cat', () => {
@@ -142,7 +142,7 @@ describe('stages', () => {
   });
 
   it('shows every field of each row of a result with a cat stage', () => {
-    expect(replyTo('debug ls systems top 2 | cat')).toContain('  safety: ');
+    expect(replyTo('debug ls systems top 2 | cat')).toContain('  bodies: ');
   });
 
   it('tells the player which thing it could not find', () => {

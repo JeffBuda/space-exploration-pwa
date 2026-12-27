@@ -8,8 +8,8 @@
  * is blocked in the current phase is not shown. Placeholder candidates (`<system>`,
  * `<element>`, …) are validated by planning concrete probes built only from what the
  * player may know — charted systems, scanned bodies, held cargo, this port's prices — so
- * an undiscovered system or an unscanned body's elements can never be named or implied
- * (the same fog-of-war rule as `visibleObjective`). The phase exits from `copilotExits`
+ * an undiscovered system or an unscanned body's elements can never be named or implied.
+ * The phase exits from `copilotExits`
  * join the candidate pool, so the strip leads with what actually leaves this screen.
  *
  * A suggestion containing a `<placeholder>` is a *completion*: tapping it inserts the text

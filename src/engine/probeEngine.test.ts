@@ -41,9 +41,7 @@ const node = (id: string, x: number, y: number): StarNode => ({
   isDiscovered: id === 'sol',
   hasSpaceport: false,
   isFrontier: id !== 'sol',
-  safety: 'Safe',
   bodyCount: 1,
-  resourceHints: [],
 });
 
 const edge = (a: string, b: string, distanceLY: number): RouteEdge => ({
@@ -60,8 +58,6 @@ const body = (id: string, systemId: string, minableElements: readonly string[]):
   parentBodyId: null,
   kind: 'planet',
   name: `${systemId.toUpperCase()} b`,
-  safety: 'Safe',
-  resourceHints: minableElements,
   minableElements,
 });
 

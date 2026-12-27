@@ -77,10 +77,8 @@ export interface LanderSimState extends LanderThrust {
 export type LanderInput = LanderThrust;
 
 export type LanderBodyKind = 'planet' | 'moon';
-export type LanderSafety = 'Safe' | 'Unsafe';
 
 /** What makes one body's approach harder than another's; carried in the attempt's key. */
 export interface LanderProfile {
   readonly kind: LanderBodyKind;
-  readonly safety: LanderSafety;
 }

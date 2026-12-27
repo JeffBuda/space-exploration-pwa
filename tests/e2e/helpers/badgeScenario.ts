@@ -1,5 +1,5 @@
 import type { GameState } from '../../../src/lib/universe';
-import { N1, SAFE, baseSeed } from './phaseScenarios';
+import { N1, SOL_BODY, baseSeed } from './phaseScenarios';
 
 type Contract = GameState['activeContracts'][number];
 type Freighter = NonNullable<GameState['hackBots']>[number];
@@ -59,7 +59,12 @@ export function badgeSeed(): GameState {
     scannedSystemIds: ['sol'],
     activeContracts: [contract('c1', 'Ada Okafor', 400), contract('c2', 'Bo Lindqvist', 5000)],
     colonies: [
-      { bodyId: SAFE.id, profitSharePct: 5, establishedAtElapsedSeconds: 0, totalProfitCr: 840 },
+      {
+        bodyId: SOL_BODY.id,
+        profitSharePct: 5,
+        establishedAtElapsedSeconds: 0,
+        totalProfitCr: 840,
+      },
     ],
     hackBots: [freighter('mine', N1, true), freighter('drifting', 'sol', false)],
   });

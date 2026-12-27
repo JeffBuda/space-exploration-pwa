@@ -12,9 +12,7 @@ const node = (id: string): StarNode => ({
   isDiscovered: true,
   hasSpaceport: false,
   isFrontier: false,
-  safety: 'Safe',
   bodyCount: 1,
-  resourceHints: [],
 });
 const edge = (a: string, b: string, hasPirates: boolean): RouteEdge => ({
   id: `${a}--${b}`,

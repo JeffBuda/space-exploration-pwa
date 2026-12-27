@@ -31,9 +31,7 @@ function makeNode(id: string, x: number, y: number, overrides: Partial<StarNode>
     isDiscovered: true,
     hasSpaceport: false,
     isFrontier: false,
-    safety: 'Safe',
     bodyCount: 2,
-    resourceHints: ['H', 'He'],
     ...overrides,
   };
 }

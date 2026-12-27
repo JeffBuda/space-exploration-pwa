@@ -190,7 +190,6 @@ function StageInner({
     runKey: container.runKey,
     setup: container.setup,
     bodyName: container.bodyName,
-    safety: container.safety,
     stakes: container.stakes ?? '',
     freighter: breach?.botName,
   });

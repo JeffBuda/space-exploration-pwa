@@ -122,7 +122,6 @@ export function SystemOrbits({
               bodyId={body.id}
               isMoon={isMoon}
               radiusPx={radiusPx}
-              rim={body.unsafe ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
               detailed={detailed}
             />
             {body.colony ? (

@@ -21,7 +21,6 @@ function setup() {
       dispatch={dispatch}
       frames={frames}
       bodyName=""
-      safety="Safe"
     />
   );
   let now = 0;
@@ -89,7 +88,6 @@ describe('Cargo Snag on the host', () => {
     const descriptor = CARGO_SNAG_UI.useInstructionsFor({
       runKey: RUN_KEY,
       bodyName: '',
-      safety: 'Safe',
       stakes: '',
     });
     expect(descriptor.title).toBe('Cargo Snag');

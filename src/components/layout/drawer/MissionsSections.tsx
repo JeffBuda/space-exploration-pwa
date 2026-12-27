@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { ActiveContractsPanel } from '@/components/contracts/ActiveContractsPanel';
-import { WhereNextCard } from '@/components/codex/WhereNextCard';
 import { MenuRow } from '@/components/elements/MenuRow';
 import { ModalSheet } from '@/components/elements/ModalSheet';
 import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { cn } from '@/lib/utils';
 import type { AchievementsViewModel, AchievementViewItem } from '@/lib/achievements';
-import type { WhereNextView } from '@/lib/codexView';
 import type { ContractFocus } from '@/lib/contractFocus';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 
@@ -162,21 +160,10 @@ export interface NextSectionProps {
   focus?: ContractFocus;
   /** Hands in a contract that is due here; without it a due contract's card has no Complete Delivery. */
   onComplete?: (contractId: string) => void;
-  /** The advisor's picks; the card shows only when the shell can plot a route. */
-  whereNext?: readonly WhereNextView[];
-  onGoToDestination?: (nodeId: string) => void;
 }
 
-/** The Next sub-tab: contracts in flight, the next milestone, and where to go next. */
-export function NextSection({
-  viewModel,
-  contracts,
-  nameOf,
-  focus,
-  onComplete,
-  whereNext,
-  onGoToDestination,
-}: NextSectionProps) {
+/** The Next sub-tab: contracts in flight and the next milestone. */
+export function NextSection({ viewModel, contracts, nameOf, focus, onComplete }: NextSectionProps) {
   return (
     <div className="space-y-3">
       {contracts ? (
@@ -188,9 +175,6 @@ export function NextSection({
         />
       ) : null}
       <NextGoalCard nextGoal={viewModel.nextGoal} />
-      {onGoToDestination ? (
-        <WhereNextCard picks={whereNext ?? []} onGo={onGoToDestination} />
-      ) : null}
     </div>
   );
 }

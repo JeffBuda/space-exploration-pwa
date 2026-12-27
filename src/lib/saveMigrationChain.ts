@@ -15,22 +15,25 @@ import {
   withProbeDefaults,
   withScanTimerRemoved,
 } from '@/lib/saveMigrations';
+import { withSafetyAndHintsRemoved } from '@/lib/saveMigrations.retiredWorldFields';
 import { withTutorialDefaults } from '@/lib/saveMigrations.tutorial';
 
 /** Bring a save from any earlier shape up to the current one. */
 export function migrateSave(state: unknown): unknown {
   const earlier = withDepartedDestination(withProbeDefaults(withContractDefaults(state)));
-  return withHackBotDefaults(
-    withPybotDefaults(
-      withTutorialDefaults(
-        withPortMarketDefaults(
-          withAutobotRemoved(
-            withFinancialDefaults(
-              withScanTimerRemoved(
-                withDescentRemoved(
-                  withLaneIntelDefaults(
-                    withDiscoveryDefaults(
-                      withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES)
+  return withSafetyAndHintsRemoved(
+    withHackBotDefaults(
+      withPybotDefaults(
+        withTutorialDefaults(
+          withPortMarketDefaults(
+            withAutobotRemoved(
+              withFinancialDefaults(
+                withScanTimerRemoved(
+                  withDescentRemoved(
+                    withLaneIntelDefaults(
+                      withDiscoveryDefaults(
+                        withPirateDefaults(earlier, MINIGAME_KINDS, LEGACY_PHASES)
+                      )
                     )
                   )
                 )

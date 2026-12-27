@@ -64,9 +64,7 @@ const star = (id: string, x: number): StarNode => ({
   isDiscovered: true,
   hasSpaceport: false,
   isFrontier: false,
-  safety: 'Safe',
   bodyCount: 1,
-  resourceHints: [],
 });
 const NODES = { a: star('a', 0), b: star('b', 5) };
 const LANE: Edge = {
@@ -142,7 +140,6 @@ const sampleBody = (extra: Partial<MapBodyDetail>): MapBodyDetail => ({
   kind: 'planet',
   parentBodyId: null,
   scanned: true,
-  unsafe: false,
   colony: null,
   elements: [
     { symbol: 'Fe', knowledge: 'held' },
@@ -158,8 +155,8 @@ function DeepPart() {
     <Frame>
       <MapReadoutText block={bodyReadout(sampleBody({}))} testId="demo-body" x={100} y={60} />
       <MapReadoutText
-        block={bodyReadout(sampleBody({ name: 'Brine', unsafe: true }))}
-        testId="demo-unsafe"
+        block={bodyReadout(sampleBody({ name: 'Brine', colony: { state: 'active', pct: 3 } }))}
+        testId="demo-colony"
         x={290}
         y={60}
       />
@@ -239,7 +236,7 @@ export const Tier4_DeepReadouts: Story = {
     docs: {
       description: {
         story:
-          'Tier 4 (>=3.5x): body names with held (●), discovered (✓) and unseen (?) elements, a red Unsafe line, and the starport stock with bids.',
+          'Tier 4 (>=3.5x): body names with held (●), discovered (✓) and unseen (?) elements, a colony line, and the starport stock with bids.',
       },
     },
   },

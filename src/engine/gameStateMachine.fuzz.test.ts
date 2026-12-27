@@ -123,7 +123,7 @@ function hubState(seed: string): GameState {
 }
 
 function miningFixture(hub: GameState): GameState {
-  const body = (hub.universeBodies[hub.currentLocationId] ?? []).find((b) => b.safety === 'Safe');
+  const body = (hub.universeBodies[hub.currentLocationId] ?? []).at(0);
   if (!body) return hub;
   return {
     ...hub,

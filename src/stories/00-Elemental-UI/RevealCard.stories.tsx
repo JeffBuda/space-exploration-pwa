@@ -3,7 +3,7 @@ import { RevealCard } from '@/components/elements/RevealCard';
 import { ELEMENTS } from '@/lib/elements';
 import { periodicPosition, rowNeighbours } from '@/lib/periodicPosition';
 
-function cardFor(symbol: string, found: readonly number[], hint: string | null) {
+function cardFor(symbol: string, found: readonly number[]) {
   const element = ELEMENTS.find((e) => e.symbol === symbol) ?? ELEMENTS[0];
   return {
     element,
@@ -15,7 +15,6 @@ function cardFor(symbol: string, found: readonly number[], hint: string | null) 
       atomicNumber: e.atomicNumber,
       discovered: found.includes(e.atomicNumber),
     })),
-    hint,
   };
 }
 
@@ -29,7 +28,7 @@ const meta: Meta<typeof RevealCard> = {
     docs: {
       description: {
         component:
-          '**RevealCard**: the body of the first-discovery moment. A rarity-tinted tile (pulsing only under `motion-safe`), the name, period and group (f-block elements have no group), the Codex counter, the neighbours in its row, and an optional next-hint line. It sits inside a `ModalSheet` with `variant="takeover"`.',
+          '**RevealCard**: the body of the first-discovery moment. A rarity-tinted tile (pulsing only under `motion-safe`), the name, period and group (f-block elements have no group), the Codex counter, and the neighbours in its row. It sits inside a `ModalSheet` with `variant="takeover"`.',
       },
     },
   },
@@ -42,16 +41,16 @@ export const _01_CommonElement: Story = {
   name: '01_CommonElement',
   render: () => (
     <div className="p-4">
-      <RevealCard {...cardFor('Fe', [1, 25, 26], 'Next hint: Co at Compton · 4 EN')} />
+      <RevealCard {...cardFor('Fe', [1, 25, 26])} />
     </div>
   ),
 };
 
-export const _02_LegendaryNoHint: Story = {
-  name: '02_LegendaryNoHint',
+export const _02_Legendary: Story = {
+  name: '02_Legendary',
   render: () => (
     <div className="p-4">
-      <RevealCard {...cardFor('Au', [1, 79], null)} />
+      <RevealCard {...cardFor('Au', [1, 79])} />
     </div>
   ),
 };
@@ -60,7 +59,7 @@ export const _03_FBlock: Story = {
   name: '03_FBlock',
   render: () => (
     <div className="p-4">
-      <RevealCard {...cardFor('Ce', [1, 58], null)} />
+      <RevealCard {...cardFor('Ce', [1, 58])} />
     </div>
   ),
 };

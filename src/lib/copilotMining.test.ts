@@ -86,7 +86,7 @@ describe('questions and unsafe speech acts never run mining', () => {
   it('explains why mining is not possible on another screen', () => {
     const step = after(['Can you mine iron?'], HUB);
     expect(step.actions).toEqual([]);
-    expect(lastReply(step)).toContain('Mining needs a landing on a safe body');
+    expect(lastReply(step)).toContain('Mining needs a landing on a body');
   });
 });
 

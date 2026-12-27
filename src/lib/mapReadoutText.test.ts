@@ -8,7 +8,6 @@ const body = (extra: Partial<MapBodyDetail> = {}): MapBodyDetail => ({
   kind: 'planet',
   parentBodyId: null,
   scanned: true,
-  unsafe: false,
   colony: null,
   elements: [
     { symbol: 'Fe', knowledge: 'held' },
@@ -27,18 +26,13 @@ describe('bodyReadout', () => {
     ).toEqual(['●Fe', '✓Au', '?Xe']);
   });
 
-  it('warns only on scanned unsafe bodies', () => {
-    expect(bodyReadout(body({ unsafe: true })).warning).toBe('⚠ Unsafe');
-    expect(bodyReadout(body()).warning).toBeNull();
-  });
-
-  it('names a colony under the warning, and counts its line', () => {
+  it('names a colony under the title, and counts its line', () => {
     expect(bodyReadout(body()).colony).toBeNull();
     const active = bodyReadout(body({ colony: { state: 'active', pct: 3 } }));
     expect(active.colony).toBe('⚑ Colony 3%');
-    const building = bodyReadout(body({ unsafe: true, colony: { state: 'building', pct: 2 } }));
+    const building = bodyReadout(body({ colony: { state: 'building', pct: 2 } }));
     expect(building.colony).toBe('⚒ Building 2%');
-    expect(building.lineCount).toBe(bodyReadout(body({ unsafe: true })).lineCount + 1);
+    expect(building.lineCount).toBe(bodyReadout(body()).lineCount + 1);
   });
 
   it('caps the list and flags the ellipsis', () => {
@@ -51,8 +45,8 @@ describe('bodyReadout', () => {
     expect(block.truncated).toBe(true);
   });
 
-  it('counts a title, a warning and an element line as lines', () => {
-    expect(bodyReadout(body({ unsafe: true })).lineCount).toBe(3);
+  it('counts a title and an element line as lines', () => {
+    expect(bodyReadout(body()).lineCount).toBe(2);
     expect(bodyReadout(body({ elements: [] })).lineCount).toBe(1);
   });
 

@@ -2,8 +2,7 @@
  * Spaceport markets: which elements each Spaceport trades, and at what Credit prices.
  *
  * Pure and deterministic from `originalSeed`. Each Spaceport lists a seeded subset of
- * the 118 elements, weighted toward the rarities its sector band tends to hold and toward
- * the elements mined in its own system. Its bid and ask come from seeded local demand and
+ * the 118 elements, weighted toward the rarities its sector band tends to hold. Its bid and ask come from seeded local demand and
  * supply. A coverage pass then lists every element no Spaceport carries at the least
  * stocked Spaceport, so each element is tradable somewhere in the universe.
  */
@@ -81,12 +80,11 @@ function drawListedElements(
   }).picked;
 }
 
-/** Local demand sets the bid; local supply sets the ask. Elements mined here are cheaper to buy. */
+/** Local demand sets the bid; local supply sets the ask. */
 function quoteFor(seed: string, node: StarNode, element: PeriodicElement): PortQuote {
   const rng = createScopedRng(`${seed}::market-price::${node.id}::${element.symbol}`);
   const demand = rng();
-  const rawSupply = rng();
-  const supply = node.resourceHints.includes(element.symbol) ? (1 + rawSupply) / 2 : rawSupply;
+  const supply = rng();
   const bid = Math.floor(element.baselineValue * (0.7 + 0.7 * demand));
   const ask = Math.max(Math.floor(element.baselineValue * (1.1 + 0.7 * (1 - supply))), bid + 1);
   return { bid, ask };

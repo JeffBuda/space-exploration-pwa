@@ -11,9 +11,8 @@ export interface StarNode {
   x: number; // Percentage (10-90) within safe map canvas bounds
   y: number; // Percentage (15-62) above default drawer height
   status: SystemStatus;
-  hasSpaceport: boolean; // ~10% of safe systems + starter Sol
+  hasSpaceport: boolean; // ~8% of systems + starter Sol
   bodyCount: number;
-  resourceHints: string[]; // Pre-scan orbital/spectral Periodic Table hints
 }
 
 export interface RouteEdge {
@@ -44,7 +43,6 @@ export const STAR_CLUSTER: readonly StarNode[] = [
     status: 'current',
     hasSpaceport: true,
     bodyCount: 8,
-    resourceHints: ['H', 'He', 'C', 'N', 'O'],
   },
   {
     id: 'proxima',
@@ -54,7 +52,6 @@ export const STAR_CLUSTER: readonly StarNode[] = [
     status: 'discovered',
     hasSpaceport: true,
     bodyCount: 3,
-    resourceHints: ['H', 'Fe', 'Si'],
   },
   {
     id: 'epsilon',
@@ -64,7 +61,6 @@ export const STAR_CLUSTER: readonly StarNode[] = [
     status: 'discovered',
     hasSpaceport: false,
     bodyCount: 5,
-    resourceHints: ['H', 'C', 'Fe'],
   },
   {
     id: 'tauceti',
@@ -74,7 +70,6 @@ export const STAR_CLUSTER: readonly StarNode[] = [
     status: 'discovered',
     hasSpaceport: true,
     bodyCount: 4,
-    resourceHints: ['H', 'Si', 'Mg'],
   },
   {
     id: 'kepler',
@@ -84,7 +79,6 @@ export const STAR_CLUSTER: readonly StarNode[] = [
     status: 'unknown',
     hasSpaceport: false,
     bodyCount: 6,
-    resourceHints: ['He', 'O', 'Ti'],
   },
   {
     id: 'barnard',
@@ -94,7 +88,6 @@ export const STAR_CLUSTER: readonly StarNode[] = [
     status: 'unknown',
     hasSpaceport: false,
     bodyCount: 2,
-    resourceHints: ['H', 'Al'],
   },
   {
     id: 'cygnus',
@@ -104,7 +97,6 @@ export const STAR_CLUSTER: readonly StarNode[] = [
     status: 'unknown',
     hasSpaceport: false,
     bodyCount: 1,
-    resourceHints: ['H', 'He', 'Au'],
   },
 ];
 

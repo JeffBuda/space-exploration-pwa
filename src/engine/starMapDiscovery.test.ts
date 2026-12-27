@@ -46,9 +46,7 @@ function node(id: string, x: number, y: number): StarNode {
     isDiscovered: false,
     hasSpaceport: false,
     isFrontier: false,
-    safety: 'Safe',
     bodyCount: 1,
-    resourceHints: [],
   };
 }
 

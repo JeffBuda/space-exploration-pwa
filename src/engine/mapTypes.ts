@@ -18,9 +18,7 @@ export interface StarNode {
   /** Whole credits charged on every entry to this spaceport; 0 for Sol. Absent on pre-fee saves. */
   dockingFeeCredits?: number;
   isFrontier: boolean;
-  safety: 'Safe' | 'Unsafe';
   bodyCount: number;
-  resourceHints: string[];
 }
 
 /** A hyperlane edge between two star systems. */

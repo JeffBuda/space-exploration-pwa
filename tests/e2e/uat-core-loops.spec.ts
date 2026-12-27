@@ -25,7 +25,7 @@ import {
   getKnownIdsAfterScan,
   getSafeSolBody,
   getSecondNeighborId,
-  getUnsafeBody,
+  getFarBody,
   knownNodeNames,
   nodeName,
 } from './helpers/universe';
@@ -264,7 +264,7 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     consoleErrors = tracked.consoleErrors;
   });
 
-  test('scans a Safe body, lands, mines an element and takes off with solar regen restored', async ({
+  test('scans a body, lands, mines an element and takes off with solar regen restored', async ({
     page,
   }) => {
     // Scan, landing and mining chain several minigames; under a full parallel run on WebKit this
@@ -329,11 +329,11 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
   });
 });
 
-// ── UAT 3 — Mining Probe Lander on an Unsafe body ───────────────────────────
+// ── UAT 3 — Mining Probe Lander away from Sol ───────────────────────────
 
-const unsafeLanding = getUnsafeBody();
+const farLanding = getFarBody();
 
-function unsafeOrbitSeed(overrides: Partial<GameState> = {}): GameState {
+function farOrbitSeed(overrides: Partial<GameState> = {}): GameState {
   return buildSeedState({
     gamePhase: 'ORBITING_BODY',
     credits: 300,
@@ -342,12 +342,12 @@ function unsafeOrbitSeed(overrides: Partial<GameState> = {}): GameState {
     cargo: { Fe: 5 },
     discoveredElementIds: [],
     endlessMode: false,
-    currentLocationId: unsafeLanding.systemId,
+    currentLocationId: farLanding.systemId,
     lastSpaceportSystemId: 'sol',
     activeRoute: [],
     activeHop: null,
-    selectedBodyId: unsafeLanding.body.id,
-    scannedBodyIds: [unsafeLanding.body.id],
+    selectedBodyId: farLanding.body.id,
+    scannedBodyIds: [farLanding.body.id],
     miningElement: null,
     ambushTriggeredThisLeg: false,
     routeSlots: {},
@@ -357,12 +357,12 @@ function unsafeOrbitSeed(overrides: Partial<GameState> = {}): GameState {
   });
 }
 
-test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
+test.describe('UAT 3 — Mining Probe Lander away from Sol', () => {
   test('3A — Land opens the instructions; a crashed flight returns to orbit, costing energy not cargo', async ({
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    await seedGameRun(page, { state: unsafeOrbitSeed(), lastTimestampMs: Date.now() });
+    await seedGameRun(page, { state: farOrbitSeed(), lastTimestampMs: Date.now() });
     await tap(page, page.getByRole('button', { name: 'Land', exact: true }));
 
     const launch = page.getByRole('button', { name: 'Start Landing', exact: true });
@@ -378,7 +378,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     await expect(page.getByText(/Probe lost\./)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Land', exact: true })).toBeVisible();
-    expect(Math.round(await topHudEnergy(page))).toBeLessThanOrEqual(90);
+    expect(Math.round(await topHudEnergy(page))).toBeLessThanOrEqual(95);
     await expect.poll(() => topHudCredits(page)).toBe(300);
     await page.getByRole('tab', { name: 'Hold', exact: true }).click();
     await expect(page.locator('[data-testid="bottom-drawer"]').getByText('Hold Empty')).toHaveCount(
@@ -392,7 +392,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    const state = unsafeOrbitSeed({ gamePhase: 'MINIGAME', minigames: LANDER_RUN });
+    const state = farOrbitSeed({ gamePhase: 'MINIGAME', minigames: LANDER_RUN });
     const { roll, succeeded } = LANDER_ASSIST;
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
@@ -413,7 +413,7 @@ test.describe('UAT 3 — Mining Probe Lander on an Unsafe body', () => {
     page,
   }) => {
     const tracked = attachErrorTracking(page);
-    const state = unsafeOrbitSeed({ gamePhase: 'MINIGAME', minigames: LANDER_RUN });
+    const state = farOrbitSeed({ gamePhase: 'MINIGAME', minigames: LANDER_RUN });
     await seedGameRun(page, { state, lastTimestampMs: Date.now() });
 
     await expect(page.getByRole('button', { name: 'Start Landing', exact: true })).toBeVisible();

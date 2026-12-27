@@ -17,8 +17,6 @@ export interface RevealCardProps {
   totalCount: number;
   /** Elements next to this one in its row, this one included. */
   neighbours: readonly RevealNeighbour[];
-  /** The next lead for the Codex, or null when there is none. */
-  hint: string | null;
 }
 
 function ElementTile({ element }: { element: PeriodicElement }) {
@@ -69,7 +67,6 @@ export function RevealCard({
   discoveredCount,
   totalCount,
   neighbours,
-  hint,
 }: RevealCardProps) {
   return (
     <div className="flex flex-col items-center gap-5 py-6 text-center">
@@ -84,7 +81,6 @@ export function RevealCard({
         Codex {discoveredCount} / {totalCount}
       </StatusBadge>
       <NeighbourRow neighbours={neighbours} current={element.atomicNumber} />
-      {hint ? <p className="text-body text-secondary-foreground">{hint}</p> : null}
     </div>
   );
 }

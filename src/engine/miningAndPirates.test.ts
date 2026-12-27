@@ -68,9 +68,7 @@ describe('engine-owned mining timer', () => {
 
 describe('landing auto-starts extraction', () => {
   const base = createInitialGameState('mining-auto-seed');
-  const body = base.universeBodies.sol?.find(
-    (b) => b.safety === 'Safe' && b.minableElements.length > 0
-  );
+  const body = base.universeBodies.sol?.find((b) => b.minableElements.length > 0);
   if (!body) throw new Error('fixture: safe minable Sol body');
   const first = body.minableElements[0] ?? '';
   const onSurface = (overrides: Partial<GameState> = {}): GameState => ({

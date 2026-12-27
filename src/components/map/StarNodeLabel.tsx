@@ -13,7 +13,6 @@ const LABEL_OUTLINE = {
 } as const;
 
 const TAG_COLOR: Record<MapTagTone, string> = {
-  codex: 'hsl(var(--color-warning))',
   port: 'hsl(var(--primary))',
   unscanned: 'hsl(var(--muted-foreground))',
 };

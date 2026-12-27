@@ -212,7 +212,7 @@ describe('fuzzy matching is scoped to what the player may know', () => {
     expect(parse('mine cal').rejection).toContain('matches several elements');
     expect(parse('mine unobtainium').rejection).toContain("couldn't find an element matching");
     expect(parse('mine').rejection).toBe(
-      'Mining needs a landing on a safe body. You are on the Star System Hub screen.'
+      'Mining needs a landing on a body. You are on the Star System Hub screen.'
     );
   });
 
@@ -373,13 +373,11 @@ describe('route commands', () => {
     expect(proposal.summary).toBe('Show telemetry for Tesla');
     expect(plan.actions).toEqual([]);
     expect(plan.reply.card?.rows).toEqual([
-      { label: 'Safety', value: 'Unsafe' },
       { label: 'Spaceport', value: 'No' },
       { label: 'Frontier', value: 'Yes (unscanned)' },
       { label: 'Stars', value: '1' },
       { label: 'Bodies', value: '0' },
       { label: 'Minerals (scanned)', value: 'None scanned yet' },
-      { label: 'Spectral hints', value: 'Fe, C' },
       { label: 'From here', value: '2 hops, 2 EN · 7.0 LY' },
     ]);
   });
@@ -571,7 +569,7 @@ describe('phase-guarded flight commands', () => {
     );
   });
 
-  it('land needs a scanned body; unsafe bodies are flagged', () => {
+  it('land needs a scanned body', () => {
     const orbiting = { gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' } as const;
     expect(parse('land', buildCopilotState(orbiting)).rejection).toBe(
       'Finish the orbital scan first — say "scan".'
@@ -579,14 +577,6 @@ describe('phase-guarded flight commands', () => {
     const scanned = buildCopilotState({ ...orbiting, scannedBodyIds: ['sol-earth'] });
     expect(run('land', scanned).next.gamePhase).toBe('MINIGAME');
     expect(run('land', scanned).proposal.summary).toBe('Begin landing on Earth');
-    const state = buildCopilotState({ ...orbiting, scannedBodyIds: ['sol-earth'] });
-    const unsafe = {
-      ...state,
-      universeBodies: {
-        sol: state.universeBodies.sol.map((b) => ({ ...b, safety: 'Unsafe' as const })),
-      },
-    };
-    expect(parse('land', unsafe).summary).toContain('WARNING: unsafe surface');
     const flying = run('land', scanned).next;
     expect(parse('land', flying).rejection).toContain('Landing needs you to be orbiting a body');
     expect(parse('land').rejection).toContain('Landing needs you to be orbiting a body');
@@ -606,7 +596,7 @@ describe('phase-guarded flight commands', () => {
     expect(parse('mine gold', buildCopilotState(mining)).rejection).toBe(
       'Gold (Au) is not minable here. Available: Fe, C.'
     );
-    expect(parse('mine iron').rejection).toContain('Mining needs a landing on a safe body');
+    expect(parse('mine iron').rejection).toContain('Mining needs a landing on a body');
   });
 
   it('port docks, leaves the market or job board, and explains why not', () => {
@@ -1051,7 +1041,7 @@ describe('bounded waits (CBS-2)', () => {
 /** A landing run over Earth whose seeded d100 roll goes the way `succeeded` says. */
 function landerState(succeeded: boolean): GameState {
   for (let attempt = 1; attempt <= 50; attempt += 1) {
-    const key = `copilot-test::MINING_PROBE_LANDER::sol-earth|Safe|planet::${String(attempt)}`;
+    const key = `copilot-test::MINING_PROBE_LANDER::sol-earth|planet::${String(attempt)}`;
     if (MINIGAME_DEFS.MINING_PROBE_LANDER.assistRoll(key).succeeded !== succeeded) continue;
     return buildCopilotState({
       gamePhase: 'MINIGAME',
@@ -1063,7 +1053,7 @@ function landerState(succeeded: boolean): GameState {
           kind: 'MINING_PROBE_LANDER',
           key,
           attempt,
-          context: 'sol-earth|Safe|planet',
+          context: 'sol-earth|planet',
           subject: 'sol-earth',
           traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
         },
@@ -1260,15 +1250,14 @@ describe('local inspection (CBS-4)', () => {
     expect(plan.reply.text).toContain('spaceport here');
     expect(plan.reply.text).toContain('Earth (planet) — unscanned');
     expect(plan.reply.text).toContain('Luna (moon) — unscanned');
-    expect(plan.reply.text).not.toContain('Safety');
     expect(plan.reply.text).not.toContain('Iron');
     expect(plan.reply.text).not.toContain('(Fe)');
   });
 
-  it('a scanned body shows safety and minables, undiscovered ones marked', () => {
+  it('a scanned body shows its minables, undiscovered ones marked', () => {
     const state = buildCopilotState({ scannedBodyIds: ['sol-earth'], discoveredElementIds: [26] });
     const { plan } = run("what's here", state);
-    expect(plan.reply.text).toContain('Earth (planet) — scanned · Safety: Safe');
+    expect(plan.reply.text).toContain('Earth (planet) — scanned');
     expect(plan.reply.text).toContain('Iron (Fe)');
     expect(plan.reply.text).toContain('Carbon (C, undiscovered)');
     expect(plan.reply.text).toContain('Luna (moon) — unscanned');
@@ -1288,14 +1277,12 @@ describe('local inspection (CBS-4)', () => {
     expect(plan.reply.text).toContain('Earth is a planet in Sol');
     expect(plan.reply.text).toContain("hasn't been scanned yet");
     expect(plan.reply.text).toContain('Try saying: "orbit Earth"');
-    expect(plan.reply.text).not.toContain('Safety');
     expect(plan.reply.text).not.toContain('Iron');
   });
 
-  it('a scanned body answers with safety and marked minables', () => {
+  it('a scanned body answers with marked minables', () => {
     const state = buildCopilotState({ scannedBodyIds: ['sol-earth'], discoveredElementIds: [6] });
     const { plan } = run('tell me about Earth', state);
-    expect(plan.reply.text).toContain('Safety: Safe');
     expect(plan.reply.text).toContain('Carbon (C)');
     expect(plan.reply.text).toContain('Iron (Fe, undiscovered)');
   });
@@ -1312,8 +1299,6 @@ describe('local inspection (CBS-4)', () => {
             parentBodyId: null,
             kind: 'planet',
             name: 'Phantom',
-            safety: 'Unsafe',
-            resourceHints: ['Au'],
             minableElements: ['Au'],
           },
         ],
@@ -1323,7 +1308,6 @@ describe('local inspection (CBS-4)', () => {
     expect(proposal.command).toBeNull();
     expect(proposal.rejection).toContain("isn't on my known charts");
     expect(proposal.rejection).not.toContain('Au');
-    expect(proposal.rejection).not.toContain('Unsafe');
   });
 
   it('system telemetry still wins for a system name', () => {

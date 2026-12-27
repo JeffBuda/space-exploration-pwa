@@ -19,9 +19,7 @@ const node = (id: string, x: number): StarNode => ({
   isDiscovered: true,
   hasSpaceport: false,
   isFrontier: false,
-  safety: 'Safe',
   bodyCount: 1,
-  resourceHints: [],
 });
 
 const lane = (id: string, target: string): RouteEdge => ({

@@ -17,8 +17,6 @@ export interface AutoPylotStandingOrders {
   readonly scanSystems: boolean;
   readonly scanBodies: boolean;
   readonly bodyFilter: AutoPylotBodyFilter;
-  readonly stopOnSafeBody: boolean;
-  readonly stopOnUnsafeBody: boolean;
   readonly allowMinigameD100: boolean;
 }
 
@@ -62,8 +60,6 @@ export const DEFAULT_AUTOPYLOT_ORDERS: AutoPylotStandingOrders = Object.freeze({
   scanSystems: true,
   scanBodies: true,
   bodyFilter: 'ALL',
-  stopOnSafeBody: false,
-  stopOnUnsafeBody: false,
   allowMinigameD100: false,
 });
 
@@ -143,8 +139,6 @@ export function applyAutoPylotOrders(
     scanSystems: change.scanSystems ?? current.scanSystems,
     scanBodies: change.scanBodies ?? current.scanBodies,
     bodyFilter: change.bodyFilter ?? current.bodyFilter,
-    stopOnSafeBody: change.stopOnSafeBody ?? current.stopOnSafeBody,
-    stopOnUnsafeBody: change.stopOnUnsafeBody ?? current.stopOnUnsafeBody,
     allowMinigameD100: change.allowMinigameD100 ?? current.allowMinigameD100,
   };
 }
@@ -164,8 +158,6 @@ export function readOrdersFromMemory(
       scanSystems: boolOr(raw.scan_systems, DEFAULT_AUTOPYLOT_ORDERS.scanSystems),
       scanBodies: boolOr(raw.scan_bodies, DEFAULT_AUTOPYLOT_ORDERS.scanBodies),
       bodyFilter: bodyFilterOrDefault(raw.body_filter),
-      stopOnSafeBody: boolOr(raw.stop_on_safe_body, DEFAULT_AUTOPYLOT_ORDERS.stopOnSafeBody),
-      stopOnUnsafeBody: boolOr(raw.stop_on_unsafe_body, DEFAULT_AUTOPYLOT_ORDERS.stopOnUnsafeBody),
       allowMinigameD100: boolOr(
         raw.allow_minigame_d100,
         DEFAULT_AUTOPYLOT_ORDERS.allowMinigameD100
@@ -216,8 +208,6 @@ export function ordersToMemoryJson(orders: AutoPylotStandingOrders): PyBotJsonOb
     scan_systems: orders.scanSystems,
     scan_bodies: orders.scanBodies,
     body_filter: orders.bodyFilter,
-    stop_on_safe_body: orders.stopOnSafeBody,
-    stop_on_unsafe_body: orders.stopOnUnsafeBody,
     allow_minigame_d100: orders.allowMinigameD100,
   };
 }

@@ -60,9 +60,9 @@ import {
   NO_PORT_NODE,
   PHASE_STATES,
   PORT_NODE,
-  SAFE,
+  SOL_BODY,
   UNREVEALED_NODE,
-  UNSAFE,
+  FAR_BODY,
   hop,
   landing,
   make,
@@ -111,9 +111,9 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
     type: 'COMPLETE_INSTALL',
     payload: { isStandalone: true, existingRun: true },
   },
-  SELECT_BODY: { type: 'SELECT_BODY', payload: { bodyId: SAFE.body.id } },
+  SELECT_BODY: { type: 'SELECT_BODY', payload: { bodyId: SOL_BODY.body.id } },
   ENTER_SPACEPORT: { type: 'ENTER_SPACEPORT', payload: { hasSpaceport: true } },
-  ESTABLISH_COLONY: { type: 'ESTABLISH_COLONY', payload: { bodyId: SAFE.body.id } },
+  ESTABLISH_COLONY: { type: 'ESTABLISH_COLONY', payload: { bodyId: SOL_BODY.body.id } },
   ENGAGE_WARP: { type: 'ENGAGE_WARP', payload: { firstLegEnergyCost: 5, firstLegSeconds: 60 } },
   ENTER_MARKET: { type: 'ENTER_MARKET' },
   UNDOCK_TO_ORBIT: { type: 'UNDOCK_TO_ORBIT' },
@@ -144,8 +144,8 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   },
   COMPLETE_CONTRACT: { type: 'COMPLETE_CONTRACT', payload: { contractId: 'job-sol-0' } },
   DISMISS_EXPIRED_CONTRACT_NOTICE: { type: 'DISMISS_EXPIRED_CONTRACT_NOTICE' },
-  FINISH_COLONY: { type: 'FINISH_COLONY', payload: { bodyId: SAFE.body.id } },
-  REMOVE_COLONY: { type: 'REMOVE_COLONY', payload: { bodyId: SAFE.body.id } },
+  FINISH_COLONY: { type: 'FINISH_COLONY', payload: { bodyId: SOL_BODY.body.id } },
+  REMOVE_COLONY: { type: 'REMOVE_COLONY', payload: { bodyId: SOL_BODY.body.id } },
   EXECUTE_TRADE: {
     type: 'EXECUTE_TRADE',
     payload: { direction: 'BUY', symbol: 'Fe', quantity: 1, price: 10, atomicNumber: 26 },
@@ -162,7 +162,7 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
     type: 'ACKNOWLEDGE_PIRATE_LOSS',
     payload: { destinationHasSpaceport: false },
   },
-  START_OR_ADVANCE_SCAN: { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: SAFE.body.id } },
+  START_OR_ADVANCE_SCAN: { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: SOL_BODY.body.id } },
   APPROACH_LANDING: { type: 'APPROACH_LANDING' },
   BACK_TO_SYSTEM: { type: 'BACK_TO_SYSTEM' },
   ABORT_LANDING: { type: 'ABORT_LANDING' },
@@ -300,8 +300,8 @@ describe('harness', () => {
     expect(BASE.universeNodes[NODE_B]).toBeDefined();
     expect(BASE.universeNodes[PORT_NODE]?.hasSpaceport).toBe(true);
     expect(BASE.universeNodes[NO_PORT_NODE]?.hasSpaceport).toBe(false);
-    expect(SAFE.body.safety).toBe('Safe');
-    expect(UNSAFE.body.safety).toBe('Unsafe');
+    expect(SOL_BODY.body.minableElements.length).toBeGreaterThan(0);
+    expect(FAR_BODY.systemId).not.toBe('sol');
   });
 
   it('deepFreeze makes a mutating reducer throw', () => {
@@ -362,13 +362,13 @@ describe('GamePhase reachability (all 13 phases)', () => {
     expect(s.gamePhase).toBe('STAR_SYSTEM_HUB');
 
     // Orbit → scan (win the minigame) → land (safe) → mine → take off
-    s = go(s, { type: 'SELECT_BODY', payload: { bodyId: SAFE.body.id } });
+    s = go(s, { type: 'SELECT_BODY', payload: { bodyId: SOL_BODY.body.id } });
     expect(s.gamePhase).toBe('ORBITING_BODY');
-    expect(s.scannedBodyIds).not.toContain(SAFE.body.id);
-    s = go(s, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: SAFE.body.id } });
+    expect(s.scannedBodyIds).not.toContain(SOL_BODY.body.id);
+    s = go(s, { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: SOL_BODY.body.id } });
     expect(s.gamePhase).toBe('MINIGAME');
     s = record(winActiveScan(s));
-    expect(s.scannedBodyIds).toContain(SAFE.body.id);
+    expect(s.scannedBodyIds).toContain(SOL_BODY.body.id);
     s = go(s, { type: 'APPROACH_LANDING' });
     expect(s.gamePhase).toBe('MINIGAME');
     s = record(landProbe(s));
@@ -532,20 +532,20 @@ describe('SELECT_BODY', () => {
   it('enters ORBITING_BODY with the scan still to run for an unscanned body', () => {
     const r = run(PHASE_STATES.STAR_SYSTEM_HUB, {
       type: 'SELECT_BODY',
-      payload: { bodyId: SAFE.body.id },
+      payload: { bodyId: SOL_BODY.body.id },
     });
     expect(r.gamePhase).toBe('ORBITING_BODY');
-    expect(r.selectedBodyId).toBe(SAFE.body.id);
+    expect(r.selectedBodyId).toBe(SOL_BODY.body.id);
     expect(r.scannedBodyIds).toEqual(PHASE_STATES.STAR_SYSTEM_HUB.scannedBodyIds);
   });
 
   it('keeps an already-scanned body scanned', () => {
     const state = make({
       gamePhase: 'STAR_SYSTEM_HUB',
-      scannedBodyIds: [SAFE.body.id],
+      scannedBodyIds: [SOL_BODY.body.id],
     });
-    const r = run(state, { type: 'SELECT_BODY', payload: { bodyId: SAFE.body.id } });
-    expect(r.scannedBodyIds).toEqual([SAFE.body.id]);
+    const r = run(state, { type: 'SELECT_BODY', payload: { bodyId: SOL_BODY.body.id } });
+    expect(r.scannedBodyIds).toEqual([SOL_BODY.body.id]);
   });
 });
 
@@ -947,8 +947,8 @@ describe('TICK', () => {
     });
 
     it('does not duplicate an already-scanned body', () => {
-      const r = run(orbiting({ scannedBodyIds: [SAFE.body.id] }), tick(5));
-      expect(r.scannedBodyIds).toEqual([SAFE.body.id]);
+      const r = run(orbiting({ scannedBodyIds: [SOL_BODY.body.id] }), tick(5));
+      expect(r.scannedBodyIds).toEqual([SOL_BODY.body.id]);
     });
   });
 
@@ -1222,46 +1222,46 @@ describe('START_OR_ADVANCE_SCAN', () => {
   });
 
   it('first scan: selects the body and starts the scan run, still unscanned', () => {
-    const r = run(PHASE_STATES.STAR_SYSTEM_HUB, scan(SAFE.body.id));
+    const r = run(PHASE_STATES.STAR_SYSTEM_HUB, scan(SOL_BODY.body.id));
     expect(r.gamePhase).toBe('MINIGAME');
     expect(r.minigames.active?.kind).toBe('ORBITAL_PLANET_SCANR');
-    expect(r.minigames.active?.subject).toBe(SAFE.body.id);
-    expect(r.minigames.active?.context).toBe(SAFE.body.id);
-    expect(r.selectedBodyId).toBe(SAFE.body.id);
+    expect(r.minigames.active?.subject).toBe(SOL_BODY.body.id);
+    expect(r.minigames.active?.context).toBe(SOL_BODY.body.id);
+    expect(r.selectedBodyId).toBe(SOL_BODY.body.id);
     expect(r.scannedBodyIds).toEqual(PHASE_STATES.STAR_SYSTEM_HUB.scannedBodyIds);
   });
 
   it('winning the scan records the body once, back in orbit', () => {
-    const started = run(PHASE_STATES.STAR_SYSTEM_HUB, scan(SAFE.body.id));
+    const started = run(PHASE_STATES.STAR_SYSTEM_HUB, scan(SOL_BODY.body.id));
     const r = winActiveScan(started);
     expect(r.gamePhase).toBe('ORBITING_BODY');
-    expect(r.scannedBodyIds).toEqual([SAFE.body.id]);
+    expect(r.scannedBodyIds).toEqual([SOL_BODY.body.id]);
     expect(r.minigames.lastResult?.won).toBe(true);
   });
 
   it('losing the scan leaves the body unscanned in orbit, retryable', () => {
-    const started = run(PHASE_STATES.STAR_SYSTEM_HUB, scan(SAFE.body.id));
+    const started = run(PHASE_STATES.STAR_SYSTEM_HUB, scan(SOL_BODY.body.id));
     const r = loseScan(started);
     expect(r.gamePhase).toBe('ORBITING_BODY');
     expect(r.scannedBodyIds).toEqual(PHASE_STATES.STAR_SYSTEM_HUB.scannedBodyIds);
     expect(r.minigames.lastResult?.won).toBe(false);
-    const retry = run(r, scan(SAFE.body.id));
+    const retry = run(r, scan(SOL_BODY.body.id));
     expect(retry.gamePhase).toBe('MINIGAME');
     expect(retry.minigames.active?.attempt).toBe(2);
   });
 
   it('re-scan of a scanned body: no duplicate entry and no new run', () => {
-    const state = orbiting({ scannedBodyIds: [SAFE.body.id] });
-    const r = run(state, scan(SAFE.body.id));
+    const state = orbiting({ scannedBodyIds: [SOL_BODY.body.id] });
+    const r = run(state, scan(SOL_BODY.body.id));
     expect(r.gamePhase).toBe('ORBITING_BODY');
     expect(r.minigames.active).toBeNull();
-    expect(r.scannedBodyIds).toEqual([SAFE.body.id]);
+    expect(r.scannedBodyIds).toEqual([SOL_BODY.body.id]);
   });
 });
 
 describe('APPROACH_LANDING', () => {
   it('requires a selected, scanned body', () => {
-    const none = orbiting({ selectedBodyId: null, scannedBodyIds: [SAFE.body.id] });
+    const none = orbiting({ selectedBodyId: null, scannedBodyIds: [SOL_BODY.body.id] });
     expect(run(none, { type: 'APPROACH_LANDING' })).toBe(none);
     const unscanned = orbiting({ scannedBodyIds: [] });
     expect(run(unscanned, { type: 'APPROACH_LANDING' })).toBe(unscanned);
@@ -1271,29 +1271,29 @@ describe('APPROACH_LANDING', () => {
     const r = run(landing(), { type: 'APPROACH_LANDING' });
     expect(r.gamePhase).toBe('MINIGAME');
     expect(r.minigames.active?.kind).toBe('MINING_PROBE_LANDER');
-    expect(r.minigames.active?.context).toBe(landerContext(SAFE.body.id, SAFE.body));
+    expect(r.minigames.active?.context).toBe(landerContext(SOL_BODY.body.id, SOL_BODY.body));
     expect(Object.values(r.minigames.attempts)).toEqual([1]);
   });
 
-  it('starts the lander on an Unsafe body with an Unsafe attempt', () => {
+  it('starts the lander on a body in another system', () => {
     const r = run(
       landing({
-        currentLocationId: UNSAFE.systemId,
-        selectedBodyId: UNSAFE.body.id,
-        scannedBodyIds: [UNSAFE.body.id],
+        currentLocationId: FAR_BODY.systemId,
+        selectedBodyId: FAR_BODY.body.id,
+        scannedBodyIds: [FAR_BODY.body.id],
       }),
       { type: 'APPROACH_LANDING' }
     );
     expect(r.gamePhase).toBe('MINIGAME');
-    expect(r.minigames.active?.context).toBe(landerContext(UNSAFE.body.id, UNSAFE.body));
+    expect(r.minigames.active?.context).toBe(landerContext(FAR_BODY.body.id, FAR_BODY.body));
   });
 
-  it('treats an unknown body as a Safe planet', () => {
+  it('treats an unknown body as a planet', () => {
     const r = run(landing({ selectedBodyId: 'no-such-body', scannedBodyIds: ['no-such-body'] }), {
       type: 'APPROACH_LANDING',
     });
     expect(r.gamePhase).toBe('MINIGAME');
-    expect(r.minigames.active?.context).toBe('no-such-body|Safe|planet');
+    expect(r.minigames.active?.context).toBe('no-such-body|planet');
   });
 });
 
@@ -1433,8 +1433,8 @@ describe('RESET_NEW_RUN', () => {
     lastSpaceportSystemId: PORT_NODE,
     activeRoute: [NODE_B],
     activeHop: hop(NODE_A, NODE_B),
-    selectedBodyId: SAFE.body.id,
-    scannedBodyIds: [SAFE.body.id],
+    selectedBodyId: SOL_BODY.body.id,
+    scannedBodyIds: [SOL_BODY.body.id],
     miningElement: 'Fe',
     ambushTriggeredThisLeg: true,
     routeSlots: { a: [NODE_A] },
@@ -1748,12 +1748,9 @@ describe('universeGenerator invariants', () => {
     expect(sol).toMatchObject({
       name: 'Sol',
       hasSpaceport: true,
-      safety: 'Safe',
       isDiscovered: true,
     });
-    expect(
-      universe.universeBodies.sol?.some((b) => b.safety === 'Safe' && b.minableElements.length > 0)
-    ).toBe(true);
+    expect(universe.universeBodies.sol?.some((b) => b.minableElements.length > 0)).toBe(true);
   });
 
   it('system names are unique and every node id matches its key', () => {
@@ -1808,18 +1805,16 @@ describe('universeGenerator invariants', () => {
       if (b.kind === 'planet') expect(b.parentBodyId).toBeNull();
       else
         expect(universe.universeBodies[systemId]?.some((p) => p.id === b.parentBodyId)).toBe(true);
-      if (b.safety === 'Unsafe') expect(b.minableElements).toEqual([]);
     }
     for (const [id, node] of Object.entries(universe.universeNodes)) {
       expect(node.bodyCount).toBe(universe.universeBodies[id]?.length);
     }
   });
 
-  it('every one of the 118 elements is minable on at least one Safe body', () => {
+  it('every one of the 118 elements is minable on at least one body', () => {
     const minable = new Set(
       Object.values(universe.universeBodies)
         .flat()
-        .filter((b) => b.safety === 'Safe')
         .flatMap((b) => b.minableElements)
     );
     expect(FULL_PERIODIC_ELEMENTS).toHaveLength(118);
@@ -2511,14 +2506,18 @@ describe('tutorial actions', () => {
 // ═════════════════════════════════════════════════════════════════════════════
 describe('colony actions', () => {
   const cost = COLONY_CONSTANTS.ESTABLISH_COST_CR;
-  const ready = orbiting({ scannedBodyIds: [SAFE.body.id], credits: cost });
+  const ready = orbiting({ scannedBodyIds: [SOL_BODY.body.id], credits: cost });
 
   it('ESTABLISH_COLONY deducts the upfront cost and begins counting up', () => {
     const r = run(ready, SAMPLE_ACTIONS.ESTABLISH_COLONY);
     expect(r.gamePhase).toBe('ORBITING_BODY');
     expect(r.credits).toBe(ready.credits - cost);
     expect(r.colonyEstablishments).toEqual([
-      { bodyId: SAFE.body.id, progressSeconds: 0, establishedAtElapsedSeconds: r.elapsedSeconds },
+      {
+        bodyId: SOL_BODY.body.id,
+        progressSeconds: 0,
+        establishedAtElapsedSeconds: r.elapsedSeconds,
+      },
     ]);
     expect(r.colonies).toEqual([]);
     expect(r.financialLedger.at(-1)?.kind).toBe('COLONY_ESTABLISH');
@@ -2526,9 +2525,9 @@ describe('colony actions', () => {
 
   it('ESTABLISH_COLONY needs no scan, but is refused when short on funds', () => {
     const unscanned = run(orbiting({ credits: cost }), SAMPLE_ACTIONS.ESTABLISH_COLONY);
-    expect(unscanned.colonyEstablishments.map((b) => b.bodyId)).toEqual([SAFE.body.id]);
+    expect(unscanned.colonyEstablishments.map((b) => b.bodyId)).toEqual([SOL_BODY.body.id]);
     const broke = run(
-      orbiting({ scannedBodyIds: [SAFE.body.id], credits: 0 }),
+      orbiting({ scannedBodyIds: [SOL_BODY.body.id], credits: 0 }),
       SAMPLE_ACTIONS.ESTABLISH_COLONY
     );
     expect(broke.colonyEstablishments).toEqual([]);
@@ -2542,7 +2541,7 @@ describe('colony actions', () => {
     expect(cancelled.financialLedger.at(-1)?.kind).toBe('COLONY_REMOVE');
     const done = run(run(building, tick(COLONY_CONSTANTS.FIRST_TIER_BUILD_SECONDS)), {
       type: 'FINISH_COLONY',
-      payload: { bodyId: SAFE.body.id },
+      payload: { bodyId: SOL_BODY.body.id },
     });
     expect(done.colonies).toHaveLength(1);
     expect(run(done, SAMPLE_ACTIONS.REMOVE_COLONY).colonies).toEqual([]);

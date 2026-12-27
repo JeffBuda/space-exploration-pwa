@@ -15,7 +15,10 @@ const welcome = PHASE_SCENARIOS.find((s) => s.name === 'SPACEPORT_WELCOME');
 test('hub tiles and the Undock CTA fit the first fold and are 44px+ targets', async ({ page }) => {
   if (!welcome) throw new Error('missing SPACEPORT_WELCOME scenario');
   await page.setViewportSize({ width: 390, height: 844 });
-  await seedGameRun(page, { state: welcome.state, lastTimestampMs: Date.now() });
+  await seedGameRun(page, {
+    state: { ...welcome.state, hackBots: [] },
+    lastTimestampMs: Date.now(),
+  });
   const tiles = page.getByTestId('spaceport-hub-tiles').getByRole('button');
   await expect(tiles).toHaveCount(6);
   const dock = await page.getByTestId('screen-action-dock').boundingBox();

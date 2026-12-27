@@ -1,4 +1,4 @@
-import { Globe, Shield, ShieldAlert, X } from 'lucide-react';
+import { Globe, X } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
@@ -12,35 +12,14 @@ export interface BodyInfoCardProps {
   onClose?: () => void;
 }
 
-function SafetyTag({ body }: { body: CelestialBody }) {
-  if (!body.scanned) {
-    return (
-      <StatusBadge tone="neutral" compact>
-        Unscanned
-      </StatusBadge>
-    );
-  }
-  return body.safety === 'unsafe' ? (
-    <StatusBadge tone="danger" compact>
-      <ShieldAlert className="h-3 w-3" /> Unsafe
-    </StatusBadge>
-  ) : (
-    <StatusBadge tone="success" compact>
-      <Shield className="h-3 w-3" /> Safe
-    </StatusBadge>
-  );
-}
-
-function resourceSymbols(body: CelestialBody): string[] {
-  return body.scanned ? body.minableElements.map((m) => m.symbol) : body.preScanHints;
-}
-
 function ResourceLine({ body }: { body: CelestialBody }) {
-  const symbols = resourceSymbols(body);
-  const label = body.scanned ? 'Resources' : 'Spectral hints';
+  if (!body.scanned) {
+    return <div className="text-label text-muted-foreground">Scan to reveal its elements.</div>;
+  }
+  const symbols = body.minableElements.map((m) => m.symbol);
   return (
     <div className="flex flex-wrap items-center gap-1 text-label text-muted-foreground">
-      <span>{label}:</span>
+      <span>Resources:</span>
       {symbols.length === 0 ? <span>None detected</span> : null}
       {symbols.map((symbol) => (
         <StatusBadge
@@ -53,15 +32,13 @@ function ResourceLine({ body }: { body: CelestialBody }) {
           {symbol}
         </StatusBadge>
       ))}
-      {body.scanned ? null : <span>· scan on arrival for full survey</span>}
     </div>
   );
 }
 
 /**
  * BodyInfoCard — read-only summary of the planet or moon selected on the Star
- * Map: name, kind, safety (only once scanned) and what can be mined there (full
- * resource list once scanned, spectral hints before).
+ * Map: name, kind and, once scanned, what can be mined there.
  */
 export function BodyInfoCard({ body, parentName, onClose }: BodyInfoCardProps) {
   return (
@@ -80,7 +57,11 @@ export function BodyInfoCard({ body, parentName, onClose }: BodyInfoCardProps) {
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <SafetyTag body={body} />
+          {body.scanned ? null : (
+            <StatusBadge tone="neutral" compact>
+              Unscanned
+            </StatusBadge>
+          )}
           {onClose ? (
             <ActionButton
               variant="ghost"

@@ -4,8 +4,7 @@
  * flying it without an ambush. Everything the UI shows about risk comes from here, never
  * from `RouteEdge.hasPirates`.
  */
-import { lookup } from '@/lib/records';
-import { computePirateToll, findLaneEdge, PIRATE_EDGE_RATE } from './pirates';
+import { computePirateToll, findLaneEdge } from './pirates';
 import type { ActiveHop, GameState } from './gameStateMachine.types';
 
 export type LaneRisk = 'pirated' | 'clear' | 'unknown';
@@ -91,16 +90,4 @@ export function routeRisk(state: GameState, legs: readonly RouteLegRef[]): Route
     unknown: count('unknown'),
     worstCaseToll: computePirateToll(state.cargo),
   };
-}
-
-/**
- * The generator's published chance that a lane is pirated: higher when it touches an Unsafe
- * system. This is the prior shown for an unknown lane, never the seeded outcome.
- */
-export function lanePriorRate(state: GameState, edgeId: string): number {
-  const edge = state.universeEdges.find((e) => e.id === edgeId);
-  const unsafe = [edge?.sourceId, edge?.targetId].some(
-    (id) => id !== undefined && lookup(state.universeNodes, id)?.safety === 'Unsafe'
-  );
-  return unsafe ? PIRATE_EDGE_RATE.unsafe : PIRATE_EDGE_RATE.safe;
 }

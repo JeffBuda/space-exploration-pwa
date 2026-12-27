@@ -46,21 +46,22 @@ export const UNREVEALED_NODE = must(
   'unrevealed node'
 );
 
-export function findBody(
-  safety: 'Safe' | 'Unsafe',
-  systemId?: string
-): { systemId: string; body: CelestialBody } {
-  const entries = Object.entries(BASE.universeBodies).filter(
-    ([id]) => !systemId || id === systemId
-  );
-  for (const [id, bodies] of entries) {
-    const body = bodies.find((b) => b.safety === safety);
+function findMineableBody(inSystem: (systemId: string) => boolean): {
+  systemId: string;
+  body: CelestialBody;
+} {
+  for (const [id, bodies] of Object.entries(BASE.universeBodies)) {
+    const body = inSystem(id) ? bodies.find((b) => b.minableElements.length > 0) : undefined;
     if (body) return { systemId: id, body };
   }
-  throw new Error(`test setup: no ${safety} body`);
+  throw new Error('test setup: no body with something to mine');
 }
-export const SAFE = findBody('Safe', 'sol');
-export const UNSAFE = findBody('Unsafe');
+/** The first body in Sol that holds something to mine. */
+export const SOL_BODY = findMineableBody((id) => id === 'sol');
+/** `SOL_BODY` under the name the PyBot tests still import. */
+export const SAFE = findMineableBody((id) => id === 'sol');
+/** The first body outside Sol that holds something to mine. */
+export const FAR_BODY = findMineableBody((id) => id !== 'sol');
 
 export const hop = (from: string, to: string, remainingSeconds = 60, energyCost = 5) => ({
   fromNodeId: from,
@@ -92,7 +93,7 @@ export const transit = (o: Partial<GameState> = {}): GameState =>
 export const orbiting = (o: Partial<GameState> = {}): GameState =>
   make({
     gamePhase: 'ORBITING_BODY',
-    selectedBodyId: SAFE.body.id,
+    selectedBodyId: SOL_BODY.body.id,
     ...o,
   });
 
@@ -100,16 +101,16 @@ export const orbiting = (o: Partial<GameState> = {}): GameState =>
 export const landing = (o: Partial<GameState> = {}): GameState =>
   make({
     gamePhase: 'ORBITING_BODY',
-    selectedBodyId: SAFE.body.id,
-    scannedBodyIds: [SAFE.body.id],
+    selectedBodyId: SOL_BODY.body.id,
+    scannedBodyIds: [SOL_BODY.body.id],
     ...o,
   });
 
 export const mining = (o: Partial<GameState> = {}): GameState =>
   make({
     gamePhase: 'LANDED_MINING',
-    selectedBodyId: SAFE.body.id,
-    scannedBodyIds: [SAFE.body.id],
+    selectedBodyId: SOL_BODY.body.id,
+    scannedBodyIds: [SOL_BODY.body.id],
     miningElement: 'Fe',
     ...o,
   });
@@ -163,9 +164,9 @@ export const PHASE_STATES: Record<GamePhase, GameState> = {
 /** A landing in flight: the Lander on the MINIGAME phase, next to the Jammer in PHASE_STATES. */
 export const LANDER_STATE = make({
   gamePhase: 'MINIGAME',
-  currentLocationId: UNSAFE.systemId,
-  selectedBodyId: UNSAFE.body.id,
-  scannedBodyIds: [UNSAFE.body.id],
+  currentLocationId: FAR_BODY.systemId,
+  selectedBodyId: FAR_BODY.body.id,
+  scannedBodyIds: [FAR_BODY.body.id],
   cargo: { Fe: 4 },
   credits: 50,
   minigames: {
@@ -177,8 +178,8 @@ export const LANDER_STATE = make({
       context: must(
         MINIGAME_DEFS.MINING_PROBE_LANDER.entry,
         'a lander entry'
-      )(make({ gamePhase: 'ORBITING_BODY', selectedBodyId: UNSAFE.body.id })).context,
-      subject: UNSAFE.body.id,
+      )(make({ gamePhase: 'ORBITING_BODY', selectedBodyId: FAR_BODY.body.id })).context,
+      subject: FAR_BODY.body.id,
       traits: MINIGAME_DEFS.MINING_PROBE_LANDER.traits,
     },
   },

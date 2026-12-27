@@ -11,14 +11,11 @@ import type { LanderConfig, LanderInput, LanderProfile, LanderSimState } from '.
 
 /** The context that keys a body's attempts. */
 export function landerContext(bodyId: string, profile: LanderProfile): string {
-  return `${bodyId}|${profile.safety}|${profile.kind}`;
+  return `${bodyId}|${profile.kind}`;
 }
 
 /** The course facts a run carries: what its body is. */
-export const landerCourse = (profile: LanderProfile): Course => ({
-  kind: profile.kind,
-  safety: profile.safety,
-});
+export const landerCourse = (profile: LanderProfile): Course => ({ kind: profile.kind });
 
 // ── Oracle pilot ─────────────────────────────────────────────────────────────
 
@@ -84,7 +81,7 @@ function selectedBody(state: GameState): CelestialBody | undefined {
 function landerEntry(state: GameState): MinigameEntry {
   const body = selectedBody(state);
   const bodyId = body?.id ?? state.selectedBodyId ?? state.currentLocationId;
-  const profile: LanderProfile = { kind: body?.kind ?? 'planet', safety: body?.safety ?? 'Safe' };
+  const profile: LanderProfile = { kind: body?.kind ?? 'planet' };
   return {
     context: landerContext(bodyId, profile),
     subject: bodyId,
@@ -102,7 +99,7 @@ export const LANDER_BINDING = bindMinigame({
   phase: 'MINIGAME',
   assistThreshold: LANDER.D100_SUCCESS_THRESHOLD,
   archetype: 'GATE',
-  simRevision: 1,
+  simRevision: 2,
   triggers: ['BODY_LANDING'],
   traits: { cadence: 'IDLE', onBody: true, routeLocked: false, inTransitFamily: false },
   entry: landerEntry,
@@ -130,13 +127,7 @@ export const LANDER_BINDING = bindMinigame({
     ],
     lose: [
       { kind: 'RETURN_TO', phase: 'ORBITING_BODY' },
-      {
-        kind: 'ENERGY_BY_SAFETY',
-        delta: {
-          Safe: -LANDER.FAILURE_ENERGY_COST.Safe,
-          Unsafe: -LANDER.FAILURE_ENERGY_COST.Unsafe,
-        },
-      },
+      { kind: 'ENERGY', delta: -LANDER.FAILURE_ENERGY_COST },
     ],
   },
 });

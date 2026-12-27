@@ -63,7 +63,6 @@ export function renderMinigameStageShell(
         setup: active,
         sink: MINIGAME_LOG_SINKS[active.practice ? 'PRACTICE' : 'LIVE'],
         bodyName: body?.name ?? 'Unknown body',
-        safety: body?.safety === 'unsafe' ? 'Unsafe' : 'Safe',
       }}
       pendingResult={state.minigames.pendingResult ?? null}
       lastAssist={state.minigames.lastAssist}

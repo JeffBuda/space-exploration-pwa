@@ -3,7 +3,7 @@
  * size and lander terrain tints, derived only from `originalSeed` + ids.
  * Every screen and minigame renders the same body from the same spec, so a
  * planet keeps its colours wherever it appears. Purely cosmetic — nothing
- * here encodes scan state, safety or any gameplay rule. Zero React, DOM,
+ * here encodes scan state or any gameplay rule. Zero React, DOM,
  * Date, or Math.random() dependencies.
  */
 import { createScopedRng } from './codexNaming';

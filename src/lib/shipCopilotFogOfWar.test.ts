@@ -25,8 +25,6 @@ function withHiddenSystem(overrides: Partial<GameState> = {}): GameState {
     parentBodyId: null,
     kind: 'moon',
     name: 'Hidden Moon',
-    safety: 'Safe',
-    resourceHints: ['Fe'],
     minableElements: ['Fe'],
   };
   return buildCopilotState({

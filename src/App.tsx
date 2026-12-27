@@ -18,7 +18,7 @@ import { useTransitConfirm as useConfirm } from '@/app/useTransitConfirm';
 import { useKnownMapView } from '@/hooks/useKnownMapView';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { DESKTOP_SHEET_QUERY } from '@/lib/sheetDock';
-import { destinationHandler, resolveNextStrip } from '@/app/nextStrip';
+import { resolveNextStrip } from '@/app/nextStrip';
 import { suggestedAction } from '@/app/suggestedAction';
 import { type DrawerTabId } from '@/components/layout/Screen';
 import { PwaUpdatePrompt } from '@/components/layout/PwaUpdateBanner';
@@ -233,7 +233,6 @@ export const App = () => {
     summary,
     onContinueRoute: requestEngageWarp,
     onEditModeNodeTap: handleEditModeNodeTap,
-    onGoToDestination: destinationHandler(state, stripHandlers),
     onRemoveStopAtIndex: handleRemoveStopAtIndex,
     onClearRoute: handleClearRoute,
     onSaveCourse: handleSaveCourse,

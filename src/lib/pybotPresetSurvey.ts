@@ -1,7 +1,7 @@
 /**
  * Full 1:1 PyBot v1 PlayKit reimplementation of AutoBot:
  * - All 4 charter objectives (SURVEY_SYSTEMS, SCAN_CURRENT_SYSTEM, SCAN_LOCAL_BODIES, ROUTE_AND_SCAN)
- * - Standing orders (energy reserve, max hops, scan systems/bodies, body filter, stop on safe/unsafe body)
+ * - Standing orders (energy reserve, max hops, scan systems/bodies, body filter)
  * - Safety guards: pirate-lane avoidance, transit credit expense check, energy reserve hold, phase gates
  * - Live progress counters, human-readable status reasons, auto-completion
  * - Active minigames are resolved automatically by the host via the d100 roll (script skipped)
@@ -13,7 +13,6 @@ export const AUTOBOT_SURVEY_CHARTER_SOURCE = `# AutoBot Survey Charter (PlayKit 
 # Edit constants below or use the Charter & Orders panel / StarBot commands.
 from pybot.v1 import (
     Phase,
-    Safety,
     back_to_system,
     clear_route,
     close_discovery,
@@ -45,8 +44,6 @@ DEFAULT_MAX_HOPS = 10
 DEFAULT_SCAN_SYSTEMS = True
 DEFAULT_SCAN_BODIES = True
 DEFAULT_BODY_FILTER = "ALL"
-DEFAULT_STOP_ON_SAFE_BODY = False
-DEFAULT_STOP_ON_UNSAFE_BODY = False
 SYSTEM_SCAN_COST = 5
 
 
@@ -58,8 +55,6 @@ def get_orders():
         "scan_systems": raw.get("scan_systems", DEFAULT_SCAN_SYSTEMS),
         "scan_bodies": raw.get("scan_bodies", DEFAULT_SCAN_BODIES),
         "body_filter": raw.get("body_filter", DEFAULT_BODY_FILTER),
-        "stop_on_safe_body": raw.get("stop_on_safe_body", DEFAULT_STOP_ON_SAFE_BODY),
-        "stop_on_unsafe_body": raw.get("stop_on_unsafe_body", DEFAULT_STOP_ON_UNSAFE_BODY),
     }
 
 
@@ -110,7 +105,7 @@ def act_with(charter, reason, cmd):
     return cmd
 
 
-def sync_progress(charter, orders):
+def sync_progress(charter):
     updated = dict(charter)
     prev_loc = memory.get("_last_loc", "")
     if prev_loc != "" and prev_loc != ship.location:
@@ -118,17 +113,12 @@ def sync_progress(charter, orders):
     memory["_last_loc"] = ship.location
 
     seen = list(memory.get("_seen_bodies", []))
-    stop_hit = None
     for body in system.bodies:
         if body.scanned and body.id not in seen:
             seen.append(body.id)
             updated["bodies_scanned"] = updated["bodies_scanned"] + 1
-            if orders["stop_on_safe_body"] and body.safety == Safety.SAFE:
-                stop_hit = "Stop rule triggered: safe body " + body.name
-            if orders["stop_on_unsafe_body"] and body.safety == Safety.UNSAFE:
-                stop_hit = "Stop rule triggered: unsafe body " + body.name
     memory["_seen_bodies"] = list(seen)
-    return (dict(updated), stop_hit)
+    return dict(updated)
 
 
 def handle_interrupts(charter):
@@ -238,9 +228,7 @@ def main():
     if charter["completed"]:
         return complete_with(charter, charter["status_reason"] or "Charter complete")
 
-    charter, stop_hit = sync_progress(charter, orders)
-    if stop_hit is not None:
-        return pause_with(charter, stop_hit)
+    charter = sync_progress(charter)
 
     interrupt = handle_interrupts(charter)
     if interrupt is not None:

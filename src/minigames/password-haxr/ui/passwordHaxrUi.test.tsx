@@ -24,7 +24,6 @@ function setup() {
       dispatch={dispatch}
       frames={frames}
       bodyName=""
-      safety="Safe"
     />
   );
   const play = (count: number) =>
@@ -111,7 +110,6 @@ describe('Password Haxr on the host', () => {
     const descriptor = PASSWORD_HAXR_UI.useInstructionsFor({
       runKey: KEY,
       bodyName: '',
-      safety: 'Safe',
       stakes: '',
     });
     expect(descriptor?.title).toBe('Password Haxr');

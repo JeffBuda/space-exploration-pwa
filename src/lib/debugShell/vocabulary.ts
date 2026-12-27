@@ -184,8 +184,6 @@ export const FLAG_WORDS: Readonly<Record<string, readonly FlagTest[]>> = {
   unvisited: [no('visited')],
   landed: [yes('landed')],
   frontier: [yes('frontier')],
-  safe: [{ field: 'safety', value: 'safe' }],
-  unsafe: [{ field: 'safety', value: 'unsafe' }],
   pirated: [yes('pirates')],
   charted: [yes('charted')],
   uncharted: [no('charted')],

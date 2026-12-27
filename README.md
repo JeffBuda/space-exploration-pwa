@@ -34,7 +34,7 @@ It installs as a PWA (add it to your Home Screen), works offline, and saves to I
 ### The hazards
 
 - **Pirates** hold some hyperlanes. When they ambush you, you play the **Signal Jammer** minigame: match the red carrier's frequency and amplitude (wave height) before the meter runs out, or roll a d100 and risk a toll on your most valuable cargo.
-- **Unsafe worlds** need a manual descent. You fly the **Mining Probe Lander** minigame onto a flat pad within the speed limits, or crash and limp back to orbit.
+- **Landing** is a manual descent. You fly the **Mining Probe Lander** minigame onto a flat pad within the speed limits, or crash and limp back to orbit.
 - **Energy** is the budget for everything. Plan a route that you can afford, because the sun recharges you slowly.
 - **Unmanned probes** fly a lane on their own, chart it for you, and retire when they run out of range.
 
@@ -62,7 +62,7 @@ The game is designed phone-first (390×844 is the reference viewport). The botto
 
 ## Arcade minigames
 
-Pirates and unsafe landings are short arcade interludes. Each one is a pure, deterministic simulation that is replayed in the engine, so a result cannot be faked and every run can be reproduced from the seed. Both can be skipped with a d100 roll. These are the [Storybook](https://jeffbuda.github.io/space-exploration-pwa/storybook/) stories, which is how every UI state is developed and reviewed in isolation.
+Pirates and landings are short arcade interludes. Each one is a pure, deterministic simulation that is replayed in the engine, so a result cannot be faked and every run can be reproduced from the seed. Both can be skipped with a d100 roll. These are the [Storybook](https://jeffbuda.github.io/space-exploration-pwa/storybook/) stories, which is how every UI state is developed and reviewed in isolation.
 
 <table>
   <tr>

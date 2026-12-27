@@ -5,7 +5,7 @@ import { ElementCodex } from './ElementCodex';
 import { MilestonesSection, NextSection } from './MissionsSections';
 import type { BottomDrawerTabData } from './drawerTabData';
 
-/** The Missions tab's sub-tabs: Milestones, Next (contracts, next goal, where next) and Elements. */
+/** The Missions tab's sub-tabs: Milestones, Next (contracts, next goal) and Elements. */
 export type MissionsPanelId = Extract<DrawerTabId, 'achievements' | 'next' | 'elements'>;
 
 const NO_ACHIEVEMENTS: AchievementsViewModel = {
@@ -31,18 +31,10 @@ export function renderMissionsPanel(panel: MissionsPanelId, data: BottomDrawerTa
           nameOf={data.systemNameOf}
           focus={data.contractFocus}
           onComplete={data.onCompleteContract}
-          whereNext={data.whereNext}
-          onGoToDestination={data.onGoToDestination}
         />
       );
     case 'elements':
-      return (
-        <ElementCodex
-          discoveredElementIds={data.discoveredElementIds ?? []}
-          hintedElementIds={data.hintedElementIds}
-          hintSources={data.hintSources}
-        />
-      );
+      return <ElementCodex discoveredElementIds={data.discoveredElementIds ?? []} />;
   }
 }
 
@@ -56,10 +48,6 @@ export function renderAchievementsPanel(data: BottomDrawerTabData) {
       focus={data.contractFocus}
       onComplete={data.onCompleteContract}
       discoveredElementIds={data.discoveredElementIds}
-      hintedElementIds={data.hintedElementIds}
-      hintSources={data.hintSources}
-      whereNext={data.whereNext}
-      onGoToDestination={data.onGoToDestination}
     />
   );
 }

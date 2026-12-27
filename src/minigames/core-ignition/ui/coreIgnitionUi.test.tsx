@@ -17,7 +17,6 @@ function setup() {
       dispatch={dispatch}
       frames={frames}
       bodyName=""
-      safety="Safe"
     />
   );
   const play = (count: number) =>
@@ -61,7 +60,6 @@ describe('Core Ignition on the host', () => {
     const descriptor = CORE_IGNITION_UI.useInstructionsFor({
       runKey: 'container::core-ignition::1',
       bodyName: '',
-      safety: 'Safe',
       stakes: '',
     });
     expect(descriptor?.title).toBe('Core Ignition');

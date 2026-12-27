@@ -10,8 +10,8 @@ import type { RouteEdge } from './mapTypes';
 /** Fraction of the single most valuable cargo stack that pirates take. */
 export const PIRATE_TOLL_FRACTION = 0.5;
 
-/** Seeded chance a lane is pirated; lanes touching an Unsafe system are riskier. */
-export const PIRATE_EDGE_RATE = { safe: 0.12, unsafe: 0.3 } as const;
+/** Seeded chance (0 to 1) that a lane is pirated; lanes out of Sol are never pirated. */
+export const PIRATE_EDGE_RATE = 0.2;
 
 export function findLaneEdge(
   edges: readonly RouteEdge[],

@@ -30,7 +30,7 @@ export function systemCandidates(state: GameState): MatchCandidate<string>[] {
 }
 
 /**
- * A system the ship has entered (`isDiscovered`). Its minerals, spectral hints, market and jobs
+ * A system the ship has entered (`isDiscovered`). Its minerals, market and jobs
  * are known only once visited; a revealed system that is not visited still has known bodies.
  */
 export function isVisitedSystem(state: GameState, systemId: string): boolean {

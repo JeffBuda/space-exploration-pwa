@@ -18,7 +18,6 @@ export type ScreenHelpId =
   | 'surface-mining'
   | 'pirate-ambush'
   | 'breach-report'
-  | 'unsafe-recovery'
   | 'codex-victory'
   | 'tab-hold'
   | 'tab-starbot'
