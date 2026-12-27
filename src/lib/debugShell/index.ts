@@ -13,6 +13,7 @@ export const DEBUG_SHELL: DebugShellPort = {
         actions: [],
         copyText: null,
         blocked: parsed.error,
+        confirm: null,
       };
     }
     return runDebug(parsed.value, { ...input, line: line.trim() });

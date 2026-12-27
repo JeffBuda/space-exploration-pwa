@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '@/engine/gameStateMachine.types';
+import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
+import { gameReducer } from '@/game/gameReducer';
 import { DEBUG_SHELL } from '@/lib/debugShell';
 import { bigUniverse, NOW_MS, sector } from '@/test/debugShellFixtures';
 
@@ -23,11 +24,33 @@ const COLONY = {
   totalProfitCr: 0,
 };
 
+/** The mini sector with a second port, so a freighter has somewhere to trade. */
+function twoPorts(): GameState {
+  const base = sector();
+  return {
+    ...base,
+    universeNodes: {
+      ...base.universeNodes,
+      'kepler-186': { ...base.universeNodes['kepler-186'], hasSpaceport: true },
+    },
+  };
+}
+
+const MADE: readonly GameAction[] = [
+  {
+    type: 'DEBUG_SPAWN',
+    payload: { kind: 'freighter', homePortId: 'sol', awayPortId: 'kepler-186', hacked: false },
+  },
+  { type: 'DEBUG_SPAWN', payload: { kind: 'pirate', edgeId: 'e-sol-kepler' } },
+];
+
 const STATES: readonly GameState[] = [
   bigUniverse(),
   bigUniverse({ currentLocationId: 'sys-005' }),
   sector(),
   sector({ colonies: [COLONY] }),
+  twoPorts(),
+  MADE.reduce(gameReducer, twoPorts()),
 ];
 
 /** True when the line runs without a refusal on `state`, with a system list open for the lines that continue one. */
