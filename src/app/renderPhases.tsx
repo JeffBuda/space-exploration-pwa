@@ -26,7 +26,9 @@ import { SpaceportMarketScreen } from '@/components/screens/SpaceportMarketScree
 import { SpaceportBankScreen } from '@/components/screens/SpaceportBankScreen';
 import { buildActiveLoanViews, buildBankView } from '@/app/bankView';
 import { OrbitingScreen } from '@/components/screens/OrbitingScreen';
-import { colonyStatusView } from '@/engine/colony';
+import type { OrbitingColonyControls } from '@/components/screens/OrbitingColony';
+import { colonyCriteria, colonyStatusView } from '@/engine/colony';
+import { colonyGuideTiers } from '@/app/colonyGuideView';
 import { MiningScreen } from '@/components/screens/MiningScreen';
 import { SpaceportJobBoardScreen } from '@/components/contracts/SpaceportJobBoardScreen';
 import { type ProbesView } from '@/lib/probeView';
@@ -252,6 +254,21 @@ function selectedBodyVisualSpec(
   });
 }
 
+function orbitColonyControls(
+  state: GameState,
+  dispatch: GameDispatch,
+  bodyId: string
+): OrbitingColonyControls {
+  return {
+    criteria: colonyCriteria(state, bodyId),
+    status: colonyStatusView(state, bodyId),
+    guideTiers: colonyGuideTiers(state),
+    onEstablish: () => dispatch({ type: 'ESTABLISH_COLONY', payload: { bodyId } }),
+    onFinish: () => dispatch({ type: 'FINISH_COLONY', payload: { bodyId } }),
+    onRemove: () => dispatch({ type: 'REMOVE_COLONY', payload: { bodyId } }),
+  };
+}
+
 export function renderOrbitingBody(
   state: GameState,
   dispatch: GameDispatch,
@@ -262,8 +279,6 @@ export function renderOrbitingBody(
   const body = lookup(bodyById, bodyId);
   const scanned = state.scannedBodyIds.includes(bodyId);
   const moonCount = Object.values(bodyById).filter((b) => b.parentBodyId === bodyId).length;
-  const colony = state.colonies.find((candidate) => candidate.bodyId === bodyId);
-  const colonyView = colonyStatusView(state, bodyId);
   return (
     <OrbitingScreen
       visualSpec={selectedBodyVisualSpec(state, body)}
@@ -277,13 +292,9 @@ export function renderOrbitingBody(
               .filter((element): element is PeriodicElement => element !== undefined)
           : []
       }
-      establishment={colonyView.kind === 'establishing' ? colonyView : null}
-      colony={colony ?? null}
+      colony={orbitColonyControls(state, dispatch, bodyId)}
       landerNotice={lostLandingNotice(state, bodyId)}
       scanNotice={lostScanNotice(state, bodyId)}
-      onAccelerateColonyBuild={(comboTier) =>
-        dispatch({ type: 'TIME_SKIP_CLICK', payload: { comboTier } })
-      }
     />
   );
 }

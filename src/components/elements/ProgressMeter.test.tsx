@@ -100,4 +100,17 @@ describe('ProgressMeter', () => {
     render(<ProgressMeter value={70} ariaLabel="p" />);
     expect(screen.getByRole('progressbar')).not.toHaveAttribute('aria-describedby');
   });
+
+  it('shows a value label in place of the percentage, even without showValue', () => {
+    render(<ProgressMeter value={40} label="Next tier: 1%" valueLabel="5m 1s" />);
+    expect(screen.getByText('Next tier: 1%')).toBeInTheDocument();
+    expect(screen.getByText('5m 1s')).toBeInTheDocument();
+    expect(screen.queryByText('40%')).not.toBeInTheDocument();
+  });
+
+  it('prefers the value label to the percentage when both are asked for', () => {
+    render(<ProgressMeter value={40} label="Next tier: 1%" showValue valueLabel="5m 1s" />);
+    expect(screen.getByText('5m 1s')).toBeInTheDocument();
+    expect(screen.queryByText('40%')).not.toBeInTheDocument();
+  });
 });

@@ -187,11 +187,6 @@ export function establishBlocker(state: GameState, bodyId: string): string | nul
   return colonyCriteria(state, bodyId).find((rule) => rule.reason !== null)?.reason ?? null;
 }
 
-/** The orbit dock's colony button: Colony Status once a colony or build exists, else Establish. */
-export function colonyDockAction(state: GameState, bodyId: string): 'establish' | 'status' {
-  return colonyStatusView(state, bodyId).kind === 'none' ? 'establish' : 'status';
-}
-
 export function colonyStatusView(state: GameState, bodyId: string): ColonyStatusView {
   const colony = colonyOnBody(state, bodyId);
   if (colony) {

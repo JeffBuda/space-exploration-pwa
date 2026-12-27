@@ -1,6 +1,5 @@
 import { cn } from '@/lib/utils';
-
-export type FactTone = 'default' | 'caution' | 'danger' | 'success';
+import { FACT_TONE_CLASSES, type FactTone } from './factTone';
 
 export interface Fact {
   readonly label: string;
@@ -16,13 +15,6 @@ export interface FactListProps {
   readonly ariaLabel?: string;
   readonly className?: string;
 }
-
-const TONE_CLASSES: Record<FactTone, string> = {
-  default: 'text-foreground',
-  caution: 'text-warning',
-  danger: 'text-danger',
-  success: 'text-success',
-};
 
 /**
  * FactList — elemental label/value rows for a sheet or a statement: terms of a loan, a
@@ -40,7 +32,9 @@ export function FactList({ facts, ariaLabel, className }: FactListProps) {
           )}
         >
           <dt className="text-muted-foreground">{fact.label}</dt>
-          <dd className={cn('font-mono', TONE_CLASSES[fact.tone ?? 'default'])}>{fact.value}</dd>
+          <dd className={cn('font-mono', FACT_TONE_CLASSES[fact.tone ?? 'default'])}>
+            {fact.value}
+          </dd>
         </div>
       ))}
     </dl>

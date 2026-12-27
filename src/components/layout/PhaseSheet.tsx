@@ -7,6 +7,8 @@ import { DockSettleScope } from '@/components/layout/DockSettleScope';
 import { SHEET_WIDTH_CLASS } from '@/lib/sheetDock';
 import { cn } from '@/lib/utils';
 
+export type PhaseSheetSize = 'standard' | 'tall';
+
 export interface PhaseSheetProps {
   /** Accessible name and header text of the sheet. */
   title: string;
@@ -23,13 +25,24 @@ export interface PhaseSheetProps {
   /** Controlled: true shows only the peek bar and hands the map back to the player. */
   minimized?: boolean;
   onMinimizedChange?: (minimized: boolean) => void;
+  /**
+   * How far up the stage a phone sheet may rise. `standard` stops at 88% so the map stays
+   * readable above it; `tall` rises to just under the HUD, for a sheet whose body is one focused
+   * task that should fit without scrolling. A sheet is only as tall as its content either way.
+   */
+  size?: PhaseSheetSize;
   /** The CTA stack pinned under the body; at most one primary (cyan) button. */
   dock?: ReactNode;
   children: ReactNode;
 }
 
+const MAX_HEIGHT_CLASS: Readonly<Record<PhaseSheetSize, string>> = {
+  standard: 'max-h-[88%]',
+  tall: 'max-h-[calc(100%-0.5rem)]',
+};
+
 const SHEET_CLASS = cn(
-  'pointer-events-auto absolute inset-x-0 bottom-0 flex max-h-[88%] min-h-0 flex-col overflow-hidden rounded-t-2xl border-t border-border bg-card shadow-[0_-12px_32px_hsl(var(--background)/0.7)]',
+  'pointer-events-auto absolute inset-x-0 bottom-0 flex min-h-0 flex-col overflow-hidden rounded-t-2xl border-t border-border bg-card shadow-[0_-12px_32px_hsl(var(--background)/0.7)]',
   // Desktop: docked to the right edge of the stage instead of rising from the bottom.
   'xl:inset-y-0 xl:right-0 xl:left-auto xl:max-h-none xl:rounded-none xl:border-t-0 xl:border-l',
   SHEET_WIDTH_CLASS
@@ -102,6 +115,7 @@ export function PhaseSheet({
   lockLabel,
   minimized = false,
   onMinimizedChange,
+  size = 'standard',
   dock,
   children,
 }: PhaseSheetProps) {
@@ -126,8 +140,9 @@ export function PhaseSheet({
       <section
         data-testid="phase-sheet"
         data-locked={locked || undefined}
+        data-size={size}
         aria-label={title}
-        className={SHEET_CLASS}
+        className={cn(SHEET_CLASS, MAX_HEIGHT_CLASS[size])}
       >
         <SheetHeader
           title={title}

@@ -5,7 +5,8 @@ import {
   SCAN_MINIGAME,
   type MinigameKind,
 } from '@/engine/minigames/minigame.types';
-import { MAX_ACTIVE_LOANS } from '@/engine/constants';
+import type { ColonyStatusView } from '@/engine/colony.types';
+import { COLONY_CONSTANTS, MAX_ACTIVE_LOANS, TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
 import { lookup } from './records';
 import type { DrawerTabId } from './featureFlags';
 import { screenHelpEntry, type ScreenHelpContent, type ScreenHelpId } from './screenHelpModel';
@@ -40,6 +41,8 @@ export interface ScreenHelpContext {
    * player is looking at that sub-tab, so the help describes it.
    */
   readonly expandedTab?: DrawerTabId | null;
+  /** The orbited body's colony: none yet, a build under way or a running colony. Omitted reads as none. */
+  readonly colony?: ColonyStatusView['kind'];
 }
 
 const INSTALL_GATE_HELP = screenHelpEntry(
@@ -121,16 +124,52 @@ const IN_TRANSIT_HELP: ScreenHelpContent = {
   badgeLegend: true,
 };
 
+const CODEX_SIZE = String(TOTAL_CODEX_ELEMENTS);
+
 const ORBITING_BODY_HELP = screenHelpEntry(
   'orbiting-body',
   'Orbiting Body',
-  "You're in high orbit around a planet or moon, checking it before a scan — or reviewing its Periodic Table elements once scanned.",
+  "You're in high orbit around a planet or moon. Scan it to reveal the elements you can mine.",
   [
-    'Scan the Surface: Run an orbital scan (or tap rapidly to speed it up) to reveal which elements can be mined.',
-    'Approach Landing: Once scanned, begin your descent toward the surface.',
-    'Return to the Star System: Pull back to system orbit to inspect other bodies or plot a new jump.',
+    'Scan the Surface: Run the orbital scan, or tap rapidly to speed it up.',
+    'Land: Once scanned, descend to mine its elements.',
+    `Build a Colony: Pay ${String(COLONY_CONSTANTS.ESTABLISH_COST_CR)} CR for hourly Credits that buy probes and pay bills on the way to all ${CODEX_SIZE} elements. The info button explains the tiers.`,
+    'Back to System: Return to system orbit to pick another body or plot a jump.',
   ]
 );
+
+const ORBITING_COLONY_BUILD_HELP = screenHelpEntry(
+  'orbiting-body',
+  'Orbiting Body',
+  `A mining colony is being built here. Its profit share rises one whole percent at a time; each tier takes ${String(COLONY_CONSTANTS.TIER_BUILD_TIME_MULTIPLIER)}× as long as the last.`,
+  [
+    'Speed It Up: Tap to accelerate. It builds while the app is closed too.',
+    `Finish: Once you hold ${String(COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT)}%, open Colony Status to lock in your share. Taking off forfeits partial progress.`,
+    'See Proceeds: In Comms, Financials shows each finished colony’s hourly pay and total profit.',
+    `Why It Matters: Hourly income buys probes and covers bills on the way to all ${CODEX_SIZE} elements.`,
+  ]
+);
+
+const ORBITING_COLONY_ACTIVE_HELP = screenHelpEntry(
+  'orbiting-body',
+  'Orbiting Body',
+  'A mining colony here pays you a share of the elements mined, every hour, with no upkeep.',
+  [
+    'See Proceeds: In Comms, Financials shows each colony’s share, hourly pay and total profit.',
+    `Victory: Colony income is paid before bills, so it keeps you solvent and funds probes toward all ${CODEX_SIZE} elements.`,
+    'Build More: Every planet and moon can host its own colony.',
+    'Land or Leave: Mine here, or return to the system.',
+  ]
+);
+
+/** The orbit guidance for each colony state; every variant is the same help screen (one id). */
+export const ORBITING_BODY_HELP_BY_COLONY: Readonly<
+  Record<ColonyStatusView['kind'], ScreenHelpContent>
+> = {
+  none: ORBITING_BODY_HELP,
+  establishing: ORBITING_COLONY_BUILD_HELP,
+  active: ORBITING_COLONY_ACTIVE_HELP,
+};
 
 const LANDING_APPROACH_HELP = screenHelpEntry(
   'landing-approach',
@@ -259,6 +298,9 @@ export function resolveScreenHelp(context: ScreenHelpContext): ScreenHelpContent
     const id: ScreenHelpId =
       context.endGameOutcome === 'CODEX_VICTORY' ? 'codex-victory' : 'fallback';
     return SCREEN_HELP_CONTENT[id];
+  }
+  if (context.phase === 'ORBITING_BODY') {
+    return ORBITING_BODY_HELP_BY_COLONY[context.colony ?? 'none'];
   }
   return SCREEN_HELP_CONTENT[lookup(PHASE_HELP_ID, context.phase) ?? 'fallback'];
 }

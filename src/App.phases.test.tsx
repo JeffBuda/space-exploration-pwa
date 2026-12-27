@@ -548,6 +548,38 @@ describe('ORBITING_BODY', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'BACK_TO_SYSTEM' });
   });
 
+  const openHelp = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    return within(screen.getByRole('dialog'));
+  };
+
+  it('Help offers the colony, and explains the 118-element goal it serves', async () => {
+    renderPhase('ORBITING_BODY', orbit);
+    const help = await openHelp();
+    expect(help.getByText(/Pay 500 CR for hourly Credits/)).toBeInTheDocument();
+    expect(help.getByText(/118 elements/)).toBeInTheDocument();
+  });
+
+  it('Help explains the build under way and where its proceeds will show', async () => {
+    const build = { bodyId: mineableBody.id, progressSeconds: 0, establishedAtElapsedSeconds: 0 };
+    renderPhase('ORBITING_BODY', { ...orbit, colonyEstablishments: [build] });
+    const help = await openHelp();
+    expect(help.getByText(/It builds while the app is closed too/)).toBeInTheDocument();
+    expect(help.getByText(/In Comms, Financials shows each finished colony/)).toBeInTheDocument();
+  });
+
+  it('Help explains a running colony', async () => {
+    const colony = {
+      bodyId: mineableBody.id,
+      profitSharePct: 3,
+      establishedAtElapsedSeconds: 0,
+      totalProfitCr: 0,
+    };
+    renderPhase('ORBITING_BODY', { ...orbit, colonies: [colony] });
+    const help = await openHelp();
+    expect(help.getByText(/Colony income is paid before bills/)).toBeInTheDocument();
+  });
+
   it('scanned: reveals minable elements and Land, with no Safe badge', async () => {
     renderPhase('ORBITING_BODY', {
       ...orbit,

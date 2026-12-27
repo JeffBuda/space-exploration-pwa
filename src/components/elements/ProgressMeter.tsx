@@ -16,6 +16,8 @@ export interface ProgressMeterProps {
   label?: string;
   ariaLabel?: string;
   showValue?: boolean;
+  /** Replaces the percentage in the header, e.g. the time left ("9m 41s"); needs `label`. */
+  valueLabel?: string;
   accelerateTail?: boolean;
   tone?: StatusTone;
   zone?: ProgressZone;
@@ -78,15 +80,18 @@ function ProgressHeader({
   label,
   value,
   showValue,
+  valueLabel,
 }: {
   label: string;
   value: number;
   showValue: boolean;
+  valueLabel: string | undefined;
 }) {
+  const text = valueLabel ?? (showValue ? `${String(Math.round(value))}%` : null);
   return (
     <div className="flex items-center justify-between text-xs">
       <span className="text-muted-foreground">{label}</span>
-      {showValue ? <span className="font-mono text-foreground">{Math.round(value)}%</span> : null}
+      {text === null ? null : <span className="font-mono text-foreground">{text}</span>}
     </div>
   );
 }
@@ -172,6 +177,7 @@ function ProgressMeter({
   label,
   ariaLabel,
   showValue = false,
+  valueLabel,
   accelerateTail = false,
   tone = 'action',
   zone,
@@ -184,7 +190,14 @@ function ProgressMeter({
 
   return (
     <div className={cn('w-full space-y-1.5', className)}>
-      {label ? <ProgressHeader label={label} value={clamped} showValue={showValue} /> : null}
+      {label ? (
+        <ProgressHeader
+          label={label}
+          value={clamped}
+          showValue={showValue}
+          valueLabel={valueLabel}
+        />
+      ) : null}
       <MeterTrack
         indeterminate={indeterminate}
         display={displayPercent(clamped, accelerateTail)}

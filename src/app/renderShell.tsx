@@ -1,5 +1,6 @@
 import type { GameState } from '@/engine/gameStateMachine';
 import type { StarNode } from '@/engine/mapTypes';
+import { colonyStatusView } from '@/engine/colony';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { Screen } from '@/components/layout/Screen';
 import type { GameTabProps } from '@/components/layout/drawer/GameTab';
@@ -84,6 +85,7 @@ export function renderShell(
           phase: state.gamePhase,
           endGameOutcome: state.endGameOutcome?.outcome ?? null,
           minigameKind: state.minigames.active?.kind ?? null,
+          colony: colonyStatusView(state, state.selectedBodyId ?? '').kind,
         })}
         tutorial={screenTutorial(state, dispatch, view.tutorialReady)}
         systemName={view.node.name}

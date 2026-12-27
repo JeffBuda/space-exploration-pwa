@@ -73,6 +73,7 @@ const APP_MATCH = [
   'tests/e2e/minigame-registry.spec.ts',
   'tests/e2e/minigame-fullscreen.spec.ts',
   'tests/e2e/celestial-parity.spec.ts',
+  'tests/e2e/orbit-colony-layout.spec.ts',
   'tests/e2e/game-tab-developer-panel.spec.ts',
   'tests/e2e/critical-content.spec.ts',
 ];
