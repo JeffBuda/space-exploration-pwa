@@ -127,7 +127,7 @@ function mineDraft(objective: Extract<Objective, { kind: 'MINE' }>, scene: Advic
     };
   }
   // Orbiting an unscanned body: landing is refused until the scan is won, so
-  // the scan — not the landing — is the runnable move (its hints stay hidden).
+  // the scan — not the landing — is the runnable move (what it holds stays hidden).
   if (scene.gamePhase === 'ORBITING_BODY' && !scene.bodyScanned) {
     return {
       topic: `mine:${objective.bodyId}`,

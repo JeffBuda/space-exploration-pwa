@@ -41,7 +41,7 @@ import {
 } from './copilotConversation';
 import type { ContractListOrder } from './copilotContractIntents';
 import { openElementAnswer } from './copilotElementAnswer';
-import { isDebugLine } from './copilotDebugParser';
+import { debugRouteOf, debugStepOf, isDebugLine } from './copilotDebugStep';
 import { planCompoundRequest } from './copilotCompound';
 import { compoundStep } from './copilotCompoundStep';
 import { adviceStep, NO_ADVISOR } from './copilotAdviceStep';
@@ -204,13 +204,11 @@ function referenceStep(
   nowMs: number,
   advisor: CopilotAdvisor
 ): CopilotStep {
-  if (matchExactCommand(input) !== null || isDebugLine(input)) {
-    return runText(withoutOptions(session), input, input, state, nowMs, advisor);
-  }
-  const element = openElementAnswer(input, session.context, state);
-  if (element !== null) {
-    return runText(withoutOptions(session), input, element, state, nowMs, advisor);
-  }
+  const route =
+    debugRouteOf(input, session) ??
+    (matchExactCommand(input) === null ? null : input) ??
+    openElementAnswer(input, session.context, state);
+  if (route !== null) return runText(withoutOptions(session), input, route, state, nowMs, advisor);
   const contextual = contextualStep(session, input, state, nowMs);
   if (contextual !== null) return contextual;
   const outcome: ReferenceOutcome = resolveConversationReferences(
@@ -367,6 +365,8 @@ function parsedStep(
       entry
     );
   }
+  const debugStep = debugStepOf(asked, text, command, state, nowMs);
+  if (debugStep !== null) return withAudit(debugStep, entry);
   const policy = getCopilotActionPolicy(proposal, session.confirmations);
   if (policy === 'not-executable') {
     const blocked = failureText('blocked_by_game_state', proposal.rejection ?? '', state);

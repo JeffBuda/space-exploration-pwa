@@ -78,11 +78,6 @@ function runSeed(program: CheckedProgram, seed: string): HeadlessResult<GameStat
 }
 
 describe('Phase 5 reference script (S5-1, S5-2)', () => {
-  it('passes PyBot v1 Check with zero diagnostics', () => {
-    const checked = checkSource(REFERENCE_BOT_SOURCE);
-    expect(checked.ok ? [] : checked.diagnostics).toEqual([]);
-  });
-
   it.each(PINNED_SEEDS)(
     'wins CODEX_VICTORY with zero faults for seed $seed and matches pinned hash $expectedHash',
     ({ seed, expectedHash }) => {

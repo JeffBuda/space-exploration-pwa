@@ -16,8 +16,8 @@ name: CI
 #     any non-docs change (any_code)
 #   * Engine & Fuzz Tests / UI Component Tests / Diff Coverage:
 #     application source, unit tests or tooling/configuration changes. The node
-#     project runs in three shards; Diff Coverage merges every shard's blob with
-#     the jsdom blob.
+#     project runs in three shards plus a slow-suite job (engine changes only);
+#     Diff Coverage merges every node blob with the jsdom blob.
 #   * Production Build: application source, tooling/configuration or Storybook
 #     changes (Storybook changes must run `build-storybook`). Also uploads the
 #     built `dist/` as the `app-dist` artifact for the Browser UAT job.
@@ -290,48 +290,53 @@ jobs:
         if: needs.changes.outputs.any_code == 'true'
 
   # -----------------------------------------------------------------------
-  # Engine & Fuzz Tests (Vitest node project, three shards)
+  # Engine & Fuzz Tests (Vitest node project: three shards and a slow-suite job)
   # Runs for application source, unit test and tooling/configuration changes.
-  # A unit-test-only PR must not skip these. Each shard uploads a blob report;
-  # Diff Coverage merges the three node blobs with the jsdom blob (P-10). The
-  # coverage floors are checked on the merged report only (VITEST_PARTIAL_COVERAGE).
+  # A unit-test-only PR must not skip these. The three shards split the files by
+  # measured seconds (src/test/shardTimings.json, TimingShardSequencer). The
+  # `*.slow.test.ts` suites run in their own matrix entry, only when engine code
+  # changed (engine_core), so they never sit on the critical path of a shard.
+  # Each entry uploads a blob report; Diff Coverage merges every node blob with
+  # the jsdom blob (P-10). The coverage floors are checked on the merged report
+  # only (VITEST_PARTIAL_COVERAGE).
   # -----------------------------------------------------------------------
   engine-tests:
-    name: Engine & Fuzz Tests (shard ${{ matrix.shard }}/3)
+    name: Engine & Fuzz Tests (${{ matrix.label }})
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        include:
+          - { id: 1, label: 'shard 1/3', args: '--shard=1/3' }
+          - { id: 2, label: 'shard 2/3', args: '--shard=2/3' }
+          - { id: 3, label: 'shard 3/3', args: '--shard=3/3' }
+          - { id: slow, label: 'slow suites', args: '.slow.test.ts', slow: true }
+    env:
+      RUN_ENGINE_TESTS: >-
+        ${{ (needs.changes.outputs.application_source == 'true' ||
+        needs.changes.outputs.unit_tests == 'true' ||
+        needs.changes.outputs.tooling_config == 'true') &&
+        (!matrix.slow || needs.changes.outputs.engine_core == 'true') }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-        if: >
-          needs.changes.outputs.application_source == 'true' ||
-          needs.changes.outputs.unit_tests == 'true' ||
-          needs.changes.outputs.tooling_config == 'true'
-      - name: Run engine tests (shard ${{ matrix.shard }}/3)
-        if: >
-          needs.changes.outputs.application_source == 'true' ||
-          needs.changes.outputs.unit_tests == 'true' ||
-          needs.changes.outputs.tooling_config == 'true'
+        if: env.RUN_ENGINE_TESTS == 'true'
+      - name: Run engine tests (${{ matrix.label }})
+        if: env.RUN_ENGINE_TESTS == 'true'
         env:
-          RUN_SLOW_TESTS: ${{ needs.changes.outputs.engine_core == 'true' && '1' || '' }}
+          RUN_SLOW_TESTS: ${{ matrix.slow && '1' || '' }}
           VITEST_PARTIAL_COVERAGE: '1'
         run: >
-          npx vitest run --project=node --shard=${{ matrix.shard }}/3 --coverage
+          npx vitest run --project=node ${{ matrix.args }} --coverage
           --reporter=default --reporter=blob
-          --outputFile.blob=.vitest-reports/blob-node-${{ matrix.shard }}.json
-      - name: Upload node coverage blob (shard ${{ matrix.shard }}/3)
-        if: >
-          needs.changes.outputs.application_source == 'true' ||
-          needs.changes.outputs.unit_tests == 'true' ||
-          needs.changes.outputs.tooling_config == 'true'
+          --outputFile.blob=.vitest-reports/blob-node-${{ matrix.id }}.json
+      - name: Upload node coverage blob (${{ matrix.label }})
+        if: env.RUN_ENGINE_TESTS == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: vitest-blob-node-${{ matrix.shard }}
+          name: vitest-blob-node-${{ matrix.id }}
           path: .vitest-reports/
           retention-days: 1
           if-no-files-found: error
@@ -672,6 +677,27 @@ jobs:
           SHARDS_RESULT: ${{ needs.e2e.result }}
         run: |
           echo "Browser UAT shards: $SHARDS_RESULT"
+          [ "$SHARDS_RESULT" = "success" ] || [ "$SHARDS_RESULT" = "skipped" ]
+
+  # -----------------------------------------------------------------------
+  # Engine & Fuzz Tests (required-check gate)
+  # The ruleset requires a check named `Engine & Fuzz Tests`; the matrix above
+  # only reports `(shard n/3)`, so without this job the required check stays
+  # "Expected" forever and auto-merge never fires. Skipped shards (docs-only PRs)
+  # count as passing.
+  # -----------------------------------------------------------------------
+  engine-gate:
+    name: Engine & Fuzz Tests
+    needs: engine-tests
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every engine shard passed
+        env:
+          SHARDS_RESULT: ${{ needs.engine-tests.result }}
+        run: |
+          echo "Engine shards: $SHARDS_RESULT"
           [ "$SHARDS_RESULT" = "success" ] || [ "$SHARDS_RESULT" = "skipped" ]
 
   # -----------------------------------------------------------------------
