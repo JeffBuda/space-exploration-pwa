@@ -84,13 +84,18 @@ export interface ProbeDetailView {
   readonly jumpLabel: string;
 }
 
-const REASON_TEXT: Readonly<Record<ProbeRetireReason, string>> = {
+export const REASON_TEXT: Readonly<Record<ProbeRetireReason, string>> = {
   out_of_range: 'out of range',
   dead_end: 'no lane left to fly',
 };
 
 function systemName(state: GameState, systemId: string): string {
   return lookup(state.universeNodes, systemId)?.name ?? systemId;
+}
+
+/** The name of a system the player has revealed; any other reads as uncharted space. */
+export function knownSystemName(state: GameState, systemId: string): string {
+  return state.revealedNodeIds.includes(systemId) ? systemName(state, systemId) : 'uncharted space';
 }
 
 function countsText(systems: number, bodies: number, elements: number): string {
@@ -107,7 +112,7 @@ function isFaulted(probe: ActiveProbe): boolean {
 
 function activeProgress(state: GameState, probe: ActiveProbe): string {
   if (isFaulted(probe)) return `Faulted at ${systemName(state, probe.currentNodeId)}`;
-  return `→ ${systemName(state, probe.legToNodeId)} in ${formatDuration(probe.legRemainingSeconds)}`;
+  return `→ ${knownSystemName(state, probe.legToNodeId)} in ${formatDuration(probe.legRemainingSeconds)}`;
 }
 
 function lostProgress(state: GameState, lost: LostProbe): string {
@@ -178,7 +183,8 @@ function findingsView(
   };
 }
 
-function gameClock(atSeconds: number): string {
+/** Game seconds as the Log shows them: `T+1m 30s`. */
+export function gameClock(atSeconds: number): string {
   return `T+${formatDuration(atSeconds)}`;
 }
 

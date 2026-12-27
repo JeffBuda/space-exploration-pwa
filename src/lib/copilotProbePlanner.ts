@@ -14,7 +14,10 @@ import {
   rangeLeftLY,
 } from '@/lib/probeView';
 import { countdownText, plural, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
-import type { CopilotCardRow, CopilotPlan, ProbeAspect, ProbeDetailCommand } from './copilotTypes';
+import { planProbeFacts } from './copilotProbeFactsPlanner';
+import { pickProbeRecord } from './copilotProbePick';
+import type { CopilotCardRow, CopilotPlan } from './copilotTypes';
+import type { ProbeAspect, ProbeDetailCommand } from './copilotProbeTypes';
 
 const NOT_TRACKED = 'Not tracked by the game';
 
@@ -36,6 +39,11 @@ function nextSystemOf(state: GameState, probe: ActiveProbe): string {
 function statusLabel(probe: ActiveProbe): string {
   if (probe.status === 'faulted' || probe.fault !== null) return 'Faulted';
   return probe.status === 'traveling' ? 'In flight' : 'Active';
+}
+
+/** "Aldrin-1, probe-1-recon_mk1-N": the name (when the probe has one) and the id, for a reply's parenthesis. */
+function nameAndId(probe: ActiveProbe): string {
+  return probe.name === undefined ? probe.id : `${probe.name}, ${probe.id}`;
 }
 
 function nextTaskValue(state: GameState, probe: ActiveProbe): string {
@@ -63,7 +71,10 @@ function flightRow(state: GameState, probe: ActiveProbe, index: number): Copilot
       ? `faulted at ${systemNameOf(state, probe.currentNodeId)}`
       : `flying to ${nextSystemOf(state, probe)} (${countdownText(probe.legRemainingSeconds)})`;
   return {
-    label: `Probe ${index + 1} (${probe.id})`,
+    label:
+      probe.name === undefined
+        ? `Probe ${String(index + 1)} (${nameAndId(probe)})`
+        : `${probe.name} (probe ${String(index + 1)})`,
     value: `${probeName(probe.tierId)} ${probe.direction}, ${detail}`,
   };
 }
@@ -71,7 +82,9 @@ function flightRow(state: GameState, probe: ActiveProbe, index: number): Copilot
 function summaryText(state: GameState): string {
   const flying = state.activeProbes.length;
   if (flying > 0) {
-    return `Probes: ${probeLine(state)}. Ask about one by number or id, for example "probe 1 status" or "probe 1 catalog".`;
+    const example = state.activeProbes.at(0)?.name;
+    const ask = example === undefined ? '"probe 1 status"' : `"where is ${example}"`;
+    return `Probes: ${probeLine(state)}. Ask about one by number or name, for example ${ask} or "probe 1 catalog".`;
   }
   return `Probes: ${probeLine(state)}. Buy more in the spaceport market; launch with "probe recon NE".`;
 }
@@ -112,7 +125,7 @@ function statusPlan(probe: ActiveProbe, index: number, state: GameState): Copilo
     { label: 'Operation time', value: NOT_TRACKED },
   ];
   return readOnlyPlan(`Report probe ${index} status`, {
-    text: `Probe ${index} is ${label.toLowerCase()} (${probe.id}) at ${systemNameOf(state, probe.currentNodeId)} (turn ${probe.turnIndex}, ${rangeValue(probe)} left).`,
+    text: `Probe ${index} is ${label.toLowerCase()} (${nameAndId(probe)}) at ${systemNameOf(state, probe.currentNodeId)} (turn ${probe.turnIndex}, ${rangeValue(probe)} left).`,
     card: { title: `Probe ${index}`, rows },
   });
 }
@@ -129,7 +142,7 @@ function catalogPlan(probe: ActiveProbe, index: number, state: GameState): Copil
   }
   const suffix = reached.length > 0 ? ` (${reached.join(', ')})` : '';
   return readOnlyPlan(`Report probe ${index} catalog`, {
-    text: `Probe ${index} (${probe.id}) cataloged ${discoveriesSummary(probe)}${suffix}.`,
+    text: `Probe ${index} (${nameAndId(probe)}) cataloged ${discoveriesSummary(probe)}${suffix}.`,
     card: { title: `Probe ${index} Catalog`, rows },
   });
 }
@@ -137,7 +150,7 @@ function catalogPlan(probe: ActiveProbe, index: number, state: GameState): Copil
 function faultPlan(probe: ActiveProbe, index: number): CopilotPlan {
   if (probe.fault === null) {
     return readOnlyPlan(`Report probe ${index} fault`, {
-      text: `Probe ${index} (${probe.id}) has no fault.`,
+      text: `Probe ${index} (${nameAndId(probe)}) has no fault.`,
       card: {
         title: `Probe ${index} Fault`,
         rows: [
@@ -161,7 +174,7 @@ function faultPlan(probe: ActiveProbe, index: number): CopilotPlan {
     });
   }
   return readOnlyPlan(`Report probe ${index} fault`, {
-    text: `Probe ${index} (${probe.id}) faulted: ${kind} at line ${line} — ${message}.`,
+    text: `Probe ${index} (${nameAndId(probe)}) faulted: ${kind} at line ${line} — ${message}.`,
     card: { title: `Probe ${index} Fault`, rows },
   });
 }
@@ -222,62 +235,46 @@ function rangePlan(probe: ActiveProbe, index: number): CopilotPlan {
   });
 }
 
-const ASPECT_PLANS: Readonly<
-  Record<ProbeAspect, (probe: ActiveProbe, index: number, state: GameState) => CopilotPlan>
+type ActiveAspect = 'status' | 'route' | 'range' | 'catalog' | 'fault';
+
+const ACTIVE_PLANS: Readonly<
+  Record<ActiveAspect, (probe: ActiveProbe, index: number, state: GameState) => CopilotPlan>
 > = {
   status: statusPlan,
-  findings: findingsPlan,
   route: routePlan,
   range: rangePlan,
   catalog: catalogPlan,
   fault: (probe, index) => faultPlan(probe, index),
 };
 
-/** The flying probe a command names, or the reply that explains why none can be named. */
-type ProbePick =
-  { readonly probe: ActiveProbe; readonly index: number } | { readonly reply: string };
-
-const NONE_FLYING =
-  'No probe is flying right now. Buy one at a spaceport, then launch it with "probe recon NE".';
-
-/** "Probes in flight: 1 (Recon Probe Mk I E), 2 (Recon Probe Mk II E)": the numbers a question can use. */
-function flyingList(state: GameState): string {
-  const items = state.activeProbes.map(
-    (probe, index) => `${index + 1} (${probeName(probe.tierId)} ${probe.direction})`
+function isActiveAspect(aspect: ProbeAspect): aspect is ActiveAspect {
+  return (
+    aspect === 'status' ||
+    aspect === 'route' ||
+    aspect === 'range' ||
+    aspect === 'catalog' ||
+    aspect === 'fault'
   );
-  return `Probes in flight: ${items.join(', ')}`;
 }
 
-/** Match by string `probeId`, 1-based `index`, or lone flying probe ("this probe"). */
-function pickProbe(index: number | null, probeId: string | undefined, state: GameState): ProbePick {
-  const flying = state.activeProbes;
-  if (flying.length === 0) return { reply: NONE_FLYING };
-  if (probeId !== undefined) {
-    const lower = probeId.toLowerCase();
-    const matchIndex = flying.findIndex((probe) => probe.id.toLowerCase() === lower);
-    if (matchIndex < 0) {
-      return { reply: `There is no probe "${probeId}" in flight. ${flyingList(state)}.` };
-    }
-    return { probe: flying[matchIndex], index: matchIndex + 1 };
-  }
-  if (index === null && flying.length > 1) {
-    return {
-      reply: `Which probe? ${flyingList(state)}. Say its number, for example "status of probe 1".`,
-    };
-  }
-  const named = index ?? 1;
-  const probe = named >= 1 ? flying.at(named - 1) : undefined;
-  if (!probe) return { reply: `There is no probe ${named} in flight. ${flyingList(state)}.` };
-  return { probe, index: named };
-}
-
-/** One active probe's report. A question that names no active probe gets the reason instead. */
+/**
+ * One probe's report. A flying probe keeps its detailed status, route, range, catalog and fault
+ * cards; where, log, launch facts and what it found (and every question about a lost probe) come
+ * from its stored record. A question that names no probe gets the reason instead.
+ */
 export function planProbeDetail(command: ProbeDetailCommand, state: GameState): CopilotPlan {
-  const pick = pickProbe(command.index, command.probeId, state);
+  const pick = pickProbeRecord(command, state);
   if ('reply' in pick) {
-    return readOnlyPlan(`Report probe ${command.probeId ?? command.index ?? 'this one'}`, {
-      text: pick.reply,
-    });
+    const named = command.probeName ?? command.probeId ?? command.index ?? 'this one';
+    return readOnlyPlan(`Report probe ${String(named)}`, { text: pick.reply });
   }
-  return ASPECT_PLANS[command.aspect](pick.probe, pick.index, state);
+  const { record } = pick;
+  if (record.kind === 'active') {
+    const { probe, index } = record;
+    if (isActiveAspect(command.aspect)) return ACTIVE_PLANS[command.aspect](probe, index, state);
+    if (command.aspect === 'findings' && probe.findings === undefined) {
+      return findingsPlan(probe, index, state);
+    }
+  }
+  return planProbeFacts(command.aspect, record, state);
 }

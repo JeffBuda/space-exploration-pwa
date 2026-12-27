@@ -140,6 +140,7 @@ const KIND_CATEGORY: Readonly<Partial<Record<CopilotCommand['kind'], HelpCategor
   probe: 'probes',
   probes: 'probes',
   probe_detail: 'probes',
+  probe_list: 'probes',
   contracts_available: 'contracts',
   contracts_active: 'contracts',
   contract_info: 'contracts',

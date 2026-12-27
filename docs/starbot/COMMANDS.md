@@ -163,13 +163,19 @@ same thing; the first is the canonical form.
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
-| **launch a probe**<br>`probe` | Launches a probe along a heading (N, NE, E, SE, S, SW, W, NW). Always confirms and highlights any bearing fallback. | `LAUNCH_PROBE` | Yes. Asks "Proceed?". | `probe recon NE` · `launch probe recon NE` · `launch recon probe northeast` · `probe mk1 NE` |
+| **launch a probe**<br>`probe` | Launches a probe along a heading (N, NE, E, SE, S, SW, W, NW). Always confirms, names the probe (the next explorer name, such as Armstrong-1) and highlights any bearing fallback. | `LAUNCH_PROBE` | Yes. Asks "Proceed?". | `probe recon NE` · `launch probe recon NE` · `launch recon probe northeast` · `probe mk1 NE` |
 | **probe status**<br>`probe_detail` | Where one active probe is, its range, turn index, and discoveries. | — | No. Answers at once. | `status of probe 1` · `probe 1 status` |
 | **probe catalog**<br>`probe_detail` | Systems revealed, bodies scanned, and elements cataloged by one probe. | — | No. Answers at once. | `probe 1 catalog` · `catalog of probe 1` |
 | **probe fault**<br>`probe_detail` | Fault diagnostics for one probe, or confirmation that it has no fault. | — | No. Answers at once. | `probe 1 fault` · `fault of probe 1` |
-| **probe findings**<br>`probe_detail` | What one probe has found. | — | No. Answers at once. | `what has probe 1 found` · `what did probe 1 find` |
+| **probe findings**<br>`probe_detail` | What one probe has found, by name: systems, bodies and elements, from the record it keeps. | — | No. Answers at once. | `what has probe 1 found` · `what did probe 1 find` |
 | **probe route**<br>`probe_detail` | Where one probe has been. | — | No. Answers at once. | `where has probe 1 been` · `where did probe 1 go` |
 | **probe range**<br>`probe_detail` | How much range one probe has left. | — | No. Answers at once. | `how much fuel does probe 1 have left` · `how much range does probe 1 have left` |
+| **probe location**<br>`probe_detail` | Where one probe is: its last system, next stop and heading, or where it lost contact. Name a probe as `Magellan-1`, `magellan 1`, `magellan one` or `magellan dash one`, or just `magellan` when only one probe has that name. | — | No. Answers at once. | `where is amundsen-1` · `where is amundsen one` · `find amundsen 1` · `locate amundsen dash one` |
+| **probe log**<br>`probe_detail` | The newest lines of one probe's log, flying or lost. | — | No. Answers at once. | `logs of aldrin-1` · `aldrin 1 logs` · `what did aldrin-1 log` |
+| **probe launch facts**<br>`probe_detail` | Class, launch point and heading of one probe. | — | No. Answers at once. | `launch facts of aldrin-1` · `aldrin 1 launch facts` · `where was aldrin one launched from` |
+| **probe state list**<br>`probe_list` | Probes by state: `lost`, `flying` (in flight), `faulted` or `active` (every probe still out). Also answers how many. | — | No. Answers at once. | `list lost probes` · `which probes have lost contact` · `how many probes have i lost` |
+| **probe flying list**<br>`probe_list` | The probes still in flight. | — | No. Answers at once. | `list flying probes` · `how many probes are flying` · `which probes are in flight` |
+| **probe finders**<br>`probe_list` | Which probes cataloged one element, flying or lost. | — | No. Answers at once. | `which probes found iron` · `who found iron` · `which probe found iron` |
 
 ## AutoPylot
 

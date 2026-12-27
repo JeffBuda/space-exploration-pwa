@@ -445,6 +445,15 @@ it for `eslint.config.js`/`eslint-rules/**`).
 > from "honestly absent" to the stored answers; chat-only harness
 > unaffected.
 
+**Done (2026-12-27):** the engine keeps each probe's findings (body and
+element ids) and a newest-200 history of probes that lost contact, with route,
+findings and log (`ProbeFindings`, `LostProbe` and the optional
+`GameState.lostProbes` in `src/engine/probe.types.ts`; an older save has none
+and keeps today's counts-only answer). StarBot answers findings, status, route,
+catalog, where, log and launch facts for a flying or a lost probe from that
+record, by explorer name (`src/lib/copilotProbeFactsPlanner.ts`). Landed with
+the space-probe UX redo.
+
 ### P-17 — State-command audit §5 tails
 
 > Prompt: Investigate then close the two remaining reachability gaps

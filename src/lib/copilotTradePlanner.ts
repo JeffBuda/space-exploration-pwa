@@ -9,6 +9,7 @@ import { formatCredits, getElementBySymbol } from '@/lib/game';
 import { formatWholeNumber } from './formatNumber';
 import { marketAt } from '@/engine/portMarkets';
 import { resolveProbeBearing } from '@/engine/probeEngine';
+import { probeNameFor } from '@/engine/probeNames';
 import { lookup } from '@/lib/records';
 import { PROBE_SPECS, getLaunchError, probeName } from '@/lib/probeView';
 import { actionPlan, blockedPlan, wrongScreen } from './copilotPlanSupport';
@@ -110,7 +111,8 @@ function planProbe(state: GameState, command: SingleKind<'probe'>): CopilotPlan 
     resolution?.fallbackTriggered === true
       ? ` (no lane ${resolution.requestedBearing} — closest fallback bearing: ${resolution.resolvedBearing})`
       : '';
-  const intent = `Launch ${probeName(tierId)} toward ${direction}${fallbackNote}`;
+  const launched = `${probeNameFor(state.nextNpcSeqId)} (${probeName(tierId)})`;
+  const intent = `Launch ${launched} toward ${direction}${fallbackNote}`;
   const blocked = getLaunchError(state, tierId, direction);
   if (blocked) return blockedPlan(intent, blocked);
   return actionPlan(
@@ -118,7 +120,7 @@ function planProbe(state: GameState, command: SingleKind<'probe'>): CopilotPlan 
     intent,
     [{ type: 'LAUNCH_PROBE', payload: { tierId, direction } }],
     () => ({
-      text: `Launched ${probeName(tierId)} toward ${direction}${fallbackNote}. Watch the Nav map for its reports.`,
+      text: `Launched ${launched} toward ${direction}${fallbackNote}. Watch the Nav map for its reports.`,
     })
   );
 }

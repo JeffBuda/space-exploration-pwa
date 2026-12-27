@@ -38,6 +38,7 @@ const SCENARIOS: readonly ReferenceScenario[] = [
   'landing',
   'held_result',
   'flying',
+  'probe_fleet',
   'travelled',
   'hawking',
   'pybot_active',

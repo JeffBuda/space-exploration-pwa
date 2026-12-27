@@ -97,6 +97,7 @@ function world(overrides: Partial<GameState> = {}): GameState {
       vega: [body('vega:p0', 'Vega b')],
       rigel: [body('rigel:p0', 'Rigel a')],
     },
+    revealedNodeIds: ['sol', 'vega', 'rigel'],
     activeProbes: [flying()],
     lostProbes: [lost],
     ...overrides,
@@ -166,9 +167,9 @@ describe('buildProbeRows', () => {
     expect(rows.lost).toEqual([]);
   });
 
-  it('falls back to the system id when a name is not on the chart', () => {
-    const rows = buildProbeRows(world({ universeNodes: {} }));
-    expect(rows.active[0]?.progress).toBe('→ rigel in 2m 10s');
+  it('calls a next stop the player has not revealed uncharted space, never by name', () => {
+    const rows = buildProbeRows(world({ revealedNodeIds: ['sol', 'vega'] }));
+    expect(rows.active[0]?.progress).toBe('→ uncharted space in 2m 10s');
   });
 });
 

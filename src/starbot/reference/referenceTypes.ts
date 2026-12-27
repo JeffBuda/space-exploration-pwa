@@ -17,6 +17,7 @@ export type ReferenceScenario =
   | 'landing'
   | 'held_result'
   | 'flying'
+  | 'probe_fleet'
   | 'hawking'
   | 'endgame_victory'
   | 'saved_route'

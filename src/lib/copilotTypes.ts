@@ -9,6 +9,7 @@ import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import type { LoanCommand } from './copilotLoanTypes';
 import type { RouteCommand } from './copilotRouteTypes';
 import type { DebugSessionSlot, DebugStepOutput, ToolCommand } from './copilotDebugTypes';
+import type { ProbeDetailCommand, ProbeListCommand } from './copilotProbeTypes';
 
 export type { LoanCommand, RouteCommand };
 
@@ -62,22 +63,6 @@ export interface InspectCommand {
   readonly kind: 'inspect';
   readonly systemId: string;
   readonly aspect: InspectAspect;
-}
-
-/** The part of one flying probe the player asks about. */
-export type ProbeAspect = 'status' | 'findings' | 'route' | 'range' | 'catalog' | 'fault';
-
-/**
- * Read-only drill-down into one flying probe. `index` is 1-based in flight order (the order of
- * `GameState.activeProbes`, the numbers the probe summary shows); `probeId` matches a probe's
- * string id (e.g. `probe-1`). `null` with no `probeId` is "this probe", which the planner
- * resolves against the probes in flight.
- */
-export interface ProbeDetailCommand {
-  readonly kind: 'probe_detail';
-  readonly index: number | null;
-  readonly probeId?: string;
-  readonly aspect: ProbeAspect;
 }
 
 /** Phase-aware gameplay commands. */
@@ -245,6 +230,7 @@ export type CopilotCommand =
   | InfoCommand
   | InspectCommand
   | ProbeDetailCommand
+  | ProbeListCommand
   | FlightCommand
   | OnboardingCommand
   | ContractCommand
