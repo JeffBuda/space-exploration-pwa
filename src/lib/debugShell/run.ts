@@ -4,10 +4,21 @@ import { applyFilter } from './filters';
 import { catView, findView, viewOf } from './findRows';
 import { helpText } from './help';
 import { dockStep, moveStep } from './movement';
+import {
+  removalActions,
+  removalDone,
+  removalFromRef,
+  removalFromTargets,
+  removalFromView,
+  removalLine,
+  removalSummary,
+  type RemovalPlan,
+} from './removal';
 import { exportText, renderView } from './render';
 import { sourceOf } from './sources';
 import { isoStamp } from './stamp';
 import { reshapeStage } from './stages';
+import { runWrite, type WriteDone } from './writes';
 import type {
   Correction,
   DebugOutcome,
@@ -17,6 +28,7 @@ import type {
   DebugStage,
   DebugView,
   Parsed,
+  WriteCommand,
 } from './types';
 
 export interface RunInput {
@@ -24,6 +36,7 @@ export interface RunInput {
   readonly view: DebugView | null;
   readonly nowMs: number;
   readonly line: string;
+  readonly confirmed?: boolean;
 }
 
 const NO_VIEW =
@@ -78,6 +91,8 @@ function startView(
       return { ok: false, error: missingView(stages) };
     case 'move':
       return { ok: true, value: placeView(source.placeId, input) };
+    case 'write':
+      return { ok: true, value: null };
   }
 }
 
@@ -87,6 +102,7 @@ interface Work {
   readonly actions: GameAction[];
   readonly messages: string[];
   copyText: string | null;
+  removal: RemovalPlan | null;
 }
 
 const exportOf = (work: Work, input: RunInput): string =>
@@ -150,14 +166,125 @@ function runStage(work: Work, stage: DebugStage, input: RunInput): string | null
   else if (stage.op === 'copy') copy(work, input);
   else if (stage.op === 'move') return move(work, stage);
   else if (stage.op === 'dock') return applyStep(work, dockStep(work.state));
+  else if (stage.op === 'rm') return planRemoval(work);
+  return null;
+}
+
+const ALONE =
+  '“rm” asks before it removes, so it has to be the only step that changes anything. Run the other steps in their own line.';
+
+function planRemoval(work: Work): string | null {
+  if (work.actions.length > 0 || work.copyText !== null) return ALONE;
+  const plan = removalFromView(work.view);
+  if (!plan.ok) return plan.error;
+  work.removal = plan.value;
   return null;
 }
 
 const fixes = (corrections: readonly Correction[]): string[] =>
   corrections.map(({ typed, meant }) => `I took “${typed}” to mean ${meant}.`);
 
+const outcomeOf = (
+  text: string,
+  view: DebugView | null,
+  more: Partial<DebugOutcome> = {}
+): DebugOutcome => ({
+  text,
+  view,
+  actions: [],
+  copyText: null,
+  blocked: null,
+  confirm: null,
+  ...more,
+});
+
 function failed(error: string, view: DebugView | null): DebugOutcome {
-  return { text: error, view, actions: [], copyText: null, blocked: error };
+  return outcomeOf(error, view, { blocked: error });
+}
+
+/** What an `rm` does: ask first, and once the player has agreed, run the exact line that was asked about. */
+function removalOutcome(plan: RemovalPlan, input: RunInput, view: DebugView | null): DebugOutcome {
+  if (input.confirmed === true) {
+    return outcomeOf(removalDone(plan), view, { actions: removalActions(plan) });
+  }
+  const summary = removalSummary(plan);
+  return outcomeOf(
+    `${summary}. Say yes to remove ${plan.targets.length === 1 ? 'it' : 'them'}.`,
+    view,
+    {
+      confirm: { line: removalLine(plan), summary },
+    }
+  );
+}
+
+function removalOfWrite(write: WriteCommand, state: GameState): Parsed<RemovalPlan> | null {
+  if (write.cmd === 'removeIds') return removalFromTargets(write.targets, state);
+  if (write.cmd === 'remove') return removalFromRef(write.noun, write.ref, state);
+  return null;
+}
+
+function runStages(
+  work: Work,
+  stages: readonly DebugStage[],
+  corrections: readonly Correction[],
+  input: RunInput
+): DebugOutcome {
+  for (const stage of stages) {
+    const error = runStage(work, stage, input);
+    if (error !== null) return failed(error, input.view);
+  }
+  if (work.removal !== null) return removalOutcome(work.removal, input, input.view);
+  const body = work.messages.length > 0 ? work.messages.join('\n') : renderView(work.view);
+  return outcomeOf([...fixes(corrections), body].join('\n'), work.view, {
+    actions: work.actions,
+    copyText: work.copyText,
+  });
+}
+
+function workOf(view: DebugView, input: RunInput): Work {
+  return { view, state: input.state, actions: [], messages: [], copyText: null, removal: null };
+}
+
+/** A line that opens with new, rm, set or skip: do it, then carry on with any stages that follow. */
+function runWriteSource(
+  write: WriteCommand,
+  stages: readonly DebugStage[],
+  corrections: readonly Correction[],
+  input: RunInput
+): DebugOutcome {
+  const removal = removalOfWrite(write, input.state);
+  if (removal !== null) {
+    return removal.ok
+      ? removalOutcome(removal.value, input, input.view)
+      : failed(removal.error, input.view);
+  }
+  if (write.cmd === 'remove' || write.cmd === 'removeIds') return failed(NO_VIEW, input.view);
+  const made = runWrite(write, input.state, input.line);
+  if (!made.ok) return failed(made.error, input.view);
+  return continueAfter(made.value, stages, corrections, input);
+}
+
+function continueAfter(
+  made: WriteDone,
+  stages: readonly DebugStage[],
+  corrections: readonly Correction[],
+  input: RunInput
+): DebugOutcome {
+  if (made.view === null) {
+    return stages.length > 0
+      ? failed(
+          `${made.text}\nThere is no result to carry on with. Nothing was changed.`,
+          input.view
+        )
+      : outcomeOf(made.text, input.view, { actions: made.actions });
+  }
+  const work: Work = {
+    ...workOf(made.view, input),
+    state: made.next,
+    actions: [...made.actions],
+    messages: [made.text],
+  };
+  return runStages(work, stages, corrections, input);
 }
 
 export function runDebug(
@@ -165,36 +292,13 @@ export function runDebug(
   input: RunInput
 ): DebugOutcome {
   const { source, stages } = parsed.pipeline;
-  if (source.kind === 'help')
-    return {
-      text: helpText(source.topic),
-      view: input.view,
-      actions: [],
-      copyText: null,
-      blocked: null,
-    };
+  if (source.kind === 'help') return outcomeOf(helpText(source.topic), input.view);
+  if (source.kind === 'write')
+    return runWriteSource(source.write, stages, parsed.corrections, input);
   const start = startView(source, input, stages);
   if (!start.ok) return failed(start.error, input.view);
   if (start.value === null) return failed(NO_VIEW, input.view);
-  const work: Work = {
-    view: start.value,
-    state: input.state,
-    actions: [],
-    messages: [],
-    copyText: null,
-  };
   const all: readonly DebugStage[] =
     source.kind === 'move' ? [{ op: 'move', row: 1, dest: false }, ...stages] : stages;
-  for (const stage of all) {
-    const error = runStage(work, stage, input);
-    if (error !== null) return failed(error, input.view);
-  }
-  const body = work.messages.length > 0 ? work.messages.join('\n') : renderView(work.view);
-  return {
-    text: [...fixes(parsed.corrections), body].join('\n'),
-    view: work.view,
-    actions: work.actions,
-    copyText: work.copyText,
-    blocked: null,
-  };
+  return runStages(workOf(start.value, input), all, parsed.corrections, input);
 }

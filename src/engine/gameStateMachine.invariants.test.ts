@@ -218,6 +218,12 @@ const SAMPLE_ACTIONS: { [K in ActionType]: ActionOf<K> } = {
   DEBUG_SET_CREDITS: { type: 'DEBUG_SET_CREDITS', payload: { credits: 12345 } },
   DEBUG_SET_ENERGY: { type: 'DEBUG_SET_ENERGY', payload: { energy: 50 } },
   DEBUG_MOVE_PLAYER: { type: 'DEBUG_MOVE_PLAYER', payload: { placeId: 'sol' } },
+  DEBUG_SPAWN: {
+    type: 'DEBUG_SPAWN',
+    payload: { kind: 'probe_hold', tierId: 'recon_mk1', count: 2 },
+  },
+  DEBUG_REMOVE: { type: 'DEBUG_REMOVE', payload: { kind: 'pirate', edgeId: 'no-such-lane' } },
+  DEBUG_SKIP_TIME: { type: 'DEBUG_SKIP_TIME', payload: { seconds: 3600 } },
   DEBUG_SET_MINIGAME_PARAM: {
     type: 'DEBUG_SET_MINIGAME_PARAM',
     payload: { kind: 'SIGNAL_JAMMER', paramId: 'tolerancePercent', value: 20 },
@@ -308,9 +314,9 @@ describe('harness', () => {
     }).toThrow(TypeError);
   });
 
-  it('the action table covers the whole GameAction union (81 members)', () => {
-    expect(ALL_ACTION_TYPES).toHaveLength(81);
-    expect(new Set(ALL_ACTION_TYPES).size).toBe(81);
+  it('the action table covers the whole GameAction union (84 members)', () => {
+    expect(ALL_ACTION_TYPES).toHaveLength(84);
+    expect(new Set(ALL_ACTION_TYPES).size).toBe(84);
   });
 
   it('unknown action types return the same state reference', () => {
@@ -2424,6 +2430,16 @@ describe('debug actions', () => {
     expect(refused.currentLocationId).toBe(hub.currentLocationId);
     const gated = run(base, { type: 'DEBUG_MOVE_PLAYER', payload: { placeId: target } });
     expect(gated.currentLocationId).toBe(base.currentLocationId);
+  });
+
+  it('DEBUG_SPAWN, DEBUG_REMOVE and DEBUG_SKIP_TIME change the state and flag the run', () => {
+    const held = run(base, SAMPLE_ACTIONS.DEBUG_SPAWN);
+    expect(held.probes.recon_mk1).toBe(base.probes.recon_mk1 + 2);
+    expect(held.debug.commandUsed).toBe(true);
+    expect(run(base, SAMPLE_ACTIONS.DEBUG_REMOVE)).toEqual(flagged(base));
+    expect(run(base, SAMPLE_ACTIONS.DEBUG_SKIP_TIME).elapsedSeconds).toBe(
+      base.elapsedSeconds + 3600
+    );
   });
 
   it('DEBUG_SET_MINIGAME_PARAM and DEBUG_RESET_MINIGAME_PARAMS keep the overrides valid', () => {

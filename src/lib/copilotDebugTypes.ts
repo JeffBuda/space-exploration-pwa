@@ -19,6 +19,8 @@ export interface DebugStepOutput {
 export interface DebugCommand {
   readonly kind: 'debug';
   readonly line: string;
+  /** Set only on the line a player agreed to: the shell then runs the removal it asked about. */
+  readonly confirmed?: true;
 }
 
 /** The commands the core tables do not hold: the freighter hacks and the debug tools. */

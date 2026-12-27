@@ -3,7 +3,15 @@
  * the last result is kept on the session so `more`, `note`, `copy` and `move` continue it. Pure.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { idle, mark, replyWith, reminder, say, type CopilotStep } from './copilotChatMessages';
+import {
+  idle,
+  mark,
+  propose,
+  replyWith,
+  reminder,
+  say,
+  type CopilotStep,
+} from './copilotChatMessages';
 import type { DebugCommand } from './copilotDebugTypes';
 import { isDebugCommand } from './copilotDebugPlanner';
 import type { CopilotCommand, CopilotSession } from './copilotTypes';
@@ -42,6 +50,14 @@ export function debugShellStep(
   const outcome = shell.run(command.line, { state, view: asked.debugView ?? null, nowMs });
   if (outcome.blocked !== null) {
     return idle(say(asked, outcome.blocked + reminder(asked), state, nowMs));
+  }
+  if (outcome.confirm !== null) {
+    const offer = {
+      command: { kind: 'debug', line: outcome.confirm.line, confirmed: true } as const,
+      summary: outcome.confirm.summary,
+      note: null,
+    };
+    return idle({ ...propose(asked, text, offer, state, nowMs), debugView: outcome.view });
   }
   const { pending } = asked;
   const cleared =

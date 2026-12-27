@@ -2,6 +2,7 @@
  * The debug shell's shared shapes: one record per game piece, the parsed pipeline, and the result
  * buffer the chat keeps so `more`, `note` and `copy` never re-run a command.
  */
+import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 
 export type FieldValue = string | number | boolean;
@@ -75,7 +76,8 @@ export type DebugStage =
   | { readonly op: 'note'; readonly title: string | null }
   | { readonly op: 'copy' }
   | { readonly op: 'move'; readonly row: number | null; readonly dest: boolean }
-  | { readonly op: 'dock' };
+  | { readonly op: 'dock' }
+  | { readonly op: 'rm' };
 
 export type DebugSource =
   | { readonly kind: 'help'; readonly topic: string }
@@ -83,7 +85,41 @@ export type DebugSource =
   | { readonly kind: 'cat'; readonly noun: NounId | null; readonly ref: string }
   | { readonly kind: 'find'; readonly query: string }
   | { readonly kind: 'view' }
-  | { readonly kind: 'move'; readonly placeId: string };
+  | { readonly kind: 'move'; readonly placeId: string }
+  | { readonly kind: 'write'; readonly write: WriteCommand };
+
+/** The pieces a tester can take away: a colony (by body), a freighter, a launched probe, or the pirate on a lane. */
+export type RemovalKind = 'colony' | 'freighter' | 'probe' | 'pirate';
+
+export interface RemovalTarget {
+  readonly kind: RemovalKind;
+  readonly id: string;
+}
+
+/** What a tester sets: the balance, the energy, or the credit floor that ends the run. */
+export type SettingId = 'credits' | 'energy' | 'bankruptcy';
+
+/** A line that changes the game itself, as read from the words. Places stay as text until the run resolves them against the sector. */
+export type WriteCommand =
+  | { readonly cmd: 'colony'; readonly body: string; readonly sharePct: number | null }
+  | {
+      readonly cmd: 'freighter';
+      readonly home: string;
+      readonly away: string;
+      readonly hacked: boolean;
+    }
+  | {
+      readonly cmd: 'probe';
+      readonly count: number;
+      readonly tier: ProbeTierId;
+      readonly system: string;
+      readonly bearing: ProbeDirection | null;
+    }
+  | { readonly cmd: 'pirate'; readonly lane: string }
+  | { readonly cmd: 'remove'; readonly ref: string; readonly noun: NounId | null }
+  | { readonly cmd: 'removeIds'; readonly targets: readonly RemovalTarget[] }
+  | { readonly cmd: 'set'; readonly setting: SettingId; readonly value: number | 'max' }
+  | { readonly cmd: 'skip'; readonly seconds: number };
 
 export interface DebugPipeline {
   readonly source: DebugSource;
@@ -115,6 +151,8 @@ export interface DebugView {
   /** The fields printed after the id and name; empty means all of them. */
   readonly columns: readonly string[];
   readonly header: string | null;
+  /** The kind of piece the rows are, when every row is one kind; `rm` needs it. */
+  readonly noun?: NounId;
   /** True for a one-line answer (a count): shown as it is, with no header or footer. */
   readonly bare?: boolean;
   readonly page: number;
@@ -127,6 +165,8 @@ export interface DebugRunInput {
   /** The result the chat holds open, which a line like "more" or "then note" continues. */
   readonly view: DebugView | null;
   readonly nowMs: number;
+  /** True only when the player said yes to the exact line this run replays, so an `rm` may go ahead. */
+  readonly confirmed?: boolean;
 }
 
 /** The debug shell as the chat sees it: one function from a typed line to what to say and do. */
@@ -140,4 +180,6 @@ export interface DebugOutcome {
   readonly actions: readonly GameAction[];
   readonly copyText: string | null;
   readonly blocked: string | null;
+  /** Set when the line removes something: the explicit line to run once the player agrees, and what to ask. */
+  readonly confirm: { readonly line: string; readonly summary: string } | null;
 }

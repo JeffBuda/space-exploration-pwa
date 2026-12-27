@@ -100,6 +100,7 @@ export function reshapeStage(
     case 'copy':
     case 'move':
     case 'dock':
+    case 'rm':
       return null;
   }
 }

@@ -87,6 +87,8 @@ import {
   markDebugCommandUsed,
 } from './gameStateMachine.minigameDebug';
 import { handleDebugMovePlayer } from './gameStateMachine.debugMove';
+import { handleDebugSkipTime } from './gameStateMachine.debugSkip';
+import { handleDebugRemove, handleDebugSpawn } from './gameStateMachine.debugSpawn';
 import type { EngineEnv } from './engineEnv';
 import {
   handleAcknowledgePirateLoss,
@@ -232,6 +234,7 @@ function createHandlers(env: EngineEnv): HandlerTable {
   return {
     ...envFreeHandlers,
     TICK: (state, action) => handleTick(env, state, action),
+    DEBUG_SKIP_TIME: (state, action) => handleDebugSkipTime(env, state, action),
     TIME_SKIP_CLICK: (state, action) => handleTimeSkipClick(env, state, action),
     TRIGGER_PIRATE_AMBUSH: (state) => handleTriggerPirateAmbush(env, state),
     START_MINIGAME: (state, action) => handleStartMinigame(env, state, action),
@@ -258,6 +261,8 @@ const envFreeHandlers: HandlerTable = {
       ? handleDebugMovePlayer(state, action.payload.placeId)
       : state,
   DEBUG_SET_BANKRUPTCY_LIMIT: (state, action) => handleDebugSetBankruptcyLimit(state, action),
+  DEBUG_SPAWN: handleDebugSpawn,
+  DEBUG_REMOVE: handleDebugRemove,
   COMPLETE_INSTALL: (state, action) => handleCompleteInstall(state, action),
   SELECT_BODY: (state, action) => handleSelectBody(state, action),
   ENTER_SPACEPORT: handleEnterSpaceport,
