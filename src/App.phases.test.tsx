@@ -22,7 +22,7 @@ import { createInitialGameState } from '@/engine/gameStateMachine';
 import { marketAt } from '@/engine/portMarkets';
 import { preloadMinigameUis } from '@/minigames/ui.index';
 import { deepFreeze } from '@/test/deepFreeze';
-import { zoomMap } from '@/test/mapZoom';
+import { zoomMap, zoomMapOutTo } from '@/test/mapZoom';
 import { stubCanvasContext } from '@/test/fakeCanvas';
 import { withTutorialOff } from '@/test/tutorialFixtures';
 
@@ -154,16 +154,21 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
+  it('mounts the hub dock as strip > slot > content, the chain the empty-dock fold selects', () => {
+    renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
+    const slot = screen.getByTestId('map-dock-slot');
+    expect(slot).toHaveAttribute('data-dock-slot');
+    expect(slot.parentElement).toBe(dock());
+    expect(slot.firstElementChild).toBe(screen.getByTestId('map-dock'));
+    expect(screen.getByTestId('map-dock')).toHaveAttribute('data-empty-dock');
+  });
+
   it('keeps the hub’s actions out of the dock until the map is zoomed in to its orbits', () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     expect(dockButton(/Spaceport/)).toBeInTheDocument();
-    for (let i = 0; i < 60; i++) {
-      if (screen.getByTestId('star-map-canvas').dataset.zoomTier === 'nav') break;
-      zoomMap('out');
-    }
+    zoomMapOutTo('nav');
     expect(screen.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'nav');
     expect(within(dock()).queryByRole('button', { name: /Spaceport/ })).not.toBeInTheDocument();
-    expect(dockButton('Begin Transit')).toBeInTheDocument();
   });
 
   it('deselects the picked body from its card', async () => {
@@ -309,14 +314,29 @@ describe('Map course controls', () => {
     revealedNodeIds: [...BASE.revealedNodeIds, nextSystem, onward],
   };
 
-  it('with no course, Set course and Clear are disabled', () => {
+  it('with no course, the dock has no course bar at any zoom', () => {
     renderPhase('STAR_SYSTEM_HUB', scannedSol);
-    expect(dockButton('Set course')).toBeDisabled();
-    expect(dockButton('Clear')).toBeDisabled();
+    for (const tier of ['deep', 'nav'] as const) {
+      zoomMapOutTo(tier);
+      for (const name of ['Set course', 'Clear', 'Begin Transit']) {
+        expect(within(dock()).queryByRole('button', { name })).not.toBeInTheDocument();
+      }
+    }
+  });
+
+  it('with a course, deep zoom shows Clear and Begin Transit only; zooming out adds Set course', () => {
+    renderPhase('STAR_SYSTEM_HUB', plottedCourse);
+    expect(screen.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'deep');
+    expect(within(dock()).queryByRole('button', { name: 'Set course' })).not.toBeInTheDocument();
+    expect(dockButton('Clear')).toBeEnabled();
+    expect(dockButton('Begin Transit')).toBeEnabled();
+    zoomMapOutTo('nav');
+    expect(dockButton('Set course')).toBeEnabled();
   });
 
   it('Set course dispatches SAVE_ROUTE_SLOT for the plotted course', async () => {
     renderPhase('STAR_SYSTEM_HUB', plottedCourse);
+    zoomMapOutTo('nav');
     await userEvent.click(dockButton('Set course'));
     expect(dispatch).toHaveBeenCalledWith({ type: 'SAVE_ROUTE_SLOT' });
   });

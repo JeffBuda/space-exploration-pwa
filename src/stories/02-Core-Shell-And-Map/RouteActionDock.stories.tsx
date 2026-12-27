@@ -4,11 +4,11 @@ import type { RouteSummary } from '@/engine/mapTypes';
 import { noop } from '@/lib/noop';
 
 /**
- * The Star Map dock's course call-to-action stack. The state machine decides which buttons exist:
- * Set course and Clear are always offered, and Begin Transit exists only where warp is
- * allowed (a star system hub or spaceport). The course decides whether
- * they are enabled: Set course and Clear need a course on the chart, Begin Transit needs a
- * first leg the ship can afford.
+ * The Star Map dock's course call-to-action stack. The course bar (Set course, Clear, Begin
+ * Transit) exists only while the chart holds a course; with none there is no bar and no disabled
+ * buttons. The state machine decides whether Begin Transit exists (a star system hub or
+ * spaceport) and the course decides whether it is enabled: it needs a first leg the ship can
+ * afford. At deep zoom the bar collapses to one row, Begin Transit plus a Clear icon.
  */
 const NO_COURSE: RouteSummary = {
   legs: [],
@@ -61,7 +61,7 @@ interface DockState {
 
 const NO_COURSE_AT_HUB: DockState = {
   name: '01_NoCourseAtHub',
-  rule: 'Hub, no course: Set course and Clear are present but disabled; Begin Transit is present but disabled.',
+  rule: 'Hub, no course: no course bar, and no disabled buttons; the dock renders nothing.',
   props: {},
 };
 
@@ -85,7 +85,7 @@ const COURSE_IN_ORBIT: DockState = {
 
 const NO_COURSE_IN_ORBIT: DockState = {
   name: '05_NoCourseInOrbit',
-  rule: 'Orbit, no course: Set course and Clear are present but disabled; Begin Transit is not offered.',
+  rule: 'Orbit, no course: no course bar; the dock renders nothing.',
   props: { warpAvailable: false },
 };
 
@@ -119,6 +119,18 @@ const UNRESOLVED_COURSE: DockState = {
   props: { hasCourse: true },
 };
 
+const DEEP_ZOOM_COURSE: DockState = {
+  name: '11_DeepZoomCourse',
+  rule: 'Deep zoom with a course: one row, a Clear icon button and Begin Transit as the primary CTA; Set course is not offered.',
+  props: { summary: COURSE, hasCourse: true, compact: true },
+};
+
+const DEEP_ZOOM_UNAFFORDABLE: DockState = {
+  name: '12_DeepZoomUnaffordable',
+  rule: 'Deep zoom, course too costly: the shortfall hint sits above the same one row; Begin Transit is disabled.',
+  props: { summary: UNAFFORDABLE, hasCourse: true, compact: true },
+};
+
 const ALL_STATES: readonly DockState[] = [
   NO_COURSE_AT_HUB,
   COURSE_READY_AT_HUB,
@@ -130,6 +142,8 @@ const ALL_STATES: readonly DockState[] = [
   UNSCANNED_COURSE_READY,
   UNSCANNED_LOW_ENERGY,
   UNRESOLVED_COURSE,
+  DEEP_ZOOM_COURSE,
+  DEEP_ZOOM_UNAFFORDABLE,
 ];
 
 function StateGallery() {
@@ -140,7 +154,9 @@ function StateGallery() {
           <figcaption className="px-2 text-xs text-muted-foreground">
             <strong className="text-foreground">{state.name}</strong> {state.rule}
           </figcaption>
-          <RouteActionDock {...BASE} {...state.props} />
+          <div className="min-h-2 border-y border-dashed border-border/50 py-1">
+            <RouteActionDock {...BASE} {...state.props} />
+          </div>
         </figure>
       ))}
     </div>
@@ -157,7 +173,7 @@ const meta: Meta<typeof RouteActionDock> = {
     docs: {
       description: {
         component:
-          'The course action stack under the Star Map at a hub. Presence comes from the state machine (`canEngageWarp`; Set course and Clear are always offered); enablement comes from the course. Set course stores the chart as the saved course; Begin Transit executes the chart.',
+          'The course action stack under the Star Map at a hub. The course bar exists only while the chart holds a course; Begin Transit’s presence comes from the state machine (`canEngageWarp`) and its enablement from the course. Set course stores the chart as the saved course; Begin Transit executes the chart. At deep zoom the bar is one row: a Clear icon and Begin Transit.',
       },
     },
   },
@@ -179,6 +195,8 @@ export const _07_UnscannedNoCourse: Story = asStory(UNSCANNED_NO_COURSE);
 export const _08_UnscannedCourseReady: Story = asStory(UNSCANNED_COURSE_READY);
 export const _09_UnscannedLowEnergy: Story = asStory(UNSCANNED_LOW_ENERGY);
 export const _10_CourseWithUnresolvedLegs: Story = asStory(UNRESOLVED_COURSE);
+export const _11_DeepZoomCourse: Story = asStory(DEEP_ZOOM_COURSE);
+export const _12_DeepZoomUnaffordable: Story = asStory(DEEP_ZOOM_UNAFFORDABLE);
 
 export const _00_AllStates: Story = {
   name: '00_AllStates',

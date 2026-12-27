@@ -181,16 +181,28 @@ describe('locked loop sheets (mining, ambush loss)', () => {
 });
 
 describe('the hub dock and the transit stage', () => {
-  it('the hub dock has one cyan CTA, also while a body is picked', async () => {
+  it('the hub dock has no cyan CTA while nothing is charted or picked, and one once a body is picked', async () => {
     renderPhase('STAR_SYSTEM_HUB', {
       scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
       hackBots: [],
     });
     expect(screen.getAllByTestId('screen-action-dock')).toHaveLength(1);
-    expect(cyan(screen.getByTestId('screen-action-dock'))).toHaveLength(1);
+    expect(cyan(screen.getByTestId('screen-action-dock'))).toEqual([]);
     expect(screen.queryByTestId('phase-sheet')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: `Inspect ${BODY?.name}` }));
     expect(cyan(screen.getByTestId('screen-action-dock'))).toEqual([`Scan ${BODY?.name}`]);
+  });
+
+  it('the hub dock has one cyan CTA, Begin Transit, once a course is charted', () => {
+    const lane = BASE.universeEdges.find((e) => e.sourceId === 'sol' || e.targetId === 'sol');
+    const nextSystem = (lane?.sourceId === 'sol' ? lane.targetId : lane?.sourceId) ?? 'sol';
+    renderPhase('STAR_SYSTEM_HUB', {
+      scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
+      revealedNodeIds: [...BASE.revealedNodeIds, nextSystem],
+      activeRoute: [nextSystem],
+      hackBots: [],
+    });
+    expect(cyan(screen.getByTestId('screen-action-dock'))).toEqual(['Begin Transit']);
   });
 
   it('inspecting never changes the phase: no phase action is dispatched until a commit CTA', async () => {

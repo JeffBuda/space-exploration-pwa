@@ -15,3 +15,16 @@ export const SHEET_GUTTER_CLASS = 'pr-[min(28rem,48%)]';
 export function sheetWidthPx(stageWidth: number): number {
   return Math.min(SHEET_MAX_WIDTH_REM * REM_PX, stageWidth * SHEET_WIDTH_FRACTION);
 }
+
+/** Put on the mount a hub's dock content portals into (the strip's direct child). */
+export const DOCK_SLOT_MARKER = { 'data-dock-slot': '' } as const;
+
+/** Put on a dock's content root: while it renders nothing, the dock strip around it folds away. */
+export const EMPTY_DOCK_MARKER = { 'data-empty-dock': '' } as const;
+
+/**
+ * The dock strip's class: hidden while the slot's content root is empty. The selector walks
+ * direct children from marked elements only: a descendant `:has()` here made WebKit restyle the
+ * strip on every tick of a dock that changes constantly, such as mining's, and slowed it about 4x.
+ */
+export const FOLDS_WHEN_EMPTY_CLASS = 'has-[>[data-dock-slot]>[data-empty-dock]:empty]:hidden';

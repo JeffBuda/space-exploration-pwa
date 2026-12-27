@@ -379,7 +379,7 @@
     justify-content: flex-end;
     gap: var(--density-gap);
   }
-  [data-desktop-density] .desktop-action-dock button {
+  [data-desktop-density] .desktop-action-dock button:not([data-icon='true']) {
     width: auto;
     flex: 0 0 auto;
   }

@@ -2,6 +2,8 @@ import { useRef } from 'react';
 import { HelpSlot, type HelpSlotProps } from '@/components/layout/HelpSlot';
 import type { DesktopPrefsApi } from '@/hooks/useDesktopPrefs';
 import { ScrollRegion } from '@/components/ui/ScrollRegion';
+import { FOLDS_WHEN_EMPTY_CLASS } from '@/lib/sheetDock';
+import { cn } from '@/lib/utils';
 import { SplitDivider } from './SplitDivider';
 
 export interface DesktopDeckProps extends HelpSlotProps {
@@ -49,7 +51,10 @@ export function DesktopDeck({
         {actionDock ? (
           <div
             data-testid="screen-action-dock"
-            className="desktop-action-dock flex shrink-0 flex-col gap-1 border-t border-border bg-card/95 p-2 pt-1"
+            className={cn(
+              'desktop-action-dock flex shrink-0 flex-col gap-1 border-t border-border bg-card/95 p-2 pt-1',
+              FOLDS_WHEN_EMPTY_CLASS
+            )}
           >
             {actionDock}
           </div>
