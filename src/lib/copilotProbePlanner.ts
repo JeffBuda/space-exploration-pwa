@@ -13,6 +13,7 @@ import {
   probeName,
   rangeLeftLY,
 } from '@/lib/probeView';
+import { knownSystemName } from '@/lib/probeFleetView';
 import { countdownText, plural, readOnlyPlan, systemNameOf } from './copilotPlanSupport';
 import { planProbeFacts } from './copilotProbeFactsPlanner';
 import { pickProbeRecord } from './copilotProbePick';
@@ -33,7 +34,7 @@ export function probeLine(state: GameState): string {
 }
 
 function nextSystemOf(state: GameState, probe: ActiveProbe): string {
-  return systemNameOf(state, probe.legToNodeId);
+  return knownSystemName(state, probe.legToNodeId);
 }
 
 function statusLabel(probe: ActiveProbe): string {

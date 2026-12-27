@@ -148,6 +148,24 @@ describe('where a probe is', () => {
   });
 });
 
+describe('the classic probe cards and the fog of war', () => {
+  const fogged = { ...probeFleetState(), revealedNodeIds: ['sol'] };
+
+  it('calls an unrevealed next stop uncharted space on the status and route cards', () => {
+    expect(rowsOf('status of probe 1', fogged)).toContainEqual({
+      label: 'Current task',
+      value: 'Flying to uncharted space, arrives in 1m',
+    });
+    expect(textOf('where has probe 1 been', fogged)).toBe(
+      'Probe 1 has been to Sol. It is flying to uncharted space.'
+    );
+    expect(rowsOf('probes', fogged)).toContainEqual({
+      label: 'Amundsen-1 (probe 1)',
+      value: 'Recon Probe Mk I E, flying to uncharted space (1m)',
+    });
+  });
+});
+
 describe('a probe log and launch facts', () => {
   const state = probeFleetState();
 
