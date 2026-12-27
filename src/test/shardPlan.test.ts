@@ -45,6 +45,10 @@ describe('planShards', () => {
     expect(plan).toEqual([['x.test.ts'], ['y.test.ts'], ['z.test.ts']]);
   });
 
+  it('plans nothing for fewer than one shard', () => {
+    expect(planShards(paths, TIMINGS, 0)).toEqual([]);
+  });
+
   it('returns empty shards when there are fewer files than shards', () => {
     expect(planShards(['a.test.ts'], TIMINGS, 3)).toEqual([['a.test.ts'], [], []]);
   });

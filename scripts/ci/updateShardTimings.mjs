@@ -4,7 +4,7 @@
  * Vitest JSON report of the node project:
  *
  *   npx vitest run --project=node --coverage --reporter=json --outputFile.json=artifacts/timings.json
- *   node scripts/ci/updateShardTimings.mjs artifacts/timings.json
+ *   node scripts/ci/updateShardTimings.mjs
  *
  * Only files of HEAVY_SECONDS or more are listed; every other file weighs the mean of the rest.
  */
@@ -12,8 +12,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const HEAVY_SECONDS = 3;
+const HEAVY_SECONDS = 3;
 const MIN_DEFAULT_SECONDS = 0.1;
+const REPORT_FILE = 'artifacts/timings.json';
 const OUTPUT_FILE = 'src/test/shardTimings.json';
 
 const tenths = (value) => Math.round(value * 10) / 10;
@@ -37,10 +38,8 @@ export function buildTimings(report, root) {
   };
 }
 
-function main(reportFile) {
-  if (!reportFile)
-    throw new Error('usage: node scripts/ci/updateShardTimings.mjs <vitest-json-report>');
-  const report = JSON.parse(readFileSync(reportFile, 'utf8'));
+function main() {
+  const report = JSON.parse(readFileSync(REPORT_FILE, 'utf8'));
   const timings = buildTimings(report, process.cwd());
   writeFileSync(OUTPUT_FILE, `${JSON.stringify(timings, null, 2)}\n`);
   return `${OUTPUT_FILE}: ${Object.keys(timings.files).length} heavy files, default ${timings.defaultSeconds}s`;
@@ -48,7 +47,7 @@ function main(reportFile) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
-    console.log(main(process.argv[2]));
+    console.log(main());
   } catch (error) {
     console.error(error.message);
     process.exit(1);

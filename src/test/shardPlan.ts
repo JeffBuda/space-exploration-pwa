@@ -19,6 +19,7 @@ export function planShards(
   timings: ShardTimings,
   count: number
 ): readonly (readonly string[])[] {
+  if (count < 1) return [];
   const shards: { load: number; paths: string[] }[] = Array.from({ length: count }, () => ({
     load: 0,
     paths: [],
@@ -27,7 +28,10 @@ export function planShards(
     .map((path) => ({ path, weight: weightOf(timings, path) }))
     .sort((a, b) => b.weight - a.weight || a.path.localeCompare(b.path));
   for (const { path, weight } of heaviestFirst) {
-    const lightest = shards.reduce((least, shard) => (shard.load < least.load ? shard : least));
+    const lightest = shards.reduce(
+      (least, shard) => (shard.load < least.load ? shard : least),
+      shards[0]
+    );
     lightest.load += weight;
     lightest.paths.push(path);
   }
