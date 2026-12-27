@@ -308,7 +308,6 @@ export const CONFIRM_WORDS: ReadonlySet<string> = new Set([
   'do it',
   'go',
   'go for it',
-  'do that',
   'sounds good',
   'make it so',
   'engage',
