@@ -26,8 +26,6 @@ function observeBody(state: GameState, body: CelestialBody): ObservedBody {
     name: body.name,
     kind: body.kind,
     scanned,
-    resourceHints: [],
-    safety: scanned ? 'Safe' : null,
     minableElements: scanned ? body.minableElements : [],
   };
 }
@@ -112,7 +110,6 @@ function revealedSystemsOf(state: GameState): readonly ObservedSystemSummary[] {
         scannedBodyCount: bodies.filter((body) => scannedBodies.has(body.id)).length,
         planetCount: planets.length,
         scannedPlanetCount: planets.filter((body) => scannedBodies.has(body.id)).length,
-        resourceHints: [],
       },
     ];
   });

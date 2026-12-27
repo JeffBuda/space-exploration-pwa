@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { gameReducer } from '@/game/gameReducer';
 import { deepFreeze } from '@/test/deepFreeze';
 import { assertGameInvariants } from '@/test/stateInvariants';
-import { BASE, PORT_NODE, SAFE, make, must } from '@/test/phaseStates';
+import { BASE, PORT_NODE, SOL_BODY, make, must } from '@/test/phaseStates';
 import { MAX_TICK_SECONDS } from './constants';
 import { getProbeLaunchBlocker } from './probeEngine';
 import type { ProbeDirection } from './probe.types';
@@ -63,7 +63,7 @@ const withoutFlag = (before: GameState, after: GameState): GameState => ({
 });
 
 describe('DEBUG_SPAWN colony', () => {
-  const bodyId = SAFE.body.id;
+  const bodyId = SOL_BODY.body.id;
 
   it('founds a free colony at the lowest share and marks the run as debug-used', () => {
     const next = spawn(BASE, { kind: 'colony', bodyId });
