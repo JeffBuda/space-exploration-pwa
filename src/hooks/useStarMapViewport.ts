@@ -6,12 +6,12 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
-  type WheelEvent as ReactWheelEvent,
-  type RefObject,
+  type RefCallback,
 } from 'react';
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { StarNode, ViewportTransform } from '@/engine/mapTypes';
 import { useMapPointerGestures } from '@/hooks/useMapPointerGestures';
+import { useNonPassiveWheel } from '@/hooks/useNonPassiveWheel';
 import { revealOffset } from '@/lib/mapReveal';
 import { MAP_ZOOM_TIER_START } from '@/lib/mapZoomTier';
 import { centerOnPoint, shipFocusStepFor, type ShipFocusStep } from '@/lib/shipFocus';
@@ -47,8 +47,8 @@ export interface UseStarMapViewportOptions {
 
 /** API surface returned by the hook. */
 export interface StarMapViewportApi {
-  /** Ref attached to the outer container div. */
-  containerRef: RefObject<HTMLDivElement | null>;
+  /** Ref attached to the outer container div; it also binds the non-passive wheel-zoom listener. */
+  containerRef: RefCallback<HTMLDivElement>;
   /** Current viewport size in CSS pixels (updated on ResizeObserver). */
   viewportSize: { width: number; height: number };
   /** Current pan/zoom transform. */
@@ -80,8 +80,6 @@ export interface StarMapViewportApi {
   handlePointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void;
   /** Pointer move handler — pan or pinch. */
   handlePointerMove: (e: ReactPointerEvent<HTMLDivElement>) => void;
-  /** Wheel handler: up zooms in and down zooms out, anchored on the cursor. */
-  handleWheel: (e: ReactWheelEvent<HTMLDivElement>) => void;
   /** Pointer up / cancel handler. */
   handlePointerUp: (e: ReactPointerEvent<HTMLDivElement>) => void;
   /** True when the pointer moved more than the tap threshold (pan gesture). */
@@ -214,7 +212,7 @@ export function useStarMapViewport({
   sheetDocked = false,
   frameSystemId = null,
 }: UseStarMapViewportOptions): StarMapViewportApi {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerEl = useRef<HTMLDivElement>(null);
   const [viewportSize, setViewportSize] = useState(INITIAL_VIEWPORT_SIZE);
 
   // ── World bounds ───────────────────────────────────────────────────────
@@ -339,18 +337,19 @@ export function useStarMapViewport({
   );
 
   const localPoint = useCallback((clientX: number, clientY: number): MapPoint => {
-    const rect = containerRef.current?.getBoundingClientRect();
+    const rect = containerEl.current?.getBoundingClientRect();
     return { x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0) };
   }, []);
 
   const handleWheel = useCallback(
-    (e: ReactWheelEvent<HTMLDivElement>) => {
+    (e: WheelEvent) => {
       e.preventDefault();
       const factor = e.deltaY > 0 ? 1 / GAME_CONSTANTS.MAP_ZOOM_STEP : GAME_CONSTANTS.MAP_ZOOM_STEP;
       zoomBy(factor, localPoint(e.clientX, e.clientY));
     },
     [zoomBy, localPoint]
   );
+  const containerRef = useNonPassiveWheel(containerEl, handleWheel);
 
   // ── Re-fit when scanning reveals new systems ────────────────────────────
   // Fog of war grows the known cluster (e.g. after a System Scan); re-arm the
@@ -365,7 +364,7 @@ export function useStarMapViewport({
 
   // ── ResizeObserver: measure container + initial centering ───────────────
   useEffect(() => {
-    const el = containerRef.current;
+    const el = containerEl.current;
     if (!el) return;
     const ro = new ResizeObserver((entries) => {
       const entry = entries[0];
@@ -432,7 +431,6 @@ export function useStarMapViewport({
     revealNode,
     zoomBy,
     zoomTo,
-    handleWheel,
     ...gestures,
   };
 }
