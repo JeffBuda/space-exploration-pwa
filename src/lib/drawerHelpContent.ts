@@ -60,10 +60,10 @@ export const TAB_STARBOT_HELP: ScreenHelpContent = {
 export const TAB_PROBES_HELP = screenHelpEntry(
   'tab-probes',
   'Probes',
-  'Launch Recon Probes and follow every probe you have sent out. Each one is named after an explorer.',
+  'Launch recon craft and follow every one you have sent out. Each is named after an explorer.',
   [
-    'Launch: Pick a probe class and a compass heading; a dot marks the headings that have a lane to fly.',
-    'Follow a Probe: Open a probe to read its log, see what it found and jump to it on the star map.',
+    'Launch: Pick a class and a compass heading; a dot marks the headings that have a lane to fly.',
+    'Follow One: Open a row to read its log, see what it found and jump to it on the star map.',
     'Lost Contact: A probe that runs out of range stays in the list, with its route and findings.',
   ]
 );

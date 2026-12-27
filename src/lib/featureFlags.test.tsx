@@ -173,6 +173,7 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(getVisibleDrawerTabs(false)).toEqual([
       'cargo',
       'chat',
+      'probes',
       'pybot',
       'log',
       'financials',
@@ -186,6 +187,7 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(getVisibleDrawerTabs(true)).toEqual([
       'cargo',
       'chat',
+      'probes',
       'pybot',
       'log',
       'financials',

@@ -146,6 +146,7 @@ describe('drawer sub-tab help', () => {
   const subTabCases: readonly (readonly [DrawerTabId, ScreenHelpId])[] = [
     ['cargo', 'tab-hold'],
     ['chat', 'tab-starbot'],
+    ['probes', 'tab-probes'],
     ['pybot', 'tab-pybot'],
     ['log', 'tab-log'],
     ['notes', 'tab-notes'],
