@@ -20,9 +20,21 @@ interface MapSize {
   readonly height: number;
 }
 
-/** Transform that puts canvas point `focus` at the horizontal centre / 45% height of the viewport. */
+/** Where the map frames what it centres on: a little above the middle, clear of the sheets that open from below. */
+const FOCAL_HEIGHT_FRACTION = 0.45;
+
+/**
+ * The screen point a centred ship sits on. The zoom controls pivot on it, so zooming never moves
+ * a ship that is centred.
+ */
+export function focalPoint(size: MapSize): MapPoint {
+  return { x: size.width / 2, y: size.height * FOCAL_HEIGHT_FRACTION };
+}
+
+/** Transform that puts canvas point `focus` on the viewport's focal point. */
 export function centerOnPoint(focus: MapPoint, scale: number, size: MapSize): ViewportTransform {
-  return { x: size.width / 2 - focus.x * scale, y: size.height * 0.45 - focus.y * scale, scale };
+  const at = focalPoint(size);
+  return { x: at.x - focus.x * scale, y: at.y - focus.y * scale, scale };
 }
 
 /** True when `current` already sits on `centred` (the transform that would centre the ship), give or take a few px. */

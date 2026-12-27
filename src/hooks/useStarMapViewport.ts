@@ -14,7 +14,7 @@ import { useMapPointerGestures } from '@/hooks/useMapPointerGestures';
 import { useNonPassiveWheel } from '@/hooks/useNonPassiveWheel';
 import { revealOffset } from '@/lib/mapReveal';
 import { MAP_ZOOM_TIER_START } from '@/lib/mapZoomTier';
-import { centerOnPoint, shipFocusStepFor, type ShipFocusStep } from '@/lib/shipFocus';
+import { centerOnPoint, focalPoint, shipFocusStepFor, type ShipFocusStep } from '@/lib/shipFocus';
 import { useKeepShipCentred } from '@/hooks/useKeepShipCentred';
 import { sheetWidthPx } from '@/lib/sheetDock';
 import {
@@ -72,9 +72,9 @@ export interface StarMapViewportApi {
   /** Pan a star out from under the selection sheet that opens over the map's bottom edge. */
   revealNode: (nodeId: string) => void;
   /** Multiply the zoom by `factor` (clamped to min/max) around `anchor` (container px);
-   *  defaults to the centre of the visible map area. */
+   *  defaults to the focal point, where "Center on ship" puts the ship. */
   zoomBy: (factor: number, anchor?: MapPoint) => void;
-  /** Zoom to `scale` (clamped to min/max) around the centre of the visible map area. */
+  /** Zoom to `scale` (clamped to min/max) around the focal point, so a centred ship stays centred. */
   zoomTo: (scale: number) => void;
   /** Pointer down handler — start panning / pinch. */
   handlePointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void;
@@ -317,9 +317,10 @@ export function useStarMapViewport({
 
   const zoomWith = useCallback(
     (nextScale: (scale: number) => number, anchor?: MapPoint) => {
-      const center = { x: visibleSize.width / 2, y: visibleSize.height / 2 };
       setUserMoved(true);
-      setTransform((t) => zoomAround(t, nextScale(t.scale), anchor ?? center, minZoom));
+      setTransform((t) =>
+        zoomAround(t, nextScale(t.scale), anchor ?? focalPoint(visibleSize), minZoom)
+      );
     },
     [visibleSize, minZoom]
   );
