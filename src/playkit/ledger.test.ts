@@ -15,6 +15,7 @@ import type { Intent, Observation, ObservedBody } from './types';
 const INTERNAL = [
   'ABORT_LANDING',
   'DEBUG_MOVE_PLAYER',
+  'DEBUG_NEW_RUN',
   'DEBUG_REMOVE',
   'DEBUG_RESET_MINIGAME_PARAMS',
   'DEBUG_REVEAL',
@@ -115,9 +116,9 @@ describe('INTENT_LEDGER classification', () => {
     expect('ADVANCE_MINING' in INTENT_LEDGER).toBe(false);
   });
 
-  it('classifies all 85 actions', () => {
+  it('classifies all 86 actions', () => {
     expect(ledgerIntents().length + INTERNAL.length).toBe(Object.keys(INTENT_LEDGER).length);
-    expect(Object.keys(INTENT_LEDGER)).toHaveLength(85);
+    expect(Object.keys(INTENT_LEDGER)).toHaveLength(86);
   });
 });
 

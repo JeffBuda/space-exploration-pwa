@@ -1,4 +1,5 @@
 import type { HackCommand } from './copilotHackTypes';
+import type { DebugHostEffect } from './debugShell/hostTypes';
 import type { DebugView } from './debugShell/types';
 
 /** What a chat session keeps for the debug shell: the last result, whole, so `more`, `note` and `copy` need no second run. */
@@ -6,9 +7,10 @@ export interface DebugSessionSlot {
   readonly debugView?: DebugView | null;
 }
 
-/** What a debug step hands the host besides actions: text for the clipboard. */
+/** What a debug step or plan hands the host besides actions: text for the clipboard, or a snapshot job only the host can do. */
 export interface DebugStepOutput {
   readonly copyText?: string;
+  readonly hostEffect?: DebugHostEffect;
 }
 
 /**

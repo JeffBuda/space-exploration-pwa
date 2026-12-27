@@ -175,6 +175,7 @@ export const App = () => {
   };
   const copilot = useCopilotSession(state, dispatch, {
     onOpenPyBotTab: () => openPanel('pybot'),
+    onImportSave: importSave,
   });
   const drawer = buildDrawerControl({
     helpBar,

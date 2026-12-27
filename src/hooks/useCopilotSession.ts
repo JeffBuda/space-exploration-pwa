@@ -22,7 +22,9 @@ import { secureRandomUnit } from '@/lib/secureRandom';
 import { COPILOT_ADVISOR } from '@/starbot';
 import { isDebugLine } from '@/lib/debugLine';
 import { loadDebugShell } from '@/lib/debugShellLoader';
+import { plugInDebugHost } from '@/lib/debugHostSlot';
 import { pluggedDebugShell } from '@/lib/debugShellSlot';
+import { useDebugHost } from './useDebugHost';
 
 const prefsStore = createCopilotPrefsStore();
 
@@ -80,6 +82,8 @@ function newInitialSession(state: GameState): CopilotSession {
 export interface CopilotSessionOptions {
   /** Opens the PyBot drawer tab, for "autopylot edit" (the shell owns the drawer). */
   readonly onOpenPyBotTab?: () => void;
+  /** Replaces the run with a saved one, for "debug snapshot load"; false when the save is not valid. */
+  readonly onImportSave?: (json: string) => boolean;
 }
 
 export function useCopilotSession(
@@ -102,6 +106,13 @@ export function useCopilotSession(
     setCopyFallbackText(null);
     setDraft('');
   }
+
+  const debugHost = useDebugHost({
+    onImportSave: options.onImportSave ?? (() => false),
+    say: (text) => {
+      setSession((current) => appendCopilotReply(current, text, state, Date.now()));
+    },
+  });
 
   useEffect(() => {
     void prefsStore
@@ -160,6 +171,7 @@ export function useCopilotSession(
 
   const runEffect = (step: CopilotStep): void => {
     if (step.copyText !== undefined) copyDebugText(step.copyText);
+    if (step.hostEffect !== undefined) debugHost.run(step.hostEffect, state);
     if (step.effect === null) return;
     if (step.effect === 'copy_transcript') copyTranscript(step.session);
     else if (step.effect === 'open_pybot_tab') options.onOpenPyBotTab?.();
@@ -173,8 +185,9 @@ export function useCopilotSession(
   };
 
   // Effects run inside the tap handler so the clipboard write keeps its user gesture (iOS).
-  const run = (step: CopilotStep): void => {
+  const run = (step: CopilotStep, line: string): void => {
     appendStarbotAuditEntries(step.auditEntries);
+    debugHost.record(line, state, step.actions);
     setSession(step.session);
     if (step.session.confirmations !== session.confirmations) {
       void prefsStore.saveConfirmations(step.session.confirmations).catch(noop);
@@ -185,6 +198,8 @@ export function useCopilotSession(
 
   const send = (text: string): void => {
     const nowMs = Date.now();
+    plugInDebugHost(debugHost.read);
+    if (isDebugLine(text) && !debugHost.isWarm()) void debugHost.warm();
     run(
       submitCopilotInput(
         session,
@@ -194,13 +209,19 @@ export function useCopilotSession(
         secureRandomUnit,
         COPILOT_ADVISOR,
         getLocalTimeContext(new Date(nowMs))
-      )
+      ),
+      text
     );
+  };
+
+  const confirmedLine = (): string => {
+    const command = session.pending?.command;
+    return command?.kind === 'debug' ? command.line : (session.pending?.summary ?? 'confirmed');
   };
 
   // The debug shell is its own chunk; typing "debug" starts the fetch, so this only waits on a very fast send.
   const loadThenSend = (text: string): void => {
-    void loadDebugShell().then((loaded) => {
+    void Promise.all([loadDebugShell(), debugHost.warm()]).then(([loaded]) => {
       if (loaded) send(text);
       else
         setSession((current) => appendCopilotReply(current, DEBUG_LOAD_FAILURE, state, Date.now()));
@@ -214,8 +235,11 @@ export function useCopilotSession(
       if (isDebugLine(text) && pluggedDebugShell() === null) loadThenSend(text);
       else send(text);
     },
-    onConfirm: () => run(confirmPending(session, state, Date.now())),
-    onCancel: () => run(cancelPending(session, state, Date.now())),
+    onConfirm: () => {
+      plugInDebugHost(debugHost.read);
+      run(confirmPending(session, state, Date.now()), confirmedLine());
+    },
+    onCancel: () => run(cancelPending(session, state, Date.now()), 'cancelled'),
     onCopyChatLog: () => {
       if (session.messages.length > 0) copyTranscript(session);
     },
@@ -224,7 +248,10 @@ export function useCopilotSession(
     draft,
     onDraftChange: (value) => {
       setDraft(value);
-      if (isDebugLine(value)) void loadDebugShell();
+      if (isDebugLine(value)) {
+        void loadDebugShell();
+        if (!debugHost.isWarm()) void debugHost.warm();
+      }
     },
     state,
   };

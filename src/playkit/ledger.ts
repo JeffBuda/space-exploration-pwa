@@ -25,6 +25,7 @@ export const INTENT_LEDGER: Record<GameAction['type'], LedgerEntry> = {
   DEBUG_MOVE_PLAYER: 'internal',
   DEBUG_SPAWN: 'internal',
   DEBUG_REMOVE: 'internal',
+  DEBUG_NEW_RUN: 'internal',
   DEBUG_REVEAL: 'internal',
   DEBUG_SKIP_TIME: 'internal',
   DEBUG_SET_MINIGAME_PARAM: 'internal',

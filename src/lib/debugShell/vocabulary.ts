@@ -19,7 +19,15 @@ export type VerbId =
   | 'neighbors'
   | 'check'
   | 'map'
-  | 'reveal';
+  | 'reveal'
+  | 'state'
+  | 'diff'
+  | 'log'
+  | 'audit'
+  | 'snapshot'
+  | 'report'
+  | 'device'
+  | 'seed';
 
 export type StageId =
   | 'head'
@@ -84,6 +92,14 @@ export const VERB_WORDS: Readonly<Record<string, VerbId>> = Object.fromEntries([
   ...wordsFor<VerbId>('check', 'check validate verify'),
   ...wordsFor<VerbId>('map', 'map chart'),
   ...wordsFor<VerbId>('reveal', 'reveal uncover unfog'),
+  ...wordsFor<VerbId>('state', 'state peek'),
+  ...wordsFor<VerbId>('diff', 'diff changes'),
+  ...wordsFor<VerbId>('log', 'log logs'),
+  ...wordsFor<VerbId>('audit', 'audit'),
+  ...wordsFor<VerbId>('snapshot', 'snapshot snapshots snap'),
+  ...wordsFor<VerbId>('report', 'report'),
+  ...wordsFor<VerbId>('device', 'device viewport'),
+  ...wordsFor<VerbId>('seed', 'seed'),
 ]);
 
 /** The verbs that change the game: a typo in one of them is never run, only suggested. */
@@ -93,6 +109,7 @@ export const WRITE_VERBS: ReadonlySet<VerbId> = new Set([
   'set',
   'skip',
   'reveal',
+  'snapshot',
 ]);
 
 /** Words that may come before an export stage: "to note", "new note", "save to clipboard". */

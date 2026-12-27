@@ -16,10 +16,12 @@ import type { DebugCommand } from './copilotDebugTypes';
 import { isDebugCommand } from './copilotDebugPlanner';
 import type { CopilotCommand, CopilotSession } from './copilotTypes';
 import { isDebugLine, pagerLine } from './debugLine';
+import { readDebugHost } from './debugHostSlot';
 import { pluggedDebugShell } from './debugShellSlot';
 
 export { isDebugLine };
 
+const REPORT_CHAT_LINES = 12;
 const NOT_LOADED = 'The debug tools are still loading. Send that line again in a moment.';
 
 /** The line a debug turn runs: a bare "more" or "page 2" while a result is open, or a line that opens with debug. */
@@ -38,6 +40,13 @@ export function debugStepOf(
   return isDebugCommand(command) ? debugShellStep(asked, text, command, state, nowMs) : null;
 }
 
+/** The last lines of the chat, oldest first, as the report shows them. */
+function chatLines(session: CopilotSession): string[] {
+  return session.messages
+    .slice(-REPORT_CHAT_LINES)
+    .map((message) => `${message.role === 'user' ? 'you' : 'starbot'}: ${message.text}`);
+}
+
 export function debugShellStep(
   asked: CopilotSession,
   text: string,
@@ -47,7 +56,13 @@ export function debugShellStep(
 ): CopilotStep {
   const shell = pluggedDebugShell();
   if (shell === null) return idle(say(asked, NOT_LOADED + reminder(asked), state, nowMs));
-  const outcome = shell.run(command.line, { state, view: asked.debugView ?? null, nowMs });
+  const outcome = shell.run(command.line, {
+    state,
+    view: asked.debugView ?? null,
+    nowMs,
+    host: readDebugHost(),
+    chat: chatLines(asked),
+  });
   if (outcome.blocked !== null) {
     return idle(say(asked, outcome.blocked + reminder(asked), state, nowMs));
   }
@@ -69,6 +84,7 @@ export function debugShellStep(
     session: { ...replied, debugView: outcome.view },
     actions: outcome.actions,
     effect: null,
+    ...(outcome.effect === null ? {} : { hostEffect: outcome.effect }),
     ...(outcome.copyText === null ? {} : { copyText: outcome.copyText }),
   };
 }

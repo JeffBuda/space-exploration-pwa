@@ -6,6 +6,7 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { actionPlan, blockedPlan, readOnlyPlan } from './copilotPlanSupport';
 import type { CopilotCommand, CopilotPlan } from './copilotTypes';
 import type { DebugCommand } from './copilotDebugTypes';
+import { readDebugHost } from './debugHostSlot';
 import { pluggedDebugShell } from './debugShellSlot';
 
 export function isDebugCommand(command: CopilotCommand): command is DebugCommand {
@@ -27,7 +28,18 @@ export function planDebugCommand(
     view: null,
     nowMs: nowMs ?? 0,
     confirmed: true,
+    host: readDebugHost(),
   });
   if (outcome.blocked !== null) return blockedPlan(summary, outcome.blocked);
+  if (outcome.effect !== null) {
+    return {
+      summary,
+      blocked: null,
+      actions: [],
+      effect: null,
+      hostEffect: outcome.effect,
+      reply: { text: outcome.text },
+    };
+  }
   return actionPlan(state, summary, outcome.actions, () => ({ text: outcome.text }));
 }

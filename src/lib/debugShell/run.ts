@@ -1,6 +1,7 @@
 /** Running a parsed pipeline against the game: build the source's rows, apply each stage, and collect what the chat must do. */
 import type { GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { checkView } from './checkView';
+import type { DebugHostData } from './hostTypes';
 import { applyFilter } from './filters';
 import { catView, findView, viewOf } from './findRows';
 import { helpText } from './help';
@@ -18,6 +19,8 @@ import {
 } from './removal';
 import { exportText, renderView } from './render';
 import { sourceOf } from './sources';
+import { isToolSource, toolView } from './toolSource';
+import { confirmationFor, isToolWrite, type Confirmation } from './toolWrites';
 import { isoStamp } from './stamp';
 import { reshapeStage } from './stages';
 import { runWrite } from './writes';
@@ -40,6 +43,8 @@ export interface RunInput {
   readonly nowMs: number;
   readonly line: string;
   readonly confirmed?: boolean;
+  readonly host?: DebugHostData | null;
+  readonly chat?: readonly string[];
 }
 
 const NO_VIEW =
@@ -78,6 +83,14 @@ function startView(
   input: RunInput,
   stages: readonly DebugStage[]
 ): Parsed<DebugView | null> {
+  if (isToolSource(source)) {
+    return toolView(source, {
+      state: input.state,
+      host: input.host ?? null,
+      chat: input.chat ?? [],
+      line: input.line,
+    });
+  }
   switch (source.kind) {
     case 'help':
       return { ok: true, value: null };
@@ -204,6 +217,7 @@ const outcomeOf = (
   copyText: null,
   blocked: null,
   confirm: null,
+  effect: null,
   ...more,
 });
 
@@ -224,6 +238,14 @@ function removalOutcome(plan: RemovalPlan, input: RunInput, view: DebugView | nu
       confirm: { line: removalLine(plan), summary },
     }
   );
+}
+
+const ASKS_ALONE =
+  'That line asks before it changes anything, so it has to be the only step. Run the other steps in their own line.';
+
+/** A line that replaces the run or a snapshot: say what it does and wait for a yes. */
+function askOutcome(ask: Confirmation, input: RunInput): DebugOutcome {
+  return outcomeOf(`${ask.summary}. Say yes to go ahead.`, input.view, { confirm: ask });
 }
 
 function removalOfWrite(write: WriteCommand, state: GameState): Parsed<RemovalPlan> | null {
@@ -268,7 +290,13 @@ function runWriteSource(
       : failed(removal.error, input.view);
   }
   if (write.cmd === 'remove' || write.cmd === 'removeIds') return failed(NO_VIEW, input.view);
-  const made = runWrite(write, input.state, input.line);
+  const ask =
+    isToolWrite(write) && input.confirmed !== true
+      ? confirmationFor(write, input.host ?? null)
+      : null;
+  if (ask !== null)
+    return stages.length > 0 ? failed(ASKS_ALONE, input.view) : askOutcome(ask, input);
+  const made = runWrite(write, input.state, input.line, input.host ?? null);
   if (!made.ok) return failed(made.error, input.view);
   return continueAfter(made.value, stages, corrections, input);
 }
@@ -285,7 +313,7 @@ function continueAfter(
           `${made.text}\nThere is no result to carry on with. Nothing was changed.`,
           input.view
         )
-      : outcomeOf(made.text, input.view, { actions: made.actions });
+      : outcomeOf(made.text, input.view, { actions: made.actions, effect: made.effect ?? null });
   }
   const work: Work = {
     ...workOf(made.view, input),

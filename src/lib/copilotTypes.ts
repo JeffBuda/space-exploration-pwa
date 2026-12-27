@@ -283,7 +283,7 @@ export type CopilotEffect = 'copy_transcript' | 'download_transcript' | 'open_py
  * the player confirms; `actions` are the engine actions dispatched on confirm;
  * `blocked` is deterministic guidance when the command cannot run right now.
  */
-export interface CopilotPlan {
+export interface CopilotPlan extends DebugStepOutput {
   readonly summary: string;
   readonly blocked: string | null;
   readonly actions: readonly GameAction[];

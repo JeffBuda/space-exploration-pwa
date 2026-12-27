@@ -24,6 +24,14 @@ import { questionReply } from './copilotSpeechReplies';
 import type { ParsedCopilotProposal } from './shipCopilotParser';
 import type { CopilotCommand, CopilotPlan, CopilotSession } from './copilotTypes';
 
+/** What the host does once a plan is confirmed: its actions and its effects. */
+export function planOutputs(
+  plan: CopilotPlan
+): Pick<CopilotStep, 'actions' | 'effect' | 'hostEffect'> {
+  const { actions, effect, hostEffect } = plan;
+  return { actions, effect, ...(hostEffect === undefined ? {} : { hostEffect }) };
+}
+
 function withoutOptions(session: CopilotSession): CopilotSession {
   return { ...session, context: forgetOptions(session.context) };
 }

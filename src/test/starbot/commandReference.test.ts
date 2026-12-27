@@ -17,10 +17,27 @@ import { parseCopilotCommand } from '@/lib/shipCopilotParser';
 import { REFERENCE_ENTRIES, UNSUPPORTED_PHRASES } from '@/starbot/reference/commandReference';
 import type { ReferenceEntry } from '@/starbot/reference/referenceTypes';
 import '@/test/plugDebugShell';
+import { plugInDebugHost } from '@/lib/debugHostSlot';
+import { fakeHost } from '@/test/debugShellFixtures';
 import { REFERENCE_STATES } from './referenceStates';
 import { renderCommandReference } from './renderCommandReference';
 
 const NOW_MS = new Date(2026, 11, 11, 15, 5).getTime();
+
+plugInDebugHost(() =>
+  fakeHost({
+    snapshots: [
+      {
+        name: 'before',
+        savedAtMs: NOW_MS,
+        seed: 'abc',
+        elapsedSeconds: 60,
+        credits: 5,
+        bytes: 2048,
+      },
+    ],
+  })
+);
 const FIXED_DRAW = (): number => 0.5;
 const DOC_PATH = fileURLToPath(new URL('../../../docs/starbot/COMMANDS.md', import.meta.url));
 
