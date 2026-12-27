@@ -3,6 +3,8 @@ import { CircleHelp } from 'lucide-react';
 import { HudPillButton } from '@/components/elements/HudPillButton';
 import type { ScreenHelpContent } from '@/lib/screenHelpContent';
 import { HelpDialog, type HelpTutorialAck } from './HelpDialog';
+import { MapBadgeKey } from '@/components/map/MapBadgeKey';
+import { MAP_BADGE_ORDER } from '@/lib/mapBadges';
 import { StarBotCommandExamples } from './StarBotCommandExamples';
 
 /** Tutorial mode for the screen help: which screens the player has marked understood. */
@@ -46,6 +48,16 @@ function NextStepLine({ step }: { step: string }) {
   );
 }
 
+/** What each chip on a star means; static, so the Help path needs no map state. */
+function BadgeLegend() {
+  return (
+    <div className="space-y-1.5">
+      <h3 className="text-xs font-semibold text-secondary-foreground">Map badges</h3>
+      <MapBadgeKey kinds={MAP_BADGE_ORDER} />
+    </div>
+  );
+}
+
 /**
  * The scrolling part of the dialog: the summary, the next steps and, for the StarBot sub-tab,
  * every StarBot command example. The footer sits outside it so it stays in view.
@@ -62,6 +74,7 @@ function HelpBody({ content }: { content: ScreenHelpContent }) {
           ))}
         </ul>
       </section>
+      {content.badgeLegend ? <BadgeLegend /> : null}
       {content.commandExamples ? <StarBotCommandExamples /> : null}
     </div>
   );

@@ -44,6 +44,8 @@ export interface ScreenHelpContent {
   readonly nextSteps: readonly string[];
   /** Lists every StarBot command example below the summary (the Comms tab). */
   readonly commandExamples?: boolean;
+  /** Lists the map badge key (what each chip on a star means) under the next steps. */
+  readonly badgeLegend?: boolean;
 }
 
 export function screenHelpEntry(

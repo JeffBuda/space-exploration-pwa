@@ -2,7 +2,7 @@ import type { RouteEdge, RouteSummary, StarNode } from '@/engine/mapTypes';
 import type { RouteSheetView } from '@/lib/routeSheetView';
 import type { HubDockActionsProps } from '@/components/map/HubDockActions';
 import type { DueDeliveries } from '@/lib/contractView';
-import type { CelestialBody } from '@/lib/game';
+import type { SelectionDescriber } from '@/lib/selectionSheetView';
 import { noop } from '@/lib/noop';
 
 const node = (id: string, name: string, x: number, y: number, over: Partial<StarNode> = {}) => ({
@@ -78,20 +78,46 @@ export const STAGE_ROUTE_SHEET: RouteSheetView = {
   blockedReason: null,
 };
 
-export const STAGE_BODY: CelestialBody = {
-  id: 'sol-earth',
-  name: 'Earth',
-  type: 'planet',
-  scanned: false,
-  minableElements: [],
-  parentBodyId: null,
-};
+/** The hub dock's actions with nothing due; spread `dueDeliveries` in. */
+export const STAGE_HUB_DOCK: HubDockActionsProps = { onOpenSpaceport: noop };
 
-/** The hub dock's actions with nothing picked or due; spread `selectedBody` or `dueDeliveries` in. */
-export const STAGE_HUB_DOCK: HubDockActionsProps = {
-  onGoToBody: noop,
-  onClearSelection: noop,
-  onOpenSpaceport: noop,
+/** What a pick offers in stories: Chart course on a star, Scan on a body; no game behind it. */
+export const describeStageSelection: SelectionDescriber = (selection, { preview }) => {
+  const star = STAGE_NODES[selection.systemId];
+  const isBody = selection.kind === 'body';
+  return {
+    id: isBody ? `body:${selection.bodyId}` : `system:${selection.systemId}`,
+    title: isBody ? 'Earth' : star.name,
+    subtitle: isBody ? 'Planet' : 'Star system · Discovered',
+    badges: isBody
+      ? [{ label: 'Unscanned', tone: 'neutral' }]
+      : star.isFrontier
+        ? [{ label: 'Frontier', tone: 'caution' }]
+        : [],
+    ...(preview
+      ? {}
+      : {
+          action: isBody
+            ? { label: 'Scan Earth', icon: 'scan', onPress: noop }
+            : {
+                label: 'Chart course',
+                ariaLabel: `Chart course to ${star.name}`,
+                icon: 'route',
+                onPress: noop,
+              },
+        }),
+    details: isBody
+      ? { kind: 'body', scanned: false, elements: [] }
+      : {
+          kind: 'system',
+          facts: [
+            { label: 'Status', value: 'Discovered' },
+            { label: 'Spaceport', value: star.hasSpaceport ? 'Active Port' : 'None' },
+            { label: 'Bodies', value: String(star.bodyCount) },
+          ],
+          badges: [],
+        },
+  };
 };
 
 /** Two contracts that can be handed in where the ship is: the dock's "Deliver 2" cue. */

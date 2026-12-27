@@ -3,12 +3,7 @@ import { createPortal } from 'react-dom';
 import { computeTransitPose } from '@/engine/routeEngine';
 import { useMapTapHandlers } from '@/hooks/useMapTapHandlers';
 import { useStarMapViewport } from '@/hooks/useStarMapViewport';
-import type {
-  ActiveTransitVisual,
-  MapInteractionMode,
-  RouteEdge,
-  StarNode,
-} from '@/engine/mapTypes';
+import type { ActiveTransitVisual, RouteEdge, StarNode } from '@/engine/mapTypes';
 import type { ProbeMarkerView } from '@/lib/probeView';
 import { StarMapScene } from './StarMapScene';
 import type { TransitReadoutView } from './TransitReadout';
@@ -33,7 +28,7 @@ export interface StarMapCanvasProps {
   /** Where the planned course starts: the destination of the leg in flight, else the ship's system. */
   routeAnchorId: string;
   activeRoute: string[];
-  mode: MapInteractionMode;
+  /** The star the player picked: it is ringed on the map. */
   inspectedNodeId: string | null;
   activeTransit?: ActiveTransitVisual | null;
   /** Lanes the player knows are pirated (earned intel only); drawn red-dashed. */
@@ -50,28 +45,25 @@ export interface StarMapCanvasProps {
   focusPath?: MapFocusPath | null;
   /** AutoPylot is flying or holding: the camera follows the ship. */
   autopylotFollowing?: boolean;
-  onModeChange: (mode: MapInteractionMode) => void;
-  onEditModeNodeTap: (nodeId: string) => void;
-  onInfoModeNodeTap: (nodeId: string) => void;
+  /** A star was tapped: the owner selects it (and, at the ship's own system, the map frames it first). */
+  onNodeTap: (nodeId: string) => void;
   /** The ship's own system: framed at the deep tier on arrival and when its star is tapped. */
   frameSystemId?: string | null;
   /** Body the player picked for details; its ring lights up and the rest dim. */
   selectedBodyId?: string | null;
+  /** Drawn at the bottom of the map column, left of the rail: the selection sheet. */
+  sheet?: ReactNode;
   /** A tap on empty space (not a star, body or control). */
   onBackgroundTap?: () => void;
   /** Mount point and builder for tier-dependent controls (the hub's actions). */
   dock?: MapDockSlot;
-  /** A body or moon was tapped (inspect-first; never changes the game). */
+  /** A body or moon was tapped (selects it; never changes the game). */
   onBodyTap?: (systemId: string, bodyId: string) => void;
-  /** Deep zoom: a Spaceport was tapped (inspect-first). */
+  /** Deep zoom: a Spaceport was tapped (selects its system). */
   onPortTap?: (systemId: string) => void;
-  /** A blocking sheet holds the ship: the Edit / View switch is disabled. */
-  locked?: boolean;
   /** Bottom region (CSS px) occluded by an overlay such as a bottom drawer.
    *  Auto-fit centers content in the visible area above the inset. Default 0. */
   insetBottomPx?: number;
-  /** Hides the Plan/Info switch: the map only pans, zooms and inspects (e.g. while warping). */
-  readOnly?: boolean;
   /** Desktop: one interaction for every star and a top bar (zoom buttons, "Show whole chart"). Off, the controls are the side rail. */
   unifiedInteraction?: boolean;
   /** Pointer or keyboard focus entered (id) or left (null) a star. */
@@ -86,6 +78,11 @@ export interface StarMapCanvasProps {
   transitReadout?: TransitReadoutView;
 }
 
+/** Only a phone's bottom sheet can cover a star; the desktop card floats clear of the stars it names. */
+function revealUnderSheet(unified: boolean | undefined, reveal: (nodeId: string) => void) {
+  return unified === true ? undefined : reveal;
+}
+
 function DockPortal({ dock, tier }: { dock?: MapDockSlot; tier: MapZoomTier }) {
   return dock?.target ? createPortal(dock.render(tier), dock.target) : null;
 }
@@ -98,7 +95,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     currentLocationId,
     routeAnchorId,
     activeRoute,
-    mode,
     inspectedNodeId,
     activeTransit = null,
     probeMarkers = [],
@@ -106,8 +102,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     nodeTags,
     detail,
     autopylotFollowing = false,
-    onEditModeNodeTap,
-    onInfoModeNodeTap,
+    onNodeTap,
     onBodyTap,
     onPortTap,
     frameSystemId,
@@ -137,6 +132,7 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     fitChart,
     minZoom,
     focusSystem,
+    revealNode,
     shouldIgnoreTap,
     showLabels,
     transform,
@@ -155,13 +151,12 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
 
   const { handleNodeTap, handleBodyTap, handlePortTap, handleViewportPointerUp } =
     useMapTapHandlers({
-      mode,
       frameSystemId,
       focusSystem,
+      revealNode: revealUnderSheet(props.unifiedInteraction, revealNode),
       shouldIgnoreTap,
       handlePointerUp,
-      onInfoModeNodeTap,
-      onEditModeNodeTap,
+      onNodeTap,
       onBodyTap,
       onPortTap,
       onBackgroundTap,
@@ -233,6 +228,9 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
           <CanvasOverlay belowFloatingControls={floatingControls === true}>
             {props.overlay}
           </CanvasOverlay>
+          {props.sheet ? (
+            <div className="absolute inset-x-0 bottom-0 z-30">{props.sheet}</div>
+          ) : null}
         </div>
         <MapCanvasRail {...controls} />
       </div>

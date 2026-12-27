@@ -65,18 +65,15 @@ const SPACEPORT_WELCOME_HELP = screenHelpEntry(
   ]
 );
 
-const STAR_SYSTEM_HUB_HELP = screenHelpEntry(
-  'star-system-hub',
-  'Star Map',
-  'Plot routes and read the galaxy.',
-  [
-    'Edit or View: Pencil: tap a star to add a hop. i: tap to read; route stays put.',
+const STAR_SYSTEM_HUB_HELP: ScreenHelpContent = {
+  ...screenHelpEntry('star-system-hub', 'Star Map', 'Plot routes and read the galaxy.', [
+    "Select: Tap a star, or a planet in your own system. The sheet's button commits: chart a course, scan, or go there.",
     'Center and Orbit: Re-center on your ship, or frame your system.',
     'Zoom: Slide the bar. Below 0.75x names and lane lengths fade. Scanned systems show orbits at 1.5x; moons and spaceport stock at 3.5x.',
-    'Select a Body: In your own system, tap a planet, or a moon at 3.5x, then Scan or Go to it.',
-    'Elsewhere: Tap a body to read its telemetry.',
-  ]
-);
+    'Badges: Chips on a star mark what is there; the key is below.',
+  ]),
+  badgeLegend: true,
+};
 
 const SPACEPORT_MARKET_HELP = screenHelpEntry(
   'spaceport-market',
@@ -111,16 +108,19 @@ const SPACEPORT_BANK_HELP = screenHelpEntry(
   ]
 );
 
-const IN_TRANSIT_HELP = screenHelpEntry(
-  'in-transit',
-  'Star Travel',
-  "You're in warp transit between star systems, watching your jump timer count down toward your next stop.",
-  [
-    'Speed Up Your Jump: Tap the thruster boost button rapidly to accelerate your countdown, or wait while progress continues even when the app is closed.',
-    "Arrive at Your Destination: When the timer reaches zero, you'll drop into the next star system (or straight into its Spaceport if it has one).",
-    'Survive a Pirate Ambush: Raiders may occasionally intercept you mid-jump — tapping fast lets you evade them with your cargo intact.',
-  ]
-);
+const IN_TRANSIT_HELP: ScreenHelpContent = {
+  ...screenHelpEntry(
+    'in-transit',
+    'Star Travel',
+    "You're in warp transit between star systems, watching your jump timer count down toward your next stop.",
+    [
+      'Speed Up Your Jump: Tap the thruster boost button rapidly to accelerate your countdown, or wait while progress continues even when the app is closed.',
+      "Arrive at Your Destination: When the timer reaches zero, you'll drop into the next star system (or straight into its Spaceport if it has one).",
+      'Survive a Pirate Ambush: Raiders may occasionally intercept you mid-jump — tapping fast lets you evade them with your cargo intact.',
+    ]
+  ),
+  badgeLegend: true,
+};
 
 const ORBITING_BODY_HELP = screenHelpEntry(
   'orbiting-body',

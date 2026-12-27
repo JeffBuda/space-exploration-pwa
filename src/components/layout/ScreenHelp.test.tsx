@@ -198,3 +198,28 @@ describe('ScreenHelpButton on the StarBot sub-tab', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('ScreenHelpButton badge legend', () => {
+  it('lists every map badge on the Star Map guidance, without any map state', async () => {
+    render(<Harness content={SCREEN_HELP_CONTENT['star-system-hub']} title="Star Map" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    const key = within(screen.getByRole('dialog', { name: 'Star Map' })).getByTestId(
+      'map-badge-key'
+    );
+    for (const label of ['Delivery due', 'Mining colony', 'Hacked bot', 'Freighter to breach']) {
+      expect(within(key).getByText(label)).toBeInTheDocument();
+    }
+  });
+
+  it('shows the legend on Star Travel too, and not on a screen without badges', async () => {
+    const { unmount } = render(
+      <Harness content={SCREEN_HELP_CONTENT['in-transit']} title="Star Travel" />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    expect(screen.getByTestId('map-badge-key')).toBeInTheDocument();
+    unmount();
+    render(<Harness content={SCREEN_HELP_CONTENT['spaceport-market']} title="Market" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }));
+    expect(screen.queryByTestId('map-badge-key')).not.toBeInTheDocument();
+  });
+});

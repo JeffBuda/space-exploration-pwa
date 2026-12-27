@@ -1,4 +1,3 @@
-import type { MapInteractionMode } from '@/engine/mapTypes';
 import type { ShipFocusStep } from '@/lib/shipFocus';
 import { MapControlsBar } from './MapControlsBar';
 import { MapSideRail } from './MapSideRail';
@@ -8,11 +7,6 @@ export interface MapCanvasControlsProps {
   unifiedInteraction?: boolean;
   /** Zoom and ship button float over the map instead (read-only maps). */
   floatingControls?: boolean;
-  /** Hides the Edit / View switch. */
-  readOnly?: boolean;
-  mode: MapInteractionMode;
-  onModeChange: (mode: MapInteractionMode) => void;
-  locked?: boolean;
   sheetDocked?: boolean;
   scale: number;
   minScale: number;
@@ -49,9 +43,6 @@ export function MapCanvasRail(props: MapCanvasControlsProps) {
   if (!usesSideRail(props)) return null;
   return (
     <MapSideRail
-      mode={props.readOnly ? undefined : props.mode}
-      onModeChange={props.onModeChange}
-      locked={props.locked}
       shipFocusStep={props.shipFocusStep}
       onFocusShip={props.onFocusShip}
       scale={props.scale}

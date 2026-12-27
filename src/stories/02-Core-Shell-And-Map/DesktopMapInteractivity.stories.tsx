@@ -4,6 +4,7 @@ import { PhaseSheet } from '@/components/layout/PhaseSheet';
 import { SpaceportJobBoardScreen } from '@/components/contracts/SpaceportJobBoardScreen';
 import { MiningActionDock } from '@/components/screens/MiningScreen';
 import { MapStage } from '@/components/map/MapStage';
+import { useMapSelection } from '@/hooks/useMapSelection';
 import { buildFocusPath } from '@/app/contractFocusView';
 import { buildJobBoard } from '@/app/contractBoardView';
 import { buildMapStageData } from '@/app/mapStageView';
@@ -58,6 +59,7 @@ interface RouteDemoProps {
 /** The Job Board beside the live map: every Route button drives the same highlight the app draws. */
 function JobBoardRouteDemo({ initialDestination, withActive = false }: RouteDemoProps) {
   const [picked, setPicked] = useState<string | null>(initialDestination);
+  const selection = useMapSelection('SPACEPORT_JOB_BOARD');
   const state: GameState = { ...LATE, activeContracts: withActive ? [HELD] : [] };
   const { nodes, edges } = buildKnownMapView(state);
   const summary = computeRouteSummary(nodes, edges, routeAnchorId(state), [], state.currentEnergy);
@@ -71,6 +73,7 @@ function JobBoardRouteDemo({ initialDestination, withActive = false }: RouteDemo
     <Frame>
       <MapStage
         {...buildMapStageData(state, nodes, edges, summary)}
+        selection={selection}
         focusPath={focusPath}
         covered
         onEditModeNodeTap={noop}
@@ -124,7 +127,7 @@ export const MiningMapStaysLive: Story = {
     docs: {
       description: {
         story:
-          'On the desktop deck a locked sheet (mining, ambush, colony build) no longer dims or inerts the map: zoom, Edit / View, node peeks and pan all work beside it. Drag the map in any direction: the pan has no limit. Engage Warp stays locked until Take Off.',
+          'On the desktop deck a locked sheet (mining, ambush, colony build) no longer dims or inerts the map: zoom, star cards and pan all work beside it. Drag the map in any direction: the pan has no limit. Engage Warp stays locked until Take Off.',
       },
     },
   },
@@ -134,7 +137,7 @@ export const PortsAndPlainStars: Story = {
   name: '02 Spaceports are diamonds',
   render: () => (
     <Frame>
-      <DemoMapStage currentLocationId="vega" routeAnchorId="vega" defaultMode="info" />
+      <DemoMapStage currentLocationId="vega" routeAnchorId="vega" />
     </Frame>
   ),
   parameters: {

@@ -29,6 +29,19 @@ describe('SCREEN_HELP_CONTENT', () => {
     }
   });
 
+  it('shows the badge key on the map screens only', () => {
+    const withLegend = Object.values(SCREEN_HELP_CONTENT)
+      .filter((entry) => entry.badgeLegend === true)
+      .map((entry) => entry.id);
+    expect(withLegend).toEqual(['star-system-hub', 'in-transit']);
+  });
+
+  it('describes tap-to-select on the Star Map, with no Edit or View mode', () => {
+    const copy = SCREEN_HELP_CONTENT['star-system-hub'].nextSteps.join(' ');
+    expect(copy).toMatch(/Tap a star/);
+    expect(copy).not.toMatch(/Edit or View/);
+  });
+
   it('never repeats the screen title inside the body copy', () => {
     for (const entry of Object.values(SCREEN_HELP_CONTENT)) {
       if (entry.id === 'fallback') continue;

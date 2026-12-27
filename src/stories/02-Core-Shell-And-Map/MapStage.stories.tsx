@@ -54,24 +54,27 @@ export const _01_LiveMap: Story = {
     docs: {
       description: {
         story:
-          'The Star Map is the screen. Edit and Inspect are an explicit toggle; the route peek under the map keeps the planned course whichever mode is on.',
+          'The Star Map is the screen. Tap a star to select it; the selection sheet’s button commits. The route peek under the map keeps the planned course meanwhile.',
       },
     },
   },
 };
 
-export const _02_InspectPeek: Story = {
-  name: '02_InspectPeek',
+export const _02_StarSelected: Story = {
+  name: '02_StarSelected',
   render: () => (
     <Frame>
-      <DemoMapStage activeRoute={['proxima']} defaultMode="info" defaultInspectedId="vega" />
+      <DemoMapStage
+        activeRoute={['proxima']}
+        initialSelection={{ kind: 'system', systemId: 'vega' }}
+      />
     </Frame>
   ),
   parameters: {
     docs: {
       description: {
         story:
-          'Inspect mode: a tap reads a star’s telemetry (Frontier only on stars away from the ship) and never touches the planned route.',
+          'A star is selected: its sheet shows the chips (Frontier only on stars away from the ship) and the one button that commits it. Nothing touches the planned route until it is pressed.',
       },
     },
   },

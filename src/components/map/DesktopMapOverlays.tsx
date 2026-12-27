@@ -1,47 +1,35 @@
-import { NodePeek, type NodePeekActions } from '@/components/map/NodePeek';
-import type { StarNode } from '@/engine/mapTypes';
-import type { MapBadges } from '@/lib/mapBadges';
-import { lookup } from '@/lib/records';
+import type { SelectionSheetView } from '@/lib/selectionSheetView';
+import { noop } from '@/lib/noop';
 import { cn } from '@/lib/utils';
+import { MapSelectionSheet } from './MapSelectionSheet';
 
 export interface DesktopMapOverlaysProps {
-  currentLocationId: string;
   /** The star under the pointer or keyboard focus: a read-only preview that never takes a click. */
-  hoveredNode: StarNode | null;
-  /** The star the last click pinned; it stays until closed or another star is clicked. */
-  pinnedNode: StarNode | null;
-  nodePeek?: NodePeekActions;
-  nodeBadges?: MapBadges;
-  onClosePeek: () => void;
+  preview: SelectionSheetView | null;
+  /** What the last click picked; it stays until closed or something else is picked. */
+  pinned: SelectionSheetView | null;
+  onClose: () => void;
 }
 
 /**
- * The desktop telemetry card at the bottom left of the Star Map: the hovered star as a preview,
- * else the pinned one. It floats over the map so a hover never resizes it, and it leaves the right
- * edge to the docked phase sheet.
+ * The desktop card at the bottom left of the Star Map: the hovered star as a preview, else the
+ * picked one. It floats over the map so a hover never resizes it, and it leaves the right edge to
+ * the docked phase sheet.
  */
-export function DesktopMapOverlays(props: DesktopMapOverlaysProps) {
-  const { hoveredNode, pinnedNode, nodePeek } = props;
-  const preview = hoveredNode !== null && hoveredNode.id !== pinnedNode?.id;
-  const shown = preview ? hoveredNode : pinnedNode;
+export function DesktopMapOverlays({ preview, pinned, onClose }: DesktopMapOverlaysProps) {
+  const previewing = preview !== null && preview.id !== pinned?.id;
+  const shown = previewing ? preview : pinned;
   if (!shown) return null;
   return (
     <div
       data-testid="map-inspector"
-      data-preview={preview || undefined}
+      data-preview={previewing || undefined}
       className={cn(
         'absolute bottom-2 left-2 z-10 w-[min(26rem,calc(100%-1rem))]',
-        preview && 'pointer-events-none'
+        previewing && 'pointer-events-none'
       )}
     >
-      <NodePeek
-        node={shown}
-        mode="edit_route"
-        isCurrent={shown.id === props.currentLocationId}
-        badges={props.nodeBadges ? lookup(props.nodeBadges, shown.id) : undefined}
-        actions={preview ? undefined : nodePeek}
-        onClose={props.onClosePeek}
-      />
+      <MapSelectionSheet view={shown} placement="card" onClose={previewing ? noop : onClose} />
     </div>
   );
 }

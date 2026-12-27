@@ -98,6 +98,13 @@ function renderPhase(phase: GamePhase, overrides: Partial<GameState> = {}): Game
 const hud = () => screen.getByTestId('top-hud-bar');
 const dock = () => screen.getByTestId('screen-action-dock');
 const dockButton = (name: string | RegExp) => within(dock()).getByRole('button', { name });
+const bodySheet = (name: string) => screen.queryByRole('region', { name: `${name} details` });
+/** Opens the body's sheet to its expanded detent and returns it. */
+async function openDetails(name: string) {
+  const sheet = screen.getByRole('region', { name: `${name} details` });
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Show details' }));
+  return screen.getByRole('region', { name: `${name} details` });
+}
 /** A minigame stage is chromeless: its CTA stack is the stage's own dock, not the shell's. */
 const stageDock = () => screen.getByTestId('fullscreen-stage-dock');
 const stageButton = (name: string | RegExp) => within(stageDock()).getByRole('button', { name });
@@ -171,11 +178,12 @@ describe('STAR_SYSTEM_HUB', () => {
     expect(within(dock()).queryByRole('button', { name: /Spaceport/ })).not.toBeInTheDocument();
   });
 
-  it('deselects the picked body from its card', async () => {
+  it('closes the picked body’s sheet from its Close button', async () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     await userEvent.click(screen.getByRole('button', { name: `Inspect ${SOL_BODY.name}` }));
-    await userEvent.click(dockButton(`Deselect ${SOL_BODY.name}`));
-    expect(within(dock()).queryByTestId('body-info-card')).not.toBeInTheDocument();
+    expect(bodySheet(SOL_BODY.name)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: `Close ${SOL_BODY.name}` }));
+    expect(bodySheet(SOL_BODY.name)).not.toBeInTheDocument();
   });
 
   it('at an unscanned system the hub dock offers Scan System as primary and dispatches the scan', async () => {
@@ -231,16 +239,20 @@ describe('STAR_SYSTEM_HUB', () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     await userEvent.click(screen.getByRole('button', { name: `Inspect ${mineableBody.name}` }));
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SELECT_BODY' }));
-    const card = within(dock()).getByTestId('body-info-card');
-    expect(card).toHaveTextContent(mineableBody.name);
-    const go = dockButton(`Scan ${mineableBody.name}`);
+    const sheet = within(screen.getByRole('region', { name: `${mineableBody.name} details` }));
+    const go = sheet.getByRole('button', { name: `Scan ${mineableBody.name}` });
     expect(go.className).toContain('bg-primary');
     expect(dockButton(/Back to Spaceport/).className).toContain('bg-secondary');
+    const dockPrimaries = within(dock())
+      .getAllByRole('button')
+      .filter((b) => b.className.includes('bg-primary'));
+    expect(dockPrimaries).toEqual([]);
     await userEvent.click(go);
     expect(dispatch).toHaveBeenCalledWith({
       type: 'START_OR_ADVANCE_SCAN',
       payload: { bodyId: mineableBody.id },
     });
+    expect(bodySheet(mineableBody.name)).not.toBeInTheDocument();
   });
 
   it('hides the minable resources until the body is scanned', async () => {
@@ -249,10 +261,11 @@ describe('STAR_SYSTEM_HUB', () => {
       scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
     });
     await userEvent.click(screen.getByRole('button', { name: `Inspect ${mineableBody.name}` }));
-    const card = within(dock()).getByTestId('body-info-card');
-    expect(card).toHaveTextContent('Unscanned');
-    expect(card).not.toHaveTextContent('Resources');
-    for (const symbol of mineableBody.minableElements) expect(card).not.toHaveTextContent(symbol);
+    const sheet = await openDetails(mineableBody.name);
+    expect(sheet).toHaveTextContent('Unscanned');
+    expect(sheet).toHaveTextContent('Scan to reveal its elements');
+    expect(sheet).not.toHaveTextContent('Resources');
+    for (const symbol of mineableBody.minableElements) expect(sheet).not.toHaveTextContent(symbol);
   });
 
   it('shows the full resource list for a scanned body', async () => {
@@ -261,12 +274,12 @@ describe('STAR_SYSTEM_HUB', () => {
       scannedSystemIds: [...BASE.scannedSystemIds, 'sol'],
     });
     await userEvent.click(screen.getByRole('button', { name: `Inspect ${mineableBody.name}` }));
-    const card = within(dock()).getByTestId('body-info-card');
-    expect(card).toHaveTextContent('Resources');
-    for (const symbol of mineableBody.minableElements) expect(card).toHaveTextContent(symbol);
+    const sheet = await openDetails(mineableBody.name);
+    expect(sheet).toHaveTextContent('Resources');
+    for (const symbol of mineableBody.minableElements) expect(sheet).toHaveTextContent(symbol);
   });
 
-  it('tapping the ship’s own system in Edit zooms to its orbits and plots nothing', async () => {
+  it('tapping the ship’s own system zooms to its orbits, selects it and plots nothing', async () => {
     renderPhase('STAR_SYSTEM_HUB', { scannedSystemIds: [...BASE.scannedSystemIds, 'sol'] });
     for (let i = 0; i < 60; i++) {
       if (screen.getByTestId('star-map-canvas').dataset.zoomTier === 'nav') break;
@@ -276,6 +289,7 @@ describe('STAR_SYSTEM_HUB', () => {
       within(screen.getByTestId('star-map-canvas')).getByLabelText('Sol (Current Location)')
     );
     expect(screen.getByTestId('star-map-canvas')).toHaveAttribute('data-zoom-tier', 'deep');
+    expect(screen.getByRole('region', { name: /Sol details/i })).toHaveTextContent('You are here');
     expect(dispatch.mock.calls.filter(([action]) => action.type !== 'TICK')).toEqual([]);
   });
 });

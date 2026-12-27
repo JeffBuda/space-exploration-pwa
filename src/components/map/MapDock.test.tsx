@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RouteSummary } from '@/engine/mapTypes';
-import type { CelestialBody } from '@/lib/game';
 import { MapDock, type MapDockProps } from './MapDock';
 import type { DueDeliveries } from '@/lib/contractView';
 import type { HubDockActionsProps } from './HubDockActions';
@@ -26,20 +25,7 @@ const COURSE: RouteSummary = {
 };
 const NO_COURSE: RouteSummary = { ...COURSE, legs: [], totalEnergyCost: 0, totalDistanceLY: 0 };
 
-const BODY: CelestialBody = {
-  id: 'sol-a1',
-  name: 'Aster I',
-  type: 'planet',
-  scanned: false,
-  minableElements: [],
-  parentBodyId: null,
-};
-
-const HUB = (): HubDockActionsProps => ({
-  onGoToBody: vi.fn(),
-  onClearSelection: vi.fn(),
-  onOpenSpaceport: vi.fn(),
-});
+const HUB = (): HubDockActionsProps => ({ onOpenSpaceport: vi.fn() });
 
 const DUE = (count = 2, payoutCredits = 340): DueDeliveries => ({
   count,
@@ -207,24 +193,17 @@ describe('MapDock at a hub', () => {
     expect(screen.queryByRole('button', { name: /Back to Spaceport/ })).not.toBeInTheDocument();
   });
 
-  it('makes the picked body’s Scan CTA the one primary and demotes Begin Transit', async () => {
-    const hub = { ...HUB(), selectedBody: BODY };
-    renderDock({}, { hub });
-    expect(primaries().map((b) => b.textContent?.trim())).toEqual(['Scan Aster I']);
-    await userEvent.click(screen.getByRole('button', { name: 'Scan Aster I' }));
-    expect(hub.onGoToBody).toHaveBeenCalledWith(BODY);
+  it('demotes Begin Transit while the selection sheet holds the one primary', () => {
+    renderDock({}, { hub: HUB(), selectionHasAction: true });
+    expect(primaries()).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Begin Transit' }).className).toContain(
+      'bg-secondary'
+    );
   });
 
-  it('says Go to once the picked body is scanned', () => {
-    renderDock({}, { hub: { ...HUB(), selectedBody: { ...BODY, scanned: true } } });
-    expect(screen.getByRole('button', { name: 'Go to Aster I' })).toBeInTheDocument();
-  });
-
-  it('clears the pick from the card', async () => {
-    const hub = { ...HUB(), selectedBody: BODY };
-    renderDock({}, { hub });
-    await userEvent.click(screen.getByRole('button', { name: 'Deselect Aster I' }));
-    expect(hub.onClearSelection).toHaveBeenCalledTimes(1);
+  it('keeps Begin Transit primary when the selection has no action', () => {
+    renderDock({}, { hub: HUB(), selectionHasAction: false });
+    expect(primaries().map((b) => b.textContent)).toEqual(['Begin Transit']);
   });
 
   it('shows no delivery cue, tray or toggle while nothing is due', () => {
@@ -259,7 +238,7 @@ describe('MapDock at a hub', () => {
     expect(screen.queryByRole('button', { name: /Back to Spaceport/ })).not.toBeInTheDocument();
   });
 
-  it('renders nothing for the hub with no port, nothing due and nothing picked', () => {
+  it('renders nothing for the hub with no port and nothing due', () => {
     renderDock({}, { hub: { ...HUB(), onOpenSpaceport: undefined } });
     expect(screen.queryByTestId('hub-dock-actions')).not.toBeInTheDocument();
   });
@@ -274,6 +253,14 @@ describe('MapDock at a hub', () => {
     expect(highlighted.map((b) => b.textContent)).toEqual(['Scan Aster I']);
     await userEvent.click(screen.getByRole('button', { name: 'Scan Aster I' }));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the suggested step while the selection sheet holds the primary', () => {
+    renderDock(
+      { summary: NO_COURSE, hasCourse: false },
+      { suggestion: { label: 'Scan Aster I', onPress: vi.fn() }, selectionHasAction: true }
+    );
+    expect(screen.queryByRole('button', { name: 'Scan Aster I' })).not.toBeInTheDocument();
   });
 
   it('drops the suggested step once a course is plotted or the system needs a scan', () => {

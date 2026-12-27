@@ -10,6 +10,7 @@ import type { ContractCardView } from '@/lib/contractSort';
 import type { DrawerState } from '@/components/layout/BottomDrawer';
 import { type ProbesView } from '@/lib/probeView';
 import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
+import type { MapSelectionControl } from '@/hooks/useMapSelection';
 import type { MapSheetsControl } from '@/hooks/useMapSheets';
 import type { ContractFocus } from '@/lib/contractFocus';
 import type { SuggestedAction } from '@/app/suggestedAction';
@@ -78,9 +79,10 @@ export interface HubView {
   probes: ProbesView;
   node: StarNode;
   bodies: readonly CelestialBody[];
-  /** Hub-only preview selection (tap a body on the map for details; Go to … commits). Not game state. */
-  hubBodyId: string | null;
-  onHubBodySelect: (bodyId: string | null) => void;
+  /** What the player picked on the map: tap selects, the selection sheet's button commits. Not game state. */
+  mapSelection: MapSelectionControl;
+  /** The wide layout: a click charts as well as selects, and the pick is a floating card. */
+  desktop: boolean;
   /** Inspect-first sheet state over the map (folded phase sheet). */
   sheets: MapSheetsControl;
   /** The shell's dock mount where the map shows the hub's zoom-dependent actions. */
@@ -111,6 +113,9 @@ export interface TransitView {
   nowMs: number;
   /** The saved run has loaded and no welcome-back notice is up, so tutorial help may open. */
   tutorialReady: boolean;
+  /** What the player picked on the map; the course can be charted from it while underway. */
+  mapSelection: MapSelectionControl;
+  desktop: boolean;
   /** The saved course, anchored at the destination while underway. */
   summary: RouteSummary;
   routeError: string | null;

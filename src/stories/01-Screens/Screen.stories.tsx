@@ -9,7 +9,7 @@ import { resolveHudTitle } from '@/lib/hudTitle';
 import { MapDock } from '@/components/map/MapDock';
 import { noop } from '@/lib/noop';
 import { DemoMapStage } from './mapStageFixture';
-import { STAGE_BODY, STAGE_COURSE, STAGE_HUB_DOCK } from './mapStageData';
+import { STAGE_COURSE, STAGE_HUB_DOCK } from './mapStageData';
 import {
   SpaceportWelcomeActionDock,
   SpaceportWelcomeScreen,
@@ -364,7 +364,7 @@ export const StarSystemBodyPicked: Story = {
     docs: {
       description: {
         story:
-          'Inspect-first: tapping a planet or moon on the zoomed-in map picks it. Its card and Scan / Go to <body> (the dock’s one primary CTA) appear in the dock; Begin Transit steps back to secondary.',
+          'Tap selects, a button commits: tapping a planet or moon on the zoomed-in map picks it. Its selection sheet opens at the bottom of the map with Scan / Go to <body> as the one primary CTA; Begin Transit in the dock steps back to secondary.',
       },
     },
   },
@@ -385,11 +385,14 @@ export const StarSystemBodyPicked: Story = {
             onEngageWarp: noop,
           }}
           tier="deep"
-          hub={{ ...STAGE_HUB_DOCK, selectedBody: STAGE_BODY }}
+          hub={STAGE_HUB_DOCK}
+          selectionHasAction
         />
       )}
     >
-      {() => <DemoMapStage />}
+      {() => (
+        <DemoMapStage initialSelection={{ kind: 'body', systemId: 'sol', bodyId: 'sol-earth' }} />
+      )}
     </DemoShell>
   ),
 };

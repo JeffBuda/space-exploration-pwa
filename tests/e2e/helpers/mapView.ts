@@ -78,3 +78,15 @@ export async function panIntoView(page: Page, target: Locator): Promise<void> {
   }
   throw new Error('could not pan the target into view');
 }
+
+/**
+ * Selects a star, then commits it to the course with the sheet's button ("Chart course" for the
+ * first stop, "Add stop" for the next). Tapping a star only selects it; the button charts it.
+ */
+export async function chartStar(page: Page, name: string): Promise<void> {
+  const star = page.locator(`svg g[aria-label="${name}"]`);
+  await panIntoView(page, star);
+  await star.click();
+  const sheet = page.getByRole('region', { name: `${name} details` });
+  await sheet.getByRole('button', { name: /^(Chart course|Add stop)/ }).click();
+}

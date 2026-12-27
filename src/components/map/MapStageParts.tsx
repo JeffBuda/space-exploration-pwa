@@ -1,15 +1,11 @@
 import type { ReactNode } from 'react';
-import { NodePeek, type NodePeekProps } from '@/components/map/NodePeek';
 import { ShipStatusCard } from '@/components/map/ShipStatusCard';
 import { RouteItinerary } from '@/components/map/RouteItinerary';
 import { RoutePeek } from '@/components/map/RoutePeek';
 import type { RouteSummary, StarNode } from '@/engine/mapTypes';
 import { badgeKindsOf, type MapBadges } from '@/lib/mapBadges';
-import { lookup } from '@/lib/records';
 import type { RouteSheetView } from '@/lib/routeSheetView';
 import type { ShipStatusView } from '@/lib/shipStatus';
-import { SHEET_GUTTER_CLASS } from '@/lib/sheetDock';
-import { cn } from '@/lib/utils';
 
 function RouteErrorBanner({ children }: { children: ReactNode }) {
   return (
@@ -73,40 +69,11 @@ export function StageFooter({ desktop, locked, ...footer }: StageFooterProps) {
   );
 }
 
-/** A phone's inline telemetry card under the map; desktop reads stars in its overlays instead. */
-export function PhoneNodePeek(props: {
-  node: StarNode | null;
-  desktop: boolean;
-  sheetDocked: boolean;
-  nodeBadges?: MapBadges;
-  peek: Omit<NodePeekProps, 'node' | 'badges'>;
-}) {
-  if (!props.node || props.desktop) return null;
-  const badges = props.nodeBadges ? lookup(props.nodeBadges, props.node.id) : undefined;
-  return (
-    <div className={cn('shrink-0 px-2 pt-1', props.sheetDocked && SHEET_GUTTER_CLASS)}>
-      <NodePeek node={props.node} badges={badges} {...props.peek} />
-    </div>
-  );
-}
-
 /**
- * Where the ship is and what it can do, floated over the top left of the map. Desktop opens it in
- * full; a phone opens it as one line so the stars stay clear, and gives way while the map carries
- * its own overlay (the warp readout under the ship already says where it is).
+ * Where the ship is and what it can do, floated over the top left of the desktop map. A phone has
+ * no such card: the stars stay clear, and the Help pill holds the badge key.
  */
-export function StageStatusCard(props: {
-  status?: ShipStatusView | null;
-  nodeBadges?: MapBadges;
-  desktop: boolean;
-  mapHasOverlay: boolean;
-}) {
-  if (!props.status || (!props.desktop && props.mapHasOverlay)) return null;
-  return (
-    <ShipStatusCard
-      {...props.status}
-      badgeKinds={badgeKindsOf(props.nodeBadges ?? {})}
-      defaultOpen={props.desktop}
-    />
-  );
+export function StageStatusCard(props: { status?: ShipStatusView | null; nodeBadges?: MapBadges }) {
+  if (!props.status) return null;
+  return <ShipStatusCard {...props.status} badgeKinds={badgeKindsOf(props.nodeBadges ?? {})} />;
 }

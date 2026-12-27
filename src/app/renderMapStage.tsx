@@ -9,12 +9,15 @@ import { RouteActionDock } from '@/components/map/RouteActionDock';
 import { describeShipStatus } from '@/lib/shipStatus';
 import type { MapDockSlot } from '@/components/map/StarMapCanvas';
 import { buildHubDockActions } from '@/app/hubDock';
+import { buildSelectionSheet, type SelectionSheetInput } from '@/app/selectionSheet';
 import { autopylotFollowsShip, autopylotHudView } from '@/lib/autopylotHud';
 import type { HubView } from '@/app/shellTypes';
 import { buildMapStageData } from '@/app/mapStageView';
 import { buildFocusPath } from '@/app/contractFocusView';
 import { routeAnchorId } from '@/engine/routeEngine';
 import { DOCK_SLOT_MARKER } from '@/lib/sheetDock';
+import { selectedBodyIdIn } from '@/lib/mapSelection';
+import type { SelectionDescriber } from '@/lib/selectionSheetView';
 
 export interface MapStageOptions {
   /** A blocking sheet holds the ship (mining, ambush loss, colony build): the map is inert. */
@@ -27,7 +30,7 @@ export interface MapStageOptions {
   transitReadout?: TransitReadoutView;
   /** The sheet drawn over the map. */
   sheet?: ReactNode;
-  /** Scan System is offered from the telemetry peek (not while underway). */
+  /** Scan System is offered from the selection sheet (not while underway). */
   canScan?: boolean;
 }
 
@@ -48,6 +51,20 @@ export function renderMapStage(
   const data = buildMapStageData(state, nodes, edges, view.summary);
   const focusId = view.contracts.focus.destinationId;
   const focusPath = focusId ? buildFocusPath(edges, routeAnchorId(state), focusId) : null;
+  const input: SelectionSheetInput = {
+    state,
+    view,
+    nodes,
+    badges: data.nodeBadges ?? {},
+    hub,
+    canScan,
+    card: view.desktop,
+  };
+  const describeSelection: SelectionDescriber = (selection, options) =>
+    buildSelectionSheet(input, selection, options);
+  const { selection } = view.mapSelection;
+  const selectionHasAction =
+    selection !== null && describeSelection(selection, { preview: false })?.action !== undefined;
   return (
     <MapStage
       {...data}
@@ -59,20 +76,16 @@ export function renderMapStage(
       covered={covered}
       transitReadout={transitReadout}
       onEditModeNodeTap={view.onEditModeNodeTap}
+      selection={view.mapSelection}
+      describeSelection={describeSelection}
       frameSystemId={hub ? state.currentLocationId : null}
-      selectedBodyId={hub ? view.hubBodyId : null}
-      onSelectBody={hub ? view.onHubBodySelect : undefined}
-      dock={hub ? hubDockSlot(state, view) : undefined}
+      selectedBodyId={hub ? selectedBodyIdIn(selection, state.currentLocationId) : null}
+      dock={hub ? hubDockSlot(state, view, selectionHasAction) : undefined}
       onEngageWarp={view.onContinueRoute}
       onClearRoute={view.onClearRoute}
       onRemoveStopAtIndex={view.onRemoveStopAtIndex}
       shipStatus={describeShipStatus(state)}
       courseDock={hub ? undefined : courseDock(state, view)}
-      nodePeek={{
-        onScanSystem: canScan ? view.onScanSystem : undefined,
-        isCurrentSystemScanned: view.isCurrentSystemScanned,
-        currentEnergy: state.currentEnergy,
-      }}
     >
       {sheet}
     </MapStage>
@@ -104,7 +117,7 @@ function courseDock(state: GameState, view: HubView): ReactNode {
 }
 
 /** The hub's dock: mounts in the shell's dock slot and reads the map's zoom tier to pick its actions. */
-function hubDockSlot(state: GameState, view: HubView): MapDockSlot {
+function hubDockSlot(state: GameState, view: HubView, selectionHasAction: boolean): MapDockSlot {
   const route = {
     summary: view.summary,
     hasCourse: state.activeRoute.length > 0,
@@ -117,10 +130,18 @@ function hubDockSlot(state: GameState, view: HubView): MapDockSlot {
     onClearRoute: view.onClearRoute,
     onEngageWarp: view.onContinueRoute,
   };
-  const hub = buildHubDockActions(state, view);
+  const hub = buildHubDockActions(view);
   return {
     target: view.dockSlot.element,
-    render: (tier) => <MapDock route={route} tier={tier} hub={hub} suggestion={view.nextAction} />,
+    render: (tier) => (
+      <MapDock
+        route={route}
+        tier={tier}
+        hub={hub}
+        selectionHasAction={selectionHasAction}
+        suggestion={view.nextAction}
+      />
+    ),
   };
 }
 

@@ -29,7 +29,7 @@ import {
   knownNodeNames,
   nodeName,
 } from './helpers/universe';
-import { panIntoView, zoomOutToSector } from './helpers/mapView';
+import { chartStar, panIntoView, zoomOutToSector } from './helpers/mapView';
 
 // ── Guardrail: fail fast on any console/page error in every UAT test ──
 
@@ -279,7 +279,7 @@ test.describe('UAT 2 — Planetary Scan, Landing, Mining & Take Off', () => {
     const elementName = element.name;
 
     // The hub is the Star Map framed on the system (the phase does not change): pick the Safe
-    // starter body on the map (info card in the dock), then accept its Scan offer: the Orbital
+    // starter body on the map (its sheet opens), then press the sheet's Scan button: the Orbital
     // Planet Scanr starts at once.
     const bodyOnMap = page.getByRole('button', { name: `Inspect ${bodyName}`, exact: true });
     await panIntoView(page, bodyOnMap);
@@ -441,13 +441,6 @@ async function openStarMap(page: Page): Promise<Locator> {
   return map;
 }
 
-/** Pan a star into view, then tap it. */
-async function tapStar(page: Page, name: string): Promise<void> {
-  const star = page.locator(`svg g[aria-label="${name}"]`);
-  await panIntoView(page, star);
-  await tap(page, star);
-}
-
 /** Names of every star node currently rendered on the canvas. */
 async function renderedStarNames(page: Page): Promise<string[]> {
   return page
@@ -518,7 +511,7 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
     expect(await overlappingHitboxPairs(page)).toEqual([]);
 
     // Plot Sol → target by tapping the known neighbor, then close the map.
-    await tapStar(page, targetName);
+    await chartStar(page, targetName);
     await expect(
       page.getByRole('button', { name: new RegExp(`^Route to ${targetName}`) })
     ).toBeVisible();
@@ -598,8 +591,8 @@ test.describe('UAT 4 — Fog of War, Scan-to-Reveal & Known-Only Routing', () =>
 
     await openStarMap(page);
     // Hop 2 continues from the end of Hop 1: tap n1 first, then n2 (never directly from Sol).
-    await tapStar(page, n1Name);
-    await tapStar(page, n2Name);
+    await chartStar(page, n1Name);
+    await chartStar(page, n2Name);
 
     // Verify contiguous route + cumulative Energy/Time summary.
     await tap(page, page.getByRole('button', { name: /^Route to / }));

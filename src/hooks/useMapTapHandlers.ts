@@ -1,16 +1,15 @@
 import { useCallback, type PointerEvent as ReactPointerEvent } from 'react';
-import type { MapInteractionMode } from '@/engine/mapTypes';
 
 export interface MapTapHandlersOptions {
-  mode: MapInteractionMode;
-  /** The ship's own system: a tap on its star in Edit frames it instead of editing the route. */
+  /** The ship's own system at a hub: a tap on its star frames it, then selects it. */
   frameSystemId?: string | null;
   focusSystem: (nodeId: string) => void;
+  /** Phones: lifts a just-tapped star out from under the selection sheet. */
+  revealNode?: (nodeId: string) => void;
   /** True when the pointer travelled far enough to count as a pan, not a tap. */
   shouldIgnoreTap: () => boolean;
   handlePointerUp: (event: ReactPointerEvent<HTMLDivElement>) => void;
-  onInfoModeNodeTap: (nodeId: string) => void;
-  onEditModeNodeTap: (nodeId: string) => void;
+  onNodeTap: (nodeId: string) => void;
   onBodyTap?: (systemId: string, bodyId: string) => void;
   onPortTap?: (systemId: string) => void;
   onBackgroundTap?: () => void;
@@ -18,17 +17,17 @@ export interface MapTapHandlersOptions {
 
 /** What a tap on a star, body, port or empty space does, with pan gestures filtered out. */
 export function useMapTapHandlers(options: MapTapHandlersOptions) {
-  const { mode, frameSystemId, focusSystem, shouldIgnoreTap, handlePointerUp } = options;
-  const { onInfoModeNodeTap, onEditModeNodeTap, onBodyTap, onPortTap, onBackgroundTap } = options;
+  const { frameSystemId, focusSystem, revealNode, shouldIgnoreTap, handlePointerUp } = options;
+  const { onNodeTap, onBodyTap, onPortTap, onBackgroundTap } = options;
 
   const handleNodeTap = useCallback(
     (nodeId: string) => {
       if (shouldIgnoreTap()) return;
-      if (mode === 'info') onInfoModeNodeTap(nodeId);
-      else if (nodeId === frameSystemId) focusSystem(nodeId);
-      else onEditModeNodeTap(nodeId);
+      if (nodeId === frameSystemId) focusSystem(nodeId);
+      else revealNode?.(nodeId);
+      onNodeTap(nodeId);
     },
-    [shouldIgnoreTap, mode, frameSystemId, focusSystem, onInfoModeNodeTap, onEditModeNodeTap]
+    [shouldIgnoreTap, frameSystemId, focusSystem, revealNode, onNodeTap]
   );
   const handleBodyTap = useCallback(
     (systemId: string, bodyId: string) => {

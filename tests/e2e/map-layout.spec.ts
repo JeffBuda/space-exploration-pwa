@@ -52,9 +52,6 @@ test.describe('Star Map layout (iOS portrait 390x844)', () => {
     const rail = await boxOf(page, 'map-side-rail');
     const canvas = page.getByTestId('star-map-canvas');
     const controls = [
-      ...['Edit', 'View'].map(
-        (name) => [name, canvas.getByRole('button', { name, exact: true })] as const
-      ),
       ['Ship focus', canvas.getByTestId('ship-focus-button')] as const,
       ['Map zoom', canvas.getByRole('slider', { name: 'Map zoom' })] as const,
     ];
@@ -84,16 +81,14 @@ test.describe('Star Map layout (iOS portrait 390x844)', () => {
     await expect(button).toBeDisabled();
   });
 
-  test('Edit, View, the ship button and the zoom slider stack in one column, slider last and tallest', async ({
+  test('the ship button and the zoom slider stack in one column, slider last and tallest', async ({
     page,
   }) => {
     await openMap(page);
     const canvas = page.getByTestId('star-map-canvas');
     const rail = await boxOf(page, 'map-side-rail');
-    const names = ['Edit', 'View', 'Ship focus', 'Map zoom'];
+    const names = ['Ship focus', 'Map zoom'];
     const controls = [
-      canvas.getByRole('button', { name: 'Edit', exact: true }),
-      canvas.getByRole('button', { name: 'View', exact: true }),
       canvas.getByTestId('ship-focus-button'),
       canvas.getByRole('slider', { name: 'Map zoom' }),
     ];
@@ -111,12 +106,12 @@ test.describe('Star Map layout (iOS portrait 390x844)', () => {
         );
       }
     }
-    const slider = boxes[3];
+    const slider = boxes[1];
     expect(slider.y + slider.height, 'the slider runs to the foot of the rail').toBeCloseTo(
       rail.y + rail.height - 4,
       0
     );
-    expect(slider.height, 'the slider takes the space left').toBeGreaterThan(boxes[0].height * 3);
+    expect(slider.height, 'the slider takes the space left').toBeGreaterThan(boxes[0].height * 2);
   });
 
   test('dragging the zoom slider zooms the map, and its thumb says how far', async ({ page }) => {
@@ -149,19 +144,5 @@ test.describe('Star Map layout (iOS portrait 390x844)', () => {
     );
     expect(sizes.length).toBeGreaterThan(2);
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(MIN_LABEL_PX);
-  });
-
-  test('Edit and Inspect switch the map mode without touching the route', async ({ page }) => {
-    await openMap(page);
-    const canvas = page.getByTestId('star-map-canvas');
-    const edit = canvas.getByRole('button', { name: 'Edit', exact: true });
-    const inspect = canvas.getByRole('button', { name: 'View', exact: true });
-    await expect(edit).toHaveAttribute('aria-pressed', 'true');
-    await inspect.click();
-    await expect(inspect).toHaveAttribute('aria-pressed', 'true');
-    await canvas.getByRole('button', { name: /^Sol/ }).click();
-    await expect(page.getByText(/View — Route Locked/)).toBeVisible();
-    await edit.click();
-    await expect(edit).toHaveAttribute('aria-pressed', 'true');
   });
 });

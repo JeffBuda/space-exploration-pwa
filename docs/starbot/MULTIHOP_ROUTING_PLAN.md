@@ -238,13 +238,13 @@ CHART_FRONTIER_EDGE is reachable from the map, not only from chat.
 
 Context: The map offers Scan System only for the current system
 (RouteActionDock needsScan). Tapping an unscanned revealed system in
-Info mode shows SystemInfoPeekCard (src/components/drawer/RouteTab.tsx)
-with no scan action; no component dispatches CHART_FRONTIER_EDGE today.
+Selecting an unscanned revealed system shows its selection sheet
+(src/app/selectionSheet.ts) with no scan action; no component dispatches CHART_FRONTIER_EDGE today.
 Chat has had "scan frontier <system>" all along — map users must know
 to switch to chat.
 
 Changes (elemental UI only — ActionButton from src/components/elements):
-- In SystemInfoPeekCard, when the inspected node is a scan candidate
+- In the selection sheet's system action, when the selected node is a scan candidate
   (revealed, unscanned, unvisited, not the current system), show
   "Scan frontier (5 EN)"; dispatch CHART_FRONTIER_EDGE with that node id.
   Thread a new optional callback through NavTab → RouteTab from the app

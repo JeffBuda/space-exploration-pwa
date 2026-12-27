@@ -10,8 +10,10 @@ export interface MapDockProps {
   route: RouteActionDockProps;
   /** The map's zoom tier: the hub's actions appear once the map shows orbits, and the course bar collapses at deep. */
   tier: MapZoomTier;
-  /** Back to Spaceport, probes, deliveries and the picked body's CTA; omitted away from a hub. */
+  /** Back to Spaceport and deliveries that are due; omitted away from a hub. */
   hub?: HubDockActionsProps;
+  /** The selection sheet holds the one primary (Chart course, Scan, Go to), so Begin Transit steps back. */
+  selectionHasAction?: boolean;
   /** Desktop: the Next strip's step as the dock's one primary when nothing else is. */
   suggestion?: { label: string; onPress: () => void };
 }
@@ -27,23 +29,24 @@ function SuggestedStep({ label, onPress }: { label: string; onPress: () => void 
 
 /**
  * MapDock — what the player can do from the map at a star system hub: run the course once one is
- * charted, and once zoomed in far enough to see the system's orbits, dock, hand in deliveries and
- * scan or go to a picked body. With nothing to offer it renders nothing, and the shell's dock
- * strip folds away. Exactly one primary CTA: the picked body's, else Scan System, else Begin
- * Transit.
+ * charted, and once zoomed in far enough to see the system's orbits, dock and hand in deliveries. With
+ * nothing to offer it renders nothing, and the shell's dock strip folds away. Exactly one primary
+ * CTA: the selection sheet's, else Scan System, else Begin Transit.
  */
-export function MapDock({ route, tier, hub, suggestion }: MapDockProps) {
+export function MapDock({
+  route,
+  tier,
+  hub,
+  selectionHasAction = false,
+  suggestion,
+}: MapDockProps) {
   const hubActions = hub && showsOrbits(tier) ? hub : undefined;
-  const idle = !route.needsScan && !route.hasCourse && hub?.selectedBody === undefined;
+  const idle = !route.needsScan && !route.hasCourse && !selectionHasAction;
   return (
     <div data-testid="map-dock" {...EMPTY_DOCK_MARKER} className="flex flex-col gap-1">
       {hubActions ? <HubDockActions {...hubActions} /> : null}
       {suggestion && idle ? <SuggestedStep {...suggestion} /> : null}
-      <RouteActionDock
-        {...route}
-        engageSecondary={hubActions?.selectedBody !== undefined}
-        compact={tier === 'deep'}
-      />
+      <RouteActionDock {...route} engageSecondary={selectionHasAction} compact={tier === 'deep'} />
     </div>
   );
 }

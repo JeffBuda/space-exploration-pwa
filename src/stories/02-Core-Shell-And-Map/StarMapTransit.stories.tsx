@@ -87,12 +87,9 @@ function TransitDemo({ percent, scrubber = false }: TransitDemoProps) {
         currentLocationId={state.currentLocationId}
         routeAnchorId={routeAnchorId(state)}
         activeRoute={[...state.activeRoute]}
-        mode="edit_route"
         inspectedNodeId={null}
         activeTransit={deriveActiveTransitVisual(state)}
-        onModeChange={() => {}}
-        onEditModeNodeTap={() => {}}
-        onInfoModeNodeTap={() => {}}
+        onNodeTap={() => {}}
       />
     </div>
   );

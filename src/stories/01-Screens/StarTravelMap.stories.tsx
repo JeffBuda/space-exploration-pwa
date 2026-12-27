@@ -21,7 +21,6 @@ function TravelDemo() {
         routeSheet={{ ...STAGE_ROUTE_SHEET, destination: 'Rigel', warpAvailable: false }}
         summary={STAGE_COURSE}
         activeTransit={{ fromNodeId: 'sol', toNodeId: 'proxima', progressRatio: 0.62 }}
-        nodePeek={{ isCurrentSystemScanned: true, currentEnergy: 86 }}
         transitReadout={{
           toName: 'Proxima',
           energyCost: 7,
