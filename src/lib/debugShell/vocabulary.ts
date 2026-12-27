@@ -5,7 +5,8 @@
  */
 import type { FlagTest, NounId } from './types';
 
-export type VerbId = 'list' | 'find' | 'count' | 'cat' | 'move';
+export type VerbId =
+  'list' | 'find' | 'count' | 'cat' | 'move' | 'create' | 'remove' | 'set' | 'skip';
 
 export type StageId =
   | 'head'
@@ -22,7 +23,8 @@ export type StageId =
   | 'note'
   | 'copy'
   | 'move'
-  | 'dock';
+  | 'dock'
+  | 'rm';
 
 function wordsFor<T extends string>(id: T, words: string): readonly (readonly [string, T])[] {
   return words.split(' ').map((word) => [word, id] as const);
@@ -60,7 +62,14 @@ export const VERB_WORDS: Readonly<Record<string, VerbId>> = Object.fromEntries([
   ...wordsFor<VerbId>('count', 'count'),
   ...wordsFor<VerbId>('cat', 'cat get inspect info detail details describe view'),
   ...wordsFor<VerbId>('move', 'move tp teleport goto go jump'),
+  ...wordsFor<VerbId>('create', 'new add spawn create make'),
+  ...wordsFor<VerbId>('remove', 'rm remove delete del kill drop'),
+  ...wordsFor<VerbId>('set', 'set'),
+  ...wordsFor<VerbId>('skip', 'skip wait advance ff'),
 ]);
+
+/** The verbs that change the game: a typo in one of them is never run, only suggested. */
+export const WRITE_VERBS: ReadonlySet<VerbId> = new Set(['create', 'remove', 'set', 'skip']);
 
 /** Words that may come before an export stage: "to note", "new note", "save to clipboard". */
 export const EXPORT_LEADS: ReadonlySet<string> = new Set(['to', 'new', 'save', 'into', 'as']);
@@ -81,6 +90,7 @@ export const STAGE_WORDS: Readonly<Record<string, StageId>> = Object.fromEntries
   ...wordsFor<StageId>('copy', 'copy clip clipboard buffer pasteboard'),
   ...wordsFor<StageId>('move', 'move tp teleport goto go jump'),
   ...wordsFor<StageId>('dock', 'dock'),
+  ...wordsFor<StageId>('rm', 'rm remove delete del kill drop'),
 ]);
 
 /** Stage words that are also a noun or a verb: they open a stage only after the subject is named. */
@@ -94,6 +104,12 @@ export const SHARED_STAGE_WORDS: ReadonlySet<string> = new Set([
   'goto',
   'go',
   'jump',
+  'rm',
+  'remove',
+  'delete',
+  'del',
+  'kill',
+  'drop',
 ]);
 
 export const HELP_WORDS: ReadonlySet<string> = new Set(['help', 'commands', 'usage', 'syntax']);

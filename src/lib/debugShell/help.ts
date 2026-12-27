@@ -32,6 +32,9 @@ const OVERVIEW = [
   `- Page: ${String(PAGE_SIZE)} rows at a time. Say more, prev, or page 2.`,
   '- Export: ... then note [title] saves the whole result as a note. ... then copy puts it on the clipboard.',
   '- Travel: ... then move [N | dest] goes to the first (or Nth) row, then dock enters its port. debug move <place> goes to a named place.',
+  '- Make: debug new colony <body> [5%] · new freighter [at <port>] [to <port>] [hacked] · new probe [N] [mk2] [at <system> NE] · new pirate [on <lane>].',
+  '- Remove: debug rm colony <body> · rm freighter <id> · ... then rm. It always asks first.',
+  '- Set: debug set credits 5000 · set energy max · set bankruptcy -250. Skip time: debug skip 10m (up to 7 days).',
   '- More: debug help nouns · filters · stages · examples.',
 ].join('\n');
 
@@ -49,7 +52,7 @@ const STAGES = [
   '- head N / top N / first N · tail N / last N · sort <field> [desc] · reverse · count',
   '- fields a b (choose columns; "fields all" shows all) · grep <text> · where <field><op><value>',
   '- page N · more · prev · cat (every field of each row)',
-  '- note [title] · copy · move [N | dest] · dock',
+  '- note [title] · copy · move [N | dest] · dock · rm (asks first)',
 ].join('\n');
 
 const EXAMPLES = [
@@ -60,6 +63,7 @@ const EXAMPLES = [
   '- debug ls freighters hacked',
   '- debug cat colony earth',
   '- debug ls systems within 2 hops of sol',
+  '- debug new colony earth 5% · debug new probe 3 mk2 · debug ls colonies then rm · debug skip 1h30m',
 ].join('\n');
 
 function nounsText(): string {

@@ -429,6 +429,22 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
       placeId: i.junk ? 'no-such-place' : pick(Object.keys(s.universeNodes), i.a, 'sol'),
     },
   }),
+  DEBUG_SPAWN: ({ i, s }) => ({
+    type: 'DEBUG_SPAWN',
+    payload: i.flag
+      ? { kind: 'colony', bodyId: i.junk ? 'no-such-body' : (s.selectedBodyId ?? 'sol-planet-1') }
+      : { kind: 'pirate', edgeId: i.junk ? 'no-such-lane' : (s.universeEdges[0]?.id ?? 'none') },
+  }),
+  DEBUG_REMOVE: ({ i, s }) => ({
+    type: 'DEBUG_REMOVE',
+    payload: i.flag
+      ? { kind: 'probe', id: s.activeProbes[0]?.id ?? 'no-probe' }
+      : { kind: 'pirate', edgeId: i.junk ? 'no-such-lane' : (s.universeEdges[0]?.id ?? 'none') },
+  }),
+  DEBUG_SKIP_TIME: ({ i }) => ({
+    type: 'DEBUG_SKIP_TIME',
+    payload: { seconds: i.junk ? -i.b : i.b % 100000 },
+  }),
   DEBUG_SET_MINIGAME_PARAM: ({ i }) => ({
     type: 'DEBUG_SET_MINIGAME_PARAM',
     payload: {

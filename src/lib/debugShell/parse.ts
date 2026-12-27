@@ -6,12 +6,14 @@ import { parseStageWords } from './parseStages';
 import { splitSegments, tokenize } from './tokens';
 import type { Correction, DebugPipeline, DebugStage, Parsed, ParsedDebug } from './types';
 
-const WRITING_STAGES: ReadonlySet<DebugStage['op']> = new Set(['note', 'move', 'dock']);
+const WRITING_STAGES: ReadonlySet<DebugStage['op']> = new Set(['note', 'move', 'dock', 'rm']);
+const WRITING_SOURCES: ReadonlySet<DebugPipeline['source']['kind']> = new Set(['move', 'write']);
 
-/** True when running the pipeline changes the game: a move, a dock or a new note. */
+/** True when running the pipeline changes the game: a move, a dock, a new note, or any new, rm, set or skip. */
 export function writesGame(pipeline: DebugPipeline): boolean {
   return (
-    pipeline.source.kind === 'move' || pipeline.stages.some((stage) => WRITING_STAGES.has(stage.op))
+    WRITING_SOURCES.has(pipeline.source.kind) ||
+    pipeline.stages.some((stage) => WRITING_STAGES.has(stage.op))
   );
 }
 
@@ -46,6 +48,10 @@ export function parseDebugLine(line: string, state: GameState): Parsed<ParsedDeb
     const parsed = parseStageWords(segment, ctx);
     if (!parsed.ok) return parsed;
     stages.push(...parsed.value);
+  }
+  const removal = stages.findIndex((stage) => stage.op === 'rm');
+  if (removal >= 0 && removal < stages.length - 1) {
+    return { ok: false, error: '“rm” has to be the last step of a line, because it asks first.' };
   }
   return refuseCorrectedWrite(line, {
     pipeline: { source: head.value.source, stages },

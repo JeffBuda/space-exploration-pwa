@@ -40,7 +40,7 @@ function chunksOf(words: readonly Word[], ctx: ParseContext): Parsed<readonly Ch
     if (id === null)
       return {
         ok: false,
-        error: `I don't know the stage “${typed.raw}”. Stages: head, tail, sort, count, fields, grep, page, more, prev, cat, note, copy, move, dock.`,
+        error: `I don't know the stage “${typed.raw}”. Stages: head, tail, sort, count, fields, grep, page, more, prev, cat, note, copy, move, dock, rm.`,
       };
     if (typeof id !== 'string') noteCorrection(ctx, typed.raw, id.meant ?? typed.low);
     let end = at + 1;
@@ -142,6 +142,7 @@ function stageFrom(chunk: Chunk): Parsed<DebugStage> {
     case 'cat':
     case 'copy':
     case 'dock':
+    case 'rm':
       return { ok: true, value: { op: chunk.id } };
   }
 }
