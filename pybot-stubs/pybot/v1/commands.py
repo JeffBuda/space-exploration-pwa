@@ -233,7 +233,7 @@ def enter_market() -> Command:
 
 
 def land() -> Command:
-    """Begin landing approach onto the orbited safe, scanned celestial body.
+    """Begin landing approach onto the orbited scanned celestial body.
 
     Example:
         return land()

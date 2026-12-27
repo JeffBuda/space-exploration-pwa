@@ -85,9 +85,7 @@ function scrambleHidden(state: GameState): GameState {
         hidden.includes(id)
           ? []
           : bodies.map((body) =>
-              state.scannedBodyIds.includes(body.id)
-                ? body
-                : { ...body, minableElements: ['Zz'] }
+              state.scannedBodyIds.includes(body.id) ? body : { ...body, minableElements: ['Zz'] }
             ),
       ])
     ),
@@ -171,13 +169,7 @@ describe('charter S3-1: the field list equals API.md section 2', () => {
   it('gives each body the fields API.md lists', () => {
     const bodies = fieldOf(host('system'), 'bodies');
     const first = bodies?.type === 'list' ? bodies.items[0] : undefined;
-    expect(fieldsOf(first)).toEqual([
-      'id',
-      'name',
-      'kind',
-      'scanned',
-      'minable',
-    ]);
+    expect(fieldsOf(first)).toEqual(['id', 'name', 'kind', 'scanned', 'minable']);
   });
 
   it('gives the hop record its three fields, and reads a hop without totalSeconds as 0% progress', () => {
