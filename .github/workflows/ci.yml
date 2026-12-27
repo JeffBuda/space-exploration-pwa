@@ -23,9 +23,9 @@ name: CI
 #     built `dist/` as the `app-dist` artifact for the Browser UAT job.
 #   * Browser UAT & Geometry: application source, E2E test or tooling/config
 #     changes (playwright.config.ts is both). Needs Production Build and
-#     downloads `app-dist` instead of rebuilding; sharded 4 ways across
-#     runners (`--shard=n/4`), so its check names carry a shard suffix:
-#     `Browser UAT & Geometry (shard 1/4)` … `(shard 4/4)`.
+#     downloads `app-dist` instead of rebuilding; sharded across runners per
+#     browser (`--project=… --shard=n/m`), so its check names carry a browser
+#     and shard suffix: `Browser UAT & Geometry (chromium 1/2)` … `(webkit 4/4)`.
 #   * PyBot IDE Browser UAT: PyBot territory changes (`pybot_ide`). A no-op
 #     until `playwright.pybot-ide.config.ts` exists; not a required check.
 #
@@ -513,14 +513,25 @@ jobs:
   # An E2E-spec-only PR must not skip this job.
   # -----------------------------------------------------------------------
   e2e:
-    name: Browser UAT & Geometry (shard ${{ matrix.shard }}/4)
+    name: Browser UAT & Geometry (${{ matrix.label }})
     needs: [changes, build]
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Playwright cuts the test list into contiguous slices, all Chromium tests
+    # before all WebKit ones, so a plain `--shard=n/4` gave two all-Chromium
+    # shards (about 2 minutes of tests) and two all-WebKit shards (about 4.4).
+    # WebKit tests take about twice as long as Chromium ones, so it gets twice
+    # the shards and every job finishes in about the same time.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        include:
+          - { id: chromium-1, label: 'chromium 1/2', project: chromium-app-ci, shard: '1/2' }
+          - { id: chromium-2, label: 'chromium 2/2', project: chromium-app-ci, shard: '2/2' }
+          - { id: webkit-1, label: 'webkit 1/4', project: webkit-app-ci, shard: '1/4' }
+          - { id: webkit-2, label: 'webkit 2/4', project: webkit-app-ci, shard: '2/4' }
+          - { id: webkit-3, label: 'webkit 3/4', project: webkit-app-ci, shard: '3/4' }
+          - { id: webkit-4, label: 'webkit 4/4', project: webkit-app-ci, shard: '4/4' }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -638,12 +649,12 @@ jobs:
           )
         run: sudo chown -R "$USER" "$HOME/apt-archives"
 
-      - name: Browser UAT & geometry contracts (Chromium + WebKit, 390x844)
+      - name: Browser UAT & geometry contracts (${{ matrix.label }}, 390x844)
         if: >
           needs.changes.outputs.application_source == 'true' ||
           needs.changes.outputs.e2e_tests == 'true' ||
           needs.changes.outputs.tooling_config == 'true'
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
+        run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}
 
       - name: Upload failure screenshots and traces
         if: >
@@ -654,7 +665,7 @@ jobs:
           )
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-test-results-${{ matrix.shard }}
+          name: e2e-test-results-${{ matrix.id }}
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
@@ -662,7 +673,7 @@ jobs:
   # -----------------------------------------------------------------------
   # Browser UAT & Geometry (required-check gate)
   # The ruleset requires a check named `Browser UAT & Geometry`; the matrix above
-  # only reports `(shard n/4)`, so this job reports the combined result under the
+  # only reports `(<browser> n/m)`, so this job reports the combined result under the
   # required name. Skipped shards (docs-only PRs) count as passing.
   # -----------------------------------------------------------------------
   e2e-gate:
