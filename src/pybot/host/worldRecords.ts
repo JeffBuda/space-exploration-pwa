@@ -12,7 +12,6 @@ function systemSummaryRecord(summary: ObservedSystemSummary): Value {
     scanned_body_count: count(summary.scannedBodyCount),
     planet_count: count(summary.planetCount),
     scanned_planet_count: count(summary.scannedPlanetCount),
-    resource_hints: stringsOf(summary.resourceHints),
   });
 }
 

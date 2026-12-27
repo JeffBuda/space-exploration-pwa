@@ -82,14 +82,14 @@ def mine(symbol, units):
         body = system.selected_body
         if body is None or not body.scanned:
             return survey()
-        if symbol in body.minable and body.safety == "Safe" and "land" in legal:
+        if symbol in body.minable and "land" in legal:
             return land()
         if "back_to_system" in legal:
             return back_to_system()
         return None
     if ship.in_star_system_hub():
         for body in system.bodies:
-            if body.scanned and body.safety == "Safe" and symbol in body.minable:
+            if symbol in body.minable:
                 if "orbit" in legal:
                     return orbit(body.id)
                 return None

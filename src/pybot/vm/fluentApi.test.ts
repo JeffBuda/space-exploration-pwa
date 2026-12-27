@@ -52,7 +52,6 @@ function makeProbeContext(overrides: Partial<ProbeHostContext> = {}): ProbeHostC
         scanned: false,
         elements: [],
         elementsCataloged: false,
-        safety: null,
       },
     ],
     outgoingEdges: [
@@ -173,13 +172,13 @@ describe('pybot.v1.notes persistent memory API', () => {
   });
 });
 
-describe('pybot.v1 string-valued enums (Element, Phase, Safety, ProbeTier)', () => {
-  it('resolves Element symbols & names, Phase, Safety, and ProbeTier to plain strings at runtime', () => {
+describe('pybot.v1 string-valued enums (Element, Phase, ProbeTier)', () => {
+  it('resolves Element symbols & names, Phase, and ProbeTier to plain strings at runtime', () => {
     const source = [
-      'from pybot.v1 import Element, Phase, ProbeTier, Safety',
+      'from pybot.v1 import Element, Phase, ProbeTier',
       'from pybot.v1.enums import Element as E, Phase as P',
       'def main():',
-      '    return [Element.Fe, Element.IRON, E.H, E.OGANESSON, Phase.STAR_SYSTEM_HUB, P.MINIGAME, Safety.SAFE, Safety.UNSAFE, ProbeTier.RECON_MK1]',
+      '    return [Element.Fe, Element.IRON, E.H, E.OGANESSON, Phase.STAR_SYSTEM_HUB, P.MINIGAME, ProbeTier.RECON_MK1]',
     ].join('\n');
     const report = runNotesScript(source);
     expect(report.outcome.status).toBe('returned');
@@ -191,8 +190,6 @@ describe('pybot.v1 string-valued enums (Element, Phase, Safety, ProbeTier)', () 
         'Og',
         'STAR_SYSTEM_HUB',
         'MINIGAME',
-        'Safe',
-        'Unsafe',
         'recon_mk1',
       ]);
     }
@@ -213,7 +210,7 @@ describe('pybot.v1 string-valued enums (Element, Phase, Safety, ProbeTier)', () 
 
     expect(
       assertOnlyDiagnostic(
-        'from pybot.v1 import Safety\ndef main():\n    x = Safety.MAYBE\n    return None\n'
+        'from pybot.v1 import Safety\ndef main():\n    x = Safety.SAFE\n    return None\n'
       ).code
     ).toBe('import.member');
   });
@@ -606,7 +603,6 @@ describe('pybot.v1.probe end-to-end execution with runProbeScript', () => {
             scanned: true,
             elements: ['Fe'],
             elementsCataloged: false,
-            safety: 'Safe',
           },
         ],
       }),
@@ -627,7 +623,6 @@ describe('pybot.v1.probe end-to-end execution with runProbeScript', () => {
             scanned: true,
             elements: ['Fe'],
             elementsCataloged: true,
-            safety: 'Safe',
           },
         ],
       }),

@@ -1,7 +1,7 @@
 import type { ProbeDirection, ProbeStatus, ProbeTierId } from '@/engine/probe.types';
 import type { Host, ProbeHostApi } from '../vm/state';
 import { boolValue, listValue, NONE, strValue, type Value } from '../vm/values';
-import { count, flag, listOf, optionalOf, real, recordOf, stringsOf, text } from './fields';
+import { count, flag, listOf, real, recordOf, stringsOf, text } from './fields';
 
 const COMPASS_ORDER: readonly ProbeDirection[] = Object.freeze([
   'N',
@@ -20,7 +20,7 @@ export interface ProbeBodySnapshot {
   readonly name: string;
   readonly kind: string;
   readonly scanned: boolean;
-  /** Stripped by fog projection unless `scanned === true`. */
+  /** Not projected to scripts. Kept only because src/lib/pybotProbeRunner.test.ts still reads it. */
   readonly safety?: string | null;
   /** Stripped by fog projection unless `scanned === true`. */
   readonly elements?: readonly string[];
@@ -61,14 +61,13 @@ function visibleEdges(context: ProbeHostContext): readonly ProbeEdgeSnapshot[] {
     : context.outgoingEdges.filter((edge) => edge.revealed);
 }
 
-/** Strictly fog-safe body record: unscanned bodies NEVER leak safety, elements, or catalog status. */
+/** Strictly fog-safe body record: unscanned bodies NEVER leak elements or catalog status. */
 function projectBody(body: ProbeBodySnapshot): Value {
   return recordOf('body', {
     id: text(body.id),
     name: text(body.name),
     kind: text(body.kind),
     scanned: flag(body.scanned),
-    safety: body.scanned ? optionalOf(body.safety ?? null, text) : NONE,
     elements: body.scanned ? stringsOf(body.elements ?? []) : listValue([]),
     elements_cataloged: flag(body.scanned && body.elementsCataloged === true),
   });

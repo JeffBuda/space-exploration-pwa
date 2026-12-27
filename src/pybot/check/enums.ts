@@ -33,11 +33,6 @@ export const PHASE_ENUM = Object.freeze({
   END_GAME: 'END_GAME',
 } satisfies MembersOf<GamePhase>);
 
-export const SAFETY_ENUM = Object.freeze({
-  SAFE: 'Safe',
-  UNSAFE: 'Unsafe',
-} satisfies MembersOf<NonNullable<ObservedBody['safety']>>);
-
 export const PROBE_TIER_ENUM = Object.freeze({
   RECON_MK1: 'recon_mk1',
   RECON_MK2: 'recon_mk2',
@@ -88,7 +83,6 @@ interface EnumDeclaration {
 const ENUM_DECLARATIONS: readonly EnumDeclaration[] = Object.freeze([
   { name: 'Element', members: ELEMENT_ENUM, target: 'shared' },
   { name: 'Phase', members: PHASE_ENUM, target: 'shared' },
-  { name: 'Safety', members: SAFETY_ENUM, target: 'shared' },
   { name: 'ProbeTier', members: PROBE_TIER_ENUM, target: 'shared' },
   { name: 'Direction', members: DIRECTION_ENUM, target: 'shared' },
   { name: 'BodyKind', members: BODY_KIND_ENUM, target: 'shared' },

@@ -2,7 +2,7 @@
 
 PyBot interacts with Space Exploration PWA through the **PlayKit** layer (`src/playkit/`), the same pure, fog-safe read model (`observe()`) and command registry (`COMMANDS` in `src/engine/commands.ts`) shared by StarBot and the game UI.
 
-- **Fog-safe by construction:** Every telemetry record and native query is projected from `observe()` or the fog-filtered known subgraph. Unrevealed systems behave identically to nonexistent IDs, and unscanned bodies never expose safety or minable elements.
+- **Fog-safe by construction:** Every telemetry record and native query is projected from `observe()` or the fog-filtered known subgraph. Unrevealed systems behave identically to nonexistent IDs, and unscanned bodies never expose minable elements.
 - **Player verbs only:** Scripts never supply prices, toll amounts, or raw engine payloads—the PlayKit intent ledger derives authoritative payloads from game state and rejects illegal or no-op commands with `CommandRejected`.
 - **Explicit imports everywhere:** Import every state record, command, query, helper, or probe virtual function explicitly from `pybot.*`.
 
@@ -31,7 +31,7 @@ For full typed signatures and docstrings, see [Typed API Reference — Ship Comm
 | ------------------------------- | ----------------------- | --------------------------------------------------------------- |
 | `orbit(body_id)`                | `SELECT_BODY`           | Body `body_id` exists in `system.bodies`                        |
 | `scan_body(body_id)`            | `START_OR_ADVANCE_SCAN` | In orbit around an unscanned body                               |
-| `land()`                        | `APPROACH_LANDING`      | In orbit around a scanned `Safety.SAFE` body                    |
+| `land()`                        | `APPROACH_LANDING`      | In orbit around a scanned body that holds a minable element     |
 | `select_mining_element(symbol)` | `SELECT_MINING_ELEMENT` | Landed on a body where `symbol in system.selected_body.minable` |
 | `take_off()`                    | `TAKE_OFF`              | Currently landed (`LANDED_MINING`)                              |
 | `back_to_system()`              | `BACK_TO_SYSTEM`        | Currently orbiting a body (`ORBITING_BODY`)                     |
@@ -73,7 +73,7 @@ See [Typed API Reference — Ship State Records](reference/state.md) for full fi
 | Name        | Key Fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ship`      | `phase`, `credits`, `energy`, `max_energy`, `location`, `last_port`, `cargo` (`dict[str, int]`), `cargo_used`, `route`, `saved_course`, `hop` (`to`, `remaining_seconds`, `total_seconds` or `None`), `mining_element`, `endless`; plus convenience methods `in_star_system_hub()`, `in_spaceport_welcome()`, `in_spaceport_market()`, `in_market()`, `in_spaceport_job_board()`, `in_job_board()`, `in_spaceport_bank()`, `in_bank()`, `is_docked()`, `in_transit()`, `in_pirate_loss()`, `is_orbiting()`, `in_minigame()`, `is_mining()`, `has_route()`, `has_cargo()`, `cargo_amount(symbol)` |
-| `system`    | `id`, `has_spaceport`, `scanned`, `bodies` (each has `id`, `name`, `kind`, `scanned`, `resource_hints`, `safety`, `minable`), `selected_body`, `destination_has_spaceport`                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `system`    | `id`, `has_spaceport`, `scanned`, `bodies` (each has `id`, `name`, `kind`, `scanned`, `minable`), `selected_body`, `destination_has_spaceport`                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `universe`  | `revealed` (system IDs), `scanned_systems` (system IDs)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `market`    | `open` (`bool`), `prices` (each has `symbol`, `atomic_number`, `bid`, `ask`; empty outside market)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `contracts` | `offers`, `active` (includes `remaining_seconds`), `deliverable` (IDs), `expired_notices`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -111,15 +111,15 @@ Import via `from pybot.v1 import ...`. Implemented in TypeScript over the fog-fi
 
 Written in PyBot Python (`src/pybot/prelude/helpers.py`) and imported explicitly via `from pybot.v1 import ...`. Multi-turn helpers inspect the current game state and return the next single legal command (or `None`).
 
-| Helper                | Purpose                                                                                      |
-| --------------------- | -------------------------------------------------------------------------------------------- |
-| `sort_by(items, fn)`  | Stable sort returning a new list ordered by `fn(item)`                                       |
-| `max_by(items, fn)`   | Item with largest `fn(item)` (or `None` if empty)                                            |
-| `min_by(items, fn)`   | Item with smallest `fn(item)` (or `None` if empty)                                           |
-| `survey()`            | Scans current system and orbits/scans any unscanned celestial bodies                         |
-| `mine(symbol, units)` | Orbits a safe body, lands, selects & mines `symbol` until `units` are held, then takes off   |
-| `trade(symbol)`       | Enters market, sells held `symbol` or buys affordable units up to hold capacity, then leaves |
-| `travel(system_id)`   | Handles tolls/discoveries, plots next hop toward `system_id`, and warps                      |
+| Helper                | Purpose                                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `sort_by(items, fn)`  | Stable sort returning a new list ordered by `fn(item)`                                                            |
+| `max_by(items, fn)`   | Item with largest `fn(item)` (or `None` if empty)                                                                 |
+| `min_by(items, fn)`   | Item with smallest `fn(item)` (or `None` if empty)                                                                |
+| `survey()`            | Scans current system and orbits/scans any unscanned celestial bodies                                              |
+| `mine(symbol, units)` | Orbits a scanned body that holds `symbol`, lands, selects & mines `symbol` until `units` are held, then takes off |
+| `trade(symbol)`       | Enters market, sells held `symbol` or buys affordable units up to hold capacity, then leaves                      |
+| `travel(system_id)`   | Handles tolls/discoveries, plots next hop toward `system_id`, and warps                                           |
 
 ## 5. Recon Probe Libraries
 
@@ -159,16 +159,15 @@ One run returns one command (`buy`, `sell` or `depart`) or `None` to wait. The f
 
 `pybot.v1` unifies ship state, verbs, queries, helpers, string-valued enums, and natural-language domain namespaces under one versioned root, with target-aware static **Check**:
 
-- **Ship AutoPylot (direct or domain):** `from pybot.v1 import Element, Phase, Safety, ship, survey, mine, trade, travel, cargo, exchange, flight, notes`
+- **Ship AutoPylot (direct or domain):** `from pybot.v1 import Element, Phase, ship, survey, mine, trade, travel, cargo, exchange, flight, notes`
 - **Recon Probe:** `from pybot.v1.probe import log, notes, recon`
 - **Freighter Bot:** `from pybot.v1.freighter import log, notes, route, trade`
-- **String-valued enums:** `from pybot.v1 import Element, Phase, Safety, ProbeTier, Direction, BodyKind, Verb, ...` (also under `pybot.v1.enums`). Every member resolves to a plain `str` at runtime, so `Verb.SCAN_SYSTEM == "scan_system"`, and **Check** rejects a misspelt member statically. Where the API names one of these values, write the enum member: the stubs type those parameters and fields with the enum.
+- **String-valued enums:** `from pybot.v1 import Element, Phase, ProbeTier, Direction, BodyKind, Verb, ...` (also under `pybot.v1.enums`). Every member resolves to a plain `str` at runtime, so `Verb.SCAN_SYSTEM == "scan_system"`, and **Check** rejects a misspelt member statically. Where the API names one of these values, write the enum member: the stubs type those parameters and fields with the enum.
 
 | Namespace         | Members                                                                                                                                                                                           | Target               |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
 | `Element`         | All 118 Periodic Table elements by symbol (`Element.Fe == "Fe"`) and uppercase name (`Element.IRON == "Fe"`)                                                                                      | Shared (all targets) |
 | `Phase`           | All 12 `GamePhase` names (`Phase.STAR_SYSTEM_HUB`, `Phase.SPACEPORT_WELCOME`, `Phase.IN_TRANSIT`, …)                                                                                              | Shared (all targets) |
-| `Safety`          | `Safety.SAFE` (`"Safe"`), `Safety.UNSAFE` (`"Unsafe"`)                                                                                                                                            | Shared (all targets) |
 | `ProbeTier`       | `ProbeTier.RECON_MK1` (`"recon_mk1"`), `ProbeTier.RECON_MK2` (`"recon_mk2"`), `ProbeTier.RECON_MK3` (`"recon_mk3"`)                                                                               | Shared (all targets) |
 | `BodyKind`        | `BodyKind.PLANET` (`"planet"`), `BodyKind.MOON` (`"moon"`)                                                                                                                                        | Shared (all targets) |
 | `Direction`       | `Direction.N`, `Direction.NE`, `Direction.E`, `Direction.SE`, `Direction.S`, `Direction.SW`, `Direction.W`, `Direction.NW` (the engine's compass strings)                                         | Shared (all targets) |

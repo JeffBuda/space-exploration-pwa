@@ -1,8 +1,7 @@
-# PyBot v1 reference script (S5-1): discovers all 118 Periodic Table elements
+# PyBot v1 reference script (S5-1): surveys by scanning, discovers all 118 Periodic Table elements
 # and achieves CODEX_VICTORY using explicit imports only.
 
 from pybot.v1 import (
-    Safety,
     Verb,
     acknowledge_toll,
     back_to_system,
@@ -33,6 +32,7 @@ from pybot.v1 import (
     system,
     take_off,
     travel,
+    undock,
     universe,
 )
 
@@ -71,6 +71,8 @@ SKIP_SECONDS = [
     1, 1, 1, 2, 3, 4, 6, 8, 11, 14, 20, 27, 36, 49, 66, 90, 121, 164, 221, 299, 403,
 ]
 
+CODEX_SIZE = 118
+UNSCANNED_BODY_WORTH = 1
 CASH_RESERVE = 1200
 MINE_CASH_THRESHOLD = 10000
 MINING_CARGO_TARGET = 40
@@ -166,6 +168,76 @@ def want_cash():
     return ship.credits < goal
 
 
+def codex_incomplete():
+    return len(codex.discovered_elements) < CODEX_SIZE
+
+
+def undiscovered_in(symbols):
+    out = []
+    for sym in symbols:
+        if not is_discovered(sym):
+            out.append(sym)
+    return out
+
+
+def body_worth(body):
+    if not body.scanned:
+        if codex_incomplete():
+            return UNSCANNED_BODY_WORTH
+        return 0
+    return len(undiscovered_in(body.minable))
+
+
+def record_survey(sid):
+    if not system.scanned:
+        return
+    unscanned = 0
+    pending = []
+    for body in system.bodies:
+        if body.scanned:
+            for sym in body.minable:
+                if not is_discovered(sym) and sym not in pending:
+                    pending.append(sym)
+        else:
+            unscanned += 1
+    memory["unscanned_" + sid] = unscanned
+    memory["undiscovered_" + sid] = list(pending)
+
+
+def survey_worth(sid):
+    return memory.get("unscanned_" + sid, 0) + len(memory.get("undiscovered_" + sid, []))
+
+
+def pick_survey_target():
+    best_id = None
+    best_worth = 0
+    best_cost = 0.0
+    for sid in universe.revealed:
+        if sid == ship.location:
+            continue
+        worth = survey_worth(sid)
+        cost = energy_for(sid)
+        if worth > 0 and cost is not None:
+            if best_id is None or worth * (best_cost + 1.0) > best_worth * (cost + 1.0):
+                best_id = sid
+                best_worth = worth
+                best_cost = cost
+    return best_id
+
+
+def pick_frontier():
+    best_id = None
+    best_cost = 999999999.0
+    for sid in universe.revealed:
+        if sid == ship.location or sid in universe.scanned_systems:
+            continue
+        cost = energy_for(sid)
+        if cost is not None and cost < best_cost:
+            best_cost = cost
+            best_id = sid
+    return best_id
+
+
 def handle_interrupts():
     if ship.in_pirate_loss() and Verb.ACKNOWLEDGE_TOLL in legal:
         return acknowledge_toll()
@@ -229,9 +301,9 @@ def handle_mining():
 
 
 def body_worth_landing(body):
-    if body.safety != Safety.SAFE:
+    if not body.scanned:
         return False
-    if first_undiscovered(body.minable) is not None:
+    if len(undiscovered_in(body.minable)) > 0:
         return True
     rich = richest_symbol(body.minable)
     if rich is None:
@@ -310,28 +382,25 @@ def handle_market():
         return buy_cmd
     memory["just_left_port"] = ship.location
     add_mark("visited_ports", ship.location)
-    add_mark("done_systems", ship.location)
     if Verb.LEAVE_MARKET in legal:
         return leave_market()
     return None
 
 
 def pick_body_in_system():
+    best = None
+    best_worth = 0
     for body in system.bodies:
-        if not body.scanned and first_undiscovered(body.resource_hints) is not None:
-            return body
-    for body in system.bodies:
-        if body.scanned and body.safety == Safety.SAFE and first_undiscovered(body.minable) is not None:
-            return body
+        worth = body_worth(body)
+        if worth > best_worth:
+            best = body
+            best_worth = worth
+    if best is not None:
+        return best
     if want_cash() and ship.cargo_used < MINING_CARGO_TARGET:
         floor_rate = min_cash_rate()
         for body in system.bodies:
-            if not body.scanned:
-                rich = richest_symbol(body.resource_hints)
-                if rich is not None and element_rate(rich) >= floor_rate:
-                    return body
-        for body in system.bodies:
-            if body.scanned and body.safety == Safety.SAFE:
+            if body.scanned:
                 rich = richest_symbol(body.minable)
                 if rich is not None and element_rate(rich) >= floor_rate:
                     return body
@@ -346,29 +415,25 @@ def is_pending_port(sys_id):
 
 
 def pick_next_target():
-    # First priority: any revealed system not yet finished, preferring cheapest energy.
-    best_id = None
-    best_energy = 999999999.0
-    for sid in universe.revealed:
-        if sid == ship.location or has_mark("done_systems", sid):
-            continue
-        cost = energy_for(sid)
-        if cost is not None and cost < best_energy:
-            best_energy = cost
-            best_id = sid
-    if best_id is not None:
-        return best_id
+    # First priority: the surveyed system whose undiscovered elements and unscanned bodies are worth the most per energy.
+    survey = pick_survey_target()
+    if survey is not None:
+        return survey
     # Second priority: if we have cargo to sell, go to nearest port.
     if ship.cargo_used >= 20:
         port = nearest_port()
         if port is not None and port != ship.location:
             return port
-    # Third priority: if we still need cash for a pending port, visit the richest known mining system.
+    # Third priority: explore the nearest revealed system that has not been scanned yet.
+    frontier = pick_frontier()
+    if frontier is not None:
+        return frontier
+    # Fourth priority: if we still need cash for a pending port, visit the richest known mining system.
     cash_sys = memory.get("cash_system", "")
     if want_cash() and ship.cargo_used < MINING_CARGO_TARGET and cash_sys != "" and cash_sys != ship.location:
         if reachable(cash_sys):
             return cash_sys
-    # Fourth priority: visit pending ports with missing unaffordable elements.
+    # Fifth priority: visit pending ports with missing unaffordable elements.
     pending = memory.get("pending_ports", [])
     if len(pending) > 0:
         best_port = None
@@ -388,18 +453,18 @@ def pick_next_target():
     return None
 
 
+def still_wanted(target):
+    if target == "" or target == ship.location or target not in universe.revealed:
+        return False
+    return survey_worth(target) > 0 or target not in universe.scanned_systems
+
+
 def navigate():
     target = memory.get("target", "")
-    if target == ship.location:
-        target = ""
-        memory["target"] = ""
-    if target != "" and has_mark("done_systems", target) and not is_pending_port(target):
-        cash_sys = memory.get("cash_system", "")
-        if target != cash_sys and target != nearest_port():
-            target = ""
-    if target == "" or target not in universe.revealed:
+    if not still_wanted(target):
         picked = pick_next_target()
         if picked is None:
+            memory["target"] = ""
             return None
         target = picked
         memory["target"] = target
@@ -432,6 +497,9 @@ def handle_spaceport():
         should_enter = True
     if should_enter and Verb.ENTER_MARKET in legal:
         return enter_market()
+    record_survey(ship.location)
+    if survey_worth(ship.location) > 0 and Verb.UNDOCK in legal:
+        return undock()
     return navigate()
 
 
@@ -444,10 +512,10 @@ def handle_hub():
             return scan_system()
         if ship.energy < 5:
             return None
+    record_survey(ship.location)
     body = pick_body_in_system()
     if body is not None and Verb.ORBIT in legal:
         return orbit(body.id)
-    add_mark("done_systems", ship.location)
     return navigate()
 
 

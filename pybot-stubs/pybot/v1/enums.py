@@ -22,13 +22,6 @@ class Phase(StrEnum):
     END_GAME = "END_GAME"
 
 
-class Safety(StrEnum):
-    """Scanned celestial body landing safety values (`body.safety`)."""
-
-    SAFE = "Safe"
-    UNSAFE = "Unsafe"
-
-
 class ProbeTier(StrEnum):
     """Recon Probe tier identifiers (`buy_probe` / `launch_probe`)."""
 

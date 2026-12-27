@@ -87,7 +87,7 @@ function scrambleHidden(state: GameState): GameState {
           : bodies.map((body) =>
               state.scannedBodyIds.includes(body.id)
                 ? body
-                : { ...body, safety: 'Unsafe' as const, minableElements: ['Zz'] }
+                : { ...body, minableElements: ['Zz'] }
             ),
       ])
     ),
@@ -115,7 +115,7 @@ describe('charter S3-1: scrambling every hidden field leaves the projection unch
     expect(hiddenIds(state).find((id) => text.includes(`"${id}"`))).toBeUndefined();
   });
 
-  it('shows no minable element and no safety for a body the ship has not scanned', () => {
+  it('shows no minable element for a body the ship has not scanned', () => {
     const system = hostScope(inputOf(started()))('system');
     const bodies = fieldOf(system, 'bodies');
     const unscanned =
@@ -125,7 +125,6 @@ describe('charter S3-1: scrambling every hidden field leaves the projection unch
     expect(unscanned.length).toBeGreaterThan(0);
     for (const body of unscanned) {
       expect(shape(fieldOf(body, 'minable') ?? NONE)).toEqual([]);
-      expect(fieldOf(body, 'safety')?.type).toBe('None');
     }
   });
 });
@@ -177,8 +176,6 @@ describe('charter S3-1: the field list equals API.md section 2', () => {
       'name',
       'kind',
       'scanned',
-      'resource_hints',
-      'safety',
       'minable',
     ]);
   });
