@@ -675,6 +675,27 @@ jobs:
           [ "$SHARDS_RESULT" = "success" ] || [ "$SHARDS_RESULT" = "skipped" ]
 
   # -----------------------------------------------------------------------
+  # Engine & Fuzz Tests (required-check gate)
+  # The ruleset requires a check named `Engine & Fuzz Tests`; the matrix above
+  # only reports `(shard n/3)`, so without this job the required check stays
+  # "Expected" forever and auto-merge never fires. Skipped shards (docs-only PRs)
+  # count as passing.
+  # -----------------------------------------------------------------------
+  engine-gate:
+    name: Engine & Fuzz Tests
+    needs: engine-tests
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every engine shard passed
+        env:
+          SHARDS_RESULT: ${{ needs.engine-tests.result }}
+        run: |
+          echo "Engine shards: $SHARDS_RESULT"
+          [ "$SHARDS_RESULT" = "success" ] || [ "$SHARDS_RESULT" = "skipped" ]
+
+  # -----------------------------------------------------------------------
   # PyBot IDE Browser UAT (path-gated)
   # Runs for PyBot territory changes only. Every step is skipped until
   # playwright.pybot-ide.config.ts exists (docs/pybot/PLAN.md, S0c-4a), so the job
