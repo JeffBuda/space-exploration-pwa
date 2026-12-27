@@ -195,6 +195,22 @@ describe.each([
     expect(starX('SOL') + under * zoomNow()).toBeCloseTo(centerX, 0);
   });
 
+  it('zoom controls leave a ship the ship button centred exactly where it is', () => {
+    const button = screen.getByTestId('ship-focus-button');
+    expect(button).toHaveAttribute('data-step', 'recenter');
+    fireEvent.click(button);
+    const sol = () => translateOf(star('SOL'));
+    const centred = sol();
+    expect(centred.x).toBeCloseTo(viewport.width / 2, 0);
+    expect(centred.y).toBeCloseTo(viewport.height * 0.45, 0);
+    for (const zoom of [zoomIn, zoomIn, zoomIn, zoomOut, zoomOut, zoomOut, zoomOut, zoomOut]) {
+      zoom();
+      expect(sol().x).toBeCloseTo(centred.x, 0);
+      expect(sol().y).toBeCloseTo(centred.y, 0);
+    }
+    expect(button).not.toHaveAttribute('data-step', 'recenter');
+  });
+
   it('wheel zoom is anchored on the cursor', () => {
     const cursor = { clientX: viewport.width * 0.7, clientY: 200 };
     const before = zoomNow();
