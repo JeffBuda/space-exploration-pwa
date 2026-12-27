@@ -132,7 +132,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
-    handleWheel,
     hitSlopSize,
     projection,
     shipFocusStep,
@@ -201,7 +200,6 @@ export function StarMapCanvas(props: StarMapCanvasProps) {
             onPointerMove={handlePointerMove}
             onPointerUp={handleViewportPointerUp}
             onPointerCancel={handlePointerUp}
-            onWheel={handleWheel}
           >
             <svg className="h-full w-full">
               {/* No group scale: stars are projected to screen px so zoom adds spacing, not font weight. */}

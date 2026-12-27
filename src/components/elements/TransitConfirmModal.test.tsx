@@ -59,11 +59,12 @@ describe('TransitConfirmModal', () => {
     expect(screen.queryByText(/pirate interdiction/)).not.toBeInTheDocument();
   });
 
-  it('is a bottom sheet on a phone and centers from sm up', () => {
+  it('floats centered on a phone instead of docking to the bottom edge', () => {
     renderModal();
     const cls = screen.getByRole('dialog').className;
-    expect(cls).toContain('bottom-0');
-    expect(cls).toContain('sm:top-1/2');
+    expect(cls).toContain('top-1/2');
+    expect(cls).toContain('left-1/2');
+    expect(cls).not.toContain('bottom-0');
   });
 
   it('names the origin and destination and carries one primary CTA', () => {

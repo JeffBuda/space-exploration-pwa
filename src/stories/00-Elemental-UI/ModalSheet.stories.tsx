@@ -175,20 +175,20 @@ export const _06_Adaptive: Story = {
       open
       variant="adaptive"
       explicitDismiss
-      title="Transit to Hertz"
-      primaryActionLabel="Begin Transit"
+      title="Remove the colony on Hertz IV?"
+      primaryActionLabel="Remove colony"
       onPrimaryAction={() => {}}
-      secondaryActionLabel="Abort"
+      secondaryActionLabel="Keep it"
       onSecondaryAction={() => {}}
     >
-      <p className="text-body text-muted-foreground">Departure details go here.</p>
+      <p className="text-body text-muted-foreground">Confirmation details go here.</p>
     </ModalSheet>
   ),
   parameters: {
     docs: {
       description: {
         story:
-          '**ModalSheet** `variant="adaptive"`: docks to the bottom edge on a phone (thumb reach, home-indicator padding) and floats centered from the `sm` breakpoint up. Used by the Transit Confirmation.',
+          '**ModalSheet** `variant="adaptive"`: docks to the bottom edge on a phone (thumb reach, home-indicator padding) and floats centered from the `sm` breakpoint up. Used by the colony confirmations.',
       },
     },
   },
