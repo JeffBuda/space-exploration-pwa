@@ -66,6 +66,28 @@ function DockHint({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Why a CTA below is disabled: a course the ship cannot afford, or a scan it cannot pay for. */
+function DockHints({
+  summary,
+  needsScan,
+  currentEnergy,
+  maxEnergy,
+}: Pick<RouteActionDockProps, 'summary' | 'needsScan' | 'currentEnergy' | 'maxEnergy'>) {
+  const scanCost = GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST;
+  return (
+    <>
+      {summary.legs.length > 0 && !summary.canAfford ? (
+        <DockHint>
+          {`Insufficient Energy (Need ${formatEnergyNeeded(summary.energyShortfall)} EN · Max ${formatWholeNumber(maxEnergy)})`}
+        </DockHint>
+      ) : null}
+      {needsScan && currentEnergy < scanCost ? (
+        <DockHint>{`Not enough energy to scan (need ${formatWholeNumber(scanCost)} EN)`}</DockHint>
+      ) : null}
+    </>
+  );
+}
+
 interface CourseActionRowProps extends Pick<
   RouteActionDockProps,
   'summary' | 'warpAvailable' | 'onSaveCourse' | 'onClearRoute' | 'onEngageWarp'
@@ -153,21 +175,17 @@ export function RouteActionDock({
   compact = false,
 }: RouteActionDockProps) {
   if (!needsScan && !hasCourse) return null;
-  const hasLegs = summary.legs.length > 0;
-  const scanCost = GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST;
   return (
     <div
       data-testid="route-action-dock"
       className="flex shrink-0 flex-col gap-1 xl:flex-row xl:flex-wrap xl:items-center xl:justify-end xl:gap-1.5 [&_button]:min-h-[48px]"
     >
-      {hasLegs && !summary.canAfford ? (
-        <DockHint>
-          {`Insufficient Energy (Need ${formatEnergyNeeded(summary.energyShortfall)} EN · Max ${formatWholeNumber(maxEnergy)})`}
-        </DockHint>
-      ) : null}
-      {needsScan && currentEnergy < scanCost ? (
-        <DockHint>{`Not enough energy to scan (need ${formatWholeNumber(scanCost)} EN)`}</DockHint>
-      ) : null}
+      <DockHints
+        summary={summary}
+        needsScan={needsScan}
+        currentEnergy={currentEnergy}
+        maxEnergy={maxEnergy}
+      />
       {needsScan ? <ScanSystemButton currentEnergy={currentEnergy} onScan={onScanSystem} /> : null}
       {hasCourse ? (
         <CourseActionRow
