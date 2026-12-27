@@ -233,7 +233,7 @@ def enter_market() -> Command:
 
 
 def land() -> Command:
-    """Begin landing approach onto the orbited safe, scanned celestial body.
+    """Begin landing approach onto the orbited scanned celestial body.
 
     Example:
         return land()
@@ -386,7 +386,7 @@ def save_route() -> Command:
 
 
 def scan_body(body_id: str) -> Command:
-    """Scan the orbited celestial body to reveal safety and minable elements.
+    """Scan the orbited celestial body to reveal its minable elements.
 
     Args:
         body_id: Identifier of the orbited body.

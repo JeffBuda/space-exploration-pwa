@@ -1,7 +1,14 @@
 import type { CelestialBody, GameAction, GameState } from '@/engine/gameStateMachine.types';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import { buildCopilotState } from '@/test/copilotFixture';
-import { EMPTY_COPILOT_SESSION, submitCopilotInput } from '@/lib/copilotSession';
+import { gameReducer } from '@/game/gameReducer';
+import {
+  EMPTY_COPILOT_SESSION,
+  cancelPending,
+  confirmPending,
+  submitCopilotInput,
+  type CopilotStep,
+} from '@/lib/copilotSession';
 import '@/test/plugDebugShell';
 
 export const NOW_MS = new Date(2026, 11, 11, 15, 5).getTime();
@@ -68,3 +75,46 @@ export function talk(state: GameState): (line: string) => Turn {
 
 export const replyOf = (line: string, state: GameState = sector()): string =>
   talk(state)(line).reply;
+
+export interface Play {
+  /** Types one line. Whatever it dispatches is applied to the game before the next line. */
+  readonly say: (line: string) => Turn;
+  /** Says yes to the offer the last line made. */
+  readonly confirm: () => Turn;
+  /** Says no to it. */
+  readonly cancel: () => Turn;
+  /** A change that happens outside the chat, such as another screen removing a colony. */
+  readonly dispatch: (action: GameAction) => void;
+  readonly state: () => GameState;
+}
+
+/** Like `talk`, but the game moves on: dispatched actions are reduced, so a later line sees what an earlier one did. */
+export function play(initial: GameState): Play {
+  let state = initial;
+  let session = EMPTY_COPILOT_SESSION;
+  const take = (step: CopilotStep, before: number): Turn => {
+    session = step.session;
+    state = step.actions.reduce((current, action) => gameReducer(current, action), state);
+    const reply = step.session.messages
+      .slice(before)
+      .filter((message) => message.role === 'copilot')
+      .map((message) => message.text)
+      .join('\n');
+    return {
+      reply,
+      actions: step.actions,
+      copyText: step.copyText,
+      pending: step.session.pending !== null,
+    };
+  };
+  return {
+    say: (line) =>
+      take(submitCopilotInput(session, line, state, NOW_MS, DRAW), session.messages.length),
+    confirm: () => take(confirmPending(session, state, NOW_MS), session.messages.length),
+    cancel: () => take(cancelPending(session, state, NOW_MS), session.messages.length),
+    dispatch: (action) => {
+      state = gameReducer(state, action);
+    },
+    state: () => state,
+  };
+}

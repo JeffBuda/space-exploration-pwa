@@ -91,7 +91,7 @@ def survey() -> Command | None:
 
 
 def mine(symbol: str, units: int) -> Command | None:
-    """Return the next command to land on a safe body and mine until `units` of `symbol` are held.
+    """Return the next command to land on a scanned body that holds `symbol` and mine until `units` of it are held.
 
     Args:
         symbol: Element symbol to extract (e.g. `Element.Fe`).

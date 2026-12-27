@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import { observe } from '@/playkit/observe';
 import { REGISTRY } from '@/test/oracles';
-import { BASE, make, SAFE, SOL_NEIGHBORS } from '@/test/phaseStates';
+import { BASE, make, SOL_BODY, SOL_NEIGHBORS } from '@/test/phaseStates';
 import { assertAccepted, assertRejected } from '../../../tests/pybot/support/checkAssert';
 import {
   hostInputOf,
@@ -146,18 +146,18 @@ describe('charter S3-4: survey() asks for the next scan, orbit or return', () =>
 
 describe('charter S3-4: mine() and trade()', () => {
   it('is None in the hub once the hold holds the units asked for', () => {
-    const state = make({ ...hubScanned(), cargo: { [SAFE.body.minableElements[0] ?? '']: 3 } });
-    const symbol = SAFE.body.minableElements[0] ?? '';
+    const state = make({ ...hubScanned(), cargo: { [SOL_BODY.body.minableElements[0] ?? '']: 3 } });
+    const symbol = SOL_BODY.body.minableElements[0] ?? '';
     expect(returnedCommand(runWithState(returning(`mine("${symbol}", 3)`), state))).toBe('none');
   });
 
   it('takes off when the hold is full and the ship is landed', () => {
-    const symbol = SAFE.body.minableElements[0] ?? '';
+    const symbol = SOL_BODY.body.minableElements[0] ?? '';
     const state = make({
       gamePhase: 'LANDED_MINING',
-      currentLocationId: SAFE.systemId,
-      selectedBodyId: SAFE.body.id,
-      scannedBodyIds: [SAFE.body.id],
+      currentLocationId: SOL_BODY.systemId,
+      selectedBodyId: SOL_BODY.body.id,
+      scannedBodyIds: [SOL_BODY.body.id],
       cargo: { [symbol]: 3 },
     });
     expect(returnedCommand(runWithState(returning(`mine("${symbol}", 3)`), state))).toBe(
@@ -166,12 +166,12 @@ describe('charter S3-4: mine() and trade()', () => {
   });
 
   it('selects the element on the landed body via select_mining_element, then waits while it mines', () => {
-    const symbol = SAFE.body.minableElements[0] ?? '';
+    const symbol = SOL_BODY.body.minableElements[0] ?? '';
     const landed = make({
       gamePhase: 'LANDED_MINING',
-      currentLocationId: SAFE.systemId,
-      selectedBodyId: SAFE.body.id,
-      scannedBodyIds: [SAFE.body.id],
+      currentLocationId: SOL_BODY.systemId,
+      selectedBodyId: SOL_BODY.body.id,
+      scannedBodyIds: [SOL_BODY.body.id],
       miningElement: null,
     });
     expect(returnedCommand(runWithState(returning(`mine("${symbol}", 3)`), landed))).toBe(
@@ -184,24 +184,35 @@ describe('charter S3-4: mine() and trade()', () => {
   it('takes off when the landed body has no such element', () => {
     const state = make({
       gamePhase: 'LANDED_MINING',
-      currentLocationId: SAFE.systemId,
-      selectedBodyId: SAFE.body.id,
-      scannedBodyIds: [SAFE.body.id],
+      currentLocationId: SOL_BODY.systemId,
+      selectedBodyId: SOL_BODY.body.id,
+      scannedBodyIds: [SOL_BODY.body.id],
     });
     expect(returnedCommand(runWithState(returning('mine("Zz", 3)'), state))).toBe('take_off()');
   });
 
-  it('orbits a scanned safe body in the hub that has the element', () => {
-    const symbol = SAFE.body.minableElements[0] ?? '';
+  it('lands on the scanned body it orbits when that body holds the element', () => {
+    const symbol = SOL_BODY.body.minableElements[0] ?? '';
+    const state = make({
+      gamePhase: 'ORBITING_BODY',
+      currentLocationId: SOL_BODY.systemId,
+      selectedBodyId: SOL_BODY.body.id,
+      scannedBodyIds: [SOL_BODY.body.id],
+    });
+    expect(returnedCommand(runWithState(returning(`mine("${symbol}", 3)`), state))).toBe('land()');
+  });
+
+  it('orbits a scanned body in the hub that has the element', () => {
+    const symbol = SOL_BODY.body.minableElements[0] ?? '';
     const state = make({
       gamePhase: 'STAR_SYSTEM_HUB',
-      currentLocationId: SAFE.systemId,
-      scannedSystemIds: [...new Set([...BASE.scannedSystemIds, SAFE.systemId])],
-      scannedBodyIds: [SAFE.body.id],
+      currentLocationId: SOL_BODY.systemId,
+      scannedSystemIds: [...new Set([...BASE.scannedSystemIds, SOL_BODY.systemId])],
+      scannedBodyIds: [SOL_BODY.body.id],
       selectedBodyId: null,
     });
     expect(returnedCommand(runWithState(returning(`mine("${symbol}", 3)`), state))).toBe(
-      `orbit(${SAFE.body.id})`
+      `orbit(${SOL_BODY.body.id})`
     );
   });
 

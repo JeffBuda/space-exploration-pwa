@@ -4,6 +4,7 @@
  * Kept in a leaf module so the handler modules can import the types without
  * creating a circular dependency on the reducer module.
  */
+import type { DebugRemovePayload, DebugSpawnPayload } from './debugSpawn.types';
 import type { RouteEdge, StarNode } from './mapTypes';
 import type { HackBotRecord, HackBotSettlement } from './hackBot.types';
 import type { NoteDoc, NoteDocPatch } from './notes.types';
@@ -413,6 +414,10 @@ export type GameAction =
   | { type: 'DEBUG_SET_CREDITS'; payload: { credits: number } }
   | { type: 'DEBUG_SET_ENERGY'; payload: { energy: number } }
   | { type: 'DEBUG_MOVE_PLAYER'; payload: { placeId: string } }
+  | { type: 'DEBUG_SPAWN'; payload: DebugSpawnPayload }
+  | { type: 'DEBUG_REMOVE'; payload: DebugRemovePayload }
+  | { type: 'DEBUG_SKIP_TIME'; payload: { seconds: number } }
+  | { type: 'DEBUG_REVEAL'; payload: { systemIds: readonly string[]; scan: boolean } }
   | { type: 'DEBUG_SET_MINIGAME_PARAM'; payload: DebugSetMinigameParam }
   | { type: 'DEBUG_RESET_MINIGAME_PARAMS'; payload: { kind?: MinigameKind; paramId?: string } }
   | { type: 'START_MINIGAME'; payload: { kind: MinigameKind } }

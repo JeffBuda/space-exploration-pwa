@@ -38,7 +38,7 @@ Pure TypeScript, zero DOM/clock/`Math.random()`, copy-on-write immutable:
 - **Range Tiers:** Multiple Recon Probe tiers with ascending travel range and Credit cost.
 - **Pre-Flight Hop Guard & Auto-Removal:** Before starting a hop, verify remaining energy/range covers the full leg. If insufficient, **do not start the hop**; remove the probe from the game, log the retirement reason (`out_of_range`) to `Comms → Log` (`Probe` filter), and notify the user via `latestRetiredProbeNotice` (preserving all cataloged systems, bodies, and Periodic Table elements).
 - **Bearing Fallback:** Deterministic angular-delta + lexicographic tie-breaking when the requested compass cone has no outgoing edge.
-- **Strict Fog Projection:** Per-entity visibility mask; never leaks unrevealed systems, unscanned body safety, or hidden elements.
+- **Strict Fog Projection:** Per-entity visibility mask; never leaks unrevealed systems, unscanned body minable elements, or hidden elements.
 - **Unlimited Active Fleet:** No hard concurrent-probe cap in Phase 1 (pricing controls pacing).
 
 ### 3.4 Freighter Bots (`pybot.v1.freighter`)

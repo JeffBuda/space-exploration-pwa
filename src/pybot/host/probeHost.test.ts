@@ -23,7 +23,6 @@ function baseContext(overrides: Partial<ProbeHostContext> = {}): ProbeHostContex
         name: 'Alpha I',
         kind: 'rocky',
         scanned: false,
-        safety: 'Dangerous',
         elements: ['Fe', 'Au'],
         elementsCataloged: false,
       },
@@ -32,7 +31,6 @@ function baseContext(overrides: Partial<ProbeHostContext> = {}): ProbeHostContex
         name: 'Alpha II',
         kind: 'gas',
         scanned: true,
-        safety: 'Safe',
         elements: ['He', 'Ne'],
         elementsCataloged: false,
       },
@@ -129,13 +127,12 @@ describe('probeHost strict fog-of-war non-leakage', () => {
     });
   });
 
-  it('never leaks hidden edge distances or unscanned body safety/elements under arbitrary scrambling (fast-check)', () => {
+  it('never leaks hidden edge distances or unscanned body elements under arbitrary scrambling (fast-check)', () => {
     fc.assert(
       fc.property(
-        fc.constantFrom('Safe', 'Hazardous', 'Lethal'),
         fc.array(fc.constantFrom('Fe', 'Au', 'U', 'Og'), { minLength: 0, maxLength: 4 }),
         fc.double({ min: 0.1, max: 50, noNaN: true }),
-        (secretSafety, secretElements, hiddenDist) => {
+        (secretElements, hiddenDist) => {
           const baseline = runProbeScript(
             baseContext({ currentSystemScanned: false }),
             inspectScript,
@@ -150,7 +147,6 @@ describe('probeHost strict fog-of-war non-leakage', () => {
                   name: 'Alpha I',
                   kind: 'rocky',
                   scanned: false,
-                  safety: secretSafety,
                   elements: secretElements,
                   elementsCataloged: true,
                 },
@@ -183,7 +179,7 @@ describe('probeHost strict fog-of-war non-leakage', () => {
   });
 });
 
-describe('probeHost safety boundaries', () => {
+describe('probeHost sandbox boundaries', () => {
   it('rejects ship commands like warp() at compile time and leaves memory/rng untouched', () => {
     const source = [
       'from pybot.v1 import warp, memory',

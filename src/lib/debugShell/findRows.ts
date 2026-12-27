@@ -41,6 +41,7 @@ export function viewOf(
 ): DebugView {
   return {
     label: { one: source.singular, many: source.plural },
+    noun: source.id,
     layout: 'list',
     rows,
     columns: source.columns,
@@ -50,10 +51,17 @@ export function viewOf(
   };
 }
 
-function recordIn(source: NounSource, ref: string, state: GameState): Parsed<DebugRow | null> {
+/** One row by id, name or number. A typo counts as a match only when `allowTypo` is set, which reads do and writes do not. */
+export function recordIn(
+  source: NounSource,
+  ref: string,
+  state: GameState,
+  allowTypo = true
+): Parsed<DebugRow | null> {
   const rows = source.rows(state);
   const found = matchTarget(ref, candidatesOf(rows));
-  if (found.status === 'none') return { ok: true, value: null };
+  if (found.status === 'none' || (found.status === 'match' && found.via === 'typo' && !allowTypo))
+    return { ok: true, value: null };
   if (found.status === 'ambiguous') {
     return {
       ok: false,

@@ -4,11 +4,13 @@ import { elementCandidates } from '../copilotTargetScope';
 import { lookup } from '../records';
 import { hasWord, matchWord } from './matchWord';
 import { parseFilters } from './parseFilters';
-import { noteCorrection, type ParseContext } from './parseContext';
+import { done, noteCorrection, type FirstSegment, type ParseContext } from './parseContext';
 import { parseStageWords } from './parseStages';
 import { allSystemCandidates, resolveMoveTarget } from './place';
+import { MAP_READERS } from './parseMap';
+import { WRITE_READERS } from './parseWrite';
 import { isMoreThan, numberAt, wordsText, type Word } from './tokens';
-import type { DebugFilter, DebugSource, DebugStage, NounId, Parsed } from './types';
+import type { DebugFilter, DebugSource, NounId, Parsed } from './types';
 import {
   COMPARE_PATTERN,
   EXPORT_LEADS,
@@ -22,13 +24,9 @@ import {
   STAGE_WORDS,
   VERB_WORDS,
   WITH_MARKERS,
+  WRITE_VERBS,
   type VerbId,
 } from './vocabulary';
-
-export interface FirstSegment {
-  readonly source: DebugSource;
-  readonly stages: readonly DebugStage[];
-}
 
 const MOVE_NOISE: ReadonlySet<string> = new Set([
   'player',
@@ -41,11 +39,6 @@ const MOVE_NOISE: ReadonlySet<string> = new Set([
   'position',
   'into',
 ]);
-
-const done = (source: DebugSource, stages: readonly DebugStage[] = []): Parsed<FirstSegment> => ({
-  ok: true,
-  value: { source, stages },
-});
 
 /** True when a line opens straight into an export: "note my title", "to note", "new note". */
 function opensWithExport(words: readonly Word[]): boolean {
@@ -63,6 +56,9 @@ function opensWithExport(words: readonly Word[]): boolean {
 /** Where the stage words start: the first stage word once the subject has been named. */
 function stageStart(words: readonly Word[]): number {
   if (opensWithExport(words)) return 0;
+  const lead = words.at(0);
+  const leadVerb = lead === undefined ? undefined : lookup(VERB_WORDS, lead.low);
+  if (leadVerb !== undefined && WRITE_VERBS.has(leadVerb)) return words.length;
   let named = false;
   for (const [index, word] of words.entries()) {
     if (index === 0 && lookup(VERB_WORDS, word.low) !== undefined) continue;
@@ -199,6 +195,9 @@ function subjectSource(words: readonly Word[], ctx: ParseContext): Parsed<FirstS
   const rest = verb === null ? words : words.slice(1);
   if (verb === 'move') return moveSource(rest, ctx);
   if (verb === 'cat') return catSource(rest);
+  const writer =
+    verb === null ? undefined : (lookup(WRITE_READERS, verb) ?? lookup(MAP_READERS, verb));
+  if (writer !== undefined) return writer(rest, ctx);
   const listed = listSource(rest, verb, ctx);
   return verb === 'count' ? withCount(listed) : listed;
 }

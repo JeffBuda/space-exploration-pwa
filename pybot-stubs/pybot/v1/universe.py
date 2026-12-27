@@ -21,7 +21,6 @@ class SystemSummary:
         scanned_body_count: Total count of scanned celestial bodies in the system.
         planet_count: Total count of planets in the system.
         scanned_planet_count: Total count of scanned planets in the system.
-        resource_hints: Known element symbol hints for the system. Visibility: revealed only.
     """
 
     id: str
@@ -32,7 +31,6 @@ class SystemSummary:
     scanned_body_count: int
     planet_count: int
     scanned_planet_count: int
-    resource_hints: list[str]
 
 
 @dataclass(frozen=True)
@@ -40,7 +38,7 @@ class Universe:
     """Fog-safe summary of discovered systems (`universe`).
 
     Invariants:
-        Never exposes unrevealed system identifiers or unscanned body safety/minables.
+        Never exposes unrevealed system identifiers or unscanned body minables.
 
     Attributes:
         revealed: List of revealed system identifiers. Visibility: revealed only.
