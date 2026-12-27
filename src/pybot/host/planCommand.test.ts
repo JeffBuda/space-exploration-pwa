@@ -11,7 +11,7 @@ import {
   NO_PORT_NODE,
   PHASE_STATES,
   PORT_NODE,
-  SAFE,
+  SOL_BODY,
   make,
   landing,
   mining,
@@ -109,20 +109,20 @@ const LEGAL: readonly LegalRow[] = [
   },
   {
     verb: 'orbit',
-    args: [SAFE.body.id],
-    state: hub({ currentLocationId: SAFE.systemId }),
+    args: [SOL_BODY.body.id],
+    state: hub({ currentLocationId: SOL_BODY.systemId }),
     expect: ['SELECT_BODY'],
   },
   {
     verb: 'scan_body',
-    args: [SAFE.body.id],
-    state: hub({ currentLocationId: SAFE.systemId }),
+    args: [SOL_BODY.body.id],
+    state: hub({ currentLocationId: SOL_BODY.systemId }),
     expect: ['START_OR_ADVANCE_SCAN'],
   },
   { verb: 'land', args: [], state: landing(), expect: ['APPROACH_LANDING'] },
   {
     verb: 'select_mining_element',
-    args: [SAFE.body.minableElements[0] ?? 'Fe'],
+    args: [SOL_BODY.body.minableElements[0] ?? 'Fe'],
     state: mining({ miningElement: null }),
     expect: ['SELECT_MINING_ELEMENT'],
   },
@@ -220,7 +220,7 @@ describe('charter S3-2: an illegal state gives a refusal that names the verb and
     { verb: 'dock', args: [], state: hub({ currentLocationId: NO_PORT_NODE }) },
     { verb: 'skip_time', args: [3], state: hub() },
     { verb: 'clear_route', args: [], state: hub() },
-    { verb: 'orbit', args: [SAFE.body.id], state: PHASE_STATES.MINIGAME },
+    { verb: 'orbit', args: [SOL_BODY.body.id], state: PHASE_STATES.MINIGAME },
     { verb: 'land', args: [], state: hub() },
     { verb: 'take_off', args: [], state: hub() },
     { verb: 'buy', args: ['Fe', 1], state: hub() },
@@ -248,7 +248,7 @@ describe('charter S3-2: hidden and nonexistent ids give byte-identical refusals 
   });
 
   it('refuses a body the system does not have and a body that does not exist with the same text', () => {
-    const state = hub({ currentLocationId: SAFE.systemId });
+    const state = hub({ currentLocationId: SOL_BODY.systemId });
     const elsewhere = messageOf(plan('orbit', ['no-such-body'], state));
     const absent = messageOf(plan('orbit', ['body-from-another-system'], state));
     expect(elsewhere).toBe(absent);
@@ -257,9 +257,9 @@ describe('charter S3-2: hidden and nonexistent ids give byte-identical refusals 
 
 describe('charter S3-2: a shadow reduce that changes nothing refuses the command (PB-032)', () => {
   it('reports "would change nothing" when the check says the actions change nothing', () => {
-    const state = hub({ currentLocationId: SAFE.systemId });
+    const state = hub({ currentLocationId: SOL_BODY.systemId });
     const result = planCommand(
-      { verb: 'orbit', args: [SAFE.body.id] },
+      { verb: 'orbit', args: [SOL_BODY.body.id] },
       { observation: observe(state, REGISTRY), changesGame: () => false, callable }
     );
     expect(messageOf(result)).toBe('orbit() would change nothing in this state');

@@ -48,7 +48,7 @@ What happens when this script runs:
 
 - **[Language & Keywords](LANGUAGE.md)** — Supported Python 3.12 syntax, full 35-keyword matrix, explicit import rules, builtins, collection copying rules, and the post-v1 language ladder.
 - **[PyBotVM Runtime](VM.md)** — How the parser, static checker, tree-walking VM, PlayKit planner, budgets, rollback rules, and fault types work.
-- **[PlayKit & Game API](API.md)** — Complete guide to `pybot.v1`, string-valued enums (`Element`, `Phase`, `Safety`, `ProbeTier`), ship convenience methods, commands, queries, helpers, and Recon Probe virtual libraries.
+- **[PlayKit & Game API](API.md)** — Complete guide to `pybot.v1`, string-valued enums (`Element`, `Phase`, `ProbeTier`), ship convenience methods, commands, queries, helpers, and Recon Probe virtual libraries.
 - **[Example Scripts](EXAMPLES.md)** — Ready-to-run, statically checked AutoPylot and Recon Probe scripts covering mining, scouting, trading with memory, and probe exploration.
 - **[PyBot IDE & Controls](IDE.md)** — How to develop and step-test scripts in the desktop PyBot IDE and run them via **Comms → PyBot** or StarBot commands.
 - **[Typed API Reference](reference/commands.md)** — Auto-generated signatures, parameter types, units, and invariants rendered directly from `pybot-stubs/`.

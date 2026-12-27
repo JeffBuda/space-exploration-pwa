@@ -216,3 +216,4 @@ For a complete end-to-end AutoPylot script that discovers all 118 Periodic Table
 - Safe `memory` list/mark helpers that obey PyBot's aliasing rules (`list(out)` copies).
 - Phase-dispatched handlers using `ship.in_transit()`, `ship.is_mining()`, `ship.is_orbiting()`, `ship.in_market()`, `ship.in_spaceport_welcome()`, and `ship.in_star_system_hub()`.
 - Multi-priority route selection using `energy_for()`, `nearest_port()`, `next_hop()`, `reachable()`, and `travel()`.
+- Surveying by scanning: each body's `scanned` flag and `minable` list (visible after a scan) decide which body to scan, which to land on, and which system to visit next.

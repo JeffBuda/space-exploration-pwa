@@ -39,7 +39,7 @@ def sell_all(symbol: str) -> Command | None:
 
 
 def mine(symbol: str, units: int) -> Command | None:
-    """Return the next command to land on a safe body and mine `symbol` until holding `units`.
+    """Return the next command to land on a scanned body that holds `symbol` and mine it until holding `units`.
 
     Args:
         symbol: Element symbol to mine.

@@ -254,9 +254,8 @@ describe('charter S3-1: system, universe, codex, minigame and clock', () => {
     );
   });
 
-  it('gives a body its safety and minable elements once scanned', () => {
+  it('gives a body its minable elements once scanned', () => {
     const [first] = listItems(field(built(filled(), 'system'), 'bodies'));
-    expect(first && field(first, 'safety')).toEqual({ type: 'str', value: 'Safe' });
     expect(first && listItems(field(first, 'minable'))).toHaveLength(1);
   });
 
