@@ -5,6 +5,7 @@ describe('createPwaUpdateStore', () => {
   it('starts with no update ready', () => {
     expect(createPwaUpdateStore().getSnapshot()).toEqual({
       updateReady: false,
+      applying: false,
       canCheck: false,
       check: 'idle',
       lastCheckedAt: null,
@@ -39,6 +40,16 @@ describe('createPwaUpdateStore', () => {
     expect(apply).toHaveBeenCalledTimes(1);
   });
 
+  it('shows applying from the tap on, and ignores a second tap meanwhile', () => {
+    const store = createPwaUpdateStore();
+    const apply = vi.fn(() => new Promise<void>(() => undefined));
+    store.markUpdateReady(apply);
+    store.applyUpdate();
+    expect(store.getSnapshot().applying).toBe(true);
+    store.applyUpdate();
+    expect(apply).toHaveBeenCalledTimes(1);
+  });
+
   it('applyUpdate without a waiting update does nothing', () => {
     expect(() => createPwaUpdateStore().applyUpdate()).not.toThrow();
   });
@@ -49,6 +60,7 @@ describe('createPwaUpdateStore', () => {
     store.applyUpdate();
     await Promise.resolve();
     expect(store.getSnapshot().updateReady).toBe(true);
+    await vi.waitFor(() => expect(store.getSnapshot().applying).toBe(false));
   });
 
   it('dismiss hides the prompt once and is a no-op when nothing is shown', () => {

@@ -12,6 +12,8 @@ export type UpdateCheckState = 'idle' | 'checking' | 'current' | 'offline' | 'fa
 
 export interface PwaUpdateSnapshot {
   readonly updateReady: boolean;
+  /** The player tapped Reload and the new worker is taking over; the page restarts when it has. */
+  readonly applying: boolean;
   /** A service worker registration exists, so a check can run (never in the dev server). */
   readonly canCheck: boolean;
   readonly check: UpdateCheckState;
@@ -24,7 +26,7 @@ export interface PwaUpdateStore {
   getSnapshot: () => PwaUpdateSnapshot;
   /** A new service worker is installed and waiting; `apply` activates it and reloads. */
   markUpdateReady: (apply: () => Promise<void> | void) => void;
-  /** Activate the waiting service worker (reloads the page). No-op without a waiting update. */
+  /** Activate the waiting service worker (reloads the page). No-op without a waiting update or while applying. */
   applyUpdate: () => void;
   /** Hide the prompt for this page load; the update stays waiting. */
   dismiss: () => void;
@@ -46,6 +48,7 @@ const CHECK_STATE_OF: Record<UpdateCheckOutcome, UpdateCheckState> = {
 export function createPwaUpdateStore(): PwaUpdateStore {
   let snapshot: PwaUpdateSnapshot = {
     updateReady: false,
+    applying: false,
     canCheck: false,
     check: 'idle',
     lastCheckedAt: null,
@@ -72,9 +75,11 @@ export function createPwaUpdateStore(): PwaUpdateStore {
       if (!snapshot.updateReady) publish({ ...snapshot, updateReady: true });
     },
     applyUpdate: () => {
-      if (!apply) return;
+      if (!apply || snapshot.applying) return;
+      publish({ ...snapshot, applying: true });
       Promise.resolve(apply()).catch(() => {
         // Activation failed: keep the prompt so the player can retry; the saved run is untouched.
+        publish({ ...snapshot, applying: false });
       });
     },
     dismiss: () => {

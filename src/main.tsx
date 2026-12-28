@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 /// <reference types="vite-plugin-pwa/vanillajs" />
+import './app/startConsoleCapture';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
@@ -8,14 +9,9 @@ import { recordAppRun } from './hooks/useAppInstall';
 import { TapRhythmProvider } from './hooks/TapRhythmProvider';
 import { AppErrorBoundary } from './components/layout/AppErrorBoundary';
 import { APP_VERSION } from './lib/appVersion';
-import { installConsoleBuffer } from './lib/consoleBuffer';
 import { pwaUpdateStore } from './lib/pwaUpdateStore';
 import { startServiceWorker } from './lib/registerServiceWorker';
 import './index.css';
-
-// Capture the browser console and uncaught errors into the in-app Debug buffer
-// before anything renders, so an early startup failure is still pasteable later.
-installConsoleBuffer({ errorTarget: window, now: () => Date.now() });
 
 // Remember when this device first ran this version: the Game tab shows it as installed/updated.
 recordAppRun(APP_VERSION);

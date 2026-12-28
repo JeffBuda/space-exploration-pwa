@@ -99,6 +99,11 @@ describe('AppUpdateGroupView', () => {
     expect(onReload).toHaveBeenCalledTimes(1);
   });
 
+  it('says it is updating once Reload to update was tapped', () => {
+    renderView({ updateReady: true, applying: true });
+    expect(screen.getByRole('button', { name: 'Updating…' })).toBeDisabled();
+  });
+
   it('warns when the page was opened at another bundle address', () => {
     renderView({
       install: {

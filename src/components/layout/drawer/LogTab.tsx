@@ -4,6 +4,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { GameLogList } from '@/components/elements/GameLogList';
 import { newestFirst } from '@/components/elements/logRows';
 import { LogViewer } from '@/components/elements/LogViewer';
+import { useConsoleBuffer } from '@/hooks/useConsoleBuffer';
 import { useDebugLog } from '@/hooks/useDebugLog';
 import type { DebugLogFilter } from '@/lib/debugLog';
 import { isControlEnabled } from '@/lib/featureFlags';
@@ -139,6 +140,7 @@ export function LogTab({
   const [debugFilter, setDebugFilter] = useState<DebugLogFilter>('all');
   const [probeFilter, setProbeFilter] = useState(ALL_PROBES);
   const debugEntries = useDebugLog();
+  const consoleEntries = useConsoleBuffer();
   const vmEntries = useSyncExternalStore(
     subscribePyBotVmLog,
     getPyBotVmLogSnapshot,
@@ -153,6 +155,7 @@ export function LogTab({
     logEntries,
     financialLedger,
     debugEntries,
+    consoleEntries,
     vmEntries,
   });
 

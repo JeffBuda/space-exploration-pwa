@@ -17,6 +17,14 @@ describe('PwaUpdateBanner', () => {
   });
 });
 
+describe('PwaUpdateBanner while applying', () => {
+  it('says it is updating and does not offer a second Reload tap', () => {
+    render(<PwaUpdateBanner onReload={vi.fn()} onDismiss={vi.fn()} applying />);
+    expect(screen.getByRole('button', { name: 'Updating…' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Reload' })).not.toBeInTheDocument();
+  });
+});
+
 describe('PwaUpdatePrompt', () => {
   it('renders nothing until an update is waiting', () => {
     const store = createPwaUpdateStore();
@@ -33,6 +41,7 @@ describe('PwaUpdatePrompt', () => {
     render(<PwaUpdatePrompt store={store} />);
     await userEvent.click(screen.getByRole('button', { name: 'Reload' }));
     expect(apply).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Updating…' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Later' }));
     expect(screen.queryByTestId('pwa-update-banner')).not.toBeInTheDocument();
     expect(apply).toHaveBeenCalledTimes(1);

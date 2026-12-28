@@ -1,3 +1,5 @@
+import { recordConsoleNote } from '@/lib/consoleBuffer';
+import { formatUnknownError } from '@/lib/debugLog';
 import { noop } from '@/lib/noop';
 import type { PwaUpdateStore, UpdateCheckOutcome } from '@/lib/pwaUpdateStore';
 
@@ -5,6 +7,7 @@ import type { PwaUpdateStore, UpdateCheckOutcome } from '@/lib/pwaUpdateStore';
 export interface RegisterSwOptions {
   onNeedRefresh?: () => void;
   onRegisteredSW?: (swUrl: string, registration: ServiceWorkerRegistration | undefined) => void;
+  onRegisterError?: (error: unknown) => void;
 }
 
 /** Shape of `registerSW` from `virtual:pwa-register`; injected so it can be faked in tests. */
@@ -58,9 +61,78 @@ export async function checkForServiceWorkerUpdate(
   return registration.waiting ? 'update-ready' : 'current';
 }
 
+/**
+ * After the waiting worker is told to take over, the page restarts this long later even if the
+ * browser never says it took over: a page that no worker controlled when it opened (a first
+ * install, or after Force UI Update) gets no `controllerchange`, and must not be left running old
+ * code against a new worker.
+ */
+export const UPDATE_RELOAD_FALLBACK_MS = 3000;
+
+/** The slice of `navigator.serviceWorker` the restart listens to. */
+export interface ControllerChangeSource {
+  addEventListener: (
+    type: 'controllerchange',
+    listener: () => void,
+    options: { once: boolean }
+  ) => void;
+}
+
+/** Where the update flow reports what went wrong: the Debug tab's console, which survives a reload. */
+export type UpdateNoteSink = (level: 'warn' | 'error', message: string) => void;
+
+export interface ApplyUpdateDeps {
+  /** Asks the waiting worker to take over (`registerSW`'s update function). */
+  readonly activate: () => Promise<void>;
+  readonly serviceWorker: ControllerChangeSource;
+  readonly reload: () => void;
+  readonly note: UpdateNoteSink;
+}
+
+/**
+ * Activates the waiting worker and restarts the page once, on the worker taking over or, failing
+ * that, after `UPDATE_RELOAD_FALLBACK_MS`. It does not lean on workbox's own reload, which only
+ * runs when a worker already controlled the page at load time. A failed activation is noted and
+ * rejects, scheduling nothing, so the prompt stays for a retry; a restart by timeout is noted too.
+ */
+export async function applyWaitingUpdate({
+  activate,
+  serviceWorker,
+  reload,
+  note,
+}: ApplyUpdateDeps): Promise<void> {
+  let restarted = false;
+  const restartOnce = (): void => {
+    if (restarted) return;
+    restarted = true;
+    reload();
+  };
+  serviceWorker.addEventListener('controllerchange', restartOnce, { once: true });
+  try {
+    await activate();
+  } catch (error) {
+    note(
+      'error',
+      `Update: could not ask the waiting worker to take over (${formatUnknownError(error)})`
+    );
+    throw error;
+  }
+  setTimeout(() => {
+    if (restarted) return;
+    note(
+      'warn',
+      `Update: the new worker did not report taking over within ${String(UPDATE_RELOAD_FALLBACK_MS)} ms, so the page restarted anyway.`
+    );
+    restartOnce();
+  }, UPDATE_RELOAD_FALLBACK_MS);
+}
+
 export interface StartServiceWorkerDeps {
   register: RegisterSw;
   store: PwaUpdateStore;
+  serviceWorker?: ControllerChangeSource;
+  reload?: () => void;
+  note?: UpdateNoteSink;
   visibility?: VisibilitySource;
   now?: () => number;
   isOnline?: () => boolean;
@@ -82,10 +154,21 @@ export function startServiceWorker({
   visibility = document,
   now = () => Date.now(),
   isOnline = () => navigator.onLine,
+  serviceWorker = navigator.serviceWorker,
+  reload = () => {
+    window.location.reload();
+  },
+  note = recordConsoleNote,
 }: StartServiceWorkerDeps): void {
-  const markReady = (): void => store.markUpdateReady(() => updateSW(true));
+  const markReady = (): void =>
+    store.markUpdateReady(() =>
+      applyWaitingUpdate({ activate: () => updateSW(true), serviceWorker, reload, note })
+    );
   const updateSW = register({
     onNeedRefresh: markReady,
+    onRegisterError: (error) => {
+      note('error', `Service worker registration failed (${formatUnknownError(error)})`);
+    },
     onRegisteredSW: (_swUrl, registration) => {
       if (!registration) return;
       let lastCheckMs = Number.NEGATIVE_INFINITY;
@@ -94,6 +177,8 @@ export function startServiceWorker({
         const outcome = await checkForServiceWorkerUpdate(registration, isOnline);
         if (outcome === 'update-ready' || outcome === 'current') store.recordCheck(now());
         if (outcome === 'update-ready') markReady();
+        if (outcome === 'failed')
+          note('warn', 'Update check failed: the new version could not be fetched or installed.');
         return outcome;
       };
       const checkQuietly = (): void => {

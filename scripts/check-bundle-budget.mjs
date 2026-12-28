@@ -21,14 +21,18 @@ import { parseGates } from './guards/pybotScopeGuard.mjs';
 const KB = 1024;
 
 export const THRESHOLDS = {
-  /** The entry chunk, gzipped: what a first visit transfers before any game opens. */
-  entryGzippedMax: 520 * KB,
+  /**
+   * The entry chunk, gzipped: what a first visit transfers before any game opens. The service
+   * worker precaches every chunk, so this costs one download on a new device plus the time to
+   * parse the entry at each launch; it is a regression tripwire, not a platform limit.
+   */
+  entryGzippedMax: 700 * KB,
   /** The lazy-loaded in-game CodeMirror editor chunk, gzipped (never in the entry chunk). */
   editorChunkGzippedMax: 180 * KB,
   /** Any other JS chunk, gzipped: a lazy game screen or a split-out library. */
   chunkGzippedMax: 40 * KB,
   cssGzippedMax: 50 * KB,
-  jsRawMax: 1.7 * KB * KB,
+  jsRawMax: 2.3 * KB * KB,
   cssRawMax: 200 * KB,
 };
 

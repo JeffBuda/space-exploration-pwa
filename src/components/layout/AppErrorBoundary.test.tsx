@@ -20,6 +20,22 @@ describe('AppErrorFallback', () => {
   });
 });
 
+describe('AppErrorFallback for a part of the app that failed to download', () => {
+  it.each([
+    'Importing a module script failed.',
+    'Failed to fetch dynamically imported module: https://x.test/assets/a.js',
+  ])('explains a stale install instead of a display error: %s', (message) => {
+    render(<AppErrorFallback message={message} onReload={vi.fn()} />);
+    expect(screen.getByTestId('app-error-fallback')).toHaveTextContent('updated while open');
+    expect(screen.getByTestId('app-error-message')).toHaveTextContent(message);
+  });
+
+  it('keeps the generic wording for other errors', () => {
+    render(<AppErrorFallback message="x is undefined" onReload={vi.fn()} />);
+    expect(screen.getByTestId('app-error-fallback')).toHaveTextContent('unexpected display error');
+  });
+});
+
 describe('AppErrorBoundary', () => {
   afterEach(() => {
     vi.restoreAllMocks();
