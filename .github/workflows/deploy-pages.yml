@@ -15,6 +15,7 @@ on:
   pull_request:
     paths:
       - 'scripts/bundle/**'
+      - 'scripts/version/**'
       - '.github/workflows/deploy-pages.yml'
       - '.github/workflows/release.yml'
       - 'vite.config.ts'
@@ -43,6 +44,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # The game's version is counted from the commit history (scripts/version/derivedVersion.mjs).
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@v4

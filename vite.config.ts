@@ -9,6 +9,7 @@ import {
   navigateFallbackDenylist,
 } from './src/lib/pwaManifest.ts';
 import { TimingShardSequencer } from './src/test/shardSequencer.ts';
+import { currentVersion } from './scripts/version/derivedVersion.mjs';
 
 /** True for `vitest run --coverage`: v8 instrumentation slows hot loops, so wall-clock SLAs relax. */
 const coverageRun = process.argv.includes('--coverage');
@@ -23,6 +24,14 @@ const base = resolveBundleBase(
   process.env.BUNDLE_BASE,
   process.env.NODE_ENV === 'production' ? PWA_BASE_PATH : '/'
 );
+
+/**
+ * The version the game shows. A release bundle names its tag (scripts/bundle/build.mjs); every
+ * other build derives it from git, and one without history shows the package.json baseline.
+ */
+const appVersion =
+  process.env.VITE_APP_VERSION?.trim() ||
+  currentVersion({ cwd: import.meta.dirname, fallbackToBaseline: true });
 
 /** Per-glob coverage floors, checked on a whole-suite coverage report. */
 const COVERAGE_FLOORS = {
@@ -99,6 +108,9 @@ export default defineConfig({
     }),
   ],
   base,
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
+  },
   build: {
     outDir: 'dist',
   },

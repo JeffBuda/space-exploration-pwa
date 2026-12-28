@@ -1,28 +1,29 @@
 ---
 name: release-version
-description: Cut a new version of the Space Exploration PWA. Bumps package.json (patch by default), adds the RELEASES.md entry, merges through a PR to main and publishes the GitHub Release that deploys it. Use when asked to release, cut, ship or publish a version, or to bump the version.
+description: Cut a new version of the Space Exploration PWA. Sets the package.json baseline to the next build number, adds the RELEASES.md entry, merges through a PR to main and publishes the GitHub Release that deploys it. Use when asked to release, cut, ship or publish a version, or to bump the version.
 ---
 
 # Release a version
 
 `docs/versioned-hosting.md#cutting-a-release` says what GitHub does with a release. This file is the checklist an agent follows to get there. Work through the steps in order, and skip any step that is already done. For example, if the PR is already merged when you resume, go to step 9.
 
-## 1. Pick the version
+## 1. Branch from main
 
-- Read `version` in `package.json`.
-- **Default: bump only the patch number** (`1.0.1` → `1.0.2`). Bump the minor or major number only when the user names it, such as "minor" or "2.0.0".
-- If the user names an exact version, use it only when it is `MAJOR.MINOR.PATCH`. Reject anything else.
+- `git fetch origin main`, then branch from `origin/main` as `t3/release-v<major>-<minor>-<patch>` (for example `t3/release-v1-0-23`). The version in the branch name is the one you pick in step 2, so create the branch with a placeholder and rename it with `git branch -m` once you know the version.
+- Never commit to `main` directly.
+
+## 2. Pick the version
+
+- `version` in `package.json` is only the **baseline**. Every merged PR raises the build number by one patch without editing it (`docs/versioned-hosting.md#version-numbers`). Read the number `main` carries with `npm run version:current` on the fresh branch from step 1, not from `package.json`.
+- **Default: the next patch after that number** (if it prints `1.0.22`, release `1.0.23`). A number below it would send the build number backwards. Bump the minor or major number only when the user names it, such as "minor" or "2.0.0".
+- If the user names an exact version, use it only when it is `MAJOR.MINOR.PATCH` and higher than the number `npm run version:current` prints. Reject anything else.
 - Use a prerelease suffix (`1.1.0-rc.1`) only when the user asks. A prerelease is served at `/prod/<version>/` only and does not move `/`.
 - The tag is `v<version>`.
 
-## 2. Branch from main
+## 3. Set the baseline
 
-- `git fetch origin main`, then branch from `origin/main` as `t3/release-v<major>-<minor>-<patch>` (for example `t3/release-v1-0-2`).
-- Never commit to `main` directly.
-
-## 3. Bump the version
-
-- Run `npm version <version> --no-git-tag-version`. This updates `package.json` and `package-lock.json` together. No other file holds the version: `src/lib/appVersion.ts` reads it from `package.json`, and the Game tab and the state log show it.
+- Run `npm version <version> --no-git-tag-version`. This updates `package.json` and `package-lock.json` together. No other file holds the version. The release commit then carries exactly `<version>`, because the build number starts counting again from the commit that changes the baseline, and the Game tab and the state log show it.
+- Check with `npm run version:current`: it prints `<version>`.
 
 ## 4. Add the RELEASES.md entry
 
