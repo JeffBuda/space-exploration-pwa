@@ -5,9 +5,11 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import type { CopilotChatView } from '@/hooks/useCopilotSession';
 import { useScrollToBottom } from '@/hooks/useScrollToBottom';
-import { useSpeechRecognition, type SpeechRecognitionControl } from '@/hooks/useSpeechRecognition';
+import type { SpeechRecognitionControl } from '@/hooks/useSpeechRecognition';
+import { useVoiceInput } from '@/hooks/useVoiceInput';
 import { ChatBubble } from './ChatBubble';
 import { ChatInputBar, VOICE_UNAVAILABLE_NOTE } from './ChatInputBar';
+import { voiceStatusText } from './chatVoiceStatus';
 
 export type ChatTabProps = CopilotChatView;
 
@@ -29,22 +31,12 @@ const EMPTY_CHAT: ChatTabProps = {
  * last speech error. This file is on the announcer-ownership allow list (the
  * feed's `role="log"` alike), so the composer bars receive this as a node.
  */
-/** Status copy with no interim transcript to show: the phase word for the current wait. */
-function voicePhaseText(speech: SpeechRecognitionControl): string {
-  if (speech.isStopping) return 'Stopping…';
-  if (speech.isStarting) return 'Starting…';
-  return 'Listening…';
-}
-
 function VoiceStatus({ speech }: { speech: SpeechRecognitionControl }) {
-  const { error, interimTranscript, isListening, isStopping } = speech;
-  if (!isListening && !isStopping && interimTranscript === '' && error === null) return null;
-  const text =
-    error ??
-    (interimTranscript === '' ? voicePhaseText(speech) : `Listening… “${interimTranscript}”`);
+  const text = voiceStatusText(speech);
+  if (text === null) return null;
   return (
     <p role="status" aria-live="polite" className="pb-2 text-sm text-muted-foreground xl:text-xs">
-      {isListening && error === null ? (
+      {speech.isListening && speech.error === null ? (
         <span
           aria-hidden="true"
           className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-primary align-middle"
@@ -141,7 +133,7 @@ export function ChatTab(props: Partial<ChatTabProps> = {}) {
   const chat: ChatTabProps = { ...EMPTY_CHAT, ...props };
   // Voice lives here (with the live regions) so a spoken final transcript enters
   // through the exact same `onSend` as typed input — confirmation gates included.
-  const speech = useSpeechRecognition({ onFinalTranscript: chat.onSend });
+  const speech = useVoiceInput({ onFinalTranscript: chat.onSend });
   const keyboardNote = !speech.isSupported ? VOICE_UNAVAILABLE_NOTE : speech.error;
   return (
     <div data-testid="chat-tab" className="flex h-full min-h-0 flex-col overflow-hidden">
