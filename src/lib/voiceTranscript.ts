@@ -11,8 +11,11 @@ export function extractTranscriptText(result: unknown): string {
   return typeof text === 'string' ? text : '';
 }
 
-/** Sound-effect and caption tags Whisper writes for non-speech: `[BLANK_AUDIO]`, `(music)`, `*sigh*`. */
-const ANNOTATION = /\[[^\]]*\]|\([^)]*\)|\*[^*]*\*/g;
+/**
+ * Sound-effect and caption tags Whisper writes for non-speech: `[BLANK_AUDIO]`, `(music)`, `*sigh*`.
+ * The length cap keeps an unclosed bracket from rescanning the rest of the text.
+ */
+const ANNOTATION = /\[[^\]]{0,200}\]|\([^)]{0,200}\)|\*[^*]{0,200}\*/g;
 const MUSIC_GLYPHS = /[♪♫♬]/g;
 /** What Whisper emits for silence and noise, which is never a command. */
 const PHANTOM = /^\W*(?:you|bye)\W*$/i;

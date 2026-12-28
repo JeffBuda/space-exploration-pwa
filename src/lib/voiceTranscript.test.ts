@@ -32,6 +32,11 @@ describe('cleanTranscript', () => {
     expect(cleanTranscript('*sighs* status')).toBe('status');
   });
 
+  it('keeps text after an unclosed bracket, however many there are', () => {
+    expect(cleanTranscript('go to [Kepler')).toBe('go to [Kepler');
+    expect(cleanTranscript('['.repeat(20_000))).toHaveLength(20_000);
+  });
+
   it('drops the lone filler Whisper invents for silence', () => {
     expect(cleanTranscript('you')).toBe('');
     expect(cleanTranscript(' You. ')).toBe('');
