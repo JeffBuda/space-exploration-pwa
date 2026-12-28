@@ -7,11 +7,15 @@ import type { CopilotChatView } from '@/hooks/useCopilotSession';
 import { useScrollToBottom } from '@/hooks/useScrollToBottom';
 import type { SpeechRecognitionControl } from '@/hooks/useSpeechRecognition';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
+import type { VoiceOutputControl } from '@/lib/voiceOutputControl';
 import { ChatBubble } from './ChatBubble';
 import { ChatInputBar, VOICE_UNAVAILABLE_NOTE } from './ChatInputBar';
 import { voiceStatusText } from './chatVoiceStatus';
 
-export type ChatTabProps = CopilotChatView;
+export interface ChatTabProps extends CopilotChatView {
+  /** Reads StarBot's replies aloud; absent where the shell offers no speech (standalone renders). */
+  readonly voiceOutput?: VoiceOutputControl;
+}
 
 const EMPTY_CHAT: ChatTabProps = {
   messages: [],
@@ -59,6 +63,21 @@ function KeyboardNote({ text }: { text: string | null }) {
       {text}
     </p>
   );
+}
+
+/** A microphone tap first quiets StarBot, so it does not hear itself, and unlocks speech on iPhone. */
+function quietingStarBot(
+  speech: SpeechRecognitionControl,
+  voiceOutput: VoiceOutputControl | undefined
+): SpeechRecognitionControl {
+  if (!voiceOutput) return speech;
+  return {
+    ...speech,
+    toggleListening: () => {
+      if (!speech.isListening) voiceOutput.onListenStart();
+      speech.toggleListening();
+    },
+  };
 }
 
 /**
@@ -133,7 +152,10 @@ export function ChatTab(props: Partial<ChatTabProps> = {}) {
   const chat: ChatTabProps = { ...EMPTY_CHAT, ...props };
   // Voice lives here (with the live regions) so a spoken final transcript enters
   // through the exact same `onSend` as typed input — confirmation gates included.
-  const speech = useVoiceInput({ onFinalTranscript: chat.onSend });
+  const speech = quietingStarBot(
+    useVoiceInput({ onFinalTranscript: chat.onSend }),
+    chat.voiceOutput
+  );
   const keyboardNote = !speech.isSupported ? VOICE_UNAVAILABLE_NOTE : speech.error;
   return (
     <div data-testid="chat-tab" className="flex h-full min-h-0 flex-col overflow-hidden">
@@ -152,6 +174,7 @@ export function ChatTab(props: Partial<ChatTabProps> = {}) {
         controlledDraft={props.draft}
         onDraftChange={props.onDraftChange}
         gameState={chat.state}
+        voiceOutput={chat.voiceOutput}
       />
     </div>
   );

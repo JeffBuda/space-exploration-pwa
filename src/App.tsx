@@ -14,7 +14,7 @@ import { useRouteHandlers } from '@/hooks/useRouteHandlers';
 import { useMapSheets } from '@/hooks/useMapSheets';
 import { useMapSelection } from '@/hooks/useMapSelection';
 import { bodySelection } from '@/lib/mapSelection';
-import { useCopilotSession } from '@/hooks/useCopilotSession';
+import { useStarbotChat, type StarbotChatView } from '@/hooks/useStarbotChat';
 import { useProbeUi } from '@/hooks/useProbeUi';
 import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { useTransitConfirm as useConfirm } from '@/app/useTransitConfirm';
@@ -45,7 +45,7 @@ interface DrawerArgs {
   readonly helpBar: HelpBarControl;
   readonly drawerState: DrawerState;
   readonly drawerTab: DrawerTabId;
-  readonly copilot: ReturnType<typeof useCopilotSession>;
+  readonly copilot: StarbotChatView;
   readonly contractAlerts: ReturnType<typeof useContractsShell>['contractAlerts'];
   readonly onDismissContractAlert: ReturnType<typeof useContractsShell>['onDismissContractAlert'];
   readonly unreadLogAlerts: number;
@@ -178,7 +178,7 @@ export const App = () => {
     // Contract expiry costs Credits, so it outranks the (informational) probe report.
     alert: helpAlert ?? toProbeAlert(probes),
   };
-  const copilot = useCopilotSession(state, dispatch, {
+  const copilot = useStarbotChat(state, dispatch, {
     onOpenPyBotTab: () => openPanel('pybot'),
     onImportSave: importSave,
   });

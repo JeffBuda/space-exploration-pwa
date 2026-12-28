@@ -4,6 +4,8 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { appendVoiceDebugLog, quoteVoiceTranscript } from '@/lib/voiceDebugLog';
 import type { SpeechRecognitionControl } from '@/hooks/useSpeechRecognition';
 import { cn } from '@/lib/utils';
+import type { VoiceOutputToggle } from '@/lib/voiceOutputControl';
+import { ChatSpeakerButton } from './ChatSpeakerButton';
 import { QUIET_ON_DECK } from './chatQuiet';
 import { micButtonLabel } from './chatVoiceStatus';
 import { VoiceDownloadConsent, VoiceDownloadProgress } from './ChatVoiceOnDevice';
@@ -55,6 +57,7 @@ export function VoiceBar({
   copyDisabled,
   onCopyChatLog,
   onOpenKeyboard,
+  voiceOutput,
 }: {
   speech: SpeechRecognitionControl;
   /** Live-region status node owned by `ChatTab` (the one file allowed to create them). */
@@ -63,6 +66,7 @@ export function VoiceBar({
   copyDisabled: boolean;
   onCopyChatLog: () => void;
   onOpenKeyboard: () => void;
+  voiceOutput?: VoiceOutputToggle;
 }) {
   const { onDevice } = speech;
   const asking = onDevice?.stage === 'consent';
@@ -86,16 +90,19 @@ export function VoiceBar({
               Type
             </ActionButton>
             {keyboardOpen ? null : (
-              <ActionButton
-                type="button"
-                variant="outline"
-                iconOnly
-                aria-label="Copy chat log"
-                disabled={copyDisabled}
-                onClick={onCopyChatLog}
-              >
-                <Copy className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
-              </ActionButton>
+              <>
+                <ChatSpeakerButton voice={voiceOutput} />
+                <ActionButton
+                  type="button"
+                  variant="outline"
+                  iconOnly
+                  aria-label="Copy chat log"
+                  disabled={copyDisabled}
+                  onClick={onCopyChatLog}
+                >
+                  <Copy className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
+                </ActionButton>
+              </>
             )}
           </>
         )}

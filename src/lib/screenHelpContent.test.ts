@@ -154,6 +154,7 @@ describe('drawer sub-tab help', () => {
     ['financials', 'tab-financials'],
     ['loans', 'tab-loans'],
     ['game', 'tab-game'],
+    ['starbotOptions', 'tab-starbot-options'],
     ['debug', 'tab-developer'],
     ['achievements', 'tab-milestones'],
     ['next', 'tab-next'],
@@ -186,6 +187,23 @@ describe('drawer sub-tab help', () => {
       expect(entry.title.length).toBeGreaterThan(0);
       expect(entry.summary.length).toBeGreaterThan(0);
       expect(entry.nextSteps.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('explains the spoken replies on the StarBot sub-tab and where to choose the voice', () => {
+    const steps = TAB_HELP_CONTENT.chat.nextSteps.join(' ');
+    expect(steps).toMatch(/speaker/i);
+    expect(steps).toMatch(/Stop/);
+    expect(steps).toMatch(/Game tab.s Options sub-tab/);
+  });
+
+  it('explains every voice option on the StarBot Options sub-tab', () => {
+    const { nextSteps } = TAB_HELP_CONTENT.starbotOptions;
+    for (const option of ['Speak Replies', 'Voice', 'Rate', 'Pitch', 'Test Voice']) {
+      expect(
+        nextSteps.some((step) => step.startsWith(`${option}:`)),
+        option
+      ).toBe(true);
     }
   });
 

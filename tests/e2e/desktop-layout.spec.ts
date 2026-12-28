@@ -78,7 +78,7 @@ test.describe('desktop deck (1440x900)', () => {
       await expect(page.getByRole('tab', { name, exact: true })).toBeVisible();
     }
     await expect(page.getByRole('tab', { name: 'Nav', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('tab', { name: 'StarBot' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'StarBot', exact: true })).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'Log', exact: true })).toHaveCount(0);
   });
 

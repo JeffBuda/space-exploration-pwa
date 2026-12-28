@@ -17,6 +17,7 @@ export interface ShellSubTab {
 export const SHELL_SUBTABS: Readonly<Record<ShellTabId, readonly ShellSubTab[]>> = {
   game: [
     { panel: 'game', label: 'Game' },
+    { panel: 'starbotOptions', label: 'StarBot Options' },
     { panel: 'debug', label: 'Developer', developerOnly: true },
   ],
   missions: [
@@ -49,6 +50,7 @@ const PANEL_TO_TAB: Readonly<Record<DrawerTabId, ShellTabId>> = {
   notes: 'comms',
   hackedBots: 'comms',
   game: 'game',
+  starbotOptions: 'game',
   debug: 'game',
   achievements: 'missions',
   next: 'missions',

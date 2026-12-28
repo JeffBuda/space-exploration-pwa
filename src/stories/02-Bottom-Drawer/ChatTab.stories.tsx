@@ -7,6 +7,7 @@ import type { GameState } from '@/engine/gameStateMachine.types';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
 import type { CopilotMessage } from '@/lib/copilotSession';
 import { gameReducer } from '@/game/gameReducer';
+import { useDemoVoiceOutput } from './useDemoVoiceOutput';
 
 const meta: Meta<typeof ChatTab> = {
   title: '02-Bottom-Drawer/ChatTab',
@@ -342,5 +343,58 @@ export const HelpQuickPrompts: Story = {
     await expect(canvas.getByRole('button', { name: 'help navigation' })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: 'help navigation' }));
     await expect(canvas.getByText(/Navigation:/)).toBeInTheDocument();
+  },
+};
+
+function SpeakerComposer({ enabled, speaking }: { enabled?: boolean; speaking?: boolean }) {
+  const voiceOutput = useDemoVoiceOutput({ enabled, speaking });
+  return (
+    <Panel>
+      <ChatTab
+        messages={[message(0, 'copilot', 'Ship status: all systems nominal.')]}
+        voiceOutput={voiceOutput}
+      />
+    </Panel>
+  );
+}
+
+export const SpokenRepliesSwitch: Story = {
+  name: 'Spoken replies: speaker switch',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The speaker button beside `Type` turns spoken replies on and off: outlined while ' +
+          'StarBot is silent, filled and pressed while it reads each reply aloud. The same ' +
+          'switch sits in the text composer. Voice, rate and pitch live in Game ▸ StarBot Options.',
+      },
+    },
+  },
+  render: () => <SpeakerComposer />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const speaker = canvas.getByRole('button', { name: 'Speak StarBot replies' });
+    await expect(speaker).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(speaker);
+    await expect(speaker).toHaveAttribute('aria-pressed', 'true');
+  },
+};
+
+export const SpokenRepliesSpeaking: Story = {
+  name: 'Spoken replies: speaking, with Stop',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'While a reply is being read aloud a `Stop` button joins the switch, so a long answer ' +
+          'can be cut short without turning spoken replies off.',
+      },
+    },
+  },
+  render: () => <SpeakerComposer enabled speaking />,
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('button', { name: 'Stop speaking' })
+    ).toBeInTheDocument();
   },
 };

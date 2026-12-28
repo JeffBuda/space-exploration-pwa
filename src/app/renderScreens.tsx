@@ -65,7 +65,7 @@ export function renderInstallGate(
         hudTitle="Home Screen Setup"
         screenHelp={resolveScreenHelp({ phase: state.gamePhase })}
         tutorial={screenTutorial(state, dispatch, tutorialReady)}
-        tabs={['cargo', 'chat', 'log', 'game', 'debug']}
+        tabs={['cargo', 'chat', 'log', 'game', 'starbotOptions', 'debug']}
         actionDock={
           <MissionBriefActionDock
             onBegin={() =>

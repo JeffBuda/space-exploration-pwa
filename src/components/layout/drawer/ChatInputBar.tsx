@@ -14,6 +14,7 @@ import { usePlaceholderSelection } from '@/hooks/usePlaceholderSelection';
 import { useRisingEdgeSignal } from '@/hooks/useRisingEdgeSignal';
 import { appendVoiceDebugLog } from '@/lib/voiceDebugLog';
 import type { SpeechRecognitionControl } from '@/hooks/useSpeechRecognition';
+import type { VoiceOutputToggle } from '@/lib/voiceOutputControl';
 import { KeyboardBar } from './ChatKeyboardBar';
 import { VoiceBar } from './ChatVoiceBar';
 
@@ -92,6 +93,7 @@ export function ChatInputBar({
   controlledDraft,
   onDraftChange,
   gameState,
+  voiceOutput,
 }: {
   speech: SpeechRecognitionControl;
   /** Live-region node for the listening state, rendered inside the voice bar. */
@@ -107,6 +109,8 @@ export function ChatInputBar({
   onDraftChange?: (draft: string) => void;
   /** Live ship state for phase-valid suggestions; absent in standalone stories/tests. */
   gameState?: GameState;
+  /** The speaker button's state; absent where the shell offers no spoken replies. */
+  voiceOutput?: VoiceOutputToggle;
 }) {
   const [localDraft, setLocalDraft] = useState('');
   const draft = controlledDraft ?? localDraft;
@@ -181,6 +185,7 @@ export function ChatInputBar({
           copyDisabled={copyDisabled}
           onCopyChatLog={onCopyChatLog}
           onOpenKeyboard={openKeyboard}
+          voiceOutput={voiceOutput}
         />
       ) : (
         <KeyboardBar
@@ -194,6 +199,7 @@ export function ChatInputBar({
           onOpenVoice={speech.isSupported ? openVoice : undefined}
           copyDisabled={copyDisabled}
           onCopyChatLog={onCopyChatLog}
+          voiceOutput={voiceOutput}
           onSubmit={submit}
           onInputKeyDown={handleInputKeyDown}
         />

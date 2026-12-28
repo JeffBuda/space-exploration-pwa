@@ -13,6 +13,7 @@ import {
   Rocket,
   Save,
   Scale,
+  SlidersHorizontal,
   StickyNote,
   Trophy,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ export const TAB_ICONS: Record<DrawerTabId, ElementType> = {
   notes: StickyNote,
   hackedBots: Bot,
   game: Save,
+  starbotOptions: SlidersHorizontal,
   achievements: Trophy,
   next: ListChecks,
   elements: Atom,
@@ -48,6 +50,7 @@ export const TAB_LABELS: Record<DrawerTabId, string> = {
   notes: 'Notes',
   hackedBots: 'Hacked Bots',
   game: 'Game',
+  starbotOptions: 'StarBot Options',
   achievements: 'Goals',
   next: 'Next',
   elements: 'Elements',

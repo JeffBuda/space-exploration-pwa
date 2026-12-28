@@ -51,6 +51,7 @@ export const TAB_STARBOT_HELP: ScreenHelpContent = {
     [
       'Ask a Question: Type a plain question about your ship, your Credits or where you are.',
       'Confirm Changes: Actions that change the game wait for your confirmation before they run.',
+      'Hear Replies: Tap the speaker beside the microphone to have each reply read aloud, and Stop to cut one short. Choose the voice in the Game tab’s Options sub-tab.',
       'Command Examples: Every phrase the co-pilot understands is listed below, grouped by intent.',
     ]
   ),
@@ -142,6 +143,19 @@ export const TAB_GAME_HELP = screenHelpEntry(
   ]
 );
 
+export const TAB_STARBOT_OPTIONS_HELP = screenHelpEntry(
+  'tab-starbot-options',
+  'StarBot Options',
+  'Choose how the co-pilot sounds when it reads its replies aloud. Your choices stay on this device.',
+  [
+    'Speak Replies: Turn it on to hear every reply. The chat’s speaker button does the same.',
+    'Voice: Pick any voice installed on this device, or leave it on Automatic.',
+    'Rate: Slide left to slow the voice down, right to speed it up.',
+    'Pitch: Slide left for a deeper voice, right for a higher one.',
+    'Test Voice: Hear a sample. Tap it once if replies stay silent on an iPhone.',
+  ]
+);
+
 export const TAB_DEVELOPER_HELP = screenHelpEntry(
   'tab-developer',
   'Developer',
@@ -165,6 +179,7 @@ export const TAB_HELP_CONTENT: Readonly<Record<DrawerTabId, ScreenHelpContent>> 
   notes: TAB_NOTES_HELP,
   hackedBots: TAB_HACKED_BOTS_HELP,
   game: TAB_GAME_HELP,
+  starbotOptions: TAB_STARBOT_OPTIONS_HELP,
   debug: TAB_DEVELOPER_HELP,
   achievements: TAB_MILESTONES_HELP,
   next: TAB_NEXT_HELP,

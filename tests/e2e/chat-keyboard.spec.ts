@@ -155,7 +155,7 @@ test.describe('StarBot chat input: iOS keyboard zoom/scroll stick (390x844)', ()
     await expect(page.getByTestId('top-hud-bar')).toHaveCount(0);
     await expect(page.getByTestId('bottom-drawer-header')).toHaveCount(0);
     await expect(page.getByRole('tablist')).toHaveCount(0);
-    await expect(page.getByRole('radio', { name: 'StarBot' })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'StarBot', exact: true })).toHaveCount(0);
     await expect(page.getByTestId('drawer-dock-spacer')).toHaveCount(0);
     await expect(page.getByTestId('chat-feed')).toBeVisible();
     await expect(input).toBeVisible();
