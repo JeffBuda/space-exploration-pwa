@@ -13,6 +13,7 @@ import {
   rememberOptions,
   rememberTurn,
   type ConversationOption,
+  type LastTurn,
 } from './copilotConversation';
 import { displayedContractIds } from './copilotContractPlanner';
 import type { ContractClarificationDraft } from './copilotContractIntents';
@@ -25,6 +26,7 @@ import type {
   CopilotReply,
   CopilotSession,
   CopilotStep,
+  PendingProposal,
 } from './copilotTypes';
 
 export type { CopilotStep };
@@ -34,10 +36,12 @@ type MessageDraft = Pick<CopilotMessage, 'role' | 'text'> &
 
 /** A change the player may confirm: what it does, the note on it, and any spending limit. */
 export interface Offer {
-  readonly command: CopilotCommand;
+  readonly command: PendingProposal['command'];
   readonly summary: string;
   readonly note: string | null;
   readonly maxCredits?: number;
+  /** The whole question, when it is not the usual "I understood … Proceed?" (a plan lists its steps). */
+  readonly prompt?: string;
 }
 
 export function append(
@@ -88,6 +92,11 @@ export function reminder(session: CopilotSession): string {
     : '';
 }
 
+/** A plan is always a change; any other offer leaves the turn its command would. */
+function turnOfOffer(offer: Offer, text: string): LastTurn {
+  return offer.command.kind === 'plan_run' ? { kind: 'change' } : turnFor(offer.command, text);
+}
+
 /** Offer a change as the one pending proposal. The offer it replaces is marked replaced. */
 export function propose(
   session: CopilotSession,
@@ -98,7 +107,7 @@ export function propose(
 ): CopilotSession {
   const replaced = session.pending ? mark(session, session.pending.messageId, 'replaced') : session;
   const messageId = replaced.messages.length;
-  const reply = proposalText(offer.summary, offer.note);
+  const reply = offer.prompt ?? proposalText(offer.summary, offer.note);
   const next = append(
     replaced,
     { role: 'copilot', text: reply, confirmation: 'pending' },
@@ -113,7 +122,7 @@ export function propose(
       summary: offer.summary,
       maxCredits: offer.maxCredits,
     },
-    context: rememberTurn(next.context, turnFor(offer.command, text)),
+    context: rememberTurn(next.context, turnOfOffer(offer, text)),
   };
 }
 

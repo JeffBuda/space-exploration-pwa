@@ -17,6 +17,10 @@ The list lives in `DIRECT_CHANGE_KINDS` in `src/lib/copilotActionPolicy.ts`. Eve
 
 `warp`, `abort`, `land`, `takeoff`, `back` (leave orbit), `leave`, `start`, `continue`, `buy`, `sell`, `buy probes`, `launch probe`, `play cargo snag`, `accept contract`, `clear route`, `save route`, `load route`, `new run`, `quit AutoPylot` (which asks even with confirmations switched off, like the HUD's OK / Cancel), and a compound line that holds one of these ("scan, then warp").
 
+## A plan always asks, even with confirmations off
+
+"What should I do next" (and "what do you suggest", "make me a plan" and the other ways of asking for the next move) answers with a short plan and ends with "Proceed?". Saying yes runs every step of the plan at once. This is the one question that proposes something to run, so the switch below never skips it: a plan has to be heard before it runs. See [PLANS.md](PLANS.md).
+
 ## The switch: "disable confirmation" / "enable confirmation"
 
 - Phrases (`src/lib/copilotConfirmationMode.ts`): "disable confirmation(s)", "turn off confirmations", "stop asking me to confirm", "don't ask me to confirm", "no more confirmations", "auto-confirm", and the matching "enable confirmation", "turn on confirmations", "ask me before acting", "always confirm". "Are confirmations on?" reports the setting. A line counts only when it is nothing but the request, so `scan` or a question never flips it.

@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
+import { pendingPlanSteps } from '@/test/copilotPlanHelpers';
 import { NO_ADVISOR } from './copilotAdviceStep';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { EMPTY_COPILOT_SESSION, submitCopilotInput } from './copilotSession';
@@ -57,6 +58,20 @@ describe('advice phrases', () => {
     ["What's the best next move?", 'next'],
     ['what is the best move', 'next'],
     ['just tell me what to do', 'next'],
+    ['What can we do next?', 'next'],
+    ["What's our next best course of action?", 'next'],
+    ['what is the next best move', 'next'],
+    ['What do you suggest?', 'next'],
+    ['what would you recommend we do', 'next'],
+    ['what would you do?', 'next'],
+    ['Any suggestions?', 'next'],
+    ['got any ideas', 'next'],
+    ['What are our next moves?', 'next'],
+    ['what else can we do', 'next'],
+    ["What's the plan?", 'next'],
+    ['Make me a plan', 'next'],
+    ['give us a game plan', 'next'],
+    ['plan my next few moves', 'next'],
     ["I'm stuck.", 'hint'],
     ['Give me a hint', 'hint'],
     ['can you give me a hint please', 'hint'],
@@ -77,17 +92,42 @@ describe('advice phrases', () => {
   it('does not take a command that merely contains the words', () => {
     expect(detectOnboardingCommand('select tesla, give me a hint')).toBeNull();
   });
+
+  it('leaves route planning and topic questions to their own commands', () => {
+    expect(detectOnboardingCommand('plan a new route')).toBeNull();
+    expect(detectOnboardingCommand('plan a course')).toBeNull();
+    expect(detectOnboardingCommand('any suggestions for contracts?')).not.toEqual({
+      kind: 'advice',
+      ask: 'next',
+    });
+  });
 });
 
 describe('advice replies', () => {
-  it('answers "what should I do next?" at the explicit level, with a validated phrase', () => {
+  it('offers a plan for "what should I do next?" built from the explicit advice, and runs nothing', () => {
     const advisor = advisorGiving(hintFor('travel:kepler-186', 'select Kepler-186'));
     const { step, reply } = ask('What should I do next?', advisor);
-    expect(advisor.levels).toEqual(['explicit']);
-    expect(reply).toBe('explicit advice\nWhy: because it helps\nTry saying: "select Kepler-186"');
+    expect(new Set(advisor.levels)).toEqual(new Set(['explicit']));
+    expect(pendingPlanSteps(step.session)).toEqual(['select Kepler-186']);
+    expect(reply).toContain('Proceed?');
     expect(step.actions).toEqual([]);
-    expect(step.session.pending).toBeNull();
     expect(step.effect).toBeNull();
+  });
+
+  it('keeps the read-only hint when the first move is not something a plan runs', () => {
+    const advisor = advisorGiving(hintFor('sell-cargo:Fe', 'market'));
+    const state = buildCopilotState({ gamePhase: 'SPACEPORT_WELCOME' });
+    const { step, reply } = ask('What should I do next?', advisor, state);
+    expect(reply).toBe('explicit advice\nWhy: because it helps\nTry saying: "market"');
+    expect(step.session.pending).toBeNull();
+    expect(step.actions).toEqual([]);
+  });
+
+  it('a hint request stays a read-only hint, never a plan', () => {
+    const advisor = advisorGiving(hintFor('travel:kepler-186', 'select Kepler-186'));
+    const { step, reply } = ask("I'm stuck", advisor);
+    expect(reply).toContain('gentle advice');
+    expect(step.session.pending).toBeNull();
   });
 
   it('never offers a phrase the planner would refuse right now', () => {
@@ -158,18 +198,20 @@ describe('advice replies', () => {
       },
     });
     const advisor = advisorGiving(hintFor('arriving:kepler-186', 'wait'));
-    const { reply } = ask('what should I do next?', advisor, state);
-    expect(reply).toContain('Try saying: "wait"');
+    const { step, reply } = ask('what should I do next?', advisor, state);
+    expect(pendingPlanSteps(step.session)[0]).toBe('wait');
+    expect(reply).toContain('Proceed?');
   });
 
   it('offers "wait" at a low-energy hub, where it recharges', () => {
     const advisor = advisorGiving(hintFor('wait-for-energy', 'wait'));
-    const { reply } = ask(
+    const { step, reply } = ask(
       'what should I do next?',
       advisor,
       buildCopilotState({ currentEnergy: 0 })
     );
-    expect(reply).toContain('Try saying: "wait"');
+    expect(pendingPlanSteps(step.session)[0]).toBe('wait');
+    expect(reply).toContain('Proceed?');
   });
 
   it('is answered at once, with nothing to confirm, even while a proposal is pending', () => {
