@@ -3,7 +3,7 @@ import { AppUpdateGroupView } from '@/components/layout/drawer/AppUpdateGroup';
 import { noop } from '@/lib/noop';
 import type { InstallInfo } from '@/lib/installInfo';
 
-const SITE = 'https://example.github.io/space-exploration-pwa/';
+const SITE = 'https://example.test/game/';
 
 const DEV: InstallInfo = {
   channel: 'dev',
