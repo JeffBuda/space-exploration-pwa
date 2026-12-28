@@ -3,6 +3,8 @@ import { Copy, Mic, Send } from 'lucide-react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { useFocusWhenSignalled } from '@/hooks/useFocusWhenSignalled';
+import type { VoiceOutputToggle } from '@/lib/voiceOutputControl';
+import { ChatSpeakerButton } from './ChatSpeakerButton';
 import { QUIET_ON_DECK } from './chatQuiet';
 
 interface KeyboardBarProps {
@@ -19,6 +21,7 @@ interface KeyboardBarProps {
   onOpenVoice?: () => void;
   copyDisabled: boolean;
   onCopyChatLog: () => void;
+  voiceOutput?: VoiceOutputToggle;
   onSubmit: (event: SyntheticEvent) => void;
   onInputKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
 }
@@ -51,6 +54,7 @@ export function KeyboardBar({
   onOpenVoice,
   copyDisabled,
   onCopyChatLog,
+  voiceOutput,
   onSubmit,
   onInputKeyDown,
 }: KeyboardBarProps) {
@@ -108,6 +112,7 @@ export function KeyboardBar({
             >
               <Send className="h-5 w-5 xl:h-4 xl:w-4" aria-hidden="true" />
             </ActionButton>
+            <ChatSpeakerButton voice={voiceOutput} />
             <ActionButton
               type="button"
               variant="outline"

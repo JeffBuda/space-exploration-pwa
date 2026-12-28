@@ -29,6 +29,7 @@ export type ScreenHelpId =
   | 'tab-notes'
   | 'tab-hacked-bots'
   | 'tab-game'
+  | 'tab-starbot-options'
   | 'tab-developer'
   | 'tab-milestones'
   | 'tab-next'

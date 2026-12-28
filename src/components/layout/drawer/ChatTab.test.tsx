@@ -12,6 +12,7 @@ import {
   MockSpeechRecognition,
 } from '@/test/mockSpeechRecognition';
 import { buildCopilotState } from '@/test/copilotFixture';
+import type { VoiceOutputControl } from '@/lib/voiceOutputControl';
 import { ChatTab, type ChatTabProps } from './ChatTab';
 
 /** A market state where both `select <system>` and `sell 3 <element>` really plan. */
@@ -472,5 +473,91 @@ describe('voice-first composer', () => {
       'placeholder',
       'Say "yes" to confirm…'
     );
+  });
+});
+
+function voiceOutputFixture(overrides: Partial<VoiceOutputControl> = {}): VoiceOutputControl {
+  return {
+    supported: true,
+    enabled: false,
+    speaking: false,
+    prefs: { enabled: false, voiceUri: null, rate: 1, pitch: 1 },
+    voices: [],
+    automaticVoice: null,
+    onEnabledChange: vi.fn(),
+    onStop: vi.fn(),
+    onListenStart: vi.fn(),
+    onVoiceChange: vi.fn(),
+    onRateChange: vi.fn(),
+    onPitchChange: vi.fn(),
+    onTest: vi.fn(),
+    ...overrides,
+  };
+}
+
+describe('spoken replies', () => {
+  beforeEach(() => {
+    resetMockSpeechRecognition();
+    vi.stubGlobal('SpeechRecognition', MockSpeechRecognition);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows no speaker button when the shell offers no spoken replies', () => {
+    setup();
+    expect(screen.queryByRole('button', { name: 'Speak StarBot replies' })).not.toBeInTheDocument();
+  });
+
+  it('hides the speaker button in a browser that cannot speak', () => {
+    setup({ voiceOutput: voiceOutputFixture({ supported: false }) });
+    expect(screen.queryByRole('button', { name: 'Speak StarBot replies' })).not.toBeInTheDocument();
+  });
+
+  it('shows the switch next to the microphone and flips it on a tap', async () => {
+    const voiceOutput = voiceOutputFixture();
+    setup({ voiceOutput });
+    const speaker = screen.getByRole('button', { name: 'Speak StarBot replies' });
+    expect(speaker).toHaveAttribute('aria-pressed', 'false');
+    expect(speaker).toHaveClass('min-h-[44px]', 'min-w-[44px]');
+    await userEvent.click(speaker);
+    expect(voiceOutput.onEnabledChange).toHaveBeenCalledWith(true);
+  });
+
+  it('shows the switch pressed while replies are spoken, and turns them off on a tap', async () => {
+    const voiceOutput = voiceOutputFixture({ enabled: true });
+    setup({ voiceOutput });
+    const speaker = screen.getByRole('button', { name: 'Speak StarBot replies' });
+    expect(speaker).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(speaker);
+    expect(voiceOutput.onEnabledChange).toHaveBeenCalledWith(false);
+  });
+
+  it('offers Stop only while a reply is being spoken', async () => {
+    const quiet = voiceOutputFixture({ enabled: true });
+    const { rerender } = render(<ChatTab voiceOutput={quiet} />);
+    expect(screen.queryByRole('button', { name: 'Stop speaking' })).not.toBeInTheDocument();
+    const talking = voiceOutputFixture({ enabled: true, speaking: true });
+    rerender(<ChatTab voiceOutput={talking} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Stop speaking' }));
+    expect(talking.onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the switch in the text composer too', async () => {
+    const voiceOutput = voiceOutputFixture({ enabled: true });
+    setup({ voiceOutput });
+    await userEvent.click(screen.getByRole('button', { name: 'Type instead' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Speak StarBot replies' }));
+    expect(voiceOutput.onEnabledChange).toHaveBeenCalledWith(false);
+  });
+
+  it('quiets StarBot before the microphone starts listening, not when it stops', async () => {
+    const voiceOutput = voiceOutputFixture({ enabled: true });
+    setup({ voiceOutput });
+    await userEvent.click(screen.getByRole('button', { name: 'Tap to speak to StarBot' }));
+    expect(voiceOutput.onListenStart).toHaveBeenCalledTimes(1);
+    expect(latestMockSpeechRecognition().started).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Stop listening' }));
+    expect(voiceOutput.onListenStart).toHaveBeenCalledTimes(1);
   });
 });

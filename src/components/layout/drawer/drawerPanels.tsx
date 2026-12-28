@@ -6,6 +6,7 @@ import { PyBotEditorErrorBoundary } from './PyBotEditorErrorBoundary';
 import { PyBotTab } from './PyBotTab';
 import { LazyDebugTab, LazyGameTab } from './LazyGamePanels';
 import { LogTab } from './LogTab';
+import { StarbotOptionsTab } from './StarbotOptionsTab';
 import { FinancialsTab } from './FinancialsTab';
 import { LoansTab } from './LoansTab';
 import { NotesTab } from './NotesTab';
@@ -91,6 +92,7 @@ const PANEL_RENDERERS: Readonly<Record<DrawerTabId, PanelRenderer>> = {
   notes: (data) => (data.notes ? <NotesTab {...data.notes} /> : null),
   hackedBots: (data) => (data.hackedBots ? <HackedBotsPanel {...data.hackedBots} /> : null),
   game: (data) => renderGamePanel(data),
+  starbotOptions: (data) => <StarbotOptionsTab voice={data.chat?.voiceOutput} />,
   achievements: (data) => renderAchievementsPanel(data),
   next: (data) => renderMissionsPanel('next', data),
   elements: (data) => renderMissionsPanel('elements', data),

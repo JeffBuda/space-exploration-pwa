@@ -69,6 +69,7 @@ export function renderShell(
     'notes',
     'hackedBots',
     'game',
+    'starbotOptions',
     'achievements',
     'debug',
   ];

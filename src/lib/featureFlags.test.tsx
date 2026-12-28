@@ -168,6 +168,7 @@ describe('FEATURE_REGISTRY manifest', () => {
     expect(FEATURE_REGISTRY.drawerTabs.financials.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.loans.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.game.readiness).toBe('verified');
+    expect(FEATURE_REGISTRY.drawerTabs.starbotOptions.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.achievements.readiness).toBe('verified');
     expect(FEATURE_REGISTRY.drawerTabs.debug.readiness).toBe('verified');
     expect(getVisibleDrawerTabs(false)).toEqual([
@@ -181,6 +182,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'notes',
       'hackedBots',
       'game',
+      'starbotOptions',
       'achievements',
       'debug',
     ]);
@@ -195,6 +197,7 @@ describe('FEATURE_REGISTRY manifest', () => {
       'notes',
       'hackedBots',
       'game',
+      'starbotOptions',
       'achievements',
       'debug',
     ]);
@@ -264,6 +267,7 @@ describe('BottomDrawer tabs', () => {
       notes: 'No notes yet',
       hackedBots: 'No Hacked Bots yet',
       game: 'Save data',
+      starbotOptions: 'Voice replies',
       // The Goals tab also hosts the 118-element grid ('118 elements' is SSR-split, so not asserted).
       achievements: 'Discovery Codex',
       debug: 'Show WIP Features',

@@ -17,6 +17,7 @@ describe('shell tabs', () => {
     expect(shellTabFor('log')).toBe('comms');
     expect(shellTabFor('financials')).toBe('comms');
     expect(shellTabFor('game')).toBe('game');
+    expect(shellTabFor('starbotOptions')).toBe('game');
     expect(shellTabFor('debug')).toBe('game');
     expect(shellTabFor('next')).toBe('missions');
     expect(shellTabFor('elements')).toBe('missions');
@@ -42,8 +43,12 @@ describe('shell tabs', () => {
   });
 
   it('offers the Developer sub-tab only when enabled; PyBot is always offered on Comms', () => {
-    expect(subTabsFor('game', false).map((sub) => sub.label)).toEqual(['Game']);
-    expect(subTabsFor('game', true).map((sub) => sub.label)).toEqual(['Game', 'Developer']);
+    expect(subTabsFor('game', false).map((sub) => sub.label)).toEqual(['Game', 'StarBot Options']);
+    expect(subTabsFor('game', true).map((sub) => sub.label)).toEqual([
+      'Game',
+      'StarBot Options',
+      'Developer',
+    ]);
     expect(subTabsFor('hold', false).map((sub) => sub.label)).toEqual(['Hold']);
     expect(subTabsFor('comms', false).map((sub) => sub.label)).toEqual([
       'StarBot',

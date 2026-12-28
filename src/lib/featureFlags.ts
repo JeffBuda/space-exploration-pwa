@@ -28,6 +28,7 @@ export type DrawerTabId =
   | 'notes'
   | 'hackedBots'
   | 'game'
+  | 'starbotOptions'
   | 'debug'
   | 'achievements'
   | 'next'
@@ -74,6 +75,7 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     notes: { readiness: 'verified', label: 'Notes' },
     hackedBots: { readiness: 'verified', label: 'Hacked Bots' },
     game: { readiness: 'verified', label: 'Game' },
+    starbotOptions: { readiness: 'verified', label: 'StarBot Options' },
     achievements: { readiness: 'verified', label: 'Milestones' },
     next: { readiness: 'verified', label: 'Next' },
     elements: { readiness: 'verified', label: 'Elements' },
@@ -161,6 +163,7 @@ const DRAWER_TAB_ORDER: readonly DrawerTabId[] = [
   'notes',
   'hackedBots',
   'game',
+  'starbotOptions',
   'achievements',
   'debug',
 ];

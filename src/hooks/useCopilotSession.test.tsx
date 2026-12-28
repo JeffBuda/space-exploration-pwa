@@ -24,9 +24,12 @@ const ROUTED = buildCopilotState({ activeRoute: ['kepler-186'] });
 
 const copyMock = vi.mocked(copyTextToClipboard);
 
-function setup(initial: GameState = buildCopilotState()) {
+function setup(
+  initial: GameState = buildCopilotState(),
+  options: Parameters<typeof useCopilotSession>[2] = {}
+) {
   const dispatch = vi.fn<GameDispatch>();
-  const hook = renderHook(({ state }) => useCopilotSession(state, dispatch), {
+  const hook = renderHook(({ state }) => useCopilotSession(state, dispatch, options), {
     initialProps: { state: initial },
   });
   return { dispatch, ...hook };
@@ -60,6 +63,32 @@ describe('useCopilotSession', () => {
     expect(result.current.messages).toHaveLength(3);
     expect(result.current.pendingMessageId).toBe(2);
     expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it('hands each reply a typed command produced to the shell, inside the tap', () => {
+    const onReplies = vi.fn<(replies: readonly string[]) => void>();
+    const { result } = setup(ROUTED, { onReplies });
+    expect(onReplies).not.toHaveBeenCalled();
+    act(() => result.current.onSend('clear route'));
+    expect(onReplies).toHaveBeenCalledTimes(1);
+    const replies: readonly string[] = onReplies.mock.calls[0][0];
+    expect(replies).toHaveLength(1);
+    expect(replies[0]).toBe(result.current.messages.at(-1)?.text);
+    expect(replies[0]).toMatch(/Proceed\?/);
+  });
+
+  it('hands over the reply to a confirmation and to a cancellation', () => {
+    const onReplies = vi.fn<(replies: readonly string[]) => void>();
+    const { result } = setup(ROUTED, { onReplies });
+    act(() => result.current.onSend('clear route'));
+    onReplies.mockClear();
+    act(() => result.current.onConfirm());
+    expect(onReplies).toHaveBeenCalledTimes(1);
+    expect(onReplies.mock.calls[0][0]).toEqual([result.current.messages.at(-1)?.text]);
+    act(() => result.current.onSend('clear route'));
+    onReplies.mockClear();
+    act(() => result.current.onCancel());
+    expect(onReplies).toHaveBeenCalledTimes(1);
   });
 
   it('dispatches the engine actions only after confirmation', () => {

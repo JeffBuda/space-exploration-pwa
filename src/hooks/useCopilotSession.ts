@@ -84,6 +84,17 @@ export interface CopilotSessionOptions {
   readonly onOpenPyBotTab?: () => void;
   /** Replaces the run with a saved one, for "debug snapshot load"; false when the save is not valid. */
   readonly onImportSave?: (json: string) => boolean;
+  /** The replies a tap or spoken command just produced, so the shell can read them aloud. */
+  readonly onReplies?: (replies: readonly string[]) => void;
+}
+
+/** The StarBot replies a step added to the chat. Debug-shell output is never read aloud. */
+function newReplies(before: CopilotSession, step: CopilotStep, line: string): string[] {
+  if (isDebugLine(line)) return [];
+  return step.session.messages
+    .slice(before.messages.length)
+    .filter((message) => message.role === 'copilot')
+    .map((message) => message.text);
 }
 
 export function useCopilotSession(
@@ -194,6 +205,8 @@ export function useCopilotSession(
     }
     step.actions.forEach(dispatch);
     runEffect(step);
+    // Still inside the tap handler: iPhone Safari only starts speech from a user gesture.
+    options.onReplies?.(newReplies(session, step, line));
   };
 
   const send = (text: string): void => {
