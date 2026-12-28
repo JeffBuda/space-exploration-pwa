@@ -58,9 +58,57 @@ export async function checkForServiceWorkerUpdate(
   return registration.waiting ? 'update-ready' : 'current';
 }
 
+/**
+ * After the waiting worker is told to take over, the page restarts this long later even if the
+ * browser never says it took over: a page that no worker controlled when it opened (a first
+ * install, or after Force UI Update) gets no `controllerchange`, and must not be left running old
+ * code against a new worker.
+ */
+export const UPDATE_RELOAD_FALLBACK_MS = 3000;
+
+/** The slice of `navigator.serviceWorker` the restart listens to. */
+export interface ControllerChangeSource {
+  addEventListener: (
+    type: 'controllerchange',
+    listener: () => void,
+    options: { once: boolean }
+  ) => void;
+}
+
+export interface ApplyUpdateDeps {
+  /** Asks the waiting worker to take over (`registerSW`'s update function). */
+  readonly activate: () => Promise<void>;
+  readonly serviceWorker: ControllerChangeSource;
+  readonly reload: () => void;
+}
+
+/**
+ * Activates the waiting worker and restarts the page once, on the worker taking over or, failing
+ * that, after `UPDATE_RELOAD_FALLBACK_MS`. It does not lean on workbox's own reload, which only
+ * runs when a worker already controlled the page at load time. A failed activation rejects and
+ * schedules nothing, so the prompt stays for a retry.
+ */
+export async function applyWaitingUpdate({
+  activate,
+  serviceWorker,
+  reload,
+}: ApplyUpdateDeps): Promise<void> {
+  let restarted = false;
+  const restartOnce = (): void => {
+    if (restarted) return;
+    restarted = true;
+    reload();
+  };
+  serviceWorker.addEventListener('controllerchange', restartOnce, { once: true });
+  await activate();
+  setTimeout(restartOnce, UPDATE_RELOAD_FALLBACK_MS);
+}
+
 export interface StartServiceWorkerDeps {
   register: RegisterSw;
   store: PwaUpdateStore;
+  serviceWorker?: ControllerChangeSource;
+  reload?: () => void;
   visibility?: VisibilitySource;
   now?: () => number;
   isOnline?: () => boolean;
@@ -82,8 +130,15 @@ export function startServiceWorker({
   visibility = document,
   now = () => Date.now(),
   isOnline = () => navigator.onLine,
+  serviceWorker = navigator.serviceWorker,
+  reload = () => {
+    window.location.reload();
+  },
 }: StartServiceWorkerDeps): void {
-  const markReady = (): void => store.markUpdateReady(() => updateSW(true));
+  const markReady = (): void =>
+    store.markUpdateReady(() =>
+      applyWaitingUpdate({ activate: () => updateSW(true), serviceWorker, reload })
+    );
   const updateSW = register({
     onNeedRefresh: markReady,
     onRegisteredSW: (_swUrl, registration) => {

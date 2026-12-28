@@ -2,15 +2,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MAX_CONSOLE_ENTRIES,
+  MAX_PERSISTED_CONSOLE_ENTRIES,
+  PERSISTED_CONSOLE_KEY,
+  PREVIOUS_LOAD_PREFIX,
   clearConsoleBuffer,
-  consoleBufferToText,
-  filterConsoleBuffer,
   formatConsoleLine,
   getConsoleBuffer,
   installConsoleBuffer,
   subscribeConsoleBuffer,
   type ConsoleBufferInstallTarget,
+  type ConsoleBufferStorage,
 } from './consoleBuffer';
+import { consoleBufferToText, filterConsoleBuffer } from './consoleBufferView';
+import { noop } from './noop';
 
 function makeTarget() {
   const calls: Record<string, unknown[][]> = {};
@@ -241,5 +245,121 @@ describe('console buffer store', () => {
     unsubscribe();
     fake.log('two');
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+});
+
+function memoryStorage(initial: Record<string, string> = {}) {
+  const data = new Map(Object.entries(initial));
+  const storage: ConsoleBufferStorage = {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, value);
+    },
+    removeItem: (key) => {
+      data.delete(key);
+    },
+  };
+  return { storage, data };
+}
+
+function storedRecords(data: Map<string, string>): { message: string; level: string }[] {
+  return JSON.parse(data.get(PERSISTED_CONSOLE_KEY) ?? '[]') as {
+    message: string;
+    level: string;
+  }[];
+}
+
+describe('console buffer across a reload', () => {
+  it('keeps warnings and errors, but not routine logs, in storage', () => {
+    const { storage, data } = memoryStorage();
+    const { target } = makeTarget();
+    restore = installConsoleBuffer({ ...target, storage });
+    const fake = target.consoleLike;
+    if (!fake) throw new Error('expected fake console');
+    fake.log('routine');
+    expect(data.has(PERSISTED_CONSOLE_KEY)).toBe(false);
+    fake.warn('careful');
+    fake.error('broken');
+    expect(storedRecords(data).map((record) => record.level)).toEqual(['warn', 'error']);
+  });
+
+  it('restores the previous page load first, marked as such, and keeps it for the next load', () => {
+    const first = makeTarget();
+    const before = memoryStorage();
+    restore = installConsoleBuffer({ ...first.target, storage: before.storage });
+    first.target.consoleLike?.error('Importing a module script failed.');
+    restore();
+    clearConsoleBuffer();
+
+    const second = makeTarget();
+    restore = installConsoleBuffer({ ...second.target, storage: before.storage });
+    second.target.consoleLike?.warn('new this load');
+    const messages = getConsoleBuffer().map((entry) => entry.message);
+    expect(messages[0]).toBe(`${PREVIOUS_LOAD_PREFIX}"Importing a module script failed."`);
+    expect(messages[1]).toBe('"new this load"');
+    expect(new Set(getConsoleBuffer().map((entry) => entry.id)).size).toBe(2);
+    expect(storedRecords(before.data)).toHaveLength(2);
+  });
+
+  it('keeps only the newest warnings', () => {
+    const { storage, data } = memoryStorage();
+    const { target } = makeTarget();
+    restore = installConsoleBuffer({ ...target, storage });
+    const fake = target.consoleLike;
+    if (!fake) throw new Error('expected fake console');
+    for (let i = 0; i < MAX_PERSISTED_CONSOLE_ENTRIES + 3; i += 1) fake.warn(`w${String(i)}`);
+    const stored = storedRecords(data);
+    expect(stored).toHaveLength(MAX_PERSISTED_CONSOLE_ENTRIES);
+    expect(stored.at(-1)?.message).toBe(`"w${String(MAX_PERSISTED_CONSOLE_ENTRIES + 2)}"`);
+  });
+
+  it('clearing the buffer clears the stored copy', () => {
+    const { storage, data } = memoryStorage();
+    const { target } = makeTarget();
+    restore = installConsoleBuffer({ ...target, storage });
+    target.consoleLike?.error('gone soon');
+    expect(data.has(PERSISTED_CONSOLE_KEY)).toBe(true);
+    clearConsoleBuffer();
+    expect(data.has(PERSISTED_CONSOLE_KEY)).toBe(false);
+  });
+
+  it.each([
+    ['unparseable text', '{not json'],
+    ['a value that is not a list', '{"a":1}'],
+    [
+      'records of the wrong shape',
+      '[1,{"timestampMs":"x"},{"timestampMs":1,"level":"log","message":"m","detail":null}]',
+    ],
+  ])('ignores a stored slot holding %s', (_name, raw) => {
+    const { storage } = memoryStorage({ [PERSISTED_CONSOLE_KEY]: raw });
+    const { target } = makeTarget();
+    restore = installConsoleBuffer({ ...target, storage });
+    expect(getConsoleBuffer()).toHaveLength(0);
+  });
+
+  it('survives storage that refuses to read or write', () => {
+    const refusing: ConsoleBufferStorage = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('quota');
+      },
+      removeItem: noop,
+    };
+    const { target } = makeTarget();
+    restore = installConsoleBuffer({ ...target, storage: refusing });
+    target.consoleLike?.error('still captured');
+    expect(getConsoleBuffer()).toHaveLength(1);
+  });
+
+  it('keeps a restored record that has a detail string', () => {
+    const raw = JSON.stringify([
+      { timestampMs: 5, level: 'error', message: 'm', detail: 'stack here' },
+    ]);
+    const { storage } = memoryStorage({ [PERSISTED_CONSOLE_KEY]: raw });
+    const { target } = makeTarget();
+    restore = installConsoleBuffer({ ...target, storage });
+    expect(getConsoleBuffer()[0]).toMatchObject({ timestampMs: 5, detail: 'stack here' });
   });
 });

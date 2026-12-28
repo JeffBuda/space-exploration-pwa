@@ -28,3 +28,15 @@ export const UpdateReady: Story = {
     },
   },
 };
+
+export const Applying: Story = {
+  args: { ...UpdateReady.args, applying: true },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'After **Reload** is tapped the button reads **Updating…** and cannot be tapped again. The page restarts as soon as the new version takes over, or after a few seconds if the browser never reports it.',
+      },
+    },
+  },
+};

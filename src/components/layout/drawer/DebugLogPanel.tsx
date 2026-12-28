@@ -78,8 +78,8 @@ export function DebugLogPanel({
         </ActionButton>
       </div>
       <p className="text-label text-muted-foreground">
-        Copy Logs includes only the lines matching the filters above; the list shows the newest{' '}
-        {MAX_RENDERED_DEBUG_ROWS} of them.
+        Copy Logs includes only the lines matching the filters above (All logs also adds the console
+        and errors below); the list shows the newest {MAX_RENDERED_DEBUG_ROWS} of them.
       </p>
       {entries.length === 0 ? (
         <p className="text-sm text-muted-foreground">No debug lines yet</p>

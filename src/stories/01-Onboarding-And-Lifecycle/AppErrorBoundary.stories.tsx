@@ -28,3 +28,18 @@ export const RenderErrorRecovery: Story = {
     },
   },
 };
+
+export const StaleInstallRecovery: Story = {
+  args: {
+    message: 'Importing a module script failed.',
+    onReload: () => console.log('Reload app'),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A part of the app could not be downloaded, which is what a page that outlived an update sees: its old files are gone from the server. The screen says so instead of calling it a display error; **Reload app** loads the new version.',
+      },
+    },
+  },
+};

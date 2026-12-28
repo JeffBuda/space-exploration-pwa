@@ -6,13 +6,15 @@ import { ScrollableList } from '@/components/ui/ScrollableList';
 import { useConsoleBuffer } from '@/hooks/useConsoleBuffer';
 import {
   clearConsoleBuffer,
-  consoleBufferToText,
   consoleLevelLabel,
-  filterConsoleBuffer,
   type ConsoleBufferEntry,
-  type ConsoleBufferFilter,
   type ConsoleBufferLevel,
 } from '@/lib/consoleBuffer';
+import {
+  consoleBufferToText,
+  filterConsoleBuffer,
+  type ConsoleBufferFilter,
+} from '@/lib/consoleBufferView';
 import { formatDebugTimestamp } from '@/lib/debugLog';
 import { CopyTextButton } from './CopyTextButton';
 import { SECTION_CAPTION } from './sectionCaption';

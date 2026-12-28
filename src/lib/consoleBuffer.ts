@@ -1,6 +1,10 @@
 /**
  * In-app ring buffer for `console.*` and uncaught runtime errors.
  *
+ * The buffer lives in memory, so a reload (the usual recovery after a crash) would wipe the very
+ * evidence of the crash. Warnings and errors are therefore also kept in a small slot of the
+ * injected storage and restored, marked as from the previous page load, when the next page installs.
+ *
  * On a phone with no desktop Web Inspector attached, the only way to see what the
  * browser/JS runtime actually said is to keep it ourselves: installing the interceptor
  * binds each original `console` method once, captures a safely serialized copy of
@@ -11,13 +15,10 @@
  */
 import { formatDebugTimestamp } from './debugLog';
 import { noop } from './noop';
-import { lookup } from './records';
+import { isRecord, lookup } from './records';
 
 export type ConsoleBufferLevel =
   'log' | 'info' | 'warn' | 'error' | 'debug' | 'trace' | 'unhandled';
-
-/** Level filter for the Console panel: `error` keeps errors+unhandled, `warn` adds warnings, `info` adds info/debug/log/trace detail lines. */
-export type ConsoleBufferFilter = 'all' | 'error' | 'warn' | 'info';
 
 export interface ConsoleBufferEntry {
   readonly id: number;
@@ -31,6 +32,13 @@ export interface ConsoleBufferEntry {
 
 /** The buffer never holds more than this many entries: each new entry past it drops the oldest. */
 export const MAX_CONSOLE_ENTRIES = 750;
+
+/** Storage slot for the warnings and errors that outlive a page load. */
+export const PERSISTED_CONSOLE_KEY = 'space-exploration:console-warnings';
+/** The slot keeps at most this many of the newest warnings and errors. */
+export const MAX_PERSISTED_CONSOLE_ENTRIES = 50;
+/** Starts the message of every entry restored from an earlier page load. */
+export const PREVIOUS_LOAD_PREFIX = '[previous page load] ';
 
 const MAX_STRING_CHARS = 1000;
 const MAX_MESSAGE_CHARS = 4000;
@@ -55,8 +63,17 @@ interface ConsoleLike {
 /** The slice of `window` the interceptor subscribes to; the app entry passes the real `window`. */
 type ConsoleErrorTarget = Pick<Window, 'addEventListener' | 'removeEventListener'>;
 
+/** The slice of `localStorage` that carries warnings and errors across a reload. */
+export interface ConsoleBufferStorage {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+  removeItem: (key: string) => void;
+}
+
 export interface ConsoleBufferInstallTarget {
   readonly consoleLike?: ConsoleLike;
+  /** Where warnings and errors survive a reload (the app entry passes `localStorage`); omitted, nothing is kept. */
+  readonly storage?: ConsoleBufferStorage;
   /** Uncaught-error source (the app entry passes `window`); omitted in tests that only capture console calls. */
   readonly errorTarget?: ConsoleErrorTarget;
   /** Wall clock for entry timestamps (the app entry passes `Date.now`); portable lib code never reads `Date` itself. */
@@ -69,6 +86,7 @@ const listeners = new Set<() => void>();
 let isCapturing = false;
 let clock: () => number = () => 0;
 let installedRestore: (() => void) | null = null;
+let storage: ConsoleBufferStorage | null = null;
 
 function notify(): void {
   listeners.forEach((listener) => {
@@ -151,7 +169,53 @@ function pushEntry(level: ConsoleBufferLevel, message: string, detail: string | 
   };
   nextId += 1;
   entries = [...entries.slice(1 - MAX_CONSOLE_ENTRIES), entry];
+  if (isPersistedLevel(level)) persistWarnings();
   notify();
+}
+
+/** Writes the newest warnings and errors to the slot; a full or blocked storage loses only this courtesy copy. */
+function persistWarnings(): void {
+  if (!storage) return;
+  const kept = entries
+    .filter((entry) => isPersistedLevel(entry.level))
+    .slice(-MAX_PERSISTED_CONSOLE_ENTRIES);
+  try {
+    storage.setItem(PERSISTED_CONSOLE_KEY, JSON.stringify(kept));
+  } catch {
+    // Observation only.
+  }
+}
+
+/** Warnings and errors are worth keeping across a reload; routine logs are not. */
+function isPersistedLevel(value: unknown): value is ConsoleBufferLevel {
+  return value === 'warn' || value === 'error' || value === 'unhandled';
+}
+
+/** One stored record back into an entry, or null when the slot holds something else (a hand edit, an older shape). */
+function restoredEntry(record: unknown): ConsoleBufferEntry | null {
+  if (!isRecord(record)) return null;
+  const { timestampMs, level, message, detail } = record;
+  if (typeof timestampMs !== 'number' || typeof message !== 'string') return null;
+  if (!isPersistedLevel(level)) return null;
+  const note = typeof detail === 'string' ? detail : null;
+  return { id: 0, timestampMs, level, message: PREVIOUS_LOAD_PREFIX + message, detail: note };
+}
+
+/** Puts the previous page load's warnings and errors ahead of this load's entries, without rewriting the slot. */
+function restorePreviousWarnings(): void {
+  if (!storage) return;
+  try {
+    const stored: unknown = JSON.parse(storage.getItem(PERSISTED_CONSOLE_KEY) ?? '[]');
+    if (!Array.isArray(stored)) return;
+    const restored = stored
+      .map(restoredEntry)
+      .filter((entry): entry is ConsoleBufferEntry => entry !== null)
+      .map((entry, index) => ({ ...entry, id: nextId + index }));
+    nextId += restored.length;
+    entries = [...restored, ...entries].slice(-MAX_CONSOLE_ENTRIES);
+  } catch {
+    // An unreadable slot is treated as empty.
+  }
 }
 
 /** Capture one `console.*` call: args joined, Error stacks (and a fresh stack for `trace`) kept as detail. */
@@ -165,6 +229,19 @@ function captureArgs(level: ConsoleBufferLevel, args: readonly unknown[]): void 
     detail = detail === null ? stack : `${detail}\n${stack}`;
   }
   pushEntry(level, message === '' ? '(no arguments)' : message, detail);
+}
+
+/** Runs one observation unless another is running; observing must never throw into the page or re-enter itself. */
+function observe(record: () => void): void {
+  if (isCapturing) return;
+  isCapturing = true;
+  try {
+    record();
+  } catch {
+    // Observation only.
+  } finally {
+    isCapturing = false;
+  }
 }
 
 function reasonDetail(reason: unknown): { message: string; detail: string | null } {
@@ -185,6 +262,8 @@ export function installConsoleBuffer(target: ConsoleBufferInstallTarget = {}): (
   if (installedRestore) return installedRestore;
   const consoleLike: ConsoleLike = target.consoleLike ?? globalThis.console;
   clock = target.now ?? clock;
+  storage = target.storage ?? null;
+  restorePreviousWarnings();
   const errorTarget: ConsoleErrorTarget | null = target.errorTarget ?? null;
   const originals: Partial<Record<InterceptedLevel, ConsoleMethod>> = {};
   const boundOriginals: Partial<Record<InterceptedLevel, ConsoleMethod>> = {};
@@ -217,29 +296,17 @@ export function installConsoleBuffer(target: ConsoleBufferInstallTarget = {}): (
   for (const level of interceptedLevels) consoleLike[level] = wrap(level);
 
   const onError = (event: ErrorEvent): void => {
-    if (isCapturing) return;
-    isCapturing = true;
-    try {
+    observe(() => {
       const location = `${event.filename}:${String(event.lineno)}:${String(event.colno)}`;
       const detail = event.error instanceof Error ? errorDetail(event.error) : `at ${location}`;
       pushEntry('unhandled', `${event.message} (at ${location})`, detail);
-    } catch {
-      // Observation only.
-    } finally {
-      isCapturing = false;
-    }
+    });
   };
   const onUnhandledRejection = (event: PromiseRejectionEvent): void => {
-    if (isCapturing) return;
-    isCapturing = true;
-    try {
+    observe(() => {
       const { message, detail } = reasonDetail(event.reason);
       pushEntry('unhandled', `Unhandled promise rejection: ${message}`, detail);
-    } catch {
-      // Observation only.
-    } finally {
-      isCapturing = false;
-    }
+    });
   };
   errorTarget?.addEventListener('error', onError);
   errorTarget?.addEventListener('unhandledrejection', onUnhandledRejection);
@@ -248,6 +315,7 @@ export function installConsoleBuffer(target: ConsoleBufferInstallTarget = {}): (
     for (const level of interceptedLevels) consoleLike[level] = lookup(originals, level) ?? noop;
     errorTarget?.removeEventListener('error', onError);
     errorTarget?.removeEventListener('unhandledrejection', onUnhandledRejection);
+    storage = null;
     installedRestore = null;
   };
   installedRestore = restore;
@@ -268,27 +336,8 @@ export function subscribeConsoleBuffer(listener: () => void): () => void {
 
 export function clearConsoleBuffer(): void {
   entries = [];
+  storage?.removeItem(PERSISTED_CONSOLE_KEY);
   notify();
-}
-
-const levelRank: Record<ConsoleBufferLevel, number> = {
-  debug: 0,
-  trace: 0,
-  log: 1,
-  info: 1,
-  warn: 2,
-  error: 3,
-  unhandled: 3,
-};
-
-/** The entries matching a level filter, oldest first; `all` keeps every entry. */
-export function filterConsoleBuffer(
-  buffer: readonly ConsoleBufferEntry[],
-  filter: ConsoleBufferFilter
-): readonly ConsoleBufferEntry[] {
-  if (filter === 'all') return buffer;
-  const minimum = levelRank[filter];
-  return buffer.filter((entry) => levelRank[entry.level] >= minimum);
 }
 
 /** Display label for a level (`UNHANDLED` for uncaught errors and rejections). */
@@ -300,9 +349,4 @@ export function consoleLevelLabel(level: ConsoleBufferLevel): string {
 export function formatConsoleLine(entry: ConsoleBufferEntry): string {
   const head = `${formatDebugTimestamp(entry.timestampMs)} [${consoleLevelLabel(entry.level)}] ${entry.message}`;
   return entry.detail === null ? head : `${head}\n${entry.detail.replace(/^/gm, '    ')}`;
-}
-
-/** The whole (filtered) buffer as pasteable text, oldest entry first. */
-export function consoleBufferToText(buffer: readonly ConsoleBufferEntry[]): string {
-  return buffer.map(formatConsoleLine).join('\n');
 }

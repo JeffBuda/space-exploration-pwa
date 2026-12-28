@@ -83,6 +83,8 @@ function InstallFacts({ version, install, installedAt, checkedAt }: InstallFacts
 interface UpdateControlsProps {
   readonly channel: InstallChannel;
   readonly updateReady: boolean;
+  /** Reload to update was tapped and the new version is taking over. */
+  readonly applying?: boolean;
   readonly canCheck: boolean;
   readonly checkState: UpdateCheckState;
   readonly onCheck: () => void;
@@ -92,6 +94,7 @@ interface UpdateControlsProps {
 function UpdateControls({
   channel,
   updateReady,
+  applying = false,
   canCheck,
   checkState,
   onCheck,
@@ -106,8 +109,13 @@ function UpdateControls({
         <p className="text-label text-muted-foreground">
           A new version is installed. Reloading keeps your saved run.
         </p>
-        <ActionButton variant="default" className={ROW_BUTTON} onClick={onReload}>
-          Reload to update
+        <ActionButton
+          variant="default"
+          className={ROW_BUTTON}
+          disabled={applying}
+          onClick={onReload}
+        >
+          {applying ? 'Updating…' : 'Reload to update'}
         </ActionButton>
       </>
     );
@@ -208,6 +216,7 @@ export function AppUpdateGroup({ version, store, reset }: AppUpdateGroupProps) {
       installedAt={installedAt}
       checkedAt={update.lastCheckedAt}
       updateReady={update.updateReady}
+      applying={update.applying}
       canCheck={update.canCheck}
       checkState={update.checkState}
       onCheck={update.checkForUpdate}

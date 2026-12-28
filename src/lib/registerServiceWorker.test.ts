@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPwaUpdateStore } from './pwaUpdateStore';
 import {
   SW_UPDATE_CHECK_MIN_INTERVAL_MS,
+  UPDATE_RELOAD_FALLBACK_MS,
+  applyWaitingUpdate,
   checkForServiceWorkerUpdate,
   startServiceWorker,
   type CheckableRegistration,
@@ -36,6 +38,18 @@ function fakeRegistration(overrides: Partial<CheckableRegistration> = {}) {
   } satisfies CheckableRegistration;
 }
 
+/** A service worker container whose `controllerchange` the test fires, as the browser does. */
+function fakeContainer() {
+  const listeners: (() => void)[] = [];
+  return {
+    serviceWorker: {
+      addEventListener: (_type: string, listener: () => void) => listeners.push(listener),
+    },
+    changeController: () => listeners.forEach((listener) => listener()),
+    listenerCount: () => listeners.length,
+  };
+}
+
 function setup(isOnline = () => true) {
   const store = createPwaUpdateStore();
   const updateSW = vi.fn().mockResolvedValue(undefined);
@@ -52,13 +66,25 @@ function setup(isOnline = () => true) {
     }),
   };
   let nowMs = 1_000;
-  startServiceWorker({ register, store, visibility, now: () => nowMs, isOnline });
+  const container = fakeContainer();
+  const reload = vi.fn();
+  startServiceWorker({
+    register,
+    store,
+    visibility,
+    now: () => nowMs,
+    isOnline,
+    serviceWorker: container.serviceWorker,
+    reload,
+  });
   const registration = fakeRegistration();
   const registerWith = (given: unknown) =>
     options.onRegisteredSW?.('/sw.js', given as ServiceWorkerRegistration | undefined);
   return {
     store,
     updateSW,
+    container,
+    reload,
     options: () => options,
     registration,
     registerWith,
@@ -128,7 +154,72 @@ describe('checkForServiceWorkerUpdate', () => {
   });
 });
 
+describe('applyWaitingUpdate', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function setupApply(activate: () => Promise<void> = () => Promise.resolve()) {
+    vi.useFakeTimers();
+    const container = fakeContainer();
+    const reload = vi.fn();
+    const apply = applyWaitingUpdate({ activate, serviceWorker: container.serviceWorker, reload });
+    return { container, reload, apply };
+  }
+
+  it('restarts the page as soon as the new worker takes over', async () => {
+    const { container, reload, apply } = setupApply();
+    await apply;
+    container.changeController();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('restarts after the fallback delay when the browser never reports the takeover', async () => {
+    const { reload, apply } = setupApply();
+    await apply;
+    vi.advanceTimersByTime(UPDATE_RELOAD_FALLBACK_MS - 1);
+    expect(reload).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('restarts only once when the takeover and the fallback both fire', async () => {
+    const { container, reload, apply } = setupApply();
+    await apply;
+    container.changeController();
+    vi.advanceTimersByTime(UPDATE_RELOAD_FALLBACK_MS);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('schedules no restart when activation fails, so the prompt can be retried', async () => {
+    const { reload, apply } = setupApply(() => Promise.reject(new Error('no waiting worker')));
+    await expect(apply).rejects.toThrow('no waiting worker');
+    expect(vi.getTimerCount()).toBe(0);
+    expect(reload).not.toHaveBeenCalled();
+  });
+});
+
 describe('startServiceWorker', () => {
+  it('Reload on the prompt restarts the page even though workbox reports no update', async () => {
+    const { store, container, reload, options } = setup();
+    options().onNeedRefresh?.();
+    store.applyUpdate();
+    expect(store.getSnapshot().applying).toBe(true);
+    await vi.waitFor(() => expect(container.listenerCount()).toBe(1));
+    container.changeController();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to a timed restart for a page no worker controlled', async () => {
+    vi.useFakeTimers();
+    const { store, reload, options } = setup();
+    options().onNeedRefresh?.();
+    store.applyUpdate();
+    await vi.advanceTimersByTimeAsync(UPDATE_RELOAD_FALLBACK_MS);
+    expect(reload).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
   it('surfaces a waiting update and only reloads when the player applies it', () => {
     const { store, updateSW, options } = setup();
     expect(store.getSnapshot().updateReady).toBe(false);
@@ -247,6 +338,32 @@ describe('startServiceWorker', () => {
     expect(registration.update).toHaveBeenCalledTimes(2);
     nowSpy.mockRestore();
     vi.unstubAllGlobals();
+  });
+});
+
+describe('startServiceWorker default restart', () => {
+  it('uses the real service worker container, window.location and a timer', async () => {
+    vi.useFakeTimers();
+    const container = fakeContainer();
+    const reload = vi.fn();
+    vi.stubGlobal('navigator', { onLine: true, serviceWorker: container.serviceWorker });
+    vi.stubGlobal('window', { location: { reload } });
+    const store = createPwaUpdateStore();
+    let options: RegisterSwOptions = {};
+    startServiceWorker({
+      store,
+      visibility: { visibilityState: 'visible', addEventListener: vi.fn() },
+      register: (given) => {
+        options = given;
+        return vi.fn().mockResolvedValue(undefined);
+      },
+    });
+    options.onNeedRefresh?.();
+    store.applyUpdate();
+    await vi.advanceTimersByTimeAsync(UPDATE_RELOAD_FALLBACK_MS);
+    expect(reload).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 });
 

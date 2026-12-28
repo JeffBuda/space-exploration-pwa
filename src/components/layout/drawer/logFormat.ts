@@ -3,9 +3,11 @@
  * tab. Kept in a separate module so LogTab.tsx remains a component-only file
  * (React Fast Refresh rule).
  */
+import { formatConsoleLine, type ConsoleBufferEntry } from '@/lib/consoleBuffer';
 import {
   debugLogToText,
   filterDebugLog,
+  formatDebugLine,
   type DebugLogEntry,
   type DebugLogFilter,
 } from '@/lib/debugLog';
@@ -127,8 +129,26 @@ export function pybotVmLogToText(entries: readonly PyBotVmLogEntry[]): string {
 }
 
 /**
+ * One pasteable Debug report: the probe lines and the captured console and errors interleaved
+ * by time, oldest first. A tie keeps the probe line ahead of the console line.
+ */
+export function debugReportText(
+  debugEntries: readonly DebugLogEntry[],
+  consoleEntries: readonly ConsoleBufferEntry[]
+): string {
+  const lines = [
+    ...debugEntries.map((entry) => ({ at: entry.timestampMs, text: formatDebugLine(entry) })),
+    ...consoleEntries.map((entry) => ({ at: entry.timestampMs, text: formatConsoleLine(entry) })),
+  ];
+  return lines
+    .sort((a, b) => a.at - b.at)
+    .map((line) => line.text)
+    .join('\n');
+}
+
+/**
  * The text the Log filter row's Copy Logs icon copies: exactly the lines the current
- * filters show — never the unfiltered whole.
+ * filters show — never the unfiltered whole. Debug / All logs also carries the console and errors.
  */
 export function filteredLogCopyText(args: {
   filter: LogFilter;
@@ -136,12 +156,17 @@ export function filteredLogCopyText(args: {
   logEntries: readonly LogEntry[];
   financialLedger: readonly FinancialLedgerEntry[];
   debugEntries: readonly DebugLogEntry[];
+  /** The captured console and errors, which Debug / All logs adds to the probe lines. */
+  consoleEntries?: readonly ConsoleBufferEntry[];
   vmEntries?: readonly PyBotVmLogEntry[];
   /** One probe's name: only its lines are copied, as the list shows them. */
   subcategory?: string;
 }): string {
   if (args.filter === 'debug') {
-    return debugLogToText(filterDebugLog(args.debugEntries, args.debugFilter));
+    const lines = filterDebugLog(args.debugEntries, args.debugFilter);
+    return args.debugFilter === 'all'
+      ? debugReportText(lines, args.consoleEntries ?? [])
+      : debugLogToText(lines);
   }
   if (args.filter === 'starbot') {
     return debugLogToText(args.debugEntries.filter((e) => e.label === STARBOT_DEBUG_LABEL));

@@ -1,8 +1,15 @@
 import { Component, type ReactNode } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { isChunkLoadFailure } from '@/lib/chunkLoadError';
 import { logStorage } from '@/lib/logStorage';
 import { PwaUpdatePrompt } from './PwaUpdateBanner';
+
+const GENERIC_EXPLANATION =
+  'The app hit an unexpected display error. Your saved run is safe — reload to try again.';
+
+const STALE_CHUNK_EXPLANATION =
+  'The app was updated while open, so part of it could not load. Your saved run is safe — reload to get the update.';
 
 export interface AppErrorFallbackProps {
   readonly message: string;
@@ -25,7 +32,7 @@ export function AppErrorFallback({ message, onReload }: AppErrorFallbackProps) {
           <h1 className="text-title font-semibold text-foreground">Unable to render screen</h1>
         </div>
         <p className="text-body text-muted-foreground">
-          The app hit an unexpected display error. Your saved run is safe — reload to try again.
+          {isChunkLoadFailure(message) ? STALE_CHUNK_EXPLANATION : GENERIC_EXPLANATION}
         </p>
         <p
           data-testid="app-error-message"
