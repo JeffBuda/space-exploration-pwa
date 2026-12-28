@@ -14,6 +14,7 @@
 import type { IntentDefinition, SemanticIntentId } from './copilotIntentCatalogContracts';
 import type { CopilotCommand } from './copilotTypes';
 import { COLONY_EXACT_COMMANDS } from './copilotColonyExactCommands';
+import { BANKRUPTCY_QUESTIONS, TIME_EXACT_REWRITES } from './copilotTimeExactCommands';
 import { HACK_EXACT_COMMANDS } from './copilotHackExactCommands';
 
 /** Words that never change which command a whole line names. */
@@ -225,6 +226,7 @@ const CORE_EXACT_COMMANDS: readonly ExactCommand[] = [
       'show maintenance',
       'list maintenance',
       'ls maintenance',
+      ...BANKRUPTCY_QUESTIONS,
     ],
   },
   {
@@ -332,17 +334,14 @@ export const EXACT_REWRITES: readonly ExactRewrite[] = [
     rewrite: 'probes',
     inputs: ['list probes', 'list probe', 'ls probes', 'ls probe'],
   },
-  {
-    id: 'list_mine',
-    rewrite: 'what can i mine here',
-    inputs: ['list mine', 'ls mine'],
-  },
+  { id: 'list_mine', rewrite: 'what can i mine here', inputs: ['list mine', 'ls mine'] },
   {
     id: 'list_bodies',
     rewrite: 'list planets',
     inputs: ['list bodies', 'ls bodies', 'ls planets'],
   },
   { id: 'list_contracts', rewrite: 'list contracts', inputs: ['list contracts', 'ls contracts'] },
+  ...TIME_EXACT_REWRITES,
 ];
 
 /** A phrase in its comparable form: lower case, no apostrophes or punctuation, no dropped words. */

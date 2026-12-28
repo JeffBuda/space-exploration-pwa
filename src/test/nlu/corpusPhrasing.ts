@@ -5,20 +5,11 @@ import {
   entity,
   group,
   negation,
+  probeRow,
   question,
   suggestion,
-  type RowSpec,
 } from './nluRows';
-
-/** A read-only probe line asked about the two probes of the `probes-flying` scenario. */
-function probeRow(
-  make: typeof question,
-  input: string,
-  commandKind: 'probe_detail' | 'probe_list',
-  replyIncludes: string
-): RowSpec {
-  return make(input, { commandKind, outcome: 'none', scenario: 'probes-flying', replyIncludes });
-}
+import { TIMING_CONDITION_ROWS, TIMING_QUESTION_ROWS } from './corpusTiming';
 
 /** Speech acts that must never change the game, and the quantities that often sit beside them. */
 export const PHRASING_CORPUS = [
@@ -161,6 +152,7 @@ export const PHRASING_CORPUS = [
     probeRow(question, 'How many probes are lost?', 'probe_list', 'No probe has lost contact'),
     probeRow(effect, 'List flying probes', 'probe_list', '2 probes in flight'),
     probeRow(effect, 'Launch facts of Aldrin-1', 'probe_detail', 'launched from Sol'),
+    ...TIMING_QUESTION_ROWS,
   ]),
   ...group('suggestion_advisory', 'hub-sol', [
     suggestion('Maybe we should scan.', { outcome: 'none', scenario: 'hub-unscanned' }),
@@ -264,6 +256,7 @@ export const PHRASING_CORPUS = [
       scenario: 'in-transit',
     }),
     conditional('If iron is available, mine it.', { scenario: 'landed', outcome: 'none' }),
+    ...TIMING_CONDITION_ROWS,
   ]),
   ...group('quantity_unit', 'market', [
     command('Buy 3 iron.', 'buy_resource', {

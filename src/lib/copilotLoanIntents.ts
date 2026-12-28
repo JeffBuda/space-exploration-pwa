@@ -71,7 +71,7 @@ function unsafeFailure(normalized: NormalizedInput): LoanDetection | null {
     case 'CONDITIONAL':
       return {
         kind: 'failure',
-        error: "I can't act on 'if'. Tell me what you want, and I'll propose it first.",
+        error: `I can't act on '${normalized.conditionWord ?? 'if'}'. Tell me what you want, and I'll propose it first.`,
       };
     case 'SUGGESTION':
       return {

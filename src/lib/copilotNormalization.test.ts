@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
+import { isReadOnlyCommand } from './copilotReadOnly';
 import { parseCopilotCommand } from './shipCopilotParser';
 import {
   firstScopedSubject,
@@ -77,6 +78,23 @@ describe('speech act detection', () => {
     ['If we scan, what happens?', 'CONDITIONAL'],
     ['scan if we have energy', 'CONDITIONAL'],
     ["Unless we're landed, scan", 'CONDITIONAL'],
+    ['When I land, mine iron.', 'CONDITIONAL'],
+    ['Once we orbit, scan.', 'CONDITIONAL'],
+    ['After I scan, take off.', 'CONDITIONAL'],
+    ['Take off when the mine is full.', 'CONDITIONAL'],
+    ['Tell me when probe 2 arrives', 'CONDITIONAL'],
+    ['Can I scan when I land?', 'CONDITIONAL'],
+    ['What happens if I scan?', 'CONDITIONAL'],
+    ['When was Magellan-1 launched?', 'QUESTION'],
+    ['when did probe 2 get lost', 'QUESTION'],
+    ['When will we arrive?', 'QUESTION'],
+    ["When's the next pirate lane?", 'QUESTION'],
+    ['Hey, when was Magellan-1 launched?', 'QUESTION'],
+    ['Do you know when Magellan-1 was launched?', 'QUESTION'],
+    ['Can you tell me when probe 2 will arrive?', 'QUESTION'],
+    ['Tell me when probe 2 was launched', 'QUESTION'],
+    ['What happened after the pirates hit us?', 'QUESTION'],
+    ['What do I do once I am in orbit?', 'QUESTION'],
     ['Maybe we should scan', 'SUGGESTION'],
     ['Perhaps scan the system', 'SUGGESTION'],
     ['we could scan', 'SUGGESTION'],
@@ -283,5 +301,64 @@ describe('scoped subject splits', () => {
     ['at sol', null],
   ])('last split of %j is %j', (input, expected) => {
     expect(lastScopedSubject(input)).toEqual(expected);
+  });
+});
+
+describe('timing questions', () => {
+  it('flags a question about timing and lets its "when" through the condition check', () => {
+    expect(normalize('When was Magellan-1 launched?')).toMatchObject({
+      speechAct: 'QUESTION',
+      conditional: false,
+      conditionWord: null,
+      interrogative: true,
+      timeQuestion: true,
+    });
+  });
+
+  it('keeps a "when" that opens a condition a condition, and names it', () => {
+    expect(normalize('When I land, mine iron.')).toMatchObject({
+      speechAct: 'CONDITIONAL',
+      conditional: true,
+      conditionWord: 'when',
+      timeQuestion: false,
+    });
+  });
+
+  it('still refuses a timing question that also holds an "if"', () => {
+    expect(normalize('When was probe 2 launched, and if so scan').speechAct).toBe('CONDITIONAL');
+    expect(normalize('What happens if I scan when I land?').speechAct).toBe('CONDITIONAL');
+  });
+
+  it.each([
+    ['If we scan, what happens?', 'if'],
+    ['scan if we have energy', 'if'],
+    ['Once we orbit, scan.', 'once'],
+    ['After I scan, take off.', 'after'],
+    ['Take off when the mine is full.', 'when'],
+    ['After I scan, if it is safe, land.', 'after'],
+    ['scan', null],
+  ])('%s names the condition word %s', (input, word) => {
+    expect(normalize(input).conditionWord).toBe(word);
+  });
+
+  it('keeps the frame right after "when", which is the question itself', () => {
+    expect(normalize('When will we arrive?').normalized).toBe('when will we arrive');
+    expect(normalize('When can we scan?').normalized).toBe('when can we scan');
+  });
+
+  it('still drops the same frames anywhere else in the line', () => {
+    expect(normalize('select kepler, please').normalized).toBe('select kepler');
+    expect(normalize('could you please scan, thanks').normalized).toBe('scan');
+  });
+
+  it.each([
+    'When was Magellan-1 launched?',
+    'When is it safe, warp to Tesla.',
+    'When can I afford a probe, buy one.',
+    'Do you know when probe 2 will arrive?',
+    'What do I do once I am in orbit?',
+  ])('%s never parses into a change', (input) => {
+    const command = parseCopilotCommand(input, buildCopilotState())?.command ?? null;
+    expect(command === null || isReadOnlyCommand(command)).toBe(true);
   });
 });

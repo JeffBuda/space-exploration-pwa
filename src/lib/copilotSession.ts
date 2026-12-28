@@ -30,7 +30,7 @@ import { isAnswerableNow, isImmediatelyAnsweredContract } from './copilotReadOnl
 import { describeProposal, entryForLine, speechActEntry, withAudit } from './copilotAudit';
 import { getCopilotActionPolicy } from './copilotActionPolicy';
 import { greetingReplyFor, matchGreeting, sessionHasTimeGreeting } from './copilotGreeting';
-import { matchExactCommand } from './copilotExactCommands';
+import { matchExactLine } from './copilotExactLine';
 import { confirmationModeStep, matchConfirmationRequest } from './copilotConfirmationMode';
 import { speechActReply } from './copilotSpeechReplies';
 import {
@@ -202,7 +202,7 @@ function referenceStep(
 ): CopilotStep {
   const route =
     debugRouteOf(input, session) ??
-    (matchExactCommand(input) === null ? null : input) ??
+    (matchExactLine(input) === null ? null : input) ??
     openElementAnswer(input, session.context, state);
   if (route !== null) return runText(withoutOptions(session), input, route, state, nowMs, advisor);
   const contextual = contextualStep(session, input, state, nowMs);
@@ -280,10 +280,11 @@ function speechActStep(
   nowMs: number,
   advisor: CopilotAdvisor
 ): CopilotStep {
+  // A timing question is read as typed: dropping "can you" from "can you tell me when we arrive"
+  // would leave "tell me when we arrive", which reads as an order to wait.
+  const questionLine = normalized.timeQuestion ? text : normalized.normalized;
   const proposal =
-    normalized.speechAct === 'QUESTION'
-      ? parseQuestion(normalized.normalized, session, state)
-      : null;
+    normalized.speechAct === 'QUESTION' ? parseQuestion(questionLine, session, state) : null;
   if (proposal && isAnswerableNow(proposal, state)) {
     return parsedStep(session, input, text, proposal, true, state, nowMs, advisor);
   }
