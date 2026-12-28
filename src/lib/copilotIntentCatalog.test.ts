@@ -46,6 +46,8 @@ const KNOWN_KINDS: Set<CopilotCommand['kind']> = new Set<CopilotCommand['kind']>
   'element_price',
   // `probe_detail` comes from the probe questions, which no verb lists.
   'probe_detail',
+  // `probe_list` comes from the probe list questions, which no verb lists.
+  'probe_list',
   // `scan_frontier` is built by the scan resolver when the args name the frontier.
   'scan_frontier',
   // AutoPylot (`pybot`) kinds are built by `copilotPybotParser`, which claims "autopylot" / "pybot".

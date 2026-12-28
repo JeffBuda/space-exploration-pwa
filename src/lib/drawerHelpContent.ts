@@ -57,6 +57,17 @@ export const TAB_STARBOT_HELP: ScreenHelpContent = {
   commandExamples: true,
 };
 
+export const TAB_PROBES_HELP = screenHelpEntry(
+  'tab-probes',
+  'Probes',
+  'Launch recon craft and follow every one you have sent out. Each is named after an explorer.',
+  [
+    'Launch: Pick a class and a compass heading; a dot marks the headings that have a lane to fly.',
+    'Follow One: Open a row to read its log, see what it found and jump to it on the star map.',
+    'Lost Contact: A probe that runs out of range stays in the list, with its route and findings.',
+  ]
+);
+
 export const TAB_PYBOT_HELP = screenHelpEntry(
   'tab-pybot',
   'PyBot',
@@ -146,6 +157,7 @@ export const TAB_DEVELOPER_HELP = screenHelpEntry(
 export const TAB_HELP_CONTENT: Readonly<Record<DrawerTabId, ScreenHelpContent>> = {
   cargo: TAB_HOLD_HELP,
   chat: TAB_STARBOT_HELP,
+  probes: TAB_PROBES_HELP,
   pybot: TAB_PYBOT_HELP,
   log: TAB_LOG_HELP,
   financials: TAB_FINANCIALS_HELP,

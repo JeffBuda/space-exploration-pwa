@@ -6,6 +6,7 @@ import type { LogCategory, LogNames, RawLogEntry } from './logTypes';
 export interface DescribedEntry {
   readonly category: LogCategory;
   readonly message: string;
+  readonly subcategories?: readonly string[];
 }
 
 export type StateDiff = NonNullable<RawLogEntry['stateDiff']>;
@@ -16,8 +17,12 @@ export function elementLabel(symbol: string): string {
   return element ? `${element.name} (${symbol})` : symbol;
 }
 
-export function made(category: LogCategory, message: string): DescribedEntry {
-  return { category, message };
+export function made(
+  category: LogCategory,
+  message: string,
+  subcategories?: readonly string[]
+): DescribedEntry {
+  return subcategories ? { category, message, subcategories } : { category, message };
 }
 
 export const num = (value: unknown): number => (typeof value === 'number' ? value : 0);

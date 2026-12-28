@@ -7,7 +7,18 @@ import {
   negation,
   question,
   suggestion,
+  type RowSpec,
 } from './nluRows';
+
+/** A read-only probe line asked about the two probes of the `probes-flying` scenario. */
+function probeRow(
+  make: typeof question,
+  input: string,
+  commandKind: 'probe_detail' | 'probe_list',
+  replyIncludes: string
+): RowSpec {
+  return make(input, { commandKind, outcome: 'none', scenario: 'probes-flying', replyIncludes });
+}
 
 /** Speech acts that must never change the game, and the quantities that often sit beside them. */
 export const PHRASING_CORPUS = [
@@ -143,6 +154,13 @@ export const PHRASING_CORPUS = [
       commandKind: 'element_price',
       outcome: 'none',
     }),
+    probeRow(question, 'Where is Aldrin-1?', 'probe_detail', 'Aldrin-1 left Sol'),
+    probeRow(question, 'Where is amundsen one?', 'probe_detail', 'Amundsen-1 left Sol'),
+    probeRow(question, 'Where is Cook-4?', 'probe_detail', 'No probe is called Cook-4'),
+    probeRow(question, 'Which probes found iron?', 'probe_list', 'No probe has cataloged Iron yet'),
+    probeRow(question, 'How many probes are lost?', 'probe_list', 'No probe has lost contact'),
+    probeRow(effect, 'List flying probes', 'probe_list', '2 probes in flight'),
+    probeRow(effect, 'Launch facts of Aldrin-1', 'probe_detail', 'launched from Sol'),
   ]),
   ...group('suggestion_advisory', 'hub-sol', [
     suggestion('Maybe we should scan.', { outcome: 'none', scenario: 'hub-unscanned' }),

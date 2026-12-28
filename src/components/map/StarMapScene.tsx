@@ -102,7 +102,12 @@ export function StarMapScene(props: StarMapSceneProps) {
           readout={props.transitReadout}
         />
       ) : null}
-      <ProbeMarkerLayer markers={props.probeMarkers} nodes={nodes} projection={projection} />
+      <ProbeMarkerLayer
+        markers={props.probeMarkers}
+        nodes={nodes}
+        projection={projection}
+        tier={tier}
+      />
     </g>
   );
 }

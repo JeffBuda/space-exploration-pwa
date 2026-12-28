@@ -47,6 +47,7 @@ describe('shell tabs', () => {
     expect(subTabsFor('hold', false).map((sub) => sub.label)).toEqual(['Hold']);
     expect(subTabsFor('comms', false).map((sub) => sub.label)).toEqual([
       'StarBot',
+      'Probes',
       'PyBot',
       'Log',
       'Financials',

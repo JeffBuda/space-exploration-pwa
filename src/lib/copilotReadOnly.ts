@@ -69,7 +69,7 @@ export function isImmediatelyAnsweredContract(command: CopilotCommand): boolean 
  * target, so it must not refuse the question.
  */
 export function takesProbeReference(command: CopilotCommand): boolean {
-  return command.kind === 'probe_detail';
+  return command.kind === 'probe_detail' || command.kind === 'probe_list';
 }
 
 /**

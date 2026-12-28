@@ -682,7 +682,7 @@ describe('trading and probes', () => {
       'No probe of this type. Buy one at a Spaceport.'
     );
     expect(parse('probe recon west', armed).summary).toBe(
-      'Launch Recon Probe Mk I toward W (no lane W — closest fallback bearing: E)'
+      'Launch Aldrin-1 (Recon Probe Mk I) toward W (no lane W — closest fallback bearing: E)'
     );
     expect(parse('probe recon').rejection).toContain('Say which probe and heading');
     expect(parse('probe NE').rejection).toContain('Say which probe and heading');

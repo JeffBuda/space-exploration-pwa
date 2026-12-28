@@ -21,6 +21,7 @@ export type ScreenHelpId =
   | 'codex-victory'
   | 'tab-hold'
   | 'tab-starbot'
+  | 'tab-probes'
   | 'tab-pybot'
   | 'tab-log'
   | 'tab-financials'

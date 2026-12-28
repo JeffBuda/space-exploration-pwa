@@ -444,4 +444,40 @@ describe('LogTab', () => {
     render(<LogTab logEntries={entries} />);
     expect(screen.getByTestId('scrollable-list')).toHaveClass('max-h-[300px]');
   });
+
+  it('offers a probe dropdown under the Probe type that narrows the list and the copy text', async () => {
+    const probeRow = (offset: number, message: string, name: string): LogEntry => ({
+      timestamp: T0 + offset,
+      phase: 'Hub',
+      message,
+      category: 'probe',
+      subcategories: [name],
+    });
+    const copy = vi.spyOn(logStorage, 'copyTextSyncSafe').mockImplementation(() => {});
+    render(
+      <LogTab
+        logEntries={[
+          ...entries,
+          probeRow(20_000, 'Launched Cook-1 toward N', 'Cook-1'),
+          probeRow(30_000, 'Launched Aldrin-1 toward E', 'Aldrin-1'),
+        ]}
+      />
+    );
+    expect(screen.queryByRole('combobox', { name: 'Filter probe logs by probe' })).toBeNull();
+    await pickFilter('probe');
+    const byProbe = screen.getByRole('combobox', { name: 'Filter probe logs by probe' });
+    expect(
+      within(byProbe)
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual(['All probes', 'Aldrin-1', 'Cook-1']);
+    expect(rows()).toHaveLength(2);
+    await userEvent.selectOptions(byProbe, 'Cook-1');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent('Launched Cook-1 toward N');
+    await userEvent.click(screen.getByRole('button', { name: 'Copy Logs' }));
+    expect(copy.mock.calls[0]?.[0]).toContain('Cook-1');
+    expect(copy.mock.calls[0]?.[0]).not.toContain('Aldrin-1');
+    copy.mockRestore();
+  });
 });

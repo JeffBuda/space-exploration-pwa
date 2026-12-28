@@ -32,6 +32,14 @@ describe('withProbeDefaults', () => {
     expect(migrated.activeProbes).toEqual([]);
     expect(migrated.nextNpcSeqId).toBe(1);
     expect(migrated.latestRetiredProbeNotice).toBeNull();
+    expect(migrated.lostProbes).toEqual([]);
+  });
+
+  it('keeps an existing lost-probe history as it is', () => {
+    const lostProbes = [{ id: 'lost-1' }];
+    expect((withProbeDefaults({ lostProbes }) as Record<string, unknown>).lostProbes).toBe(
+      lostProbes
+    );
   });
 
   it('backfills new ActiveProbe fields and advances nextNpcSeqId past migrated probes', () => {

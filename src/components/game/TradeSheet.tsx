@@ -55,7 +55,7 @@ function TradeSummary({
 }
 
 /**
- * TradeSheet — the bottom sheet that trades one market row: Buy / Sell toggle (probes only
+ * TradeSheet — the centred sheet that trades one market row: Buy / Sell toggle (probes only
  * buy), a quantity stepper with Max, what the trade leaves you with, and one plain CTA.
  */
 export function TradeSheet({ row, credits, onClose, onTrade }: TradeSheetProps) {
@@ -64,7 +64,7 @@ export function TradeSheet({ row, credits, onClose, onTrade }: TradeSheetProps) 
   const quote = quoteTrade(row, mode, requested, credits);
   return (
     <ModalSheet
-      variant="sheet"
+      variant="centered"
       explicitDismiss
       title={`Trade ${row.name}`}
       description={describeRow(row)}

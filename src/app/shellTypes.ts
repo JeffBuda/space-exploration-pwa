@@ -9,6 +9,7 @@ import { type DeliveryItem, type SystemNameResolver } from '@/lib/contractView';
 import type { ContractCardView } from '@/lib/contractSort';
 import type { DrawerState } from '@/components/layout/BottomDrawer';
 import { type ProbesView } from '@/lib/probeView';
+import type { ProbeUiControl } from '@/lib/probeFleetView';
 import type { ChatTabProps } from '@/components/layout/drawer/ChatTab';
 import type { MapSheetsControl } from '@/hooks/useMapSheets';
 import type { ContractFocus } from '@/lib/contractFocus';
@@ -55,6 +56,8 @@ export interface DrawerControl {
   chat: ChatTabProps;
   /** Which hacked bot's script editor is open in Comms ▸ Hacked Bots; lifted so a result screen can open one. */
   botEditor: BotEditorControl;
+  /** The Probes tab's open probe and its "show on map" request (UI state, never saved). */
+  probeUi: ProbeUiControl;
 }
 
 export interface BotEditorControl {

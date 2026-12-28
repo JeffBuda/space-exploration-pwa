@@ -5,15 +5,18 @@ import { ProbeLaunchPanel } from './ProbeLaunchPanel';
 import type { ProbeLaunchView } from '@/lib/probeView';
 import type { ProbeDirection } from '@/engine/probe.types';
 
-function renderPanel(
-  overrides: Partial<ProbeLaunchView> & {
-    getBearingFallback?: (direction: ProbeDirection) => ProbeDirection | null;
-  } = {}
-) {
-  const props = {
+const LANES: readonly ProbeDirection[] = ['N', 'E'];
+
+function renderPanel(overrides: Partial<ProbeLaunchView> = {}) {
+  const props: ProbeLaunchView = {
     owned: { recon_mk1: 1, recon_mk2: 2, recon_mk3: 3 },
     activeCount: 0,
+    nextName: 'Aldrin-1',
     getLaunchError: () => null,
+    getBearing: (_tierId, direction) =>
+      LANES.includes(direction)
+        ? { kind: 'lane', resolved: direction }
+        : { kind: 'fallback', resolved: 'E' },
     onLaunch: vi.fn(),
     ...overrides,
   };
@@ -40,6 +43,7 @@ describe('ProbeLaunchPanel', () => {
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('radio')).toHaveLength(11);
+    expect(screen.getByText('Next probe: Aldrin-1')).toBeInTheDocument();
     await userEvent.click(toggle);
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
@@ -56,16 +60,35 @@ describe('ProbeLaunchPanel', () => {
   it('offers all eight compass headings with 44px touch targets', async () => {
     renderPanel();
     await openPanel();
-    for (const heading of ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']) {
-      expect(screen.getByRole('radio', { name: heading })).toHaveClass('min-h-[44px]');
+    for (const name of [
+      'North',
+      'Northeast',
+      'East',
+      'Southeast',
+      'South',
+      'Southwest',
+      'West',
+      'Northwest',
+    ]) {
+      expect(
+        screen.getByRole('radio', { name: new RegExp(`^${name}(, lane ahead)?$`) })
+      ).toHaveClass('min-h-[44px]');
     }
+  });
+
+  it('dots only the headings that have a lane', async () => {
+    renderPanel();
+    await openPanel();
+    expect(screen.getAllByTestId('compass-lane-dot')).toHaveLength(2);
+    expect(screen.getByRole('radio', { name: 'North, lane ahead' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Southwest' })).toBeInTheDocument();
   });
 
   it('launches the chosen tier and heading', async () => {
     const { onLaunch } = renderPanel();
     await openPanel();
     await userEvent.click(screen.getByRole('radio', { name: 'Recon Mk II (2)' }));
-    await userEvent.click(screen.getByRole('radio', { name: 'SW' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Southwest' }));
     await userEvent.click(screen.getByRole('button', { name: /Launch SW/ }));
     expect(onLaunch).toHaveBeenCalledWith('recon_mk2', 'SW');
   });
@@ -77,20 +100,20 @@ describe('ProbeLaunchPanel', () => {
     expect(onLaunch).toHaveBeenCalledWith('recon_mk1', 'N');
   });
 
-  it('shows a bearing fallback readout when fallback triggers', async () => {
-    renderPanel({
-      getBearingFallback: (dir) => (dir === 'N' ? 'NE' : null),
-    });
+  it('says which lane a heading without one will fly instead', async () => {
+    renderPanel();
     await openPanel();
+    expect(screen.queryByTestId('probe-bearing-fallback')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Southwest' }));
     expect(screen.getByTestId('probe-bearing-fallback')).toHaveTextContent(
-      'No lane N — closest fallback bearing: NE'
+      'No lane SW — will fly E instead'
     );
   });
 
-  it('keeps the current pick when the selected pill is tapped again', async () => {
+  it('keeps the current pick when the selected cell is tapped again', async () => {
     renderPanel();
     await openPanel();
-    await userEvent.click(screen.getByRole('radio', { name: 'N' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'North, lane ahead' }));
     expect(screen.getByRole('button', { name: /Launch N/ })).toBeInTheDocument();
   });
 

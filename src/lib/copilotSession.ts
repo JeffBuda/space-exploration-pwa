@@ -9,7 +9,7 @@
  * releases its actions. A clear mining order runs at once instead, after the same planner check. `cancel` drops it, and a new command replaces it.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
-import { planCopilotCommand } from './copilotPlanner';
+import { alwaysAsks, limitBreachOf, planPending } from './copilotPending';
 import { flourishReply, matchFlourish } from './chatFlourish';
 import type {
   ConfirmationStatus,
@@ -46,7 +46,6 @@ import { planCompoundRequest } from './copilotCompound';
 import { compoundStep } from './copilotCompoundStep';
 import { adviceStep, NO_ADVISOR } from './copilotAdviceStep';
 import { answerNow, contextualStep, copyStep, orderStep, planOutputs } from './copilotRunSteps';
-import { spendLimitBreach } from './copilotConstraints';
 import { resolveConversationReferences, type ReferenceOutcome } from './copilotReferences';
 import {
   append,
@@ -96,11 +95,8 @@ export function confirmPending(
 ): CopilotStep {
   const pending = session.pending;
   if (!pending) return idle(session);
-  const plan = planCopilotCommand(pending.command, state, nowMs);
-  const limitBreach =
-    pending.maxCredits === undefined
-      ? null
-      : spendLimitBreach(pending.command, pending.maxCredits, state);
+  const plan = planPending(pending, state, nowMs);
+  const limitBreach = limitBreachOf(pending, state);
   const blocked = plan.blocked ?? limitBreach;
   const marked = mark(
     { ...session, pending: null },
@@ -178,7 +174,7 @@ export function submitCopilotInput(
   return autoConfirmed(session, referenceStep(session, input, state, nowMs, advisor), state, nowMs);
 }
 
-/** With confirmations off, a proposal the line just made runs at once — except probe launches, which ALWAYS confirm. */
+/** With confirmations off, a proposal the line just made runs at once — except those that ALWAYS confirm. */
 function autoConfirmed(
   before: CopilotSession,
   step: CopilotStep,
@@ -187,7 +183,7 @@ function autoConfirmed(
 ): CopilotStep {
   const pending = step.session.pending;
   const made = pending !== null && pending !== before.pending;
-  if (before.confirmations || !made || pending.command.kind === 'probe') return step;
+  if (before.confirmations || !made || alwaysAsks(pending.command)) return step;
   return confirmPending(step.session, state, nowMs);
 }
 

@@ -133,6 +133,7 @@ export function migrateProbeSlice(legacy: Record<string, unknown>): Record<strin
     activeProbes,
     nextNpcSeqId,
     latestRetiredProbeNotice: migrateRetiredNotice(legacy.latestRetiredProbeNotice),
+    lostProbes: legacy.lostProbes ?? [],
     probeChartedEdgeIds: legacy.probeChartedEdgeIds ?? [],
   };
 }
@@ -190,6 +191,24 @@ export function isRetiredNoticeShape(value: unknown): boolean {
   );
 }
 
+export function isLostProbeShape(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return (
+    isStr(value.id) &&
+    isPosInt(value.seqId) &&
+    isCurrentProbeTierId(value.tierId) &&
+    isStr(value.direction) &&
+    isStr(value.lastSystemId) &&
+    isStrArr(value.visitedNodeIds) &&
+    isWhole(value.discoveredCount) &&
+    isWhole(value.bodiesScannedCount) &&
+    isWhole(value.elementsCatalogedCount) &&
+    isFiniteNum(value.lostAtSeconds) &&
+    (value.reason === 'out_of_range' || value.reason === 'dead_end') &&
+    Array.isArray(value.logs)
+  );
+}
+
 export function isValidProbeStateSlice(state: Partial<GameState>): boolean {
   const { probes } = state;
   return (
@@ -204,6 +223,8 @@ export function isValidProbeStateSlice(state: Partial<GameState>): boolean {
     Array.isArray(state.activeProbes) &&
     state.activeProbes.every(isActiveProbeShape) &&
     (state.latestRetiredProbeNotice === null ||
-      isRetiredNoticeShape(state.latestRetiredProbeNotice))
+      isRetiredNoticeShape(state.latestRetiredProbeNotice)) &&
+    (state.lostProbes === undefined ||
+      (Array.isArray(state.lostProbes) && state.lostProbes.every(isLostProbeShape)))
   );
 }

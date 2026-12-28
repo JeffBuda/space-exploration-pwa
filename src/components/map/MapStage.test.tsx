@@ -289,11 +289,17 @@ describe('MapStage map layers', () => {
       probeMarkers: [
         {
           id: 'p1',
+          name: 'Aldrin-1',
           tierId: 'recon_mk1',
+          faulted: false,
           fromNodeId: 'sol',
           toNodeId: 'aaa',
           progressRatio: 0.5,
           remainingLY: 8.5,
+          etaSeconds: 40,
+          systemsCount: 0,
+          bodiesCount: 0,
+          elementsCount: 0,
         },
       ],
       activeTransit: { fromNodeId: 'sol', toNodeId: 'aaa', progressRatio: 0.5 },

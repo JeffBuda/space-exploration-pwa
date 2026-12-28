@@ -11,12 +11,14 @@ import {
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { StarNode, ViewportTransform } from '@/engine/mapTypes';
 import { useMapPointerGestures } from '@/hooks/useMapPointerGestures';
+import { useMapFocusRequest } from '@/hooks/useMapFocusRequest';
 import { useNonPassiveWheel } from '@/hooks/useNonPassiveWheel';
 import { revealOffset } from '@/lib/mapReveal';
 import { MAP_ZOOM_TIER_START } from '@/lib/mapZoomTier';
 import { centerOnPoint, focalPoint, shipFocusStepFor, type ShipFocusStep } from '@/lib/shipFocus';
 import { useKeepShipCentred } from '@/hooks/useKeepShipCentred';
 import { sheetWidthPx } from '@/lib/sheetDock';
+import type { MapFocusRequest } from '@/lib/probeMapPoint';
 import {
   clampZoom,
   createProjection,
@@ -43,6 +45,8 @@ export interface UseStarMapViewportOptions {
   sheetDocked?: boolean;
   /** While set, the view frames this system at the deep tier on mount and whenever the id changes. */
   frameSystemId?: string | null;
+  /** A one-shot request to centre on a point (such as a probe); each new `id` moves the view once. */
+  focusRequest?: MapFocusRequest | null;
 }
 
 /** API surface returned by the hook. */
@@ -198,6 +202,16 @@ function deepFraming(focus: Point, scale: number, size: ViewportSize): ViewportT
   return clampScale(centerOnPoint(focus, Math.max(scale, MAP_ZOOM_TIER_START.deep), size));
 }
 
+/** Centres a point the player asked to see, at navigation zoom or closer so its label reads. */
+function focusFraming(
+  point: Point,
+  scale: number,
+  size: ViewportSize,
+  minZoom: number
+): ViewportTransform {
+  return clampScale(centerOnPoint(point, Math.max(scale, MAP_ZOOM_TIER_START.nav), size), minZoom);
+}
+
 /**
  * Interactive Star Map viewport: pan / pinch-to-zoom (the pan is unbounded),
  * initial auto-centering on the ship, and a zoom-aware screen projection. Zoom moves
@@ -211,6 +225,7 @@ export function useStarMapViewport({
   followShip = false,
   sheetDocked = false,
   frameSystemId = null,
+  focusRequest,
 }: UseStarMapViewportOptions): StarMapViewportApi {
   const containerEl = useRef<HTMLDivElement>(null);
   const [viewportSize, setViewportSize] = useState(INITIAL_VIEWPORT_SIZE);
@@ -314,6 +329,11 @@ export function useStarMapViewport({
     const focus = systemPoint(nodes, frameSystemId);
     if (focus) setTransform(deepFraming(focus, transform.scale, visibleSize));
   }
+
+  useMapFocusRequest(focusRequest, (point) => {
+    setUserMoved(true);
+    setTransform(focusFraming(point, transform.scale, visibleSize, minZoom));
+  });
 
   const zoomWith = useCallback(
     (nextScale: (scale: number) => number, anchor?: MapPoint) => {

@@ -15,6 +15,7 @@ import { useMapSheets } from '@/hooks/useMapSheets';
 import { useMapSelection } from '@/hooks/useMapSelection';
 import { bodySelection } from '@/lib/mapSelection';
 import { useCopilotSession } from '@/hooks/useCopilotSession';
+import { useProbeUi } from '@/hooks/useProbeUi';
 import { computeRouteSummary, routeAnchorId } from '@/engine/routeEngine';
 import { useTransitConfirm as useConfirm } from '@/app/useTransitConfirm';
 import { useKnownMapView } from '@/hooks/useKnownMapView';
@@ -53,6 +54,7 @@ interface DrawerArgs {
   readonly setDrawerTab: Dispatch<SetStateAction<DrawerTabId>>;
   readonly showMap: () => void;
   readonly botEditor: DrawerControl['botEditor'];
+  readonly probeUi: DrawerControl['probeUi'];
 }
 
 /** The drawer control the shell hands to the screens: tabs, help bar, chat and contract alerts. */
@@ -76,6 +78,7 @@ function buildDrawerControl(args: DrawerArgs): DrawerControl {
     unreadLogAlerts: args.unreadLogAlerts,
     chat: copilot,
     botEditor: args.botEditor,
+    probeUi: args.probeUi,
   };
 }
 
@@ -166,6 +169,7 @@ export const App = () => {
     setDrawerState('collapsed');
     sheets.onMinimizedChange(true);
   };
+  const probeUi = useProbeUi(state, mapNodes, showMap);
   const stripHandlers = { dispatch, openPanel, showMap, selectHubBody };
   const helpBar: HelpBarControl = {
     nextStrip: showHelpBar ? resolveNextStrip(state, stripHandlers) : undefined,
@@ -191,6 +195,7 @@ export const App = () => {
     setDrawerTab,
     showMap,
     botEditor,
+    probeUi,
   });
 
   const summary = computeRouteSummary(

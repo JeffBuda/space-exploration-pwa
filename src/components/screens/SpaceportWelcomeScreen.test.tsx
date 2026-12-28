@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RouteSummary } from '@/engine/mapTypes';
-import type { ProbeLaunchView } from '@/lib/probeView';
 import { SpaceportWelcomeActionDock, SpaceportWelcomeScreen } from './SpaceportWelcomeScreen';
 
 const ROUTE: RouteSummary = {
@@ -22,13 +21,6 @@ const ROUTE: RouteSummary = {
   totalDurationSeconds: 240,
   canAfford: true,
   energyShortfall: 0,
-};
-
-const PROBES: ProbeLaunchView = {
-  owned: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
-  activeCount: 2,
-  getLaunchError: () => null,
-  onLaunch: vi.fn(),
 };
 
 const isPrimary = (el: HTMLElement) => el.className.split(' ').includes('bg-primary');
@@ -80,19 +72,6 @@ describe('SpaceportWelcomeScreen', () => {
     expect(screen.getByRole('button', { name: /Open Star Map/ })).not.toHaveAttribute(
       'data-ux-critical'
     );
-  });
-
-  it('keeps the probe bay collapsed until its tile is tapped', async () => {
-    render(<SpaceportWelcomeScreen probeLaunch={PROBES} />);
-    const tile = screen.getByRole('button', { name: /Probe Bay/ });
-    expect(tile).toHaveTextContent('In flight: 2');
-    expect(tile).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
-    await userEvent.click(tile);
-    expect(tile).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('radio', { name: 'Recon Mk I (1)' })).toBeInTheDocument();
-    await userEvent.click(tile);
-    expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
   });
 
   it('puts the delivery card above the tiles', () => {

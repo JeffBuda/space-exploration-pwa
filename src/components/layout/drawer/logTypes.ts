@@ -32,6 +32,8 @@ export interface LogNames {
   body: (bodyId: string) => string;
   /** A lane id (`a--b`) as "A–B". */
   lane: (edgeId: string) => string;
+  /** A probe id as its explorer name (`Aldrin-1`), or undefined when the id is not a probe's. */
+  probe?: (probeId: string) => string | undefined;
   /** The Log lines of the game of `kind`, when its def declares them. */
   minigameLog?: (kind: string) => MinigameLogText | undefined;
 }
@@ -52,4 +54,6 @@ export interface LogEntry {
   phase: string;
   message: string;
   category: LogCategory;
+  /** What within the category the line is about: the explorer names of the probes it concerns. */
+  subcategories?: readonly string[];
 }

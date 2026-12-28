@@ -45,6 +45,13 @@ function setup(row: MarketRow, credits = 100) {
 }
 
 describe('TradeSheet', () => {
+  it('floats mid-screen with a gutter instead of docking to the bottom edge', () => {
+    setup(IRON);
+    const sheet = screen.getByRole('dialog', { name: 'Trade Iron' });
+    expect(sheet).toHaveClass('top-1/2', '-translate-y-1/2');
+    expect(sheet).not.toHaveClass('bottom-0');
+  });
+
   it('opens on Buy with one unit, the CTA price and what it leaves', () => {
     setup(IRON);
     expect(screen.getByRole('dialog', { name: 'Trade Iron' })).toBeInTheDocument();

@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { buildCopilotState } from '@/test/copilotFixture';
+import { pendingPlanSteps } from '@/test/copilotPlanHelpers';
 import { COPILOT_ADVISOR } from '@/starbot';
 import { applyActions } from './copilotPlanSupport';
 import { MINIGAME_DEFS } from '@/minigames';
@@ -463,7 +464,7 @@ describe('rolling the d100 (CBS-3)', () => {
       () => 0,
       COPILOT_ADVISOR
     );
-    expect(lastMessage(step.session).text).toContain('acknowledge result');
+    expect(pendingPlanSteps(step.session)[0]).toBe('acknowledge result');
     expect(lastMessage(step.session).text).not.toContain('Roll the d100');
   });
 });

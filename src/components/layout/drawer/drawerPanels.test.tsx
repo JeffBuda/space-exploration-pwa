@@ -64,12 +64,7 @@ describe('delivery and probes in the drawer panels', () => {
   const dataWith = (onCompleteContract = vi.fn()): BottomDrawerTabData => ({
     contracts: [ready],
     onCompleteContract,
-    probeLaunch: {
-      owned: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
-      activeCount: 0,
-      getLaunchError: () => null,
-      onLaunch: vi.fn(),
-    },
+    probeSummary: 'Probes aboard: Mk I ×1 · Mk II ×0 · Mk III ×0 · 0 in flight',
   });
 
   it('hands a due delivery in from Missions ▸ Next', async () => {
@@ -86,8 +81,8 @@ describe('delivery and probes in the drawer panels', () => {
     expect(onComplete).toHaveBeenCalledWith(ready.contract.id);
   });
 
-  it('shows the probes in the Hold panel', () => {
+  it('shows the probe line in the Hold panel', () => {
     render(<>{renderDrawerPanel('cargo', dataWith(), noop)}</>);
-    expect(screen.getByRole('region', { name: 'Probes' })).toBeInTheDocument();
+    expect(screen.getByTestId('hold-probe-summary')).toHaveTextContent('Probes aboard');
   });
 });

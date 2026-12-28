@@ -19,6 +19,8 @@ import { buildFinancialsView } from '@/app/financialsView';
 import { checkFreighterScript } from '@/lib/pybotFreighterCheck';
 import { locateHackBots } from '@/engine/hackBotFleet';
 import { hackBotPlaceLabel } from '@/lib/hackBotView';
+import { buildProbesTabView } from '@/lib/probeFleetView';
+import { formatProbeHoldSummary, probeNameResolver } from '@/lib/probeView';
 import type { DrawerTabId } from '@/lib/featureFlags';
 import { buildPyBotTabProps } from './pybotTabProps';
 import { buildAutopylotHud } from './autopylotHud';
@@ -59,6 +61,7 @@ export function renderShell(
   const tabs: DrawerTabId[] = [
     'cargo',
     'chat',
+    'probes',
     'pybot',
     'log',
     'financials',
@@ -109,7 +112,11 @@ export function renderShell(
           systemNameOf: view.contracts.nameOf,
           contractFocus: view.contracts.focus,
           onCompleteContract: view.contracts.onComplete,
-          probeLaunch: view.probes.launch,
+          probeSummary: formatProbeHoldSummary(
+            view.probes.launch.owned,
+            view.probes.launch.activeCount
+          ),
+          probes: buildProbesTabView(state, view.probes.launch, view.drawer.probeUi),
           contractAlerts: view.drawer.contractAlerts,
           onDismissContractAlert: view.drawer.onDismissContractAlert,
           unreadLogAlerts: view.drawer.unreadLogAlerts,
@@ -157,7 +164,12 @@ export function renderShell(
           // no IndexedDB await during render), worded with the run's system and body names.
           logEntries: buildLogEntries(
             debug?.getLogSnapshotSync().entries ?? [],
-            createLogNames(state.universeNodes, state.universeBodies, minigameLogOf)
+            createLogNames(
+              state.universeNodes,
+              state.universeBodies,
+              minigameLogOf,
+              probeNameResolver(state)
+            )
           ),
           game: gameTabProps,
           debug,

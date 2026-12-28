@@ -99,7 +99,7 @@ describe('chat-only strategy agent (text in, utterance out)', () => {
     const first = runChatOnlyGame('53');
     expect(first.won).toBe(true);
     expect(first.outcome).toBe('CODEX_VICTORY');
-    for (const line of ['nav', 'lanes', 'planets in ', 'add ']) {
+    for (const line of ['What should I do next?', 'Proceed?', 'Done.', 'Codex: ']) {
       expect(first.transcript, line).toContain(line);
     }
     expect(first.turns).toBeLessThan(MAX_CHAT_TURNS);

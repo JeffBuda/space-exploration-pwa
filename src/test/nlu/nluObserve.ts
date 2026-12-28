@@ -49,7 +49,12 @@ function outcomeOf(before: CopilotSession, step: CopilotStep): NluOutcome {
 function proposesMutation(step: CopilotStep): boolean {
   if (step.actions.length > 0) return true;
   const pending = step.session.pending;
-  return pending !== null && MUTATING_KINDS.has(pending.command.kind);
+  // A plan is never parsed from a line: only the advice answer offers one, and it waits for a yes.
+  return (
+    pending !== null &&
+    pending.command.kind !== 'plan_run' &&
+    MUTATING_KINDS.has(pending.command.kind)
+  );
 }
 
 /**

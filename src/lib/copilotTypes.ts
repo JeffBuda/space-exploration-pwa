@@ -3,12 +3,14 @@
  * recognize, the plan a command resolves to against the current game state, and
  * the reply shown in chat. Pure types — no runtime code.
  */
+import type { AdviceAsk, PlanRunCommand } from './copilotAdviceTypes';
 import type { PybotCommand } from './copilotPybotTypes';
 import type { GameAction, GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import type { ProbeDirection, ProbeTierId } from '@/engine/probe.types';
 import type { LoanCommand } from './copilotLoanTypes';
 import type { RouteCommand } from './copilotRouteTypes';
 import type { DebugSessionSlot, DebugStepOutput, ToolCommand } from './copilotDebugTypes';
+import type { ProbeDetailCommand, ProbeListCommand } from './copilotProbeTypes';
 
 export type { LoanCommand, RouteCommand };
 
@@ -62,22 +64,6 @@ export interface InspectCommand {
   readonly kind: 'inspect';
   readonly systemId: string;
   readonly aspect: InspectAspect;
-}
-
-/** The part of one flying probe the player asks about. */
-export type ProbeAspect = 'status' | 'findings' | 'route' | 'range' | 'catalog' | 'fault';
-
-/**
- * Read-only drill-down into one flying probe. `index` is 1-based in flight order (the order of
- * `GameState.activeProbes`, the numbers the probe summary shows); `probeId` matches a probe's
- * string id (e.g. `probe-1`). `null` with no `probeId` is "this probe", which the planner
- * resolves against the probes in flight.
- */
-export interface ProbeDetailCommand {
-  readonly kind: 'probe_detail';
-  readonly index: number | null;
-  readonly probeId?: string;
-  readonly aspect: ProbeAspect;
 }
 
 /** Phase-aware gameplay commands. */
@@ -163,12 +149,6 @@ export type OnboardingCommand =
   | { readonly kind: 'howto'; readonly topic: HowToTopic }
   | { readonly kind: 'advice'; readonly ask: AdviceAsk };
 
-/**
- * How a player asked for advice. `hint` ("I'm stuck", "give me a hint") starts gentle and
- * grows more specific when asked again; `next` ("what should I do next?") asks for the move.
- */
-export type AdviceAsk = 'hint' | 'next';
-
 /** From a broad direction to a concrete move the player can say. */
 export type HintLevel = 'gentle' | 'specific' | 'explicit';
 
@@ -245,6 +225,7 @@ export type CopilotCommand =
   | InfoCommand
   | InspectCommand
   | ProbeDetailCommand
+  | ProbeListCommand
   | FlightCommand
   | OnboardingCommand
   | ContractCommand
@@ -438,7 +419,7 @@ export interface CopilotMessage {
  */
 export interface PendingProposal {
   readonly messageId: number;
-  readonly command: CopilotCommand;
+  readonly command: CopilotCommand | PlanRunCommand;
   readonly summary: string;
   readonly maxCredits?: number;
 }

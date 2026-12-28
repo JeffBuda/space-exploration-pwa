@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DeliveryItem } from '@/lib/contractView';
 import { CargoTab } from './CargoTab';
@@ -38,34 +38,27 @@ describe('CargoTab contracts', () => {
 });
 
 describe('CargoTab probes', () => {
-  const launch = {
-    owned: { recon_mk1: 2, recon_mk2: 0, recon_mk3: 0 },
-    activeCount: 1,
-    getLaunchError: () => null,
-    onLaunch: vi.fn(),
-  };
+  const summary = 'Probes aboard: Mk I ×2 · Mk II ×0 · Mk III ×0 · 1 in flight';
 
-  it('shows no Probes section without a launch view', () => {
+  it('shows no probe line without a summary', () => {
     render(<CargoTab cargoHold={[{ symbol: 'Fe', quantity: 3 }]} />);
-    expect(screen.queryByRole('region', { name: 'Probes' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('hold-probe-summary')).not.toBeInTheDocument();
   });
 
-  it('lists the probes under the cargo and launches one from the Hold', async () => {
-    render(<CargoTab cargoHold={[{ symbol: 'Fe', quantity: 3 }]} probeLaunch={launch} />);
-    const probes = screen.getByRole('region', { name: 'Probes' });
-    expect(probes).toHaveTextContent('In flight: 1');
+  it('shows one probe line under the cargo and no launch controls', () => {
+    render(<CargoTab cargoHold={[{ symbol: 'Fe', quantity: 3 }]} probeSummary={summary} />);
+    const line = screen.getByTestId('hold-probe-summary');
+    expect(line).toHaveTextContent(summary);
     expect(
-      screen.getByText('Cargo Hold').compareDocumentPosition(probes) &
+      screen.getByText('Cargo Hold').compareDocumentPosition(line) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    await userEvent.click(within(probes).getByRole('button', { name: /^Launch Probe/ }));
-    await userEvent.click(within(probes).getByRole('button', { name: 'Launch N' }));
-    expect(launch.onLaunch).toHaveBeenCalledWith('recon_mk1', 'N');
+    expect(screen.queryByRole('button', { name: /Launch Probe/ })).not.toBeInTheDocument();
   });
 
-  it('keeps the probes beside an empty hold', () => {
-    render(<CargoTab probeLaunch={launch} />);
+  it('keeps the probe line beside an empty hold', () => {
+    render(<CargoTab probeSummary={summary} />);
     expect(screen.getByText('Hold Empty')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Probes' })).toBeInTheDocument();
+    expect(screen.getByTestId('hold-probe-summary')).toBeInTheDocument();
   });
 });

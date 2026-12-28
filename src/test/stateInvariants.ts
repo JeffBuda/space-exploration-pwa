@@ -5,7 +5,7 @@
 import { expect } from 'vitest';
 import type { GamePhase, GameState } from '@/engine/gameStateMachine.types';
 import { TOTAL_CODEX_ELEMENTS } from '@/engine/constants';
-import { PROBE_TIER_IDS } from '@/engine/probeEngine';
+import { LOST_PROBE_HISTORY_MAX, PROBE_TIER_IDS } from '@/engine/probeEngine';
 import { assertValidDebugState } from './debugInvariants';
 
 /** Compile-time exhaustive list: adding/removing a GamePhase breaks the build here. */
@@ -78,4 +78,12 @@ export function assertGameInvariants(state: GameState, label: string, creditFloo
     expect(hasDuplicates(probe.visitedNodeIds), `${ctx} probe never revisits`).toBe(false);
     expect(probe.remainingRangeLY, `${ctx} probe range >= 0`).toBeGreaterThanOrEqual(0);
   }
+  const lost = state.lostProbes ?? [];
+  expect(lost.length, `${ctx} lost-probe history is capped`).toBeLessThanOrEqual(
+    LOST_PROBE_HISTORY_MAX
+  );
+  const probeNames = [...state.activeProbes, ...lost].flatMap((probe) =>
+    probe.name === undefined ? [] : [probe.name]
+  );
+  expect(hasDuplicates(probeNames), `${ctx} probe names are unique`).toBe(false);
 }

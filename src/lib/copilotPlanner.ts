@@ -17,6 +17,7 @@ import { planLoanCommand } from './copilotLoanPlanner';
 import { planInspectCommand } from './copilotInspectPlanner';
 import { planElementPrice } from './copilotPricePlanner';
 import { planProbeDetail } from './copilotProbePlanner';
+import { planProbeList } from './copilotProbeListPlanner';
 import { isOnboardingCommand, planOnboardingCommand } from './copilotOnboardingPlanner';
 import { planRouteCommand } from './copilotRoutePlanner';
 import type {
@@ -27,9 +28,9 @@ import type {
   InfoCommand,
   LoanCommand,
   InspectCommand,
-  ProbeDetailCommand,
   RouteCommand,
 } from './copilotTypes';
+import type { ProbeDetailCommand } from './copilotProbeTypes';
 
 const ROUTE_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'select',
@@ -151,6 +152,7 @@ export function planCopilotCommand(
   if (isInfoCommand(command)) return planInfoCommand(command, state, nowMs);
   if (isInspectCommand(command)) return planInspectCommand(command, state);
   if (isProbeDetailCommand(command)) return planProbeDetail(command, state);
+  if (command.kind === 'probe_list') return planProbeList(command, state);
   if (isOnboardingCommand(command)) return planOnboardingCommand(command, state);
   if (isLoanCommand(command)) return planLoanCommand(command, state);
   if (isContractCommand(command)) return planContractCommand(command, state);

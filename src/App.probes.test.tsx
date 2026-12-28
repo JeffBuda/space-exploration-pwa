@@ -35,6 +35,21 @@ const NOTICE: RetiredProbeNotice = {
 
 const DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 
+const COMPASS_NAMES: Readonly<Record<(typeof DIRECTIONS)[number], string>> = {
+  N: 'North',
+  NE: 'Northeast',
+  E: 'East',
+  SE: 'Southeast',
+  S: 'South',
+  SW: 'Southwest',
+  W: 'West',
+  NW: 'Northwest',
+};
+
+/** The compass cell for a heading; a dotted cell adds ", lane ahead" to its name. */
+const compassCell = (heading: (typeof DIRECTIONS)[number]) =>
+  new RegExp(`^${COMPASS_NAMES[heading]}(, lane ahead)?$`);
+
 function isLaunchable(direction: (typeof DIRECTIONS)[number]): boolean {
   const ready: GameState = {
     ...WORLD,
@@ -110,8 +125,9 @@ beforeEach(() => {
 });
 
 describe('Spaceport Market probe rows', () => {
-  it('keeps the Probe Bay collapsed on the welcome screen', () => {
+  it('has no Probe Bay tile and no launch card on the welcome screen', () => {
     renderApp({ credits: 500 });
+    expect(screen.queryByRole('button', { name: /Probe Bay/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Buy Recon Probe/ })).not.toBeInTheDocument();
   });
@@ -166,25 +182,26 @@ describe('Launch Probe', () => {
     if (toggle.getAttribute('aria-expanded') !== 'true') await userEvent.click(toggle);
   }
 
-  /** Probes live in the Hold tab, wherever the ship is. */
-  async function holdProbePanel(): Promise<HTMLElement> {
+  /** Probes launch from Comms ▸ Probes, wherever the ship is. */
+  async function probesPanel(): Promise<HTMLElement> {
     const drawer = screen.getByTestId('bottom-drawer');
-    await userEvent.click(within(drawer).getByRole('tab', { name: 'Hold' }));
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Comms' }));
+    await userEvent.click(await within(drawer).findByRole('radio', { name: /^Probes/ }));
     return within(drawer).getByRole('region', { name: 'Launch Probe' });
   }
 
   async function launchFrom(panel: HTMLElement) {
     await openPanel(panel);
-    await userEvent.click(within(panel).getByRole('radio', { name: HEADING }));
+    await userEvent.click(within(panel).getByRole('radio', { name: compassCell(HEADING) }));
     await userEvent.click(within(panel).getByRole('button', { name: `Launch ${HEADING}` }));
   }
 
-  it('launches from the Hold tab at the system hub', async () => {
+  it('launches from Comms ▸ Probes at the system hub', async () => {
     const dispatch = renderApp({
       gamePhase: 'STAR_SYSTEM_HUB',
       probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
     });
-    await launchFrom(await holdProbePanel());
+    await launchFrom(await probesPanel());
     expect(dispatch).toHaveBeenCalledWith({
       type: 'LAUNCH_PROBE',
       payload: { tierId: 'recon_mk1', direction: HEADING },
@@ -200,10 +217,9 @@ describe('Launch Probe', () => {
     expect(screen.queryByRole('region', { name: 'Launch Probe' })).not.toBeInTheDocument();
   });
 
-  it('launches from the Spaceport welcome screen', async () => {
+  it('launches from the Spaceport welcome screen through Comms ▸ Probes', async () => {
     const dispatch = renderApp({ probes: { recon_mk1: 0, recon_mk2: 1, recon_mk3: 0 } });
-    await userEvent.click(screen.getByRole('button', { name: /Probe Bay/ }));
-    const panel = screen.getByRole('region', { name: 'Launch Probe' });
+    const panel = await probesPanel();
     await openPanel(panel);
     await userEvent.click(within(panel).getByRole('radio', { name: 'Recon Mk II (1)' }));
     await launchFrom(panel);
@@ -218,7 +234,7 @@ describe('Launch Probe', () => {
       gamePhase: 'STAR_SYSTEM_HUB',
       probes: { recon_mk1: 0, recon_mk2: 0, recon_mk3: 0 },
     });
-    const panel = await holdProbePanel();
+    const panel = await probesPanel();
     await openPanel(panel);
     expect(within(panel).getByText('None on board. Buy at Spaceport.')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: /^Launch N/ })).toBeDisabled();
@@ -233,9 +249,9 @@ describe('Launch Probe', () => {
       probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
       universeEdges,
     });
-    const panel = await holdProbePanel();
+    const panel = await probesPanel();
     await openPanel(panel);
-    await userEvent.click(within(panel).getByRole('radio', { name: 'W' }));
+    await userEvent.click(within(panel).getByRole('radio', { name: compassCell('W') }));
     expect(within(panel).getByRole('button', { name: 'Launch W' })).toBeDisabled();
     expect(within(panel).getByRole('status')).toHaveTextContent('No hyperlane leaves Sol');
   });
@@ -286,7 +302,7 @@ describe('probe retirement report in the help slot', () => {
 });
 
 describe('a probe flying through the live shell', () => {
-  it('buy → launch → retire shows the report in the help slot', () => {
+  it('buy → launch → retire shows the report in the help slot', async () => {
     const send = renderLiveApp({ gamePhase: 'SPACEPORT_MARKET', credits: 500 });
     send({ type: 'BUY_PROBE', payload: { tierId: 'recon_mk1' } });
     expect(
@@ -297,9 +313,34 @@ describe('a probe flying through the live shell', () => {
       type: 'LAUNCH_PROBE',
       payload: { tierId: 'recon_mk1', direction: launchableHeading() },
     });
-    expect(screen.getAllByText('In flight: 1').length).toBeGreaterThan(0);
+    await userEvent.click(
+      within(screen.getByTestId('bottom-drawer')).getByRole('tab', { name: 'Hold' })
+    );
+    expect(screen.getByTestId('hold-probe-summary')).toHaveTextContent('1 in flight');
     send({ type: 'TICK', payload: { deltaMs: 1_000_000, deltaSeconds: 1000 } });
     expect(screen.getByTestId('help-bar')).toHaveTextContent(/lost contact at .* after mapping/);
-    expect(screen.getAllByText('In flight: 0').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('hold-probe-summary')).toHaveTextContent('0 in flight');
+  });
+});
+
+describe('Comms ▸ Probes list and detail', () => {
+  it('opens a launched probe from the list, shows its detail and jumps to it on the map', async () => {
+    const send = renderLiveApp({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      probes: { recon_mk1: 1, recon_mk2: 0, recon_mk3: 0 },
+    });
+    send({
+      type: 'LAUNCH_PROBE',
+      payload: { tierId: 'recon_mk1', direction: launchableHeading() },
+    });
+    const drawer = screen.getByTestId('bottom-drawer');
+    await userEvent.click(within(drawer).getByRole('tab', { name: 'Comms' }));
+    await userEvent.click(await within(drawer).findByRole('radio', { name: /^Probes \(1\)/ }));
+    const flying = within(drawer).getByRole('list', { name: 'Probes in flight' });
+    await userEvent.click(within(flying).getByRole('button', { name: /^Aldrin-1/ }));
+    expect(within(drawer).getByRole('heading', { name: 'Aldrin-1' })).toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Show on star map' }));
+    expect(within(drawer).queryByRole('heading', { name: 'Aldrin-1' })).not.toBeInTheDocument();
+    expect(within(drawer).getByRole('tab', { name: 'Comms' })).toBeInTheDocument();
   });
 });

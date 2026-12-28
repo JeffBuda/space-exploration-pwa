@@ -4,6 +4,7 @@ import type { ActiveContract, GameState } from '@/engine/gameStateMachine.types'
 import { STARTER_SCRIPTS } from '@/lib/pybotLibrary';
 import { isUndockGateTriggered } from '@/engine/gameStateMachine.minigames';
 import { launchProbe } from '@/engine/probeEngine';
+import { probeFleetState } from '@/test/probeFleetFixture';
 import { createSeededHackBot } from '@/engine/hackBotTemplates';
 import { gameReducer } from '@/game/gameReducer';
 import { buildCopilotState } from '@/test/copilotFixture';
@@ -168,6 +169,7 @@ export const REFERENCE_STATES: Readonly<Record<ReferenceScenario, () => GameStat
       'recon_mk1',
       'E'
     ),
+  probe_fleet: probeFleetState,
   // Flown Sol → Kepler-186 → Tesla, with two ledger movements to list.
   travelled: () =>
     buildCopilotState({

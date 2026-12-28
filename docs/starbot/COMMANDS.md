@@ -163,13 +163,19 @@ same thing; the first is the canonical form.
 
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
-| **launch a probe**<br>`probe` | Launches a probe along a heading (N, NE, E, SE, S, SW, W, NW). Always confirms and highlights any bearing fallback. | `LAUNCH_PROBE` | Yes. Asks "Proceed?". | `probe recon NE` · `launch probe recon NE` · `launch recon probe northeast` · `probe mk1 NE` |
+| **launch a probe**<br>`probe` | Launches a probe along a heading (N, NE, E, SE, S, SW, W, NW). Always confirms, names the probe (the next explorer name, such as Armstrong-1) and highlights any bearing fallback. | `LAUNCH_PROBE` | Yes. Asks "Proceed?". | `probe recon NE` · `launch probe recon NE` · `launch recon probe northeast` · `probe mk1 NE` |
 | **probe status**<br>`probe_detail` | Where one active probe is, its range, turn index, and discoveries. | — | No. Answers at once. | `status of probe 1` · `probe 1 status` |
 | **probe catalog**<br>`probe_detail` | Systems revealed, bodies scanned, and elements cataloged by one probe. | — | No. Answers at once. | `probe 1 catalog` · `catalog of probe 1` |
 | **probe fault**<br>`probe_detail` | Fault diagnostics for one probe, or confirmation that it has no fault. | — | No. Answers at once. | `probe 1 fault` · `fault of probe 1` |
-| **probe findings**<br>`probe_detail` | What one probe has found. | — | No. Answers at once. | `what has probe 1 found` · `what did probe 1 find` |
+| **probe findings**<br>`probe_detail` | What one probe has found, by name: systems, bodies and elements, from the record it keeps. | — | No. Answers at once. | `what has probe 1 found` · `what did probe 1 find` |
 | **probe route**<br>`probe_detail` | Where one probe has been. | — | No. Answers at once. | `where has probe 1 been` · `where did probe 1 go` |
 | **probe range**<br>`probe_detail` | How much range one probe has left. | — | No. Answers at once. | `how much fuel does probe 1 have left` · `how much range does probe 1 have left` |
+| **probe location**<br>`probe_detail` | Where one probe is: its last system, next stop and heading, or where it lost contact. Name a probe as `Magellan-1`, `magellan 1`, `magellan one` or `magellan dash one`, or just `magellan` when only one probe has that name. | — | No. Answers at once. | `where is amundsen-1` · `where is amundsen one` · `find amundsen 1` · `locate amundsen dash one` |
+| **probe log**<br>`probe_detail` | The newest lines of one probe's log, flying or lost. | — | No. Answers at once. | `logs of aldrin-1` · `aldrin 1 logs` · `what did aldrin-1 log` |
+| **probe launch facts**<br>`probe_detail` | Class, launch point and heading of one probe. | — | No. Answers at once. | `launch facts of aldrin-1` · `aldrin 1 launch facts` · `where was aldrin one launched from` |
+| **probe state list**<br>`probe_list` | Probes by state: `lost`, `flying` (in flight), `faulted` or `active` (every probe still out). Also answers how many. | — | No. Answers at once. | `list lost probes` · `which probes have lost contact` · `how many probes have i lost` |
+| **probe flying list**<br>`probe_list` | The probes still in flight. | — | No. Answers at once. | `list flying probes` · `how many probes are flying` · `which probes are in flight` |
+| **probe finders**<br>`probe_list` | Which probes cataloged one element, flying or lost. | — | No. Answers at once. | `which probes found iron` · `who found iron` · `which probe found iron` |
 
 ## AutoPylot
 
@@ -231,7 +237,7 @@ same thing; the first is the canonical form.
 | **how do I warp**<br>`howto` | How warping works, for the screen you are on. | — | No. Answers at once. | `how do i warp` · `how to warp` |
 | **how do contracts work**<br>`howto` | How contracts work. | — | No. Answers at once. | `how do i use contracts` · `how do contracts work` |
 | **give me a hint**<br>`advice` | A gentle hint. Asking again makes it more specific. | — | No. Answers at once. | `i'm stuck` · `give me a hint` · `i need a hint` |
-| **what should I do next**<br>`advice` | The next move, named plainly. StarBot never runs it for you. | — | No. Answers at once. | `what should i do next` · `what now` · `what's next` · `what can i do here` |
+| **what should I do next**<br>`advice` | Offers a short plan of the next steps with the ship time they take. Nothing moves until you say yes; then the whole plan runs at once and StarBot reports what it gained. A plan never buys, sells, borrows or accepts a contract, and it stops at pirates. With no plan to offer, StarBot names the one next move. | — | No. Answers at once. | `what should i do next` · `what now` · `what's next` · `what can i do here` · `what can we do next` · `what's our next best course of action` · `what do you suggest` · `what would you recommend` · `any suggestions` · `what are our next moves` · `what's the plan` · `make me a plan` |
 
 ## Conversation
 
@@ -239,8 +245,8 @@ same thing; the first is the canonical form.
 | --- | --- | --- | --- | --- |
 | **greeting**<br>chat | A friendly hello. The first one of a chat also names the time of day. | — | Not a game order. | `hi` · `hiya` · `hello` · `hey` · `yo` · `greetings` · `hello there` · `hey starbot` · `good morning` · `good afternoon` · `good evening` · `good night` |
 | **introduction**<br>chat | What StarBot is and how it asks before it acts. | — | Not a game order. | `what can you do` · `what do you do` · `what can you help with` |
-| **answer yes**<br>chat | Runs the order StarBot just proposed with "Proceed?". (after `warp`) | — | Not a game order. | `yes` · `y` · `confirm` · `ok` · `okay` · `yep` · `yeah` · `sure` · `proceed` · `go ahead` · `do it` |
-| **answer no**<br>chat | Drops the order StarBot just proposed. (after `warp`) | — | Not a game order. | `no` · `n` · `cancel` · `abort` · `nope` · `nevermind` · `never mind` |
+| **answer yes**<br>chat | Runs the order or plan StarBot just proposed with "Proceed?". (after `warp`) | — | Not a game order. | `yes` · `y` · `confirm` · `ok` · `okay` · `yep` · `yeah` · `sure` · `proceed` · `go ahead` · `do it` · `go` · `go for it` · `sounds good` · `make it so` · `engage` · `affirmative` |
+| **answer no**<br>chat | Drops the order or plan StarBot just proposed. (after `warp`) | — | Not a game order. | `no` · `n` · `cancel` · `abort` · `nope` · `nevermind` · `never mind` · `stop` · `skip` · `not now` · `no thanks` |
 | **stop asking to confirm**<br>chat | Turns the "Proceed?" prompt off for every order. The choice is kept between visits. | — | Not a game order. | `disable confirmation` · `turn off confirmations` · `stop asking me to confirm` · `auto confirm` |
 | **ask to confirm again**<br>chat | Turns the "Proceed?" prompt back on. | — | Not a game order. | `enable confirmation` · `turn on confirmations` · `always confirm` |
 | **are confirmations on**<br>chat | Says whether StarBot asks "Proceed?". | — | Not a game order. | `are confirmations on` · `confirmation status` |

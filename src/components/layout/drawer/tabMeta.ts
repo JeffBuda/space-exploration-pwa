@@ -9,6 +9,7 @@ import {
   ListChecks,
   MessageSquare,
   Package,
+  Radar,
   Rocket,
   Save,
   Scale,
@@ -22,6 +23,7 @@ import type { ShellTabId } from '@/lib/shellTabs';
 export const TAB_ICONS: Record<DrawerTabId, ElementType> = {
   cargo: Package,
   chat: MessageSquare,
+  probes: Radar,
   pybot: Code2,
   log: FileText,
   financials: Scale,
@@ -38,6 +40,7 @@ export const TAB_ICONS: Record<DrawerTabId, ElementType> = {
 export const TAB_LABELS: Record<DrawerTabId, string> = {
   cargo: 'Cargo',
   chat: 'StarBot',
+  probes: 'Probes',
   pybot: 'PyBot',
   log: 'Log',
   financials: 'Financials',

@@ -10,6 +10,7 @@ import { FinancialsTab } from './FinancialsTab';
 import { LoansTab } from './LoansTab';
 import { NotesTab } from './NotesTab';
 import { HackedBotsPanel } from './HackedBotsPanel';
+import { ProbesTab } from '@/components/probes/ProbesTab';
 import { renderAchievementsPanel, renderMissionsPanel } from './missionsPanels';
 import type { BottomDrawerTabData } from './drawerTabData';
 
@@ -61,10 +62,11 @@ const PANEL_RENDERERS: Readonly<Record<DrawerTabId, PanelRenderer>> = {
       contracts={data.contracts}
       nameOf={data.systemNameOf}
       focus={data.contractFocus}
-      probeLaunch={data.probeLaunch}
+      probeSummary={data.probeSummary}
     />
   ),
   chat: (data) => <ChatTab {...data.chat} />,
+  probes: (data) => (data.probes ? <ProbesTab {...data.probes} /> : null),
   pybot: (data) =>
     data.pybot ? (
       <PyBotEditorErrorBoundary label="AutoPylot Editor">

@@ -1,7 +1,7 @@
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
 import { describe, expect, it, vi } from 'vitest';
 import { createInitialGameState, type GameState } from '@/engine/gameStateMachine';
-import type { ActiveProbe, RetiredProbeNotice } from '@/engine/probe.types';
+import type { ActiveProbe, LostProbe, RetiredProbeNotice } from '@/engine/probe.types';
 import { deepFreeze } from '@/test/deepFreeze';
 import {
   buildProbeMarkers,
@@ -11,7 +11,11 @@ import {
   formatProbeNotice,
   formatProbePurchase,
   getLaunchError,
-  PROBE_DIRECTION_OPTIONS,
+  getBearingPreview,
+  formatProbeHoldSummary,
+  probeNameResolver,
+  probeLabel,
+  plural,
 } from './probeView';
 
 const NOTICE: RetiredProbeNotice = {
@@ -103,17 +107,21 @@ describe('probe wording', () => {
     expect(legacyMarker.progressRatio).toBe(0.5);
   });
 
-  it('offers the eight compass headings as picker options', () => {
-    expect(PROBE_DIRECTION_OPTIONS.map((o) => o.value)).toEqual([
-      'N',
-      'NE',
-      'E',
-      'SE',
-      'S',
-      'SW',
-      'W',
-      'NW',
-    ]);
+  it('names the probe in a notice, a launch and a discovery when it has a name', () => {
+    expect(formatProbeNotice({ ...NOTICE, name: 'Magellan-1' })).toBe(
+      'Magellan-1 (Recon Probe Mk II, NE) lost contact at Kepler after mapping 3 systems (5 bodies scanned, 4 elements cataloged).'
+    );
+    expect(formatProbeLaunch('recon_mk2', 'SW', 'Cook-2')).toBe(
+      'Launched Cook-2 (Recon Probe Mk II) toward SW'
+    );
+    expect(formatProbeDiscovery(2, 'Cook-2')).toBe('Cook-2 charted 2 systems');
+  });
+
+  it('labels a probe by name, or by its number when it was launched before names', () => {
+    expect(probeLabel({ name: 'Cook-1', seqId: 3 })).toBe('Cook-1');
+    expect(probeLabel({ seqId: 3 })).toBe('Probe 3');
+    expect(plural(1, 'body', 'bodies')).toBe('1 body');
+    expect(plural(2, 'body', 'bodies')).toBe('2 bodies');
   });
 });
 
@@ -128,6 +136,29 @@ describe('buildProbeMarkers', () => {
       toNodeId: 'b',
       progressRatio: 0.5,
       remainingLY: 8,
+      name: 'Probe 1',
+      faulted: false,
+      etaSeconds: 40,
+    });
+  });
+
+  it('carries the name, findings counts and fault flag the map label needs', () => {
+    const [marker] = buildProbeMarkers([
+      {
+        ...FLYING,
+        name: 'Aldrin-1',
+        discoveredCount: 2,
+        bodiesScannedCount: 5,
+        elementsCatalogedCount: 3,
+        status: 'faulted',
+      },
+    ]);
+    expect(marker).toMatchObject({
+      name: 'Aldrin-1',
+      faulted: true,
+      systemsCount: 2,
+      bodiesCount: 5,
+      elementsCount: 3,
     });
   });
 
@@ -176,6 +207,7 @@ describe('buildProbesView', () => {
       owned: { recon_mk1: 2, recon_mk2: 1, recon_mk3: 0 },
     });
     expect(view.launch.activeCount).toBe(1);
+    expect(view.launch.nextName).toBe('Aldrin-1');
     expect(view.markers).toHaveLength(1);
     expect(view.report).toBeNull();
   });
@@ -198,10 +230,51 @@ describe('getLaunchError', () => {
   });
 });
 
-function state0(o: Partial<GameState>): GameState {
+function state0(o: Partial<GameState> = {}): GameState {
   return deepFreeze({
     ...createInitialGameState('probe-view-seed'),
     gamePhase: 'STAR_SYSTEM_HUB',
     ...o,
   });
 }
+
+describe('getBearingPreview', () => {
+  it('says there is no lane at all when nothing leaves the system', () => {
+    expect(getBearingPreview(state0({ universeEdges: [] }), 'recon_mk1', 'N')).toEqual({
+      kind: 'none',
+      resolved: 'N',
+    });
+  });
+
+  it('tells a heading with its own lane from one that falls back to another', () => {
+    const kinds = (['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const).map(
+      (d) => getBearingPreview(state0(), 'recon_mk1', d).kind
+    );
+    expect(kinds).toContain('lane');
+    expect(kinds).not.toContain('none');
+  });
+});
+
+describe('probeNameResolver', () => {
+  const named = { ...FLYING, id: 'probe-1-recon_mk1-E', name: 'Aldrin-1' };
+  const lost = { id: 'probe-2-recon_mk1-N', seqId: 2, name: 'Cook-1' } as unknown as LostProbe;
+  const resolve = probeNameResolver({ activeProbes: [named], lostProbes: [lost] });
+
+  it('names probes in the fleet and probes that lost contact', () => {
+    expect(resolve('probe-1-recon_mk1-E')).toBe('Aldrin-1');
+    expect(resolve('probe-2-recon_mk1-N')).toBe('Cook-1');
+  });
+
+  it('calls a probe it no longer knows by its number, and ignores ids that are no probe’s', () => {
+    expect(resolve('probe-7-recon_mk1-S')).toBe('Probe 7');
+    expect(resolve('mystery')).toBeUndefined();
+  });
+});
+
+describe('formatProbeHoldSummary', () => {
+  it('says how many of each class are aboard and how many are flying', () => {
+    expect(formatProbeHoldSummary({ recon_mk1: 2, recon_mk2: 0, recon_mk3: 1 }, 3)).toBe(
+      'Probes aboard: Mk I ×2 · Mk II ×0 · Mk III ×1 · 3 in flight'
+    );
+  });
+});

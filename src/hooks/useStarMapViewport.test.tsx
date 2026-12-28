@@ -3,7 +3,9 @@ import { act, render, screen } from '@testing-library/react';
 import { GAME_CONSTANTS, lyToCanvasPx } from '@/engine/constants';
 import type { StarNode } from '@/engine/mapTypes';
 import { MAP_SELECTION_PEEK_RESERVE_PX } from '@/lib/mapReveal';
+import { focalPoint } from '@/lib/shipFocus';
 import { sheetWidthPx } from '@/lib/sheetDock';
+import type { MapFocusRequest } from '@/lib/probeMapPoint';
 import { useStarMapViewport } from './useStarMapViewport';
 
 const WIDTH = 1200;
@@ -171,5 +173,60 @@ describe('useStarMapViewport revealNode', () => {
     const before = solX();
     act(() => rerender(<Probe docked />));
     expect(solX()).toBe(before);
+  });
+});
+
+describe('useStarMapViewport focusRequest', () => {
+  const FAR = { x: lyToCanvasPx(300), y: lyToCanvasPx(120) };
+
+  function Focus({ request }: { request: MapFocusRequest | null }) {
+    const { containerRef, projection } = useStarMapViewport({
+      nodes: NODES,
+      currentLocationId: 'sol',
+      focusRequest: request,
+    });
+    const at = projection.project(FAR);
+    const sol = projection.project({ x: 0, y: 0 });
+    return (
+      <div ref={containerRef} data-testid="focus" data-x={at.x} data-y={at.y} data-sol-x={sol.x} />
+    );
+  }
+
+  const at = () => {
+    const el = screen.getByTestId('focus');
+    return { x: Number(el.getAttribute('data-x')), y: Number(el.getAttribute('data-y')) };
+  };
+
+  it('centres the requested point once', () => {
+    const { rerender } = render(<Focus request={null} />);
+    act(() => rerender(<Focus request={{ id: 1, point: FAR }} />));
+    const focal = focalPoint({ width: WIDTH, height: HEIGHT });
+    expect(at().x).toBeCloseTo(focal.x, 0);
+    expect(at().y).toBeCloseTo(focal.y, 0);
+  });
+
+  it('does not recentre on the same request, so the player can pan away', () => {
+    const request = { id: 1, point: FAR };
+    const { rerender } = render(<Focus request={null} />);
+    act(() => rerender(<Focus request={request} />));
+    const centred = at();
+    act(() => rerender(<Focus request={{ ...request }} />));
+    expect(at()).toEqual(centred);
+  });
+
+  it('centres again on a new request for another point', () => {
+    const { rerender } = render(<Focus request={{ id: 1, point: FAR }} />);
+    act(() => rerender(<Focus request={{ id: 2, point: { x: 0, y: 0 } }} />));
+    expect(Number(screen.getByTestId('focus').getAttribute('data-sol-x'))).toBeCloseTo(
+      WIDTH / 2,
+      0
+    );
+  });
+
+  it('ignores a request that was already served before the map mounted', () => {
+    const { rerender } = render(<Focus request={{ id: 4, point: FAR }} />);
+    const opening = at();
+    act(() => rerender(<Focus request={{ id: 4, point: FAR }} />));
+    expect(at()).toEqual(opening);
   });
 });

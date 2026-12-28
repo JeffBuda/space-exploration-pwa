@@ -4,7 +4,7 @@ import type { CargoSlot } from '@/engine/mapTypes';
 import { type LogEntry as FormattedLogEntry, type RuntimeError } from '@/lib/logStorage';
 import type { DeliveryItem, SystemNameResolver } from '@/lib/contractView';
 import type { ContractFocus } from '@/lib/contractFocus';
-import type { ProbeLaunchView } from '@/lib/probeView';
+import type { ProbesTabView } from '@/lib/probeFleetView';
 import { type ContractAlertEntry, type LogEntry } from './logFormat';
 import type { FinancialAlertNotice, FinancialLedgerEntry } from '@/engine/gameStateMachine.types';
 import type { FinancialsView } from '@/lib/financialsView';
@@ -27,8 +27,10 @@ export interface BottomDrawerTabData {
   contractFocus?: ContractFocus;
   /** Missions ▸ Next and the desktop Goals panel: hands in a due contract (Complete Delivery). */
   onCompleteContract?: (contractId: string) => void;
-  /** Hold tab: the probes aboard and how to launch one. */
-  probeLaunch?: ProbeLaunchView;
+  /** Hold tab: one line on the probes aboard and in flight. */
+  probeSummary?: string;
+  /** Comms ▸ Probes: the launch card, the probe list and the open probe's detail. */
+  probes?: ProbesTabView;
   /** Resolves system ids to names for contract routes. */
   systemNameOf?: SystemNameResolver;
   /** Goals tab: atomic numbers discovered so far (live from gameReducer), for the Periodic Table grid. */

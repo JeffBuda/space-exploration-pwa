@@ -11,6 +11,8 @@ import { getPyBotVmLogSnapshot, subscribePyBotVmLog } from '@/lib/pybotVmLog';
 import { CopyTextButton } from './CopyTextButton';
 import { DebugFilterSelect } from './DebugFilterSelect';
 import { LazyDebugLogSection } from './LazyDebugLogSection';
+import { probeSubcategoriesOf } from './logProbe';
+import { ALL_PROBES, ProbeFilterSelect } from './ProbeFilterSelect';
 import { PyBotVmLogSection } from './PyBotVmLogPanel';
 import { StarbotLogSection } from './StarbotLogPanel';
 import { CONTRACT_EXPIRED_LABEL } from '@/lib/contractView';
@@ -97,6 +99,8 @@ interface LogBodyProps {
   onDebugFilterChange: (filter: DebugLogFilter) => void;
   logEntries: readonly LogEntry[];
   financialLedger: readonly FinancialLedgerEntry[];
+  /** One probe's name, or undefined for every probe. */
+  subcategory?: string;
 }
 
 /** The list under the filter: debug trace, StarBot lines, PythonVM telemetry, financial ledger, or the game log. */
@@ -106,13 +110,21 @@ function LogBody({
   onDebugFilterChange,
   logEntries,
   financialLedger,
+  subcategory,
 }: LogBodyProps) {
   if (filter === 'debug')
     return <LazyDebugLogSection filter={debugFilter} onFilterChange={onDebugFilterChange} />;
   if (filter === 'starbot') return <StarbotLogSection />;
   if (filter === 'pythonvm') return <PyBotVmLogSection />;
   if (filter === 'financial') return <FinancialLog entries={financialLedger} />;
-  return <GameLogList entries={logEntries} filter={filter} formatTimestamp={formatLogTimestamp} />;
+  return (
+    <GameLogList
+      entries={logEntries}
+      filter={filter}
+      subcategory={subcategory}
+      formatTimestamp={formatLogTimestamp}
+    />
+  );
 }
 
 export function LogTab({
@@ -125,6 +137,7 @@ export function LogTab({
 }: LogTabProps) {
   const [filter, setFilter] = useState<LogFilter>('all');
   const [debugFilter, setDebugFilter] = useState<DebugLogFilter>('all');
+  const [probeFilter, setProbeFilter] = useState(ALL_PROBES);
   const debugEntries = useDebugLog();
   const vmEntries = useSyncExternalStore(
     subscribePyBotVmLog,
@@ -132,7 +145,9 @@ export function LogTab({
     getPyBotVmLogSnapshot
   );
   const showCopy = isControlEnabled('log.copy-logs', true);
+  const subcategory = filter === 'probe' && probeFilter !== ALL_PROBES ? probeFilter : undefined;
   const copyText = filteredLogCopyText({
+    subcategory,
     filter,
     debugFilter,
     logEntries,
@@ -160,6 +175,14 @@ export function LogTab({
                 className="min-w-0 flex-1"
               />
             ) : null}
+            {filter === 'probe' ? (
+              <ProbeFilterSelect
+                names={probeSubcategoriesOf(logEntries)}
+                value={probeFilter}
+                onChange={setProbeFilter}
+                className="min-w-0 flex-1"
+              />
+            ) : null}
             {showCopy ? (
               <CopyTextButton
                 iconOnly
@@ -177,6 +200,7 @@ export function LogTab({
           onDebugFilterChange={setDebugFilter}
           logEntries={logEntries}
           financialLedger={financialLedger}
+          subcategory={subcategory}
         />
       </LogViewer>
     </div>

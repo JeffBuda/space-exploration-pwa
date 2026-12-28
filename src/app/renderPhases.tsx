@@ -132,7 +132,6 @@ export function renderSpaceportWelcome(state: GameState, view: HubView) {
       nameOf={view.contracts.nameOf}
       onCompleteContract={view.contracts.onComplete}
       badges={resolvePortHubBadges(state)}
-      probeLaunch={view.probes.launch}
       hackBot={buildHackBotTile(state, dispatch)}
       onEnterMarket={() => dispatch({ type: 'ENTER_MARKET' })}
       onOpenJobBoard={() => dispatch({ type: 'ENTER_JOB_BOARD' })}

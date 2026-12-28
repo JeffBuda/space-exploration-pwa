@@ -282,7 +282,7 @@ function preParserProposal(
   }
   const onboarding = detectOnboardingCommand(clause);
   if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
-  const probeQuestion = resolveProbeQuestion(clause);
+  const probeQuestion = resolveProbeQuestion(clause, state);
   if (probeQuestion) return proposalFromResolution(clause.trim(), probeQuestion, state);
   const inspection = resolveInspectionQuestion(clause, state);
   if (inspection) return proposalFromResolution(clause.trim(), inspection, state);

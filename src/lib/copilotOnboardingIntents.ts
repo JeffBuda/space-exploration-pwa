@@ -27,9 +27,32 @@ const HOWTO_QUESTION =
 const HINT_REQUEST =
   /(?:(?:i'?m|i am|we'?re|we are) (?:still |really |totally )?stuck|(?:give|get|show) (?:me|us) (?:a |another |one |the )?(?:little |small |more specific )?hints?|(?:any|another|a) hints?|(?:i |we )?need (?:a )?hints?|how (?:can|do|could) (?:i|we) (?:make )?progress|help me (?:make )?progress|(?:i |we )?(?:don'?t|do not) know what to do)(?=$|[\s?!.,])/;
 
+/** The ways a player asks for the move itself: "what should I do next?", "what do you suggest?". */
+const NEXT_MOVE_PHRASES: readonly string[] = [
+  'what (?:should|do|can|could) (?:i|we) do(?: (?:next|now))?',
+  'what do i do',
+  'what now',
+  "what'?s next",
+  'what next',
+  "(?:what'?s|what is) (?:the |my |our )?(?:next )?best (?:next )?(?:course of action|move|step|action|thing|bet|option)",
+  'best (?:next )?(?:move|step)',
+  'next (?:move|step)',
+  'where do i start',
+  'get started',
+  '(?:just )?tell me (?:exactly )?what to do',
+  'what exactly should i do',
+  'what (?:do|would|should) you (?:suggest|recommend|advise|propose)(?: (?:next|now|we do|i do))?',
+  'what would you do(?: (?:next|now|here))?',
+  '(?:do you have |have you got |got )?(?:any|some) (?:suggestions?|recommendations?|ideas?|advice)',
+  'what (?:are|is) (?:my|our|the) (?:next )?(?:moves|steps)',
+  'what else (?:can|could|should) (?:i|we) do',
+  "(?:what'?s|what is) (?:the|our|my) plan",
+  '(?:make|give|build|come up with|draw up) (?:me |us )?(?:a |the )?(?:game )?plan',
+  'plan (?:out )?(?:my|our|the) next (?:few )?(?:moves?|steps?|actions?)',
+];
+
 /** "What should I do next?": a request for the move itself. */
-const NEXT_MOVE_REQUEST =
-  /(?:what (?:should|do|can|could) (?:i|we) do(?: (?:next|now))?|what do i do|what now|what'?s next|what next|(?:what'?s|what is) (?:the |my )?best (?:next )?(?:move|step|action|thing)|best (?:next )?(?:move|step)|next (?:move|step)|where do i start|get started|(?:just )?tell me (?:exactly )?what to do|what exactly should i do)(?=$|[\s?!.,])/;
+const NEXT_MOVE_REQUEST = new RegExp(`(?:${NEXT_MOVE_PHRASES.join('|')})(?=$|[\\s?!.,])`);
 
 /** First matching topic wins; `next` is used when the question names no action. */
 const TOPIC_WORDS: readonly (readonly [HowToTopic, RegExp])[] = [

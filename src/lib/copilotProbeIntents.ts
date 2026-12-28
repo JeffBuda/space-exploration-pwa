@@ -1,7 +1,9 @@
 /**
- * Read-only probe intents: asking about one flying probe. Pure data, merged into the catalog's
- * `INTENTS`. Each one answers through `copilotProbeParser`, so none of them ever proposes a change.
- * The probe summary is `check_probes` in the catalog, not an intent here.
+ * Read-only probe intents: asking about one probe, or listing probes. Pure data, merged into the
+ * catalog's `INTENTS`. Each one answers through `copilotProbeParser`, so none of them ever proposes
+ * a change. The probe summary is `check_probes` in the catalog, not an intent here. The questions
+ * added with probe names (where, logs, launch facts, lists) are `exactOnly`: only their own parser
+ * reaches them, so their words cannot change how any other sentence is read.
  */
 /** Fields shared by every probe intent: no aliases, a probe slot, read-only, drill-down command. */
 const probeIntentBase = {
@@ -10,6 +12,9 @@ const probeIntentBase = {
   readOnly: true,
   commandKind: 'probe_detail',
 } as const;
+
+/** Fields shared by the exact-only probe intents. */
+const probeExactBase = { aliases: [], readOnly: true, exactOnly: true } as const;
 
 export const PROBE_INTENTS = [
   {
@@ -53,5 +58,42 @@ export const PROBE_INTENTS = [
     id: 'probe_fault',
     examples: ['probe {probe} fault', 'fault of probe {probe}', 'is probe {probe} faulted'],
     ...probeIntentBase,
+  },
+  {
+    id: 'probe_where',
+    examples: ['where is Magellan-1', 'where is probe {probe}', 'find Magellan-1'],
+    optionalSlots: ['probe'],
+    commandKind: 'probe_detail',
+    ...probeExactBase,
+  },
+  {
+    id: 'probe_logs',
+    examples: ['logs of Magellan-1', 'logs of probe {probe}', 'what did Magellan-1 log'],
+    optionalSlots: ['probe'],
+    commandKind: 'probe_detail',
+    ...probeExactBase,
+  },
+  {
+    id: 'probe_launch_facts',
+    examples: [
+      'launch facts of Magellan-1',
+      'launch facts of probe {probe}',
+      'where was Magellan-1 launched from',
+    ],
+    optionalSlots: ['probe'],
+    commandKind: 'probe_detail',
+    ...probeExactBase,
+  },
+  {
+    id: 'probe_list',
+    examples: ['list lost probes', 'how many probes are flying', 'which probes have lost contact'],
+    commandKind: 'probe_list',
+    ...probeExactBase,
+  },
+  {
+    id: 'probe_found_element',
+    examples: ['which probes found iron', 'which probes found hydrogen', 'who found gold'],
+    commandKind: 'probe_list',
+    ...probeExactBase,
   },
 ] as const;

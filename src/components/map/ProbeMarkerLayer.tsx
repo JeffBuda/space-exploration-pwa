@@ -1,8 +1,10 @@
 import { lookup } from '@/lib/records';
-import { lyToCanvasPx } from '@/engine/constants';
 import type { StarNode } from '@/engine/mapTypes';
 import type { ProbeMarkerView } from '@/lib/probeView';
 import { IDENTITY_PROJECTION, type MapProjection } from '@/lib/mapProjection';
+import type { MapZoomTier } from '@/lib/mapZoomTier';
+import { probeCanvasPoint } from '@/lib/probeMapPoint';
+import { probeMarkerLabelLines } from '@/lib/probeMarkerLabel';
 import { MapGlyph } from './MapGlyph';
 
 export interface ProbeMarkerLayerProps {
@@ -10,6 +12,8 @@ export interface ProbeMarkerLayerProps {
   nodes: Record<string, StarNode>;
   /** Zoom-aware screen projection; defaults to the 1:1 identity. */
   projection?: MapProjection;
+  /** The zoom tier, which decides how much the label under each probe says. */
+  tier?: MapZoomTier;
 }
 
 /** Distinct silhouettes per Recon Probe tier: Mk I diamond, Mk II square, Mk III hexagon. */
@@ -19,20 +23,36 @@ const TIER_SHAPE_PATH = {
   recon_mk3: 'M0,-6.5 L5.6,-3.25 L5.6,3.25 L0,6.5 L-5.6,3.25 L-5.6,-3.25 Z',
 } as const;
 
-/**
- * A probe flies lanes the player may not have charted, so its position is only
- * interpolated along a lane whose ends are both on the map; otherwise it is
- * pinned to the last system it reached (the fog of war never leaks).
- */
-function markerPosition(marker: ProbeMarkerView, nodes: Record<string, StarNode>) {
-  const from = lookup(nodes, marker.fromNodeId);
-  if (!from) return null;
-  const to = lookup(nodes, marker.toNodeId);
-  const t = to ? marker.progressRatio : 0;
-  return {
-    x: lyToCanvasPx(from.x + ((to?.x ?? from.x) - from.x) * t),
-    y: lyToCanvasPx(from.y + ((to?.y ?? from.y) - from.y) * t),
-  };
+const LABEL_FIRST_LINE_Y = 24;
+const LABEL_LINE_PX = 12;
+
+/** Halo so the card stays readable over lanes and star art. */
+const LABEL_HALO = {
+  paintOrder: 'stroke',
+  stroke: 'hsl(var(--background))',
+  strokeWidth: 3,
+  strokeLinejoin: 'round',
+} as const;
+
+function ProbeLabel({ lines }: { lines: readonly string[] }) {
+  return (
+    <g data-testid="probe-marker-label" textAnchor="middle">
+      {lines.map((line, index) => (
+        <text
+          key={line}
+          y={LABEL_FIRST_LINE_Y + index * LABEL_LINE_PX}
+          className={
+            index === 0
+              ? 'fill-foreground font-mono text-label font-bold'
+              : 'fill-muted-foreground font-mono text-label'
+          }
+          {...LABEL_HALO}
+        >
+          {line}
+        </text>
+      ))}
+    </g>
+  );
 }
 
 function ProbeMarkerGlyph({
@@ -40,11 +60,13 @@ function ProbeMarkerGlyph({
   x,
   y,
   glyphScale,
+  lines,
 }: {
   marker: ProbeMarkerView;
   x: number;
   y: number;
   glyphScale: number;
+  lines: readonly string[];
 }) {
   return (
     <g
@@ -60,29 +82,23 @@ function ProbeMarkerGlyph({
           stroke="hsl(var(--background))"
           strokeWidth="1.5"
         />
-        <text
-          y="-16"
-          textAnchor="middle"
-          className="fill-foreground font-mono text-label font-bold"
-          data-testid="probe-marker-readout"
-        >
-          {marker.remainingLY} LY
-        </text>
+        <ProbeLabel lines={lines} />
       </MapGlyph>
     </g>
   );
 }
 
-/** Telemetry markers for active probes, with a remaining-range readout. */
+/** Telemetry markers for active probes, each with a name card under its dot. */
 export function ProbeMarkerLayer({
   markers,
   nodes,
   projection = IDENTITY_PROJECTION,
+  tier = 'nav',
 }: ProbeMarkerLayerProps) {
   return (
     <>
       {markers.map((marker) => {
-        const canvasPos = markerPosition(marker, nodes);
+        const canvasPos = probeCanvasPoint(marker, nodes);
         if (!canvasPos) return null;
         const pos = projection.project(canvasPos);
         return (
@@ -90,6 +106,7 @@ export function ProbeMarkerLayer({
             key={marker.id}
             marker={marker}
             glyphScale={projection.glyphScale}
+            lines={probeMarkerLabelLines(marker, tier, nodes)}
             {...pos}
           />
         );

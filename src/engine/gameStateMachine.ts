@@ -48,7 +48,7 @@ import { INITIAL_MILESTONE_COUNTERS } from './milestoneTracker';
 import { GAME_CONSTANTS } from './constants';
 import { generatePortMarkets } from './portMarkets';
 import { generateUniverseFromSeed } from './universeGenerator';
-import { DEFAULT_PROBE_INVENTORY } from './probeEngine';
+import { INITIAL_PROBE_STATE } from './probeBearing';
 import {
   toggleSystemMenu,
   toggleDebugConsole,
@@ -173,10 +173,7 @@ export function createInitialGameState(seed: string): GameState {
     probeChartedEdgeIds: [],
     knownPirateEdgeIds: [],
     knownClearEdgeIds: [],
-    probes: DEFAULT_PROBE_INVENTORY,
-    activeProbes: [],
-    nextNpcSeqId: 1,
-    latestRetiredProbeNotice: null,
+    ...INITIAL_PROBE_STATE,
     gamePhase: 'INSTALL_GATE',
     credits: GAME_CONSTANTS.INITIAL_CREDITS,
     currentEnergy: GAME_CONSTANTS.INITIAL_ENERGY,

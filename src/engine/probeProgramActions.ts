@@ -20,6 +20,7 @@ import {
 } from './gameStateMachine.pybot';
 import type {
   ActiveProbe,
+  LostProbe,
   ProbeDirection,
   ProbeLogEntry,
   ProbeRetireReason,
@@ -27,8 +28,11 @@ import type {
   RetiredProbeNotice,
 } from './probe.types';
 import { nodeAt, PROBE_SPECS, type ProbeWorld } from './probeBearing';
+import { probeNameFor } from './probeNames';
 
 export const PROBE_LOG_MAX_ENTRIES = 100;
+/** How many lost-contact probes the game keeps as readable history; the oldest drops first. */
+export const LOST_PROBE_HISTORY_MAX = 200;
 export const DEFAULT_PROBE_SCRIPT_NAME = 'Recon Default';
 
 export type ProbeBase = Omit<
@@ -54,6 +58,8 @@ export function seedProbe(
       : DEFAULT_PROBE_SCRIPT_NAME;
   return {
     id: `probe-${seqId}-${tierId}-${direction}`,
+    name: probeNameFor(seqId),
+    launchedAtSeconds: state.elapsedSeconds,
     seqId,
     tierId,
     direction,
@@ -67,6 +73,7 @@ export function seedProbe(
     discoveredCount: 0,
     bodiesScannedCount: 0,
     elementsCatalogedCount: 0,
+    findings: { bodyIds: [], elementIds: [] },
     turnIndex: 0,
     scriptName: cleanName,
     source: cleanSource,
@@ -91,6 +98,7 @@ export function buildRetiredNotice(
 ): RetiredProbeNotice {
   return {
     id: `retired-${probe.id}`,
+    ...(probe.name === undefined ? {} : { name: probe.name }),
     tierId: probe.tierId,
     direction: probe.direction,
     resolvedDirection: probe.resolvedDirection,
@@ -101,6 +109,57 @@ export function buildRetiredNotice(
     lastSystemName: nodeAt(world.universeNodes, probe.currentNodeId)?.name ?? probe.currentNodeId,
     reason,
   };
+}
+
+const REASON_TEXT: Readonly<Record<ProbeRetireReason, string>> = {
+  out_of_range: 'out of range',
+  dead_end: 'no lane left to fly',
+};
+
+/** The history record of a probe that just lost contact, with a closing log line. */
+export function buildLostProbe(
+  world: ProbeWorld,
+  probe: ProbeBase,
+  reason: ProbeRetireReason,
+  lostAtSeconds: number
+): LostProbe {
+  const lastName = nodeAt(world.universeNodes, probe.currentNodeId)?.name ?? probe.currentNodeId;
+  const closing: ProbeLogEntry = {
+    atSeconds: lostAtSeconds,
+    level: 'warn',
+    message: `Lost contact at ${lastName}: ${REASON_TEXT[reason]}.`,
+  };
+  return {
+    id: probe.id,
+    seqId: probe.seqId,
+    ...(probe.name === undefined ? {} : { name: probe.name }),
+    tierId: probe.tierId,
+    direction: probe.direction,
+    resolvedDirection: probe.resolvedDirection,
+    reason,
+    originNodeId: probe.originNodeId,
+    lastSystemId: probe.currentNodeId,
+    visitedNodeIds: probe.visitedNodeIds,
+    discoveredCount: probe.discoveredCount,
+    bodiesScannedCount: probe.bodiesScannedCount,
+    elementsCatalogedCount: probe.elementsCatalogedCount,
+    ...(probe.findings === undefined ? {} : { findings: probe.findings }),
+    maxRangeLY: probe.maxRangeLY,
+    remainingRangeLY: probe.remainingRangeLY,
+    ...(probe.launchedAtSeconds === undefined
+      ? {}
+      : { launchedAtSeconds: probe.launchedAtSeconds }),
+    lostAtSeconds,
+    logs: appendProbeLogs(probe.logs, [closing]),
+  };
+}
+
+/** Appends `lost` to the history, dropping the oldest records past `LOST_PROBE_HISTORY_MAX`. */
+export function appendLostProbe(
+  history: readonly LostProbe[] | undefined,
+  lost: LostProbe
+): readonly LostProbe[] {
+  return [...(history ?? []), lost].slice(-LOST_PROBE_HISTORY_MAX);
 }
 
 export function appendProbeLogs(

@@ -2,8 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { Screen } from '@/components/layout/Screen';
 import { ProbeLaunchPanel } from '@/components/probes/ProbeLaunchPanel';
+import { probeNameFor } from '@/engine/probeNames';
 import {
   formatProbeNotice,
+  getBearingPreview,
   getLaunchError,
   type ProbeInventory,
   type ProbeLaunchView,
@@ -30,7 +32,9 @@ function LaunchDemo({ owned }: { owned: ProbeInventory }) {
   const view: ProbeLaunchView = {
     owned,
     activeCount: 0,
+    nextName: probeNameFor(state.nextNpcSeqId),
     getLaunchError: (tierId, direction) => getLaunchError(state, tierId, direction),
+    getBearing: (tierId, direction) => getBearingPreview(state, tierId, direction),
     onLaunch: () => {},
   };
   return (
@@ -74,7 +78,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'The **Launch Probe** control (tier + 8-way compass heading), and the dismissible **probe report** shown in the contextual help slot when a probe loses contact.',
+          'The **Launch Probe** control (tier + a compass pad that points each heading the way it flies), and the dismissible **probe report** shown in the contextual help slot when a probe loses contact.',
       },
     },
   },

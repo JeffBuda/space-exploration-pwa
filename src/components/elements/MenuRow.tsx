@@ -7,6 +7,8 @@ export interface MenuRowProps {
   icon?: ReactNode;
   title: string;
   subtitle?: string;
+  /** A third, quieter line under the subtitle. */
+  detail?: string;
   /** Trailing slot rendered before the chevron (e.g. a StatusBadge). */
   trailing?: ReactNode;
   onClick?: () => void;
@@ -28,6 +30,7 @@ export function MenuRow({
   icon,
   title,
   subtitle,
+  detail,
   trailing,
   onClick,
   ariaLabel,
@@ -40,7 +43,7 @@ export function MenuRow({
     <button
       type="button"
       onClick={onClick}
-      aria-label={ariaLabel ?? (subtitle ? `${title}. ${subtitle}` : title)}
+      aria-label={ariaLabel ?? [title, subtitle, detail].filter(Boolean).join('. ')}
       aria-expanded={isDisclosure ? expanded : undefined}
       aria-controls={isDisclosure ? ariaControls : undefined}
       className={cn(
@@ -66,6 +69,9 @@ export function MenuRow({
         </span>
         {subtitle ? (
           <span className="block truncate text-label text-muted-foreground">{subtitle}</span>
+        ) : null}
+        {detail ? (
+          <span className="block truncate text-label text-muted-foreground/80">{detail}</span>
         ) : null}
       </span>
       {trailing}
