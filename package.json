@@ -50,6 +50,7 @@
     "test:mutation": "stryker run",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
     "bundle:build": "node scripts/bundle/build.mjs",
+    "version:current": "node scripts/version/current.mjs",
     "generate-pwa-assets": "pwa-assets-generator",
     "prepare": "husky"
   },

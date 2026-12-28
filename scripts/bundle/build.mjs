@@ -55,7 +55,11 @@ function parseOptions() {
 }
 
 function buildParts(options) {
-  const env = { BUNDLE_BASE: options.base, VITE_STORAGE_NS: options.ns };
+  const env = {
+    BUNDLE_BASE: options.base,
+    VITE_STORAGE_NS: options.ns,
+    VITE_APP_VERSION: options.source === 'release' ? options.version : '',
+  };
   for (const dir of [DIST, 'storybook-static', 'dist-pybot-docs']) {
     rmSync(dir, { recursive: true, force: true });
   }
