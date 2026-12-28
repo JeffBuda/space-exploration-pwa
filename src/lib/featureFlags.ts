@@ -124,13 +124,13 @@ export const FEATURE_REGISTRY: FeatureRegistry = {
     'game.new-run': { readiness: 'verified', label: 'New Run / Reset…' },
     'debug.show-wip-features': { readiness: 'verified', label: 'Show WIP Features' },
     'game.show-help-bar': { readiness: 'verified', label: 'Show Next Step' },
+    'game.force-update': { readiness: 'verified', label: 'Force UI Update (Preserve Save)' },
     // ── Verified log controls: wired to the live logStorage ring buffer ──
     'log.copy-logs': { readiness: 'verified', label: 'Copy Logs' },
     // ── WIP: stubbed / no-op / placeholder — hidden unless showWipFeatures ──
     'victory.inspect-codex': { readiness: 'wip', label: 'Inspect Full Codex' },
     'game.view-guide': { readiness: 'wip', label: 'View Game Guide' },
     'game.install-guide': { readiness: 'wip', label: 'iOS Install Guide' },
-    'game.force-update': { readiness: 'wip', label: 'Force UI Update (Preserve Save)' },
   } as const,
 };
 

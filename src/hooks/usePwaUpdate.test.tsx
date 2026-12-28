@@ -27,4 +27,26 @@ describe('usePwaUpdate', () => {
     const { result } = renderHook(() => usePwaUpdate());
     expect(result.current.updateReady).toBe(pwaUpdateStore.getSnapshot().updateReady);
   });
+
+  it('exposes the manual check: not possible until registered, then a bound look', async () => {
+    const store = createPwaUpdateStore();
+    const { result } = renderHook(() => usePwaUpdate(store));
+    expect(result.current.canCheck).toBe(false);
+    expect(result.current.checkState).toBe('idle');
+    act(() => store.attachChecker(() => Promise.resolve('offline')));
+    expect(result.current.canCheck).toBe(true);
+    await act(async () => {
+      result.current.checkForUpdate();
+      await Promise.resolve();
+    });
+    expect(result.current.checkState).toBe('offline');
+  });
+
+  it('exposes the time of the last answered check', () => {
+    const store = createPwaUpdateStore();
+    const { result } = renderHook(() => usePwaUpdate(store));
+    expect(result.current.lastCheckedAt).toBeNull();
+    act(() => store.recordCheck(1_234));
+    expect(result.current.lastCheckedAt).toBe(1_234);
+  });
 });

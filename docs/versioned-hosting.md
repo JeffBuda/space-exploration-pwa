@@ -46,6 +46,20 @@ Playing an older snapshot therefore starts a fresh run and cannot damage the eve
 
 The game's service worker covers everything under its base path, so the evergreen worker (scope `/<repo>/`) would otherwise answer for `/dev/`, `/prod/…` and `/versions/`. `navigateFallbackDenylist` (`src/lib/pwaManifest.ts`) excludes those paths, and `cleanupOutdatedCaches` is off because Workbox would delete the precaches of the nested scopes.
 
+### Update detection
+
+Every channel that can change (`/` and `/dev/`) updates in place. The game asks the server for a new `sw.js` (`src/lib/registerServiceWorker.ts`):
+
+- when the page opens, because Safari may skip its own check if the last one is under a day old, and an installed iPhone app is closed and reopened far more often than that;
+- when the app comes back to the foreground, at most once an hour (timers are throttled in the background on iOS);
+- when the player taps **Check for updates** in the Game tab. That group also shows the version, the channel, the full address of the install, when this device first ran the version ("Installed / updated", kept in localStorage per bundle by `src/lib/installRecord.ts`, because the browser does not say when a service worker took over) and when the server last answered a check (kept in memory, so it reads "Not yet" until the first check of a launch).
+
+A new worker installs in the background and the player is asked to reload (`PwaUpdateBanner`). Tapping **Later** hides the prompt only until the next check finds the update still waiting. A release snapshot (`/prod/<version>/`) never changes, so it has nothing to update to; the Game tab says so. Its newer releases are separate versions with their own saves.
+
+**Force UI Update (Preserve Save)** in the Game tab is the way out of a copy that will not update (`src/lib/forceUpdate.ts`). After a confirmation, and only if the server answers, it unregisters the service worker that answers for the page, deletes that scope's precache (the cache whose name ends with the scope's full URL, never another channel's or the voice caches) and reloads. It never touches IndexedDB or localStorage, so the saved run survives. Offline it changes nothing, because a reload with no cached files would leave the player without the game.
+
+The Game tab names the channel from the bundle's own base path, so an evergreen build running at a `dev/` or `prod/` address (an old evergreen service worker answering for it) is flagged there.
+
 ## Building a bundle locally
 
 ```bash

@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GameTab } from './GameTab';
 
-const WIP_LABELS = ['View Game Guide', 'iOS Install Guide', 'Force UI Update (Preserve Save)'];
+const WIP_LABELS = ['View Game Guide', 'iOS Install Guide'];
 
 describe('GameTab', () => {
   it('default: only verified utilities render and no WIP badge leaks', () => {
@@ -18,25 +18,36 @@ describe('GameTab', () => {
     }
   });
 
-  it('showWipFeatures: the three WIP guides appear, each with a WIP badge and a callback', async () => {
-    const handlers = { onViewGuide: vi.fn(), onInstallGuide: vi.fn(), onForceUpdate: vi.fn() };
+  it('showWipFeatures: the two WIP guides appear, each with a WIP badge and a callback', async () => {
+    const handlers = { onViewGuide: vi.fn(), onInstallGuide: vi.fn() };
     render(<GameTab showWipFeatures {...handlers} />);
-    expect(screen.getAllByText('WIP')).toHaveLength(3);
+    expect(screen.getAllByText('WIP')).toHaveLength(2);
     for (const label of WIP_LABELS) {
       await userEvent.click(screen.getByText(label).closest('button') as HTMLElement);
     }
     for (const fn of Object.values(handlers)) expect(fn).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the full release version at the top of the tab', () => {
+  it('shows the version, channel and address first in the tab', () => {
     const { container } = render(<GameTab appVersion="1.0.1" onExportSave={vi.fn()} />);
-    expect(screen.getByText('Version 1.0.1')).toBeInTheDocument();
-    expect(container.firstElementChild?.firstElementChild).toHaveTextContent('Version 1.0.1');
+    const first = container.firstElementChild?.firstElementChild;
+    expect(first).toBe(screen.getByRole('region', { name: 'Version & updates' }));
+    expect(screen.getByLabelText('This install')).toHaveTextContent('Version1.0.1');
+    expect(screen.getByRole('button', { name: 'Check for updates' })).toBeInTheDocument();
   });
 
-  it('shows no version label when no version is given', () => {
+  it('offers the verified Force UI Update without the WIP toggle', () => {
     render(<GameTab onExportSave={vi.fn()} />);
-    expect(screen.queryByText(/^Version /)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Force UI Update (Preserve Save)' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText('WIP')).not.toBeInTheDocument();
+  });
+
+  it('shows no version row when no version is given', () => {
+    render(<GameTab onExportSave={vi.fn()} />);
+    expect(screen.queryByText('Version')).not.toBeInTheDocument();
+    expect(screen.getByText('Channel')).toBeInTheDocument();
   });
 
   it('groups the controls in captioned cards, with the danger zone tinted', () => {

@@ -2,6 +2,7 @@ import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { usePwaUpdate } from '@/hooks/usePwaUpdate';
 import type { PwaUpdateStore } from '@/lib/pwaUpdateStore';
+import { cn } from '@/lib/utils';
 
 export interface PwaUpdateBannerProps {
   onReload: () => void;
@@ -39,4 +40,24 @@ export function PwaUpdatePrompt({ store }: { store?: PwaUpdateStore }) {
   const { updateReady, applyUpdate, dismiss } = usePwaUpdate(store);
   if (!updateReady) return null;
   return <PwaUpdateBanner onReload={applyUpdate} onDismiss={dismiss} />;
+}
+
+export interface UpdateStatusLineProps {
+  /** Names the line for a screen reader, since a page can hold more than one. */
+  readonly label: string;
+  /** What to say now; empty keeps the line silent but in place, so the next change is announced. */
+  readonly message: string;
+}
+
+/** One line of update status text that screen readers announce when it changes. */
+export function UpdateStatusLine({ label, message }: UpdateStatusLineProps) {
+  return (
+    <p
+      role="status"
+      aria-label={label}
+      className={cn('text-label text-muted-foreground', !message && 'sr-only')}
+    >
+      {message}
+    </p>
+  );
 }
