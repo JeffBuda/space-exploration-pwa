@@ -13,6 +13,7 @@
  */
 
 import { matchesWordsFuzzy } from './copilotMatch';
+import { readTimeQuestion, withoutQuestionTiming } from './copilotTimeQuestion';
 import { VERBS } from './copilotVocabulary';
 
 export type SpeechAct =
@@ -26,11 +27,18 @@ export interface NormalizedInput {
   readonly speechAct: SpeechAct;
   /** A negation word appears anywhere in the utterance. */
   readonly negated: boolean;
-  /** A conditional word (`if`, `when`, `once`…) appears anywhere in the utterance. */
+  /** A conditional word (`if`, `when`, `once`…) appears anywhere in the utterance, unless a timing question uses it. */
   readonly conditional: boolean;
-  /** A question word opens the utterance (not a request such as "can you"), it ends with "?", or it embeds "whether". */
+  /** The first conditional word in the utterance, for replies that name it; null when none. */
+  readonly conditionWord: string | null;
+  /** A question word opens the utterance (not a request such as "can you"), it ends with "?", it embeds "whether", or it asks when. */
   readonly interrogative: boolean;
+  /** The utterance asks about timing ("when was X launched?", "what happened after we left?"). */
+  readonly timeQuestion: boolean;
 }
+
+/** Greetings and fillers before the real sentence. */
+export const LEAD_IN = /^(?:(?:hi|hey|hello|ok|okay|so|um|uh|please)[\s,]+)*/;
 
 /** Conversational wrappers around a command. Stripped from the front, repeatedly,
  *  and from anywhere they sit surrounded by spaces. */
@@ -57,6 +65,10 @@ const FRAMES: readonly string[] = [
   'just',
   'let us',
 ];
+
+const MIDDLE_FRAME_RULES: readonly RegExp[] = FRAMES.map(
+  (frame) => new RegExp(`(?<!\\bwhen) ${escapeRegExp(frame)} `, 'g')
+);
 
 /** Contractions are expanded so the negation stays visible ("don't" -> "do not")
  *  instead of vanishing into a noise token. */
@@ -217,6 +229,16 @@ function containsAnyWord(text: string, words: readonly string[]): boolean {
   return words.some((word) => wordPattern(word).test(text));
 }
 
+/** The word of the list that appears first in the text, or null when none appears. */
+function firstWord(text: string, words: readonly string[]): string | null {
+  let found: { readonly word: string; readonly index: number } | null = null;
+  for (const word of words) {
+    const index = wordPattern(word).exec(text)?.index;
+    if (index !== undefined && (found === null || index < found.index)) found = { word, index };
+  }
+  return found?.word ?? null;
+}
+
 function startsWithWord(text: string, word: string): boolean {
   return text === word || text.startsWith(`${word} `);
 }
@@ -339,10 +361,11 @@ function normalizeText(text: string): string {
   }
 
   // Remove the same wrappers anywhere they sit surrounded by spaces ("select kepler, please").
-  let padded = ` ${result} `;
-  for (const frame of FRAMES) {
-    padded = padded.split(` ${frame} `).join(' ');
-  }
+  // Right after "when" they are the question itself ("when will we arrive"), so they stay.
+  const padded = MIDDLE_FRAME_RULES.reduce(
+    (text, pattern) => text.replace(pattern, ' '),
+    ` ${result} `
+  );
   result = padded.trim();
 
   // iOS dictation separates verb and target with a comma ("orbit, Hawking …"):
@@ -394,7 +417,12 @@ export function normalizeCopilotInput(input: string): NormalizedInput {
     .toLowerCase()
     .replace(/\s+/g, ' ');
 
-  const conditional = containsAnyWord(text, CONDITIONAL_WORDS);
+  const timeQuestion = readTimeQuestion(text.replace(LEAD_IN, ''));
+  const conditionWord = firstWord(
+    timeQuestion === null ? text : withoutQuestionTiming(text, timeQuestion),
+    CONDITIONAL_WORDS
+  );
+  const conditional = conditionWord !== null;
   // "No deadline" describes a contract; it does not negate the command.
   const negationText = text.replace(/\bno[-\s](?:deadline|time limit)\b/g, 'untimed');
   // "mine No" names the element Nobelium: there, "no" is the verb's object, not a negation.
@@ -411,7 +439,10 @@ export function normalizeCopilotInput(input: string): NormalizedInput {
     // refuses the action even though no negation word is present.
     (CESSATION_LEAD_INS.has(firstToken) && !STOPS_AUTOPYLOT.test(normalized)) ||
     AVOIDANCE_PHRASES.some((phrase) => containsAnyWord(normalized, [phrase]));
-  const interrogative = isInterrogative(text) || containsAnyWord(text, EMBEDDED_QUESTION_WORDS);
+  const interrogative =
+    timeQuestion !== null ||
+    isInterrogative(text) ||
+    containsAnyWord(text, EMBEDDED_QUESTION_WORDS);
 
   return {
     original,
@@ -425,6 +456,8 @@ export function normalizeCopilotInput(input: string): NormalizedInput {
     ),
     negated,
     conditional,
+    conditionWord,
     interrogative,
+    timeQuestion: timeQuestion !== null,
   };
 }

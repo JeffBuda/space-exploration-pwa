@@ -39,11 +39,13 @@ export function speechActReply(
     case 'NEGATED_COMMAND':
       return "Okay — I won't do that. Tell me what you would like instead.";
     case 'QUESTION':
-      return questionReply(proposal);
+      return normalized.timeQuestion && proposal?.command === null && proposal.rejection !== null
+        ? proposal.rejection
+        : questionReply(proposal);
     case 'SUGGESTION':
       return 'I only act on a clear order. Say it plainly when you want it done.';
     case 'CONDITIONAL':
-      return "I can't act on 'if'. Say plainly what you want done.";
+      return `I can't act on '${normalized.conditionWord ?? 'if'}'. Say plainly what you want done.`;
     case 'COMMAND':
     case 'UNKNOWN':
       return unparsedReply(text, state);
