@@ -54,10 +54,3 @@ export function describeInstall(baseUrl: string, page: PageLocation): InstallInf
     openedAt: isOwnPage(baseUrl, channel, page.pathname) ? null : `${page.origin}${page.pathname}`,
   };
 }
-
-/** `describeInstall` for the page the code runs in; server-side rendering has no page, so it sees the bundle's own root. */
-export function describeRunningInstall(baseUrl: string): InstallInfo {
-  if (typeof window === 'undefined')
-    return describeInstall(baseUrl, { origin: '', pathname: baseUrl });
-  return describeInstall(baseUrl, window.location);
-}

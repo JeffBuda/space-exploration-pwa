@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import {
-  browserForceUpdateDeps,
   forceFreshInstall,
+  type ForceUpdateDeps,
   type ForceUpdateOutcome,
 } from '@/lib/forceUpdate';
 
@@ -13,8 +13,24 @@ export interface UseForceUpdateReturn {
   start: () => void;
 }
 
+/** The browser's own pieces for a bundle served from `baseUrl`; each is read only when used. */
+function browserDeps(baseUrl: string): ForceUpdateDeps {
+  return {
+    isReachable: () =>
+      fetch(`${baseUrl}sw.js`, { cache: 'no-store' }).then(
+        (response) => response.ok,
+        () => false
+      ),
+    findRegistration: async () => (await navigator.serviceWorker.getRegistration()) ?? null,
+    cacheStorage: { keys: () => caches.keys(), delete: (name) => caches.delete(name) },
+    reload: () => {
+      window.location.reload();
+    },
+  };
+}
+
 const resetBundleCopy = (): Promise<ForceUpdateOutcome> =>
-  forceFreshInstall(browserForceUpdateDeps(import.meta.env.BASE_URL));
+  forceFreshInstall(browserDeps(import.meta.env.BASE_URL));
 
 /** React binding over the forced reset (injectable for tests and stories). */
 export function useForceUpdate(

@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { InstallInfo } from '@/lib/installInfo';
-import { formatStamp } from '@/lib/formatStamp';
 import { INSTALL_RECORD_KEY } from '@/lib/installRecord';
 import { createPwaUpdateStore } from '@/lib/pwaUpdateStore';
+import { formatStamp } from './formatStamp';
 import { AppUpdateGroup, AppUpdateGroupView, type AppUpdateGroupViewProps } from './AppUpdateGroup';
 
 const DEV: InstallInfo = {
@@ -222,7 +222,7 @@ describe('AppUpdateGroup', () => {
     expect(await screen.findByText('You are offline, so nothing was changed.')).toBeInTheDocument();
   });
 
-  it('reads the recorded install time and the last check time of the running app', async () => {
+  it('reads the recorded install time and the last check time of the running app', () => {
     window.localStorage.setItem(
       INSTALL_RECORD_KEY,
       JSON.stringify({ version: '1.0.1', since: 1_700_000_000_000 })

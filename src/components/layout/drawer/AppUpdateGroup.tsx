@@ -1,16 +1,15 @@
-import { useState } from 'react';
 import { ActionButton } from '@/components/elements/ActionButton';
 import { ConfirmAction } from '@/components/elements/ConfirmAction';
 import { FactList, type Fact } from '@/components/elements/FactList';
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { useAppInstall } from '@/hooks/useAppInstall';
 import { useForceUpdate, type ForceUpdateState } from '@/hooks/useForceUpdate';
 import { usePwaUpdate } from '@/hooks/usePwaUpdate';
 import type { ForceUpdateOutcome } from '@/lib/forceUpdate';
-import { formatStamp } from '@/lib/formatStamp';
-import { pageStorage, readInstallRecord } from '@/lib/installRecord';
-import { describeRunningInstall, type InstallChannel, type InstallInfo } from '@/lib/installInfo';
+import type { InstallChannel, InstallInfo } from '@/lib/installInfo';
 import type { PwaUpdateStore, UpdateCheckState } from '@/lib/pwaUpdateStore';
-import { cn } from '@/lib/utils';
+import { UpdateStatusLine } from '@/components/layout/PwaUpdateBanner';
+import { formatStamp } from './formatStamp';
 import { SettingsGroup } from './SettingsGroup';
 
 const ROW_BUTTON = 'w-full lg:w-auto';
@@ -124,13 +123,7 @@ function UpdateControls({
       >
         {checkState === 'checking' ? 'Checking…' : 'Check for updates'}
       </ActionButton>
-      <p
-        role="status"
-        aria-label="Update check"
-        className={cn('text-label text-muted-foreground', !message && 'sr-only')}
-      >
-        {message}
-      </p>
+      <UpdateStatusLine label="Update check" message={message} />
     </>
   );
 }
@@ -156,13 +149,7 @@ function ForceUpdateControl({ canForce, state, onForce }: ForceUpdateControlProp
         confirmLabel="Force update"
         onConfirm={onForce}
       />
-      <p
-        role="status"
-        aria-label="Forced update"
-        className={cn('text-label text-muted-foreground', !message && 'sr-only')}
-      >
-        {message}
-      </p>
+      <UpdateStatusLine label="Forced update" message={message} />
     </>
   );
 }
@@ -213,13 +200,12 @@ export interface AppUpdateGroupProps {
 export function AppUpdateGroup({ version, store, reset }: AppUpdateGroupProps) {
   const update = usePwaUpdate(store);
   const force = useForceUpdate(reset);
-  const [install] = useState(() => describeRunningInstall(import.meta.env.BASE_URL));
-  const [record] = useState(() => readInstallRecord(pageStorage()));
+  const { install, installedAt } = useAppInstall();
   return (
     <AppUpdateGroupView
       version={version}
       install={install}
-      installedAt={record?.since ?? null}
+      installedAt={installedAt}
       checkedAt={update.lastCheckedAt}
       updateReady={update.updateReady}
       canCheck={update.canCheck}

@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { createPwaUpdateStore } from '@/lib/pwaUpdateStore';
-import { PwaUpdateBanner, PwaUpdatePrompt } from './PwaUpdateBanner';
+import { PwaUpdateBanner, PwaUpdatePrompt, UpdateStatusLine } from './PwaUpdateBanner';
 
 describe('PwaUpdateBanner', () => {
   it('announces the update and wires Reload and Later', async () => {
@@ -36,5 +36,20 @@ describe('PwaUpdatePrompt', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Later' }));
     expect(screen.queryByTestId('pwa-update-banner')).not.toBeInTheDocument();
     expect(apply).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('UpdateStatusLine', () => {
+  it('is a named live region that shows its message', () => {
+    render(<UpdateStatusLine label="Update check" message="You have the newest version." />);
+    expect(screen.getByRole('status', { name: 'Update check' })).toHaveTextContent(
+      'You have the newest version.'
+    );
+    expect(screen.getByRole('status')).not.toHaveClass('sr-only');
+  });
+
+  it('stays in place but hidden from sight when there is nothing to say', () => {
+    render(<UpdateStatusLine label="Update check" message="" />);
+    expect(screen.getByRole('status', { name: 'Update check' })).toHaveClass('sr-only');
   });
 });

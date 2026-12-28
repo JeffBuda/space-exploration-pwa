@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { INSTALL_RECORD_KEY, pageStorage, readInstallRecord, recordRun } from './installRecord';
+import { describe, expect, it, vi } from 'vitest';
+import { INSTALL_RECORD_KEY, readInstallRecord, recordRun } from './installRecord';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -74,30 +74,5 @@ describe('recordRun', () => {
       },
     };
     expect(recordRun(full, '1.0.1', 7)).toEqual({ version: '1.0.1', since: 7 });
-  });
-});
-
-describe('pageStorage', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('is the window localStorage when there is a window', () => {
-    const localStorage = memoryStorage();
-    vi.stubGlobal('window', { localStorage });
-    expect(pageStorage()).toBe(localStorage);
-  });
-
-  it('is nothing without a window', () => {
-    expect(pageStorage()).toBeUndefined();
-  });
-
-  it('is nothing when the browser blocks storage access', () => {
-    vi.stubGlobal('window', {
-      get localStorage(): never {
-        throw new Error('SecurityError');
-      },
-    });
-    expect(pageStorage()).toBeUndefined();
   });
 });

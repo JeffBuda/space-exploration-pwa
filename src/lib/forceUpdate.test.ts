@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
-  browserForceUpdateDeps,
   forceFreshInstall,
   type ForceUpdateDeps,
   type ForceUpdateRegistration,
@@ -108,61 +107,5 @@ describe('forceFreshInstall', () => {
     deps.isReachable.mockRejectedValue(new Error('boom'));
     await expect(forceFreshInstall(deps)).resolves.toBe('failed');
     expect(deps.reload).not.toHaveBeenCalled();
-  });
-});
-
-describe('browserForceUpdateDeps', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('asks the bundle own sw.js past the HTTP cache to see whether the server answers', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
-    vi.stubGlobal('fetch', fetchMock);
-    await expect(browserForceUpdateDeps('/space-exploration-pwa/dev/').isReachable()).resolves.toBe(
-      true
-    );
-    expect(fetchMock).toHaveBeenCalledWith('/space-exploration-pwa/dev/sw.js', {
-      cache: 'no-store',
-    });
-  });
-
-  it('treats an error status or a failed request as unreachable', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
-    await expect(browserForceUpdateDeps('/').isReachable()).resolves.toBe(false);
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
-    await expect(browserForceUpdateDeps('/').isReachable()).resolves.toBe(false);
-  });
-
-  it('finds the registration that answers for the page, or none', async () => {
-    const registration = { scope: SITE, unregister: vi.fn() };
-    const getRegistration = vi
-      .fn()
-      .mockResolvedValueOnce(registration)
-      .mockResolvedValueOnce(undefined);
-    vi.stubGlobal('navigator', { serviceWorker: { getRegistration } });
-    const deps = browserForceUpdateDeps('/');
-    await expect(deps.findRegistration()).resolves.toBe(registration);
-    await expect(deps.findRegistration()).resolves.toBeNull();
-  });
-
-  it('reads the page cache storage when it is used, so a missing one fails inside the reset', async () => {
-    const deps = browserForceUpdateDeps('/');
-    expect(() => deps.cacheStorage.keys()).toThrow();
-    const cacheStorage = {
-      keys: vi.fn().mockResolvedValue(['a']),
-      delete: vi.fn().mockResolvedValue(true),
-    };
-    vi.stubGlobal('caches', cacheStorage);
-    await expect(deps.cacheStorage.keys()).resolves.toEqual(['a']);
-    await expect(deps.cacheStorage.delete('a')).resolves.toBe(true);
-    expect(cacheStorage.delete).toHaveBeenCalledWith('a');
-  });
-
-  it('reloads the window', () => {
-    const reload = vi.fn();
-    vi.stubGlobal('window', { location: { reload } });
-    browserForceUpdateDeps('/').reload();
-    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

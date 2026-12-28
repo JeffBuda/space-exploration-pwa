@@ -9,7 +9,7 @@ export interface InstallRecord {
   readonly since: number;
 }
 
-type RecordStorage = Pick<Storage, 'getItem' | 'setItem'>;
+export type RecordStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 function parseRecord(raw: string | null): InstallRecord | null {
   if (raw === null) return null;
@@ -22,15 +22,6 @@ function parseRecord(raw: string | null): InstallRecord | null {
     return valid ? { version, since } : null;
   } catch {
     return null;
-  }
-}
-
-/** The page's localStorage, or undefined where there is none (server rendering) or it is blocked. */
-export function pageStorage(): RecordStorage | undefined {
-  try {
-    return typeof window === 'undefined' ? undefined : window.localStorage;
-  } catch {
-    return undefined;
   }
 }
 

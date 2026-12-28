@@ -56,19 +56,3 @@ export async function forceFreshInstall(deps: ForceUpdateDeps): Promise<ForceUpd
     return 'failed';
   }
 }
-
-/** The browser's own pieces, for a bundle served from `baseUrl`. */
-export function browserForceUpdateDeps(baseUrl: string): ForceUpdateDeps {
-  return {
-    isReachable: () =>
-      fetch(`${baseUrl}sw.js`, { cache: 'no-store' }).then(
-        (response) => response.ok,
-        () => false
-      ),
-    findRegistration: async () => (await navigator.serviceWorker.getRegistration()) ?? null,
-    cacheStorage: { keys: () => caches.keys(), delete: (name) => caches.delete(name) },
-    reload: () => {
-      window.location.reload();
-    },
-  };
-}

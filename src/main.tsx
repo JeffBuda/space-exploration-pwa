@@ -4,11 +4,11 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
+import { recordAppRun } from './hooks/useAppInstall';
 import { TapRhythmProvider } from './hooks/TapRhythmProvider';
 import { AppErrorBoundary } from './components/layout/AppErrorBoundary';
 import { APP_VERSION } from './lib/appVersion';
 import { installConsoleBuffer } from './lib/consoleBuffer';
-import { pageStorage, recordRun } from './lib/installRecord';
 import { pwaUpdateStore } from './lib/pwaUpdateStore';
 import { startServiceWorker } from './lib/registerServiceWorker';
 import './index.css';
@@ -18,7 +18,7 @@ import './index.css';
 installConsoleBuffer({ errorTarget: window, now: () => Date.now() });
 
 // Remember when this device first ran this version: the Game tab shows it as installed/updated.
-recordRun(pageStorage(), APP_VERSION, Date.now());
+recordAppRun(APP_VERSION);
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {

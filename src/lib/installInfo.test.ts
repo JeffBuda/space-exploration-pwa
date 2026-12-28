@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { describeInstall, describeRunningInstall } from './installInfo';
+import { describe, expect, it } from 'vitest';
+import { describeInstall } from './installInfo';
 
 const ORIGIN = 'https://example.github.io';
 const SITE = '/space-exploration-pwa/';
@@ -62,25 +62,5 @@ describe('describeInstall', () => {
   it('flags a page outside the build folder', () => {
     const info = describeInstall(`${SITE}dev/`, { origin: ORIGIN, pathname: SITE });
     expect(info.openedAt).toBe(`${ORIGIN}${SITE}`);
-  });
-});
-
-describe('describeRunningInstall', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('reads the address of the page the code runs in', () => {
-    vi.stubGlobal('window', { location: { origin: ORIGIN, pathname: `${SITE}dev/` } });
-    expect(describeRunningInstall(`${SITE}dev/`)).toMatchObject({
-      channel: 'dev',
-      address: 'https://example.github.io/space-exploration-pwa/dev/',
-      openedAt: null,
-    });
-  });
-
-  it('has no page to read when rendering on a server, and sees the bundle root', () => {
-    expect(typeof window).toBe('undefined');
-    expect(describeRunningInstall(`${SITE}dev/`)).toMatchObject({ channel: 'dev', openedAt: null });
   });
 });
