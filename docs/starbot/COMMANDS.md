@@ -28,7 +28,7 @@ same thing; the first is the canonical form.
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
 | **status**<br>`status` | Ship status card: screen, location, the running activity, credits, energy, cargo, probes. | — | No. Answers at once. | `status` · `ship status` · `check status` |
-| **where**<br>`where` | The system and screen you are on, or the transit leg. | — | No. Answers at once. | `where` · `location` · `check location` |
+| **where**<br>`where` | The system and screen you are on, or the transit leg. Also answers when the warp ends. | — | No. Answers at once. | `where` · `location` · `check location` · `when will we arrive` · `when do we arrive` · `when will we get there` · `when do we get there` · `when will we be there` · `when are we there` · `when is our arrival` · `when is eta` · `when does warp end` · `when does warp finish` · `when will warp end` · `when will warp finish` · `when is warp over` · `when does hop end` · `when does hop finish` · `when will hop end` · `when will hop finish` · `when is hop over` · `do you know when we arrive` · `can you tell me when we arrive` · `i wonder when we get there` |
 | **cargo**<br>`cargo` | What is in the hold. | — | No. Answers at once. | `cargo` · `inventory` · `check cargo` · `show inventory` · `list cargo` · `ls cargo` · `list card` · `ls card` |
 | **energy**<br>`energy` | Energy now, and what the plotted route needs. | — | No. Answers at once. | `energy` · `fuel` · `check energy` |
 | **list energy**<br>`energy_log` | Energy now, and the five most recent warp hops that spent Energy, newest first. | — | No. Answers at once. | `list energy` · `ls energy` · `recent energy` |
@@ -37,7 +37,7 @@ same thing; the first is the canonical form.
 | **codex**<br>`codex` | How many elements you have discovered. | — | No. Answers at once. | `codex` · `check codex` · `list codex` · `ls codex` |
 | **expenses**<br>`expenses` | Recent money out from the financial ledger, plus the pending maintenance bill. | — | No. Answers at once. | `expenses` · `ls expenses` · `list expenses` · `show expenses` · `recent expenses` |
 | **income**<br>`income` | Recent money in from the financial ledger. | — | No. Answers at once. | `income` · `ls income` · `list income` · `show income` · `recent income` |
-| **finances**<br>`finances` | Balance, bankruptcy limit, hourly maintenance rate, pending bill and runway. | — | No. Answers at once. | `finances` · `financials` · `maintenance` · `runway` · `show finances` · `ls finances` · `list finances` · `show maintenance` · `list maintenance` · `ls maintenance` |
+| **finances**<br>`finances` | Balance, bankruptcy limit, hourly maintenance rate, pending bill and runway. Also answers when you would go bankrupt. | — | No. Answers at once. | `finances` · `financials` · `maintenance` · `runway` · `show finances` · `ls finances` · `list finances` · `show maintenance` · `list maintenance` · `ls maintenance` · `when will i go bankrupt` · `when do i go bankrupt` · `when will we go bankrupt` · `when do we go bankrupt` · `do you know when i go bankrupt` |
 | **goals**<br>`goals` | Milestones unlocked and the next goal. | — | No. Answers at once. | `goals` · `achievements` · `check goal` · `check goals` · `list goals` · `ls goals` |
 | **help**<br>`help` | Phase-scoped help: what fits the current screen, plus the help topics. | — | No. Answers at once. | `help` · `help me` · `commands` · `command list` · `commands list` · `list commands` · `ls commands` · `what can i say` · `show examples` · `how do i use starbot` |
 | **help navigation**<br>`help` | Navigation commands from the catalog: plotting, warp, chart and telemetry. | — | No. Answers at once. | `help navigation` · `help nav` · `help system` |
@@ -65,7 +65,7 @@ same thing; the first is the canonical form.
 | **list contracts**<br>`contracts_available` | The Job Board of the port you are at. | — | No. Answers at once. | `list contracts` · `ls contracts` · `what contracts are available here` |
 | **loans**<br>`loans` | Active loans with payoff figures, plus this port's loan offers when docked at a bank. | — | No. Answers at once. | `loans` · `debt` · `bank` · `loan status` · `interest` · `ls loans` · `list loans` · `show loans` · `loan offers` |
 | **colonies**<br>`colonies` | The mining colonies you have, each with its profit share. | — | No. Answers at once. | `colonies` · `list colonies` · `ls colonies` · `colony list` · `colonies list` |
-| **my contracts**<br>`contracts_active` | The contracts you have accepted, and which are ready to turn in here. | — | No. Answers at once. | `show my contracts` · `what contracts do i have` · `my contracts` · `active contracts` |
+| **my contracts**<br>`contracts_active` | The contracts you have accepted, and which are ready to turn in here, with the time each has left. Also answers when a contract is due. | — | No. Answers at once. | `show my contracts` · `what contracts do i have` · `my contracts` · `active contracts` · `when is my contract due` · `when are my contracts due` · `when does my contract expire` · `when do my contracts expire` · `when does my contract run out` · `when do my contracts run out` · `when is my contract deadline` · `when are my contract deadlines` |
 
 ## Map and route
 
@@ -170,9 +170,10 @@ same thing; the first is the canonical form.
 | **probe findings**<br>`probe_detail` | What one probe has found, by name: systems, bodies and elements, from the record it keeps. | — | No. Answers at once. | `what has probe 1 found` · `what did probe 1 find` |
 | **probe route**<br>`probe_detail` | Where one probe has been. | — | No. Answers at once. | `where has probe 1 been` · `where did probe 1 go` |
 | **probe range**<br>`probe_detail` | How much range one probe has left. | — | No. Answers at once. | `how much fuel does probe 1 have left` · `how much range does probe 1 have left` |
-| **probe location**<br>`probe_detail` | Where one probe is: its last system, next stop and heading, or where it lost contact. Name a probe as `Magellan-1`, `magellan 1`, `magellan one` or `magellan dash one`, or just `magellan` when only one probe has that name. | — | No. Answers at once. | `where is amundsen-1` · `where is amundsen one` · `find amundsen 1` · `locate amundsen dash one` |
+| **probe location**<br>`probe_detail` | Where one probe is: its last system, next stop and heading, or where it lost contact. Also answers when it arrives. Name a probe as `Magellan-1`, `magellan 1`, `magellan one` or `magellan dash one`, or just `magellan` when only one probe has that name. | — | No. Answers at once. | `where is amundsen-1` · `where is amundsen one` · `find amundsen 1` · `locate amundsen dash one` · `when will amundsen-1 arrive` · `when does amundsen-1 reach the next system` · `i wonder when amundsen-1 will arrive` |
 | **probe log**<br>`probe_detail` | The newest lines of one probe's log, flying or lost. | — | No. Answers at once. | `logs of aldrin-1` · `aldrin 1 logs` · `what did aldrin-1 log` |
-| **probe launch facts**<br>`probe_detail` | Class, launch point and heading of one probe. | — | No. Answers at once. | `launch facts of aldrin-1` · `aldrin 1 launch facts` · `where was aldrin one launched from` |
+| **probe launch facts**<br>`probe_detail` | Class, launch point and heading of one probe. Also answers when it launched. | — | No. Answers at once. | `launch facts of aldrin-1` · `aldrin 1 launch facts` · `where was aldrin one launched from` · `when was aldrin-1 launched` · `when did aldrin-1 launch` · `when was aldrin one launched` · `do you know when aldrin-1 was launched` · `can you tell me when aldrin-1 was launched` · `tell me when aldrin-1 was launched` |
+| **probe lost contact**<br>`probe_detail` | When one probe lost contact, with the reason and the game time. | — | No. Answers at once. | `when did aldrin-1 lose contact` · `when was aldrin-1 lost` · `when did aldrin-1 go dark` · `when did we lose contact with aldrin-1` · `could you tell me when did aldrin-1 lose contact` |
 | **probe state list**<br>`probe_list` | Probes by state: `lost`, `flying` (in flight), `faulted` or `active` (every probe still out). Also answers how many. | — | No. Answers at once. | `list lost probes` · `which probes have lost contact` · `how many probes have i lost` |
 | **probe flying list**<br>`probe_list` | The probes still in flight. | — | No. Answers at once. | `list flying probes` · `how many probes are flying` · `which probes are in flight` |
 | **probe finders**<br>`probe_list` | Which probes cataloged one element, flying or lost. | — | No. Answers at once. | `which probes found iron` · `who found iron` · `which probe found iron` |
@@ -316,6 +317,10 @@ turn them into a command today. A test fails when one starts to work, so this li
 - `job board`: a catalog alias for list contracts that is not parsed.
 - `what jobs are available here`: a catalog example of "contracts of a system" that is not parsed.
 - `select body Earth`: a catalog example of "orbit a body" that is not parsed.
+- `when does mining finish`: no command reports when a running timer ends, so StarBot says it cannot answer.
+- `when can i afford a probe`: a timing question about the future; StarBot only answers what the game already records.
+- `when is contract 1 due`: a contract named by number is not read as a timing question; ask "when is my contract due".
+- `tell me when we arrive`: an order to wait for something, which StarBot never accepts; ask "when will we arrive".
 
 ## Suggesting an addition
 

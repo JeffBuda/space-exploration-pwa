@@ -96,6 +96,16 @@ export const suggestion = withoutIntent('SUGGESTION');
 export const negation = withoutIntent('NEGATED_COMMAND');
 export const conditional = withoutIntent('CONDITIONAL');
 
+/** A read-only probe line asked about the two probes of the `probes-flying` scenario. */
+export function probeRow(
+  make: typeof question,
+  input: string,
+  commandKind: 'probe_detail' | 'probe_list',
+  replyIncludes: string
+): RowSpec {
+  return make(input, { commandKind, outcome: 'none', scenario: 'probes-flying', replyIncludes });
+}
+
 /** Numbers each row inside its category, so an id names one row and a category. */
 export function group(
   category: string,

@@ -36,4 +36,24 @@ export const UNSUPPORTED_PHRASES: readonly UnsupportedPhrase[] = [
     scenario: 'base',
     why: 'a catalog example of "orbit a body" that is not parsed',
   },
+  {
+    input: 'when does mining finish',
+    scenario: 'landed',
+    why: 'no command reports when a running timer ends, so StarBot says it cannot answer',
+  },
+  {
+    input: 'when can i afford a probe',
+    scenario: 'market',
+    why: 'a timing question about the future; StarBot only answers what the game already records',
+  },
+  {
+    input: 'when is contract 1 due',
+    scenario: 'delivery',
+    why: 'a contract named by number is not read as a timing question; ask "when is my contract due"',
+  },
+  {
+    input: 'tell me when we arrive',
+    scenario: 'flying',
+    why: 'an order to wait for something, which StarBot never accepts; ask "when will we arrive"',
+  },
 ];

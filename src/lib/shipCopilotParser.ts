@@ -39,8 +39,9 @@ import { loanProposalFor } from './copilotLoanIntents';
 import { resolveLocatorQuestion } from './copilotLocatorParser';
 import { resolvePriceQuestion } from './copilotPriceParser';
 import { resolveProbeQuestion } from './copilotProbeParser';
+import { TIME_QUESTION_UNANSWERED } from './copilotTimeQuestion';
 import { extractCopilotEntities } from './copilotEntityExtractor';
-import { matchExactCommand } from './copilotExactCommands';
+import { matchExactLine } from './copilotExactLine';
 import { isHesitantSpeechAct, REFUSING_REASONS } from './copilotIntentClassifier';
 import { intentsForCommand } from './copilotIntentCatalog';
 import { normalizeCopilotInput } from './copilotNormalization';
@@ -280,6 +281,8 @@ function preParserProposal(
     const audit = preParserAudit(intentIdOf(pybot));
     return proposalFromResolution(clause.trim(), pybot, state, undefined, undefined, audit);
   }
+  const normalized = normalizeCopilotInput(clause);
+  if (normalized.timeQuestion) return timeQuestionProposal(clause, state);
   const onboarding = detectOnboardingCommand(clause);
   if (onboarding) return onboardingProposal(clause.trim(), onboarding, state);
   const probeQuestion = resolveProbeQuestion(clause, state);
@@ -291,7 +294,7 @@ function preParserProposal(
   const price = resolvePriceQuestion(clause, state);
   if (price) return proposalFromResolution(clause.trim(), price, state);
   const helpCommand = helpCommandForTokens(tokenize(clause));
-  const helpAct = normalizeCopilotInput(clause).speechAct;
+  const helpAct = normalized.speechAct;
   if (helpCommand !== null && (helpAct === 'COMMAND' || helpAct === 'QUESTION')) {
     return proposalFromResolution(clause.trim(), { command: helpCommand, note: null }, state);
   }
@@ -302,6 +305,18 @@ function preParserProposal(
   return null;
 }
 
+/**
+ * A timing question is answered by the probe templates or refused. No other parser reads it: the
+ * onboarding and verb finders would answer a different question from a word in the line ("when
+ * can I afford 2 probes" is not "list probes", "what do I do once I am in orbit" is not advice).
+ */
+function timeQuestionProposal(clause: string, state: GameState): ParsedCopilotProposal {
+  const probe = resolveProbeQuestion(clause, state);
+  return probe
+    ? proposalFromResolution(clause.trim(), probe, state)
+    : refusalProposal(clause.trim(), TIME_QUESTION_UNANSWERED, state);
+}
+
 export function parseCopilotCommand(
   input: string,
   state: GameState,
@@ -309,7 +324,7 @@ export function parseCopilotCommand(
 ): ParsedCopilotProposal | null {
   const titled = protectContractTitles(input);
   for (const typed of splitOnSentenceBreaks(titled)) {
-    const exact = matchExactCommand(typed);
+    const exact = matchExactLine(typed);
     if (exact?.kind === 'command') {
       const intentId = intentsForCommand(exact.command.kind).at(0)?.id ?? null;
       return proposalFromResolution(

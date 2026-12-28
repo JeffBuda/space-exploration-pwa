@@ -1,15 +1,17 @@
 /**
  * Probe questions for the Ship Co-Pilot: "Probe status", "Status of probe 2", "Where is Magellan-1?",
  * "Probe 1 catalog", "Magellan one logs", "Launch facts of Magellan-1", "What has probe 2 found?",
- * "Where has probe 2 been?", "How much fuel does probe 2 have left?". A probe is named by its explorer
- * name (`Magellan-1`, `magellan 1`, `magellan one`, `magellan dash one`, or bare `magellan` when
- * only one probe has it), by its 1-based flight number ("probe 2"), by its string id, or as "this
- * probe". This module only reads the question; `copilotProbePlanner` decides the answer. Every result
+ * "Where has probe 2 been?", "How much fuel does probe 2 have left?", and when it happened: "When was
+ * Magellan-1 launched?", "When will probe 2 arrive?", "When did Magellan-1 lose contact?". A probe
+ * is named by its explorer name (`Magellan-1`, `magellan 1`, `magellan one`, `magellan dash one`, or
+ * bare `magellan` when only one probe has it), by its 1-based flight number ("probe 2"), by its
+ * string id, or as "this probe". This module only reads the question; `copilotProbePlanner` decides the answer. Every result
  * is read-only, never a launch. A clause that is not one of these questions returns null, so the
  * ordinary parser decides ("probe recon NE" still launches). Pure.
  */
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { groupOrNull, questionText } from './copilotQuestionText';
+import { readTimeQuestion } from './copilotTimeQuestion';
 import {
   PROBE_NAME_SOURCE,
   nameMatchesKey,
@@ -49,11 +51,45 @@ const QUESTION_TEMPLATES: readonly (readonly [ProbeAspect, string])[] = [
   ['launch', '{S} launch (?:facts|details|info|time)'],
 ];
 
-const QUESTIONS: readonly { readonly aspect: ProbeAspect; readonly pattern: RegExp }[] =
-  QUESTION_TEMPLATES.map(([aspect, template]) => ({
+/**
+ * Timing questions about a probe, matched on the "when …" clause. Each order is its own template:
+ * "when was {S} launched" asks directly, "when {S} was launched" is the same question after a lead
+ * such as "do you know". A lost probe answers "status" with the time it lost contact.
+ */
+const WHEN_TEMPLATES: readonly (readonly [ProbeAspect, string])[] = [
+  ['launch', 'when (?:was|did) {S} launch(?:ed)?'],
+  ['launch', 'when {S} (?:was )?launched'],
+  [
+    'where',
+    'when (?:will|does|do|is) {S} (?:arrive|get there|(?:reach|get to) (?:the )?next (?:system|stop))',
+  ],
+  [
+    'where',
+    'when {S} (?:will |is going to )?(?:arrive|get there|reach (?:the )?next (?:system|stop))',
+  ],
+  ['status', 'when (?:was|did) {S} (?:get |go |become )?(?:lost|dark)'],
+  ['status', 'when did {S} lose contact'],
+  ['status', 'when did we lose (?:contact (?:with|to) )?{S}'],
+  ['status', 'when was contact (?:lost|broken) (?:with|to) {S}'],
+  ['status', 'when {S} (?:was lost|got lost|lost contact|went dark)'],
+];
+
+interface QuestionPattern {
+  readonly aspect: ProbeAspect;
+  readonly pattern: RegExp;
+}
+
+function compileTemplates(
+  templates: readonly (readonly [ProbeAspect, string])[]
+): readonly QuestionPattern[] {
+  return templates.map(([aspect, template]) => ({
     aspect,
     pattern: new RegExp(`^${template.replace('{S}', SUBJECT)}$`),
   }));
+}
+
+const QUESTIONS = compileTemplates(QUESTION_TEMPLATES);
+const WHEN_QUESTIONS = compileTemplates(WHEN_TEMPLATES);
 
 /** A read-only probe command: the summary, one probe's report, or a list of probes. */
 export interface ProbeQuestion {
@@ -90,13 +126,12 @@ function buildDetailCommand(
   return subject.startsWith('probe ') ? numberedOrById(subject, aspect) : null;
 }
 
-/** The probe question a clause asks, or null when the clause is not one. Pure. */
-export function resolveProbeQuestion(clause: string, state: GameState): ProbeQuestion | null {
-  const text = questionText(clause);
-  if (SUMMARY.test(text)) return { command: { kind: 'probes' }, note: null };
-  const list = resolveProbeListQuestion(text);
-  if (list) return { command: list, note: null };
-  for (const { aspect, pattern } of QUESTIONS) {
+function matchDetailQuestion(
+  patterns: readonly QuestionPattern[],
+  text: string,
+  state: GameState
+): ProbeQuestion | null {
+  for (const { aspect, pattern } of patterns) {
     const match = pattern.exec(text);
     const subject = match ? groupOrNull(match) : null;
     if (subject === null) continue;
@@ -104,4 +139,17 @@ export function resolveProbeQuestion(clause: string, state: GameState): ProbeQue
     if (command) return { command, note: null };
   }
   return null;
+}
+
+/** The probe question a clause asks, or null when the clause is not one. Pure. */
+export function resolveProbeQuestion(clause: string, state: GameState): ProbeQuestion | null {
+  const text = questionText(clause);
+  const timing = readTimeQuestion(text);
+  if (timing !== null) {
+    return timing.when === null ? null : matchDetailQuestion(WHEN_QUESTIONS, timing.when, state);
+  }
+  if (SUMMARY.test(text)) return { command: { kind: 'probes' }, note: null };
+  const list = resolveProbeListQuestion(text);
+  if (list) return { command: list, note: null };
+  return matchDetailQuestion(QUESTIONS, text, state);
 }
