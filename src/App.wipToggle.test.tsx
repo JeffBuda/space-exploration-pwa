@@ -93,12 +93,13 @@ describe('Show WIP Features toggle', () => {
   it('Game tab: WIP controls are hidden by default and follow the toggle', async () => {
     renderHub();
     const game = await openGameTabPanel('Game');
-    const wipLabels = ['View Game Guide', 'iOS Install Guide', 'Force UI Update (Preserve Save)'];
+    const wipLabels = ['View Game Guide', 'iOS Install Guide'];
     for (const label of wipLabels) {
       expect(within(game).queryByText(label)).not.toBeInTheDocument();
     }
     await within(game).findByText('Export Save');
     expect(within(game).getByText('Import Save')).toBeInTheDocument();
+    expect(within(game).getByText('Force UI Update (Preserve Save)')).toBeInTheDocument();
     expect(wipBadges()).toHaveLength(0);
 
     const flip = async () => {

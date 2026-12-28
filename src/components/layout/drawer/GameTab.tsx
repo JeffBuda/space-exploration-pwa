@@ -5,12 +5,12 @@ import { NewRunConfirm } from '@/components/game/NewRunConfirm';
 import { StatusBadge } from '@/components/elements/StatusBadge';
 import { InputControls } from '@/components/elements/InputControlsNamespace';
 import { isControlEnabled } from '@/lib/featureFlags';
+import { AppUpdateGroup } from './AppUpdateGroup';
 import { SettingsGroup } from './SettingsGroup';
 
 export interface GameTabProps {
   onViewGuide?: () => void;
   onInstallGuide?: () => void;
-  onForceUpdate?: () => void;
   /** Called with the validated save JSON when a file is chosen. */
   onExportSave?: () => void;
   onImportSave?: (saveJson: string) => void;
@@ -30,17 +30,8 @@ export interface GameTabProps {
   onTutorialEnabledChange?: (enabled: boolean) => void;
   /** Clears every "I understand this screen" mark and turns the tutorial back on. */
   onResetTutorial?: () => void;
-  /** The release version (package.json), shown at the top of the tab. */
+  /** The build's version number, shown first in the tab so a bug report can name the build. */
   appVersion?: string;
-}
-
-/** The release version, first in the tab so a bug report can name the build. */
-function VersionLabel({ version }: { readonly version: string }) {
-  return (
-    <StatusBadge tone="neutral" compact className="self-start">
-      {`Version ${version}`}
-    </StatusBadge>
-  );
 }
 
 interface HelpBarToggleProps {
@@ -104,11 +95,10 @@ function TutorialControls({
 const BUTTON_ROW = 'flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center';
 const ROW_BUTTON = 'w-full lg:w-auto';
 
-function WipGuides(props: Pick<GameTabProps, 'onViewGuide' | 'onInstallGuide' | 'onForceUpdate'>) {
+function WipGuides(props: Pick<GameTabProps, 'onViewGuide' | 'onInstallGuide'>) {
   const entries = [
     { label: 'View Game Guide', onClick: props.onViewGuide },
     { label: 'iOS Install Guide', onClick: props.onInstallGuide },
-    { label: 'Force UI Update (Preserve Save)', onClick: props.onForceUpdate },
   ];
   return (
     <SettingsGroup label="Guides & updates" cardClassName={BUTTON_ROW}>
@@ -125,7 +115,7 @@ function WipGuides(props: Pick<GameTabProps, 'onViewGuide' | 'onInstallGuide' | 
 }
 
 /**
- * Game tab — game utilities: guides, cache refresh, Export/Import Save, New Run.
+ * Game tab — game utilities: version and update check, guides, Export/Import Save, New Run.
  * Import Save reads a local JSON file client-side; nothing is sent over the
  * network. The shell validates and restores the run. Groups follow the Debug tab's
  * conventions: a caption above a bordered card.
@@ -164,7 +154,7 @@ export function GameTab(props: GameTabProps) {
 
   return (
     <div className="space-y-4 p-2">
-      {appVersion ? <VersionLabel version={appVersion} /> : null}
+      <AppUpdateGroup version={appVersion} />
       {showWipFeatures ? <WipGuides {...props} /> : null}
       <SettingsGroup label="Save data" cardClassName={BUTTON_ROW}>
         <ActionButton variant="outline" className={ROW_BUTTON} onClick={onExportSave}>

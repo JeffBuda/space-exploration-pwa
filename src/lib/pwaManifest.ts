@@ -80,7 +80,7 @@ const BUNDLE_PART_SUBPATHS: readonly string[] = ['storybook', 'pybot-ide', 'pybo
  * Sibling channels and the version switcher, deployed under the evergreen bundle's base:
  * `dev/` (main), `prod/<version>/` (release snapshots) and `versions/` (the switcher page).
  */
-const SITE_SUBPATHS: readonly string[] = ['dev', 'prod', 'versions'];
+export const SITE_SUBPATHS: readonly string[] = ['dev', 'prod', 'versions'];
 
 /**
  * Subpaths under the base that are NOT the game and must hit the network: the other parts

@@ -113,7 +113,6 @@ export function buildGameTabCallbacks(
     appVersion: APP_VERSION,
     onViewGuide: noop,
     onInstallGuide: noop,
-    onForceUpdate: noop,
     onExportSave: () => downloadSaveFile(exportSaveGame()),
     onImportSave: (json) => {
       void importSave(json);
