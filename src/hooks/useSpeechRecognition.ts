@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { appendVoiceDebugLog, quoteVoiceTranscript } from '@/lib/voiceDebugLog';
+import type { OnDeviceVoiceStatus } from './onDeviceVoiceTypes';
 import { SpeechSessionController, type SpeechRecognitionPhase } from './speechSessionController';
 import { getRecognitionConstructor } from './speechRecognitionApi';
 
@@ -43,6 +44,8 @@ export interface SpeechRecognitionControl {
   readonly toggleListening: () => void;
   /** Clears the last error (e.g. when the player switches back to voice and retries). */
   readonly clearError: () => void;
+  /** Present only when recognition runs on the device, with its download and recognizing stages. */
+  readonly onDevice?: OnDeviceVoiceStatus;
 }
 
 /**

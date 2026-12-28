@@ -19,7 +19,7 @@ import { VoiceBar } from './ChatVoiceBar';
 
 /**
  * Speech errors that leave voice unusable until the player chooses to retry:
- * no permission, no service, or no microphone. These expand the text fallback
+ * no permission, no service, no microphone, or a declined model download. These expand the text fallback
  * automatically; transient ones (`no-speech`, `network`) keep voice primary
  * and just show a note the player can retry from.
  */
@@ -28,6 +28,7 @@ const BLOCKING_SPEECH_ERRORS: ReadonlySet<string> = new Set([
   'service-not-allowed',
   'audio-capture',
   'start-failed',
+  'download-declined',
 ]);
 
 export const VOICE_UNAVAILABLE_NOTE =

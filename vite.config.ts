@@ -79,6 +79,20 @@ export default defineConfig({
         // Workbox deletes every precache whose name contains this scope, and the cache names of
         // nested scopes (dev/, prod/<version>/) do, so cleanup would empty their offline caches.
         cleanupOutdatedCaches: false,
+        // On-device voice loads its scripts from version-pinned jsDelivr URLs; keeping them lets
+        // voice start offline once the model is on the device (the model has its own cache).
+        runtimeCaching: [
+          {
+            urlPattern:
+              /^https:\/\/cdn\.jsdelivr\.net\/npm\/(?:@huggingface\/transformers|onnxruntime-web)@[^/]+\/dist\/[^/]+\.m?js$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'voice-runtime',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 8 },
+            },
+          },
+        ],
       },
       // Dev server stays service-worker free (`dev-dist` is never generated).
       devOptions: { enabled: false },

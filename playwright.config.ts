@@ -36,6 +36,7 @@ const APP_MATCH = [
   'tests/e2e/bank-loans.spec.ts',
   'tests/e2e/hack-bots.spec.ts',
   'tests/e2e/chat-keyboard.spec.ts',
+  'tests/e2e/voice-on-device.spec.ts',
   'tests/e2e/debug-log.spec.ts',
   'tests/e2e/lander-layout.spec.ts',
   'tests/e2e/probes.spec.ts',
