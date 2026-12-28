@@ -9,6 +9,7 @@ import {
   formatConsoleLine,
   getConsoleBuffer,
   installConsoleBuffer,
+  recordConsoleNote,
   subscribeConsoleBuffer,
   type ConsoleBufferInstallTarget,
   type ConsoleBufferStorage,
@@ -23,20 +24,41 @@ function makeTarget() {
     (...args: unknown[]): void => {
       (calls[level] ??= []).push(args);
     };
+  // Keyed by type, with ":capture" for the capture phase: an element's own `error` never bubbles to window.
   const listeners = new Map<string, Set<EventListener>>();
+  const listenerKey = (type: string, capture: boolean | AddEventListenerOptions | undefined) =>
+    capture === true ? `${type}:capture` : type;
   const errorTarget = {
-    addEventListener(type: string, listener: EventListener): void {
-      const set = listeners.get(type) ?? new Set<EventListener>();
+    addEventListener(
+      type: string,
+      listener: EventListener,
+      capture?: boolean | AddEventListenerOptions
+    ): void {
+      const key = listenerKey(type, capture);
+      const set = listeners.get(key) ?? new Set<EventListener>();
       set.add(listener);
-      listeners.set(type, set);
+      listeners.set(key, set);
     },
-    removeEventListener(type: string, listener: EventListener): void {
-      listeners.get(type)?.delete(listener);
+    removeEventListener(
+      type: string,
+      listener: EventListener,
+      capture?: boolean | EventListenerOptions
+    ): void {
+      listeners.get(listenerKey(type, capture))?.delete(listener);
     },
   };
   const dispatchError = (init: ErrorEventInit): void => {
-    listeners.get('error')?.forEach((listener) => {
-      listener(new ErrorEvent('error', init));
+    [...(listeners.get('error') ?? []), ...(listeners.get('error:capture') ?? [])].forEach(
+      (listener) => {
+        listener(new ErrorEvent('error', init));
+      }
+    );
+  };
+  const dispatchResourceError = (element: Element): void => {
+    const event = new Event('error');
+    Object.defineProperty(event, 'target', { value: element });
+    listeners.get('error:capture')?.forEach((listener) => {
+      listener(event);
     });
   };
   const dispatchRejection = (reason: unknown): void => {
@@ -59,7 +81,7 @@ function makeTarget() {
     errorTarget,
     now: () => 1_700_000_000_000,
   };
-  return { target, calls, dispatchError, dispatchRejection };
+  return { target, calls, dispatchError, dispatchRejection, dispatchResourceError };
 }
 
 let restore: (() => void) | null = null;
@@ -245,6 +267,91 @@ describe('console buffer store', () => {
     unsubscribe();
     fake.log('two');
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('console buffer resource failures', () => {
+  it('captures a script, stylesheet or image that failed to load, with its address', () => {
+    const { target, dispatchResourceError } = makeTarget();
+    restore = installConsoleBuffer(target);
+    const script = document.createElement('script');
+    script.setAttribute('src', '/assets/DebugLogPanel-1a2b.js');
+    const link = document.createElement('link');
+    link.setAttribute('href', '/assets/index.css');
+    dispatchResourceError(script);
+    dispatchResourceError(link);
+    dispatchResourceError(document.createElement('img'));
+    expect(getConsoleBuffer().map((entry) => [entry.level, entry.message])).toEqual([
+      ['error', 'Failed to load script /assets/DebugLogPanel-1a2b.js'],
+      ['error', 'Failed to load link /assets/index.css'],
+      ['error', 'Failed to load img'],
+    ]);
+  });
+
+  it('records an uncaught script error once, not also as a resource failure', () => {
+    const { target, dispatchError } = makeTarget();
+    restore = installConsoleBuffer(target);
+    dispatchError({ message: 'boom', filename: 'a.js', lineno: 1, colno: 1 });
+    expect(getConsoleBuffer()).toHaveLength(1);
+  });
+
+  it('sees a real element failing through window, though its error event never bubbles', () => {
+    const { target } = makeTarget();
+    restore = installConsoleBuffer({ ...target, errorTarget: window });
+    const image = document.createElement('img');
+    image.setAttribute('src', '/missing.png');
+    document.body.append(image);
+    image.dispatchEvent(new Event('error', { bubbles: false }));
+    image.remove();
+    expect(getConsoleBuffer().map((entry) => entry.message)).toEqual([
+      'Failed to load img /missing.png',
+    ]);
+  });
+
+  it('stops listening for failed loads when uninstalled', () => {
+    const { target, dispatchResourceError } = makeTarget();
+    installConsoleBuffer(target)();
+    dispatchResourceError(document.createElement('script'));
+    expect(getConsoleBuffer()).toHaveLength(0);
+  });
+});
+
+describe('console buffer format specifiers', () => {
+  it('records a printf-style call as the sentence a browser console would show', () => {
+    const { target } = makeTarget();
+    restore = installConsoleBuffer(target);
+    target.consoleLike?.error(
+      'Key %s is missing on %o (%d of %i)',
+      'id',
+      { a: 1 },
+      3,
+      4.9,
+      'extra'
+    );
+    expect(getConsoleBuffer()[0]?.message).toBe('"Key id is missing on {a: 1} (3 of 4)" "extra"');
+  });
+
+  it('keeps the first Error as stack detail when a message is formatted around it', () => {
+    const { target } = makeTarget();
+    restore = installConsoleBuffer(target);
+    target.consoleLike?.error('Failed: %s', new Error('network gone'));
+    expect(getConsoleBuffer()[0]?.message).toBe('"Failed: Error: network gone"');
+    expect(getConsoleBuffer()[0]?.detail).toContain('network gone');
+  });
+});
+
+describe('console buffer notes from the app', () => {
+  it('records a warning or error the app raises, which survives a reload like any other', () => {
+    const { storage, data } = memoryStorage();
+    const { target } = makeTarget();
+    restore = installConsoleBuffer({ ...target, storage });
+    recordConsoleNote('warn', 'Update: restarted anyway');
+    recordConsoleNote('error', 'Service worker registration failed');
+    expect(getConsoleBuffer().map((entry) => [entry.level, entry.message])).toEqual([
+      ['warn', 'Update: restarted anyway'],
+      ['error', 'Service worker registration failed'],
+    ]);
+    expect(storedRecords(data)).toHaveLength(2);
   });
 });
 

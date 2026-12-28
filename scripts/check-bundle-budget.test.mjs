@@ -65,6 +65,7 @@ describe('evaluateBudget', () => {
   });
 
   it('fails on raw size even when gzip is small', () => {
-    expect(evaluateBudget([asset('gameUi-b.js', 5, 2000)], precached).passed).toBe(false);
+    const overRawCeiling = THRESHOLDS.jsRawMax / KB + 1;
+    expect(evaluateBudget([asset('gameUi-b.js', 5, overRawCeiling)], precached).passed).toBe(false);
   });
 });

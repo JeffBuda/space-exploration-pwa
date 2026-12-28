@@ -68,6 +68,7 @@ function setup(isOnline = () => true) {
   let nowMs = 1_000;
   const container = fakeContainer();
   const reload = vi.fn();
+  const note = vi.fn();
   startServiceWorker({
     register,
     store,
@@ -76,6 +77,7 @@ function setup(isOnline = () => true) {
     isOnline,
     serviceWorker: container.serviceWorker,
     reload,
+    note,
   });
   const registration = fakeRegistration();
   const registerWith = (given: unknown) =>
@@ -85,6 +87,7 @@ function setup(isOnline = () => true) {
     updateSW,
     container,
     reload,
+    note,
     options: () => options,
     registration,
     registerWith,
@@ -163,8 +166,14 @@ describe('applyWaitingUpdate', () => {
     vi.useFakeTimers();
     const container = fakeContainer();
     const reload = vi.fn();
-    const apply = applyWaitingUpdate({ activate, serviceWorker: container.serviceWorker, reload });
-    return { container, reload, apply };
+    const note = vi.fn();
+    const apply = applyWaitingUpdate({
+      activate,
+      serviceWorker: container.serviceWorker,
+      reload,
+      note,
+    });
+    return { container, reload, note, apply };
   }
 
   it('restarts the page as soon as the new worker takes over', async () => {
@@ -175,27 +184,35 @@ describe('applyWaitingUpdate', () => {
   });
 
   it('restarts after the fallback delay when the browser never reports the takeover', async () => {
-    const { reload, apply } = setupApply();
+    const { reload, note, apply } = setupApply();
     await apply;
     vi.advanceTimersByTime(UPDATE_RELOAD_FALLBACK_MS - 1);
     expect(reload).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(reload).toHaveBeenCalledTimes(1);
+    expect(note).toHaveBeenCalledWith(
+      'warn',
+      expect.stringContaining('did not report taking over')
+    );
   });
 
-  it('restarts only once when the takeover and the fallback both fire', async () => {
-    const { container, reload, apply } = setupApply();
+  it('restarts only once, and says nothing, when the takeover comes before the fallback', async () => {
+    const { container, reload, note, apply } = setupApply();
     await apply;
     container.changeController();
     vi.advanceTimersByTime(UPDATE_RELOAD_FALLBACK_MS);
     expect(reload).toHaveBeenCalledTimes(1);
+    expect(note).not.toHaveBeenCalled();
   });
 
   it('schedules no restart when activation fails, so the prompt can be retried', async () => {
-    const { reload, apply } = setupApply(() => Promise.reject(new Error('no waiting worker')));
+    const { reload, note, apply } = setupApply(() =>
+      Promise.reject(new Error('no waiting worker'))
+    );
     await expect(apply).rejects.toThrow('no waiting worker');
     expect(vi.getTimerCount()).toBe(0);
     expect(reload).not.toHaveBeenCalled();
+    expect(note).toHaveBeenCalledWith('error', expect.stringContaining('no waiting worker'));
   });
 });
 
@@ -218,6 +235,23 @@ describe('startServiceWorker', () => {
     await vi.advanceTimersByTimeAsync(UPDATE_RELOAD_FALLBACK_MS);
     expect(reload).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
+  });
+
+  it('records a registration failure, which the service worker would otherwise swallow', () => {
+    const { options, note } = setup();
+    options().onRegisterError?.(new TypeError('SecurityError: insecure context'));
+    expect(note).toHaveBeenCalledWith(
+      'error',
+      'Service worker registration failed (TypeError: SecurityError: insecure context)'
+    );
+  });
+
+  it('records an update check that could not fetch or install the new version', async () => {
+    const { store, registerWith, note } = setup();
+    registerWith(fakeRegistration({ update: vi.fn().mockRejectedValue(new Error('x')) }));
+    await vi.waitFor(() => expect(store.getSnapshot().canCheck).toBe(true));
+    await store.checkForUpdate();
+    expect(note).toHaveBeenCalledWith('warn', expect.stringContaining('Update check failed'));
   });
 
   it('surfaces a waiting update and only reloads when the player applies it', () => {

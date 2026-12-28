@@ -8,11 +8,13 @@
  * On a phone with no desktop Web Inspector attached, the only way to see what the
  * browser/JS runtime actually said is to keep it ourselves: installing the interceptor
  * binds each original `console` method once, captures a safely serialized copy of
- * every call (plus `window` `error`/`unhandledrejection` events, stack included) into
+ * every call (plus `window` `error`/`unhandledrejection` events, stack included, and
+ * scripts, stylesheets and images that fail to load) into
  * a bounded FIFO buffer, and always calls through to the original method. A re-entrancy
  * guard keeps capture (or a listener reacting to it) from recursing into the logger.
  * Nothing here touches game state; it only observes.
  */
+import { applyFormatSpecifiers } from './consoleFormat';
 import { formatDebugTimestamp } from './debugLog';
 import { noop } from './noop';
 import { isRecord, lookup } from './records';
@@ -108,6 +110,13 @@ function describeElement(value: Element): string {
     .map((name) => `.${name}`)
     .join('');
   return `<${value.tagName.toLowerCase()}${id}${classes}>`;
+}
+
+/** The tag and address of an element that failed to load, such as `script /assets/App-1a2b.js`. */
+function describeResource(element: Element): string {
+  const address = element.getAttribute('src') ?? element.getAttribute('href');
+  const tag = element.tagName.toLowerCase();
+  return address === null ? tag : `${tag} ${address}`;
 }
 
 function errorDetail(error: Error): string {
@@ -221,7 +230,8 @@ function restorePreviousWarnings(): void {
 /** Capture one `console.*` call: args joined, Error stacks (and a fresh stack for `trace`) kept as detail. */
 function captureArgs(level: ConsoleBufferLevel, args: readonly unknown[]): void {
   const seen = new Set<object>();
-  const message = args.map((arg) => serializeValue(arg, 0, seen)).join(' ');
+  const shown = applyFormatSpecifiers(args, (value) => serializeValue(value, 0, seen));
+  const message = shown.map((arg) => serializeValue(arg, 0, seen)).join(' ');
   const firstError = args.find((arg) => arg instanceof Error);
   let detail: string | null = firstError instanceof Error ? errorDetail(firstError) : null;
   if (level === 'trace') {
@@ -244,6 +254,17 @@ function observe(record: () => void): void {
   }
 }
 
+/**
+ * Adds a line the app itself raises about something that went wrong (a failed update, a service
+ * worker that would not register). It lands in the same buffer as the browser's own console and,
+ * being a warning or error, survives the reload that often follows.
+ */
+export function recordConsoleNote(level: 'warn' | 'error', message: string): void {
+  observe(() => {
+    pushEntry(level, message, null);
+  });
+}
+
 function reasonDetail(reason: unknown): { message: string; detail: string | null } {
   if (reason instanceof Error)
     return { message: `${reason.name}: ${reason.message}`, detail: errorDetail(reason) };
@@ -253,7 +274,7 @@ function reasonDetail(reason: unknown): { message: string; detail: string | null
 /**
  * Intercepts `log/info/warn/error/debug/trace` on the given console (the real one by
  * default), always calling through to the bound originals, and records uncaught
- * `error`/`unhandledrejection` events from the given target when one is supplied
+ * `error`/`unhandledrejection` events and failed resource loads from the given target when one is supplied
  * (the app entry passes `window` and `Date.now`). Idempotent: a second install
  * returns the same restore. The returned function uninstalls (used by tests; the
  * app installs once at startup).
@@ -308,12 +329,22 @@ export function installConsoleBuffer(target: ConsoleBufferInstallTarget = {}): (
       pushEntry('unhandled', `Unhandled promise rejection: ${message}`, detail);
     });
   };
+  // A script, stylesheet or image that fails to load fires `error` on its element and never bubbles to `window`: only the capture phase sees it.
+  const onResourceError = (event: Event): void => {
+    const { target: failed } = event;
+    if (!(failed instanceof Element)) return;
+    observe(() => {
+      pushEntry('error', `Failed to load ${describeResource(failed)}`, null);
+    });
+  };
   errorTarget?.addEventListener('error', onError);
+  errorTarget?.addEventListener('error', onResourceError, true);
   errorTarget?.addEventListener('unhandledrejection', onUnhandledRejection);
 
   const restore = (): void => {
     for (const level of interceptedLevels) consoleLike[level] = lookup(originals, level) ?? noop;
     errorTarget?.removeEventListener('error', onError);
+    errorTarget?.removeEventListener('error', onResourceError, true);
     errorTarget?.removeEventListener('unhandledrejection', onUnhandledRejection);
     storage = null;
     installedRestore = null;
