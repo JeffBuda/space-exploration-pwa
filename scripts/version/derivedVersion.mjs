@@ -10,6 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { GIT_EXECUTABLE } from '../guards/shared.mjs';
 
 const VERSION = /^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$/;
 
@@ -34,7 +35,7 @@ export function formatVersion({ major, minor, patch, prerelease }) {
 }
 
 export function runGit(args, cwd) {
-  return execFileSync('git', args, {
+  return execFileSync(GIT_EXECUTABLE, args, {
     cwd,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
