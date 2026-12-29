@@ -1,4 +1,3 @@
-import { ProgressMeter } from '@/components/elements/ProgressMeter';
 import { CAPITAL_ENCOUNTER, SYSTEM } from '../constants';
 import type { CapitalEncounterConfig, CapitalEncounterSimState, Orders } from '../types';
 import { dialCap, reactorUsed, systemPercent } from './encounterView';
@@ -23,20 +22,14 @@ function missileDetail(state: State): string {
   return me.cooldown > 0 ? `reloading · ${String(me.ammo)} left` : `${String(me.ammo)} left`;
 }
 
-/** The reactor bar and its three dials: shields, beams and missiles. */
+/** The three reactor dials: shields, beams and missiles. */
 export function DialsPanel({ config, state, orders, onSet }: DialsPanelProps) {
   const me = state.ships[0];
   const used = reactorUsed(orders, config);
   const canRaise = used < REACTOR_EN;
   const health = (system: number) => `${String(systemPercent(me, system, config.player, config))}%`;
   return (
-    <div className="flex flex-col gap-1.5">
-      <ProgressMeter
-        label="Reactor"
-        valueLabel={`${String(used)} / ${String(REACTOR_EN)} EN`}
-        value={(used * 100) / REACTOR_EN}
-        tone={canRaise ? 'action' : 'caution'}
-      />
+    <div className="flex flex-col gap-1">
       <DialRow
         label="Shields"
         detail={health(SYSTEM.SHIELDS)}

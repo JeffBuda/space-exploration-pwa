@@ -22,7 +22,8 @@ const VIEW: MinigameView<
     title: 'Capital Encounter',
     stakes: stakesLine(config),
     body: introLines(config),
-    controls: 'Tap - and + on each dial, tap the enemy hull or a system to aim, then FIRE.',
+    controls:
+      'Tap - and + on each dial, tap the enemy hull or a system to aim, then FIRE. Flee charges the jump drive.',
   }),
   summarizeResult: (result, finalState, config) => summaryLines(result, finalState, config),
   configFor: (key, params) => capitalEncounterConfigFor(key, params),

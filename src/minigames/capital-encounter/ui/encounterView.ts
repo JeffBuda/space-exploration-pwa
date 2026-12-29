@@ -25,17 +25,13 @@ const { REACTOR_EN } = CAPITAL_ENCOUNTER;
 const { SHIELDS, BEAM, MISSILES, DRIVE } = SYSTEM;
 /** Order in which a repair order picks the system to mend. */
 const REPAIR_ORDER: readonly number[] = [BEAM, MISSILES, SHIELDS, DRIVE];
-const TELL_TEXT: readonly string[] = [
-  'Capacitors quiet',
-  'Capacitors: beam-heavy',
-  'Capacitors: missile-heavy',
-  'Capacitors: shield-heavy',
-];
+const TELL_CHIPS: readonly string[] = ['Quiet', 'Beam-heavy', 'Missile-heavy', 'Shield-heavy'];
 
 /** The screen's draft orders: `repair` is 1 to mend whichever system is offline. */
 export const DEFAULT_DRAFT: Orders = makeOrders({ shield: 3, beam: 4, missile: 3 });
 
-export const tellText = (tell: number): string => TELL_TEXT[tell] ?? TELL_TEXT[0];
+/** What the enemy's capacitors hint, as a short chip. */
+export const tellChip = (tell: number): string => TELL_CHIPS[tell] ?? TELL_CHIPS[0];
 
 export const percentOf = (value: number, whole: number): number =>
   whole <= 0 ? 0 : Math.max(0, Math.min(100, Math.round((value * 100) / whole)));
@@ -64,6 +60,16 @@ export const reactorUsed = (o: Orders, c: Config): number =>
   o.spool * c.spoolCost +
   (o.repair > 0 ? c.repairCost : 0);
 
+/** EN the toggles that are on take from the reactor, before the dials get any. */
+export const togglesSpent = (orders: Orders, c: Config): number =>
+  reactorUsed({ ...orders, shield: 0, beam: 0, missile: 0 }, c);
+
+/** The reading under a toggle: its cost, or why it cannot be used right now. */
+export function toggleDetail(cost: number, unavailable: string | null, fits: boolean): string {
+  if (unavailable !== null) return unavailable;
+  return fits ? `${String(cost)} EN` : 'no EN';
+}
+
 /** The most EN one dial can take: its mounts' share, or nothing when the system cannot act. */
 export const dialCap = (mounts: number, online: boolean): number =>
   online ? mounts * CAPITAL_ENCOUNTER.EN_PER_MOUNT : 0;
@@ -80,19 +86,18 @@ const namesIn = (mask: number): string =>
     .join(', ')
     .toLowerCase();
 
-/** One or two short lines on what the last turn did. */
+/** One line on what the last turn did, short enough for the ticker under the lane. */
 export function turnReport(state: State): string {
-  if (state.turn === 0) return 'Split the reactor, aim, then fire. The enemy has chosen too.';
+  if (state.turn === 0) return 'Split the reactor, aim, then FIRE.';
   const { hullLost, downed, restored, shotDown } = state.last;
+  const stopped = shotDown[0] + shotDown[1];
   const notes = [
-    downed[1] > 0 ? `Enemy ${namesIn(downed[1])} knocked out.` : '',
-    downed[0] > 0 ? `Your ${namesIn(downed[0])} knocked out.` : '',
-    restored[0] > 0 ? `Your ${namesIn(restored[0])} back online.` : '',
-    shotDown[0] + shotDown[1] > 0
-      ? `Missiles shot down: ${String(shotDown[0] + shotDown[1])}.`
-      : '',
+    downed[1] > 0 ? `Enemy ${namesIn(downed[1])} out.` : '',
+    downed[0] > 0 ? `Your ${namesIn(downed[0])} out.` : '',
+    restored[0] > 0 ? `Your ${namesIn(restored[0])} back.` : '',
+    stopped > 0 ? `${String(stopped)} ${stopped === 1 ? 'missile' : 'missiles'} shot down.` : '',
   ].filter((note) => note !== '');
-  const head = `Turn ${String(state.turn)}: you dealt ${String(hullLost[1])}, took ${String(hullLost[0])}.`;
+  const head = `Turn ${String(state.turn)}: dealt ${String(hullLost[1])}, took ${String(hullLost[0])}.`;
   return [head, ...notes].join(' ');
 }
 
