@@ -67,10 +67,11 @@ function refinements(s: State, split: Orders): readonly Orders[] {
   );
 }
 
-/** The menu entry that leaves the board best. */
+/** The menu entry that leaves the board best; the earliest wins a tie, and an empty menu holds fire. */
 function bestOf(c: Config, s: State, menu: readonly Orders[]): Orders {
   const scored = menu.map((orders) => ({ orders, value: valueOf(c, sim.step(c, s, orders)) }));
-  return scored.reduce((best, next) => (next.value > best.value ? next : best)).orders;
+  const none = { orders: makeOrders({}), value: -Infinity };
+  return scored.reduce((best, next) => (next.value > best.value ? next : best), none).orders;
 }
 
 const bestMove = (c: Config, s: State): Orders =>
