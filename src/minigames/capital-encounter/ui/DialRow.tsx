@@ -1,5 +1,6 @@
 import { ActionButton } from '@/components/elements/ActionButton';
 import { StatusBadge } from '@/components/elements/StatusBadge';
+import { cn } from '@/lib/utils';
 
 export interface DialRowProps {
   readonly label: string;
@@ -11,13 +12,18 @@ export interface DialRowProps {
   readonly onChange: (value: number) => void;
 }
 
+/** An allocation of nothing, or to a system that cannot take any, shows muted so the live ones stand out. */
+const INERT = 'border-border/40 bg-transparent text-muted-foreground/60';
+const LIVE = 'border-primary/60 text-foreground';
+
 /** One reactor dial: its name and state, then lower, the EN it holds, and raise. */
 export function DialRow({ label, detail, value, max, canRaise, onChange }: DialRowProps) {
+  const locked = max === 0;
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn('flex items-center gap-2', locked && 'opacity-60')}>
       <div className="min-w-0 flex-1">
         <p className="text-sm leading-tight font-medium">{label}</p>
-        <p className="truncate text-label text-muted-foreground">{detail}</p>
+        <p className="truncate text-label text-muted-foreground tabular-nums">{detail}</p>
       </div>
       <ActionButton
         variant="outline"
@@ -30,7 +36,10 @@ export function DialRow({ label, detail, value, max, canRaise, onChange }: DialR
       >
         -
       </ActionButton>
-      <StatusBadge tone="action" className="min-w-14 justify-center font-mono">
+      <StatusBadge
+        tone="neutral"
+        className={cn('min-w-14 justify-center font-mono tabular-nums', value > 0 ? LIVE : INERT)}
+      >
         {`${String(value)} EN`}
       </StatusBadge>
       <ActionButton

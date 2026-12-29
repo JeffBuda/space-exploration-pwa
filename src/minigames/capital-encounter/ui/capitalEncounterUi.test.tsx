@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameDispatch } from '@/engine/gameStateMachine.types';
@@ -41,7 +41,7 @@ const fire = () => screen.getByRole('button', { name: 'FIRE' });
 describe('Capital Encounter on the host', () => {
   it('shows the enemy, the turn and the reactor before the first frame', () => {
     setup();
-    expect(screen.getByText(`Turn 1 / ${String(config.turnCap)}`)).toBeInTheDocument();
+    expect(screen.getByText(`Turn 1/${String(config.turnCap)}`)).toBeInTheDocument();
     expect(screen.getByText('Reactor')).toBeInTheDocument();
     expect(fire()).toBeEnabled();
   });
@@ -70,12 +70,12 @@ describe('Capital Encounter on the host', () => {
   it('charges the toggles to the reactor before the dials', async () => {
     setup();
     const pd = screen.getByRole('button', { name: /^Point defense/ });
-    const jump = screen.getByRole('button', { name: /^Jump 0\/2/ });
+    const flee = screen.getByRole('button', { name: /^Flee 0\/2/ });
     expect(screen.getByRole('button', { name: /^Repair/ })).toBeDisabled();
     await userEvent.click(pd);
-    await userEvent.click(jump);
+    await userEvent.click(flee);
     expect(pd).toHaveAttribute('aria-pressed', 'true');
-    expect(jump).toHaveAttribute('aria-pressed', 'true');
+    expect(flee).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('10 / 10 EN')).toBeInTheDocument();
     await userEvent.click(pd);
     expect(pd).toHaveAttribute('aria-pressed', 'false');
@@ -85,8 +85,43 @@ describe('Capital Encounter on the host', () => {
     const { play } = setup();
     await userEvent.dblClick(fire());
     play(10);
-    expect(screen.getByText(/^Turn 1: you dealt/)).toBeInTheDocument();
-    expect(screen.getByText(`Turn 2 / ${String(config.turnCap)}`)).toBeInTheDocument();
+    expect(screen.getByText(/^Turn 1: dealt/)).toBeInTheDocument();
+    expect(screen.getByText(`Turn 2/${String(config.turnCap)}`)).toBeInTheDocument();
+  });
+
+  it('pins FIRE in a dock of its own, apart from the stage dock', () => {
+    setup();
+    const dock = screen.getByTestId('capital-encounter-dock');
+    expect(within(dock).getByRole('button', { name: 'FIRE' })).toBeInTheDocument();
+    expect(screen.queryByTestId('fullscreen-stage-dock')).not.toBeInTheDocument();
+  });
+
+  it('draws the aim on the lane and the missiles in flight once a salvo is away', async () => {
+    const { play } = setup();
+    expect(screen.getByRole('img', { name: /aimed at the enemy hull/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Beam/ }));
+    expect(screen.getByRole('img', { name: /aimed at the enemy beam/ })).toBeInTheDocument();
+    await userEvent.click(fire());
+    play(10);
+    expect(screen.getAllByText(/^T-1/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('img', { name: /Your missiles: \d+ landing in 1 turn/ })).toBeVisible();
+  });
+
+  it('shows the enemy threat as chips and dims a switch that cannot be used', () => {
+    setup();
+    const threat = within(screen.getByRole('group', { name: 'Threat' }));
+    expect(threat.getByText(/^(Quiet|Beam-heavy|Missile-heavy|Shield-heavy)$/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Repair/ })).toHaveTextContent('nothing to fix');
+    expect(screen.getByRole('button', { name: /^Repair/ })).toBeDisabled();
+  });
+
+  it('shows a dial at 0 EN muted and one with EN live', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Lower Missiles' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Lower Missiles' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Lower Missiles' }));
+    expect(screen.getByText('0 EN').parentElement).toHaveClass('text-muted-foreground/60');
+    expect(screen.getByText('4 EN').parentElement).toHaveClass('text-foreground');
   });
 
   it('fights to the end and submits a log that replays to a verdict', async () => {

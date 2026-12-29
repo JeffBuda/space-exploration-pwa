@@ -16,7 +16,9 @@ import {
   stakesLine,
   summaryLines,
   systemPercent,
-  tellText,
+  tellChip,
+  toggleDetail,
+  togglesSpent,
   turnReport,
 } from './encounterView';
 
@@ -39,9 +41,23 @@ const result = (won: boolean, finalMode: string, practice = false): MinigameResu
 
 describe('small readings', () => {
   it('names what the capacitors show', () => {
-    expect(tellText(0)).toBe('Capacitors quiet');
-    expect(tellText(2)).toBe('Capacitors: missile-heavy');
-    expect(tellText(9)).toBe('Capacitors quiet');
+    expect(tellChip(0)).toBe('Quiet');
+    expect(tellChip(2)).toBe('Missile-heavy');
+    expect(tellChip(3)).toBe('Shield-heavy');
+    expect(tellChip(9)).toBe('Quiet');
+  });
+
+  it('charges only the switches that are on to the reactor before the dials', () => {
+    expect(togglesSpent(makeOrders({ shield: 5, beam: 3 }), config)).toBe(0);
+    expect(togglesSpent(makeOrders({ pd: 1, spool: 1, shield: 4 }), config)).toBe(
+      config.pdCost + config.spoolCost
+    );
+  });
+
+  it('reads a switch as its cost, or the reason it cannot be used', () => {
+    expect(toggleDetail(3, null, true)).toBe('3 EN');
+    expect(toggleDetail(3, null, false)).toBe('no EN');
+    expect(toggleDetail(3, 'drive out', true)).toBe('drive out');
   });
 
   it('keeps percents between 0 and 100 and tolerates an empty whole', () => {
@@ -109,8 +125,13 @@ describe('the turn report', () => {
       },
     };
     expect(turnReport(played)).toBe(
-      'Turn 3: you dealt 90, took 40. Enemy beam knocked out. Your missiles knocked out. Your shields back online. Missiles shot down: 2.'
+      'Turn 3: dealt 90, took 40. Enemy beam out. Your missiles out. Your shields back. 2 missiles shot down.'
     );
+  });
+
+  it('counts a single shot-down missile in the singular', () => {
+    const played: State = { ...start, turn: 1, last: { ...start.last, shotDown: [1, 0] } };
+    expect(turnReport(played)).toBe('Turn 1: dealt 0, took 0. 1 missile shot down.');
   });
 });
 
