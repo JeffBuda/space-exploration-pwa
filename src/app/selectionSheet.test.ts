@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GAME_CONSTANTS } from '@/engine/constants';
 import { createInitialGameState } from '@/engine/gameStateMachine';
-import type { GameState } from '@/engine/gameStateMachine.types';
+import type { CelestialBody as EngineBody, GameState } from '@/engine/gameStateMachine.types';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import { gameReducer } from '@/game/gameReducer';
 import { scanNeighbourAndReturn } from '@/test/flyTo';
@@ -89,6 +89,7 @@ describe('buildSelectionSheet: a system', () => {
     expect(sheet?.subtitle).toBe('Star system · Discovered');
     expect(sheet?.details.kind === 'system' && sheet.details.facts.map((f) => f.label)).toEqual([
       'Status',
+      'Visited',
       'Spaceport',
       'Bodies',
     ]);
@@ -226,6 +227,96 @@ describe('buildSelectionSheet: a system', () => {
     const sheet = buildSelectionSheet(setup(base).ctx, systemSelection(target), { desktop: true });
     expect(sheet?.action).toBeUndefined();
     expect(sheet?.note).toBeUndefined();
+  });
+});
+
+const PLANET: EngineBody = {
+  id: 'zed-1',
+  systemId: 'zed',
+  parentBodyId: null,
+  kind: 'planet',
+  name: 'Zed I',
+  minableElements: ['Fe', 'Zz'],
+};
+const MOON: EngineBody = {
+  id: 'zed-1a',
+  systemId: 'zed',
+  parentBodyId: 'zed-1',
+  kind: 'moon',
+  name: 'Zed Ia',
+  minableElements: [],
+};
+
+/** A hub run whose neighbour `zed` holds a planet and its moon; `visited` and `scanned` are the player's knowledge. */
+function zedRun(known: { visited?: boolean; scanned?: readonly string[] }) {
+  const base = hubState();
+  const zed = getDirectNeighborIds('sol', base.universeEdges)[0];
+  const state: GameState = {
+    ...base,
+    universeBodies: { ...base.universeBodies, [zed]: [PLANET, MOON] },
+    visitedSystemIds: known.visited ? [...base.visitedSystemIds, zed] : base.visitedSystemIds,
+    scannedBodyIds: [...(known.scanned ?? [])],
+  };
+  const sheet = buildSelectionSheet(setup(state).ctx, systemSelection(zed));
+  if (sheet?.details.kind !== 'system') throw new Error('expected a system sheet');
+  return sheet.details;
+}
+
+const visitedFact = (details: ReturnType<typeof zedRun>) =>
+  details.facts.find((fact) => fact.label === 'Visited')?.value;
+
+describe('buildSelectionSheet: what a star says of its bodies', () => {
+  it('says No and lists no bodies for a star never visited', () => {
+    const details = zedRun({});
+    expect(visitedFact(details)).toBe('No');
+    expect(details.bodies).toBeNull();
+  });
+
+  it('says Yes for a visited star, and every body reads Not scanned until it is scanned', () => {
+    const details = zedRun({ visited: true });
+    expect(visitedFact(details)).toBe('Yes');
+    expect(details.bodies?.summary).toBe('None scanned yet');
+    expect(details.bodies?.lines.map((line) => line.elements)).toEqual([null, null]);
+  });
+
+  it('names each body with its kind, a moon after its planet', () => {
+    const lines = zedRun({ visited: true }).bodies?.lines;
+    expect(lines?.map((line) => [line.name, line.kind])).toEqual([
+      ['Zed I', 'Planet'],
+      ['Zed Ia', 'Moon of Zed I'],
+    ]);
+  });
+
+  it('lists the elements of the bodies scanned and counts them', () => {
+    const bodies = zedRun({ visited: true, scanned: ['zed-1'] }).bodies;
+    expect(bodies?.summary).toBe('1 of 2 scanned');
+    expect(bodies?.lines[0].elements?.map((element) => element.symbol)).toEqual(['Fe', 'Zz']);
+    expect(bodies?.lines[0].elements?.[1].name).toBe('Zz');
+    expect(bodies?.lines[1].elements).toBeNull();
+  });
+
+  it('reads an empty list of elements for a scanned barren body', () => {
+    const bodies = zedRun({ visited: true, scanned: ['zed-1', 'zed-1a'] }).bodies;
+    expect(bodies?.summary).toBe('2 of 2 scanned');
+    expect(bodies?.lines[1].elements).toEqual([]);
+  });
+
+  it('lists the bodies of a star a probe scanned although the ship never went', () => {
+    const details = zedRun({ scanned: ['zed-1', 'zed-1a'] });
+    expect(visitedFact(details)).toBe('No');
+    expect(details.bodies?.summary).toBe('2 of 2 scanned');
+  });
+
+  it('lists nothing for a visited star with no bodies', () => {
+    const base = hubState();
+    const target = getDirectNeighborIds('sol', base.universeEdges)[0];
+    const state = {
+      ...base,
+      universeBodies: { ...base.universeBodies, [target]: [] },
+      visitedSystemIds: [...base.visitedSystemIds, target],
+    };
+    const sheet = buildSelectionSheet(setup(state).ctx, systemSelection(target));
+    expect(sheet?.details.kind === 'system' && sheet.details.bodies).toBeNull();
   });
 });
 

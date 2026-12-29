@@ -24,6 +24,7 @@ describe('DesktopMapOverlays', () => {
         details: {
           kind: 'system',
           facts: [],
+          bodies: null,
           badges: [
             {
               kind: 'delivery',

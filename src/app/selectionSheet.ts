@@ -1,5 +1,6 @@
 import { GAME_CONSTANTS } from '@/engine/constants';
 import type { GameState } from '@/engine/gameStateMachine';
+import type { CelestialBody as EngineBody } from '@/engine/gameStateMachine.types';
 import type { StarNode } from '@/engine/mapTypes';
 import { currentDestinationId } from '@/engine/routeEngine';
 import type { HubView } from '@/app/shellTypes';
@@ -12,8 +13,10 @@ import { selectionKey, type MapSelection } from '@/lib/mapSelection';
 import type {
   SelectionActionIcon,
   SelectionActionView,
+  SelectionBodiesView,
   SelectionChip,
   SelectionDescribeOptions,
+  SelectionElements,
   SelectionSheetView,
 } from '@/lib/selectionSheetView';
 
@@ -112,6 +115,42 @@ function scanControl(ctx: SelectionSheetContext, node: StarNode): SelectionActio
   };
 }
 
+function elementsOf(symbols: readonly string[]): SelectionElements {
+  return symbols.map((symbol) => ({ symbol, name: getElementBySymbol(symbol)?.name ?? symbol }));
+}
+
+function kindLabel(kind: CelestialBody['type'], parent: { readonly name: string } | undefined) {
+  return parent ? `${BODY_KIND_WORDS[kind]} of ${parent.name}` : BODY_KIND_WORDS[kind];
+}
+
+/**
+ * The bodies of a star the ship has been to, or that a probe has scanned (a probe scans every body
+ * of the system it reaches). Anywhere else its bodies are unknown, so there is nothing to list.
+ */
+function systemBodies(state: GameState, node: StarNode): SelectionBodiesView | null {
+  const bodies = lookup(state.universeBodies, node.id) ?? [];
+  const isScanned = (body: EngineBody) => state.scannedBodyIds.includes(body.id);
+  const scannedCount = bodies.filter(isScanned).length;
+  if (bodies.length === 0 || (scannedCount === 0 && !state.visitedSystemIds.includes(node.id))) {
+    return null;
+  }
+  return {
+    summary:
+      scannedCount === 0
+        ? 'None scanned yet'
+        : `${String(scannedCount)} of ${String(bodies.length)} scanned`,
+    lines: bodies.map((body) => ({
+      id: body.id,
+      name: body.name,
+      kind: kindLabel(
+        body.kind,
+        bodies.find((candidate) => candidate.id === body.parentBodyId)
+      ),
+      elements: isScanned(body) ? elementsOf(body.minableElements) : null,
+    })),
+  };
+}
+
 function systemChips(state: GameState, node: StarNode): readonly SelectionChip[] {
   const here = isShipsOwnSystem(state, node.id);
   const chips: SelectionChip[] = [];
@@ -143,9 +182,11 @@ function systemSheet(
       kind: 'system',
       facts: [
         { label: 'Status', value: node.isDiscovered ? 'Discovered' : 'Uncharted' },
+        { label: 'Visited', value: ctx.state.visitedSystemIds.includes(node.id) ? 'Yes' : 'No' },
         { label: 'Spaceport', value: node.hasSpaceport ? 'Active Port' : 'None' },
         { label: 'Bodies', value: String(node.bodyCount) },
       ],
+      bodies: systemBodies(ctx.state, node),
       badges: ctx.badges ? (lookup(ctx.badges, node.id) ?? []) : [],
     },
   };
@@ -175,21 +216,15 @@ function bodySheet(
   const body = bodies.find((candidate) => candidate.id === selection.bodyId);
   if (!body) return null;
   const parent = bodies.find((candidate) => candidate.id === body.parentBodyId);
-  const kind = BODY_KIND_WORDS[body.type];
   return {
     key: selectionKey(selection),
     title: body.name,
-    subtitle: parent ? `${kind} of ${parent.name}` : kind,
+    subtitle: kindLabel(body.type, parent),
     chips: body.scanned ? [] : [{ label: 'Unscanned', tone: 'neutral' }],
     action: bodyAction(ctx, body),
     details: {
       kind: 'body',
-      elements: body.scanned
-        ? body.minableElements.map(({ symbol }) => ({
-            symbol,
-            name: getElementBySymbol(symbol)?.name ?? symbol,
-          }))
-        : null,
+      elements: body.scanned ? elementsOf(body.minableElements.map(({ symbol }) => symbol)) : null,
     },
   };
 }
