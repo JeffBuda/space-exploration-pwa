@@ -1,5 +1,11 @@
 import type { Observation } from '@/playkit/types';
-import { findVerb, type CommandArg, type VerbCandidate, type VerbSpec } from '../verbs/table';
+import {
+  findVerb,
+  hereParamOf,
+  type CommandArg,
+  type VerbCandidate,
+  type VerbSpec,
+} from '../verbs/table';
 import { intentFor } from './intents';
 import type { PlannedAction } from './plannedAction';
 
@@ -57,11 +63,26 @@ export function planCommand(call: CommandCall, context: PlanContext): Plan {
   if (spec === undefined) {
     return refuse(`${call.verb}() is not a known command`);
   }
+  if (isElsewhere(spec, call.args, context.observation)) {
+    return refuse(`${spec.name}() can only scan the system the ship is in: fly there first`);
+  }
   const attempts = spec.candidates.map((candidate) => attempt(spec, candidate, call.args, context));
   const planned = attempts.find(isPlanned);
   return planned === undefined
     ? refuse(refusalMessage(spec.name, attempts))
     : { ok: true, actions: planned.actions };
+}
+
+/** Whether the verb must name the ship's own system and the call names another, hidden or missing one alike. */
+function isElsewhere(
+  spec: VerbSpec,
+  args: readonly CommandArg[],
+  observation: Observation
+): boolean {
+  const hereParam = hereParamOf(spec);
+  return (
+    hereParam !== undefined && argNamed(spec, hereParam, args) !== observation.currentLocationId
+  );
 }
 
 function attempt(

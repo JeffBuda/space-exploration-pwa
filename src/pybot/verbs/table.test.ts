@@ -6,6 +6,7 @@ import {
   DEFERRED_VERBS,
   VERB_SPECS,
   findVerb,
+  hereParamOf,
   isDeferredVerb,
   isVerbName,
   verbNames,
@@ -73,6 +74,12 @@ describe('charter S3-2: every verb binds ledger intents that exist and read its 
     const declared = spec.params.map((param) => param.name);
     const used = spec.candidates.flatMap((candidate) => Object.values(candidate.fromParams));
     expect(used.filter((name) => !declared.includes(name))).toEqual([]);
+  });
+
+  it('marks chart_edge as the one verb tied to the own system of the ship, through a str parameter', () => {
+    const tied = VERB_SPECS.filter((spec) => hereParamOf(spec) !== undefined);
+    expect(tied.map((spec) => spec.name)).toEqual(['chart_edge']);
+    expect(tied[0]?.params.find((param) => param.name === hereParamOf(tied[0]))?.kind).toBe('str');
   });
 
   it.each(VERB_SPECS)('$name declares each parameter once', (spec) => {
