@@ -1,0 +1,174 @@
+{
+  "schema": "space-exploration-pwa/minigame-log/v1",
+  "exportedAt": "2026-12-08T14:32:00.000Z",
+  "build": {
+    "goldenHash": "d1cbf42e"
+  },
+  "device": {
+    "userAgent": "synthetic fixture",
+    "viewport": [390, 844],
+    "dpr": 3,
+    "standalone": false,
+    "reducedMotion": false
+  },
+  "game": {
+    "id": "CAPITAL_ENCOUNTER",
+    "name": "Capital Encounter",
+    "simRevision": 1
+  },
+  "tuning": {
+    "defaults": {
+      "turnCap": 12,
+      "ceilingMinutes": 10,
+      "enemyClass": 0,
+      "enemyTier": 1,
+      "playerHull": 1,
+      "playerBeam": 1,
+      "playerMissile": 1,
+      "playerShield": 1,
+      "playerPd": 1,
+      "beamDamagePct": 100,
+      "missileDamagePct": 100,
+      "shieldAbsorbPct": 100,
+      "missileBypassPct": 60,
+      "beamShieldPct": 160,
+      "pdPassivePct": 100,
+      "pdActivePct": 70,
+      "subsystemHpPct": 25,
+      "hullLeakPct": 25,
+      "pdCost": 2,
+      "repairCost": 3,
+      "repairHpPct": 25,
+      "spoolCost": 3,
+      "spoolTurns": 2,
+      "missileFlightTurns": 2,
+      "surrenderTurns": 2,
+      "assistThresholdPercent": 71
+    },
+    "overrides": {},
+    "tuned": false
+  },
+  "attempts": [
+    {
+      "at": "2026-12-08T14:32:00.000Z",
+      "key": "fixture::CAPITAL_ENCOUNTER::oracle::1",
+      "mode": "LIVE",
+      "params": {
+        "turnCap": 12,
+        "ceilingMinutes": 10,
+        "enemyClass": 0,
+        "enemyTier": 1,
+        "playerHull": 1,
+        "playerBeam": 1,
+        "playerMissile": 1,
+        "playerShield": 1,
+        "playerPd": 1,
+        "beamDamagePct": 100,
+        "missileDamagePct": 100,
+        "shieldAbsorbPct": 100,
+        "missileBypassPct": 60,
+        "beamShieldPct": 160,
+        "pdPassivePct": 100,
+        "pdActivePct": 70,
+        "subsystemHpPct": 25,
+        "hullLeakPct": 25,
+        "pdCost": 2,
+        "repairCost": 3,
+        "repairHpPct": 25,
+        "spoolCost": 3,
+        "spoolTurns": 2,
+        "missileFlightTurns": 2,
+        "surrenderTurns": 2,
+        "assistThresholdPercent": 71
+      },
+      "log": {
+        "steps": 361,
+        "events": [
+          {
+            "step": 0,
+            "input": [114, 0, 4, 0]
+          },
+          {
+            "step": 45,
+            "input": [594, 0, 4, 0]
+          },
+          {
+            "step": 90,
+            "input": [114, 0, 4, 1]
+          },
+          {
+            "step": 135,
+            "input": [594, 0, 4, 0]
+          },
+          {
+            "step": 180,
+            "input": [114, 0, 4, 1]
+          },
+          {
+            "step": 225,
+            "input": [594, 0, 4, 0]
+          },
+          {
+            "step": 270,
+            "input": [114, 0, 4, 1]
+          },
+          {
+            "step": 315,
+            "input": [836, 0, 4, 2]
+          },
+          {
+            "step": 360,
+            "input": [110, 0, 4, 0]
+          }
+        ]
+      },
+      "steps": 361,
+      "verdict": {
+        "won": true,
+        "finalMode": "VICTORY"
+      }
+    },
+    {
+      "at": "2026-12-08T14:32:00.000Z",
+      "key": "fixture::CAPITAL_ENCOUNTER::idle::1",
+      "mode": "LIVE",
+      "params": {
+        "turnCap": 12,
+        "ceilingMinutes": 10,
+        "enemyClass": 0,
+        "enemyTier": 1,
+        "playerHull": 1,
+        "playerBeam": 1,
+        "playerMissile": 1,
+        "playerShield": 1,
+        "playerPd": 1,
+        "beamDamagePct": 100,
+        "missileDamagePct": 100,
+        "shieldAbsorbPct": 100,
+        "missileBypassPct": 60,
+        "beamShieldPct": 160,
+        "pdPassivePct": 100,
+        "pdActivePct": 70,
+        "subsystemHpPct": 25,
+        "hullLeakPct": 25,
+        "pdCost": 2,
+        "repairCost": 3,
+        "repairHpPct": 25,
+        "spoolCost": 3,
+        "spoolTurns": 2,
+        "missileFlightTurns": 2,
+        "surrenderTurns": 2,
+        "assistThresholdPercent": 71
+      },
+      "log": {
+        "steps": 36000,
+        "events": []
+      },
+      "steps": 36000,
+      "verdict": {
+        "won": false,
+        "finalMode": "ABANDONED"
+      }
+    }
+  ]
+}

@@ -7,6 +7,11 @@ export { describeLostLanding } from '@/minigames/mining-probe-lander/ui/landerVi
 /** The screens of the games, by kind; each game's code loads when it is first opened. */
 export const MINIGAME_UIS: Readonly<Partial<Record<MinigameKind, MinigameUi>>> = {
   // BEGIN GENERATED: MINIGAME_UIS
+  CAPITAL_ENCOUNTER: lazyMinigameUi(() =>
+    import('@/minigames/capital-encounter/ui/capitalEncounterUi').then(
+      (module) => module.CAPITAL_ENCOUNTER_UI
+    )
+  ),
   CARGO_SNAG: lazyMinigameUi(() =>
     import('@/minigames/cargo-snag/ui/cargoSnagUi').then((module) => module.CARGO_SNAG_UI)
   ),

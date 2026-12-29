@@ -19,6 +19,7 @@ const kinds = Object.keys(MINIGAME_DEFS);
 
 /** Each game's own start verb from its instructions descriptor (Scanr reads `Scan`). */
 const START_LABELS: Readonly<Record<string, string>> = {
+  CAPITAL_ENCOUNTER: 'Play',
   CARGO_SNAG: 'Snag cargo',
   CORE_IGNITION: 'Start Ignition',
   MINING_PROBE_LANDER: 'Start Landing',

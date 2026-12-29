@@ -3,6 +3,7 @@
 /** Append-only: a saved run stores the value, so renaming or removing one needs a save migration. */
 // BEGIN GENERATED: MINIGAME_KINDS
 export type MinigameKind =
+  | 'CAPITAL_ENCOUNTER'
   | 'CARGO_SNAG'
   | 'CORE_IGNITION'
   | 'MINING_PROBE_LANDER'

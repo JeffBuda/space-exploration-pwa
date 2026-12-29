@@ -33,6 +33,7 @@ const MINIGAME_DESTINATIONS: Readonly<
     { readonly win: GameState['gamePhase']; readonly lose: GameState['gamePhase'] }
   >
 > = {
+  CAPITAL_ENCOUNTER: { win: 'STAR_SYSTEM_HUB', lose: 'STAR_SYSTEM_HUB' },
   CARGO_SNAG: { win: 'SPACEPORT_WELCOME', lose: 'SPACEPORT_WELCOME' },
   CORE_IGNITION: { win: 'STAR_SYSTEM_HUB', lose: 'STAR_SYSTEM_HUB' },
   MINING_PROBE_LANDER: { win: 'LANDED_MINING', lose: 'ORBITING_BODY' },
@@ -43,6 +44,7 @@ const MINIGAME_DESTINATIONS: Readonly<
 };
 
 const MINIGAME_TITLES: Readonly<Record<MinigameKind, string>> = {
+  CAPITAL_ENCOUNTER: 'Capital Encounter',
   CARGO_SNAG: 'Cargo Snag',
   CORE_IGNITION: 'Core Ignition',
   MINING_PROBE_LANDER: 'Mining Probe Lander',
