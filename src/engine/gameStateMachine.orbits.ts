@@ -15,7 +15,6 @@ import { isValidAnchoredRoute, routeAnchorId, selectNodeInEditMode } from './rou
 import { bumpMilestone } from './milestoneTracker';
 import { recordDiscovery } from './discovery';
 import { codexVictoryOutcome, enterEndGame, recordLanding } from './financials';
-import { forfeitPartialBuildProgress } from './colony';
 
 // ── Orbiting body ────────────────────────────────────────────────────────────
 
@@ -90,11 +89,7 @@ export function handleAdvanceMining(state: GameState, mined: MinedUnits): GameSt
 
 export function handleTakeOff(state: GameState): GameState {
   if (state.gamePhase !== 'LANDED_MINING') return state;
-  const next =
-    state.selectedBodyId === null
-      ? state
-      : forfeitPartialBuildProgress(state, state.selectedBodyId);
-  return { ...next, miningElement: null, miningProgressSeconds: 0, gamePhase: 'ORBITING_BODY' };
+  return { ...state, miningElement: null, miningProgressSeconds: 0, gamePhase: 'ORBITING_BODY' };
 }
 
 // ── Codex victory ────────────────────────────────────────────────────────────

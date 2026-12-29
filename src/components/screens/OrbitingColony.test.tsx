@@ -147,16 +147,16 @@ describe('the build under way', () => {
     renderColony(colonyControls({ status: establishingView({ tier: 1, finishable: true }) }));
     expect(screen.queryByRole('button', { name: /Tap to accelerate/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Finish Colony' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Finish it from Colony Status/)).toBeInTheDocument();
+    expect(screen.getByText(/Leaving orbit locks in 1%/)).toBeInTheDocument();
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
       'How mining colonies work',
       'Colony Status',
     ]);
   });
 
-  it('says how to unlock finishing until the first tier is earned', () => {
+  it('warns that leaving before the first tier loses the build', () => {
     renderColony(colonyControls({ status: build }));
-    expect(screen.getByText(/Earn 1% to finish from Colony Status/)).toBeInTheDocument();
+    expect(screen.getByText(/Leave before then and the build is lost/)).toBeInTheDocument();
   });
 });
 

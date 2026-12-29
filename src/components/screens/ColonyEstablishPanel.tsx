@@ -19,10 +19,11 @@ interface ColonyEstablishPanelProps {
 }
 
 function finishHint(build: ColonyEstablishingView): string {
-  const finish = build.finishable
-    ? 'Finish it from Colony Status to lock in your share.'
-    : `Earn ${formatWholeNumber(COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT)}% to finish from Colony Status.`;
-  return `${finish} Taking off forfeits partial progress; completed tiers are kept.`;
+  if (build.finishable) {
+    return `Leaving orbit locks in ${formatWholeNumber(build.tier)}%; progress toward the next tier is lost.`;
+  }
+  const min = formatWholeNumber(COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT);
+  return `Stay in orbit to earn ${min}%. Leave before then and the build is lost.`;
 }
 
 function BuildProgress({ build }: { build: ColonyEstablishingView }) {

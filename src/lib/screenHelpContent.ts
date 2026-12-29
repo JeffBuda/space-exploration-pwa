@@ -146,7 +146,7 @@ const ORBITING_COLONY_BUILD_HELP = screenHelpEntry(
   `A mining colony is being built here. Its profit share rises one whole percent at a time; each tier takes ${String(COLONY_CONSTANTS.TIER_BUILD_TIME_MULTIPLIER)}× as long as the last.`,
   [
     'Speed It Up: Tap to accelerate. It builds while the app is closed too.',
-    `Finish: Once you hold ${String(COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT)}%, open Colony Status to lock in your share. Taking off forfeits partial progress.`,
+    `Stay In Orbit: Leaving locks in the whole percent you hold. Under ${String(COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT)}% the build is lost.`,
     'See Proceeds: In Comms, Financials shows each finished colony’s hourly pay and total profit.',
     `Why It Matters: Hourly income buys probes and covers bills on the way to all ${CODEX_SIZE} elements.`,
   ]

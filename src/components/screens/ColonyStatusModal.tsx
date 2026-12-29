@@ -36,7 +36,7 @@ export function ColonyStatusModal({
       title={`Colony status: ${bodyName}`}
       description={
         building
-          ? 'Building a mining colony. Finish it once it has earned at least 1%.'
+          ? 'Building a mining colony. Leaving orbit, or finishing here at 1% or more, locks in the whole percent earned.'
           : 'Mining colony on this body.'
       }
       primaryActionLabel={building ? 'Finish Colony' : 'Close'}

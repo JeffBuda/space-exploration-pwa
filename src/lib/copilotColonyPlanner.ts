@@ -69,7 +69,11 @@ function colonyLine(
 function buildLine(state: GameState, bodyId: string): string {
   const view = colonyStatusView(state, bodyId);
   const tier = view.kind === 'establishing' ? view.tier : 0;
-  return `• ${bodyName(state, bodyId)}${locationOf(state, bodyId)}: building, ${tier}% so far — not finished. Orbit it and say "finish colony".`;
+  const outcome =
+    tier >= COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT
+      ? `leaving orbit locks in ${tier}%`
+      : `leave before ${COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT}% and the build is lost`;
+  return `• ${bodyName(state, bodyId)}${locationOf(state, bodyId)}: building, ${tier}% so far — not finished; ${outcome}.`;
 }
 
 /** "list colonies" / "ls colonies": every colony and build, read-only. */
@@ -104,8 +108,8 @@ function establishingStatusText(state: GameState, bodyId: string): string | null
     `Establishment in progress on ${name}: ${view.tier}% profit share earned so far (${formatWholeNumber(view.progressPct)}% to the next tier).`,
     `${formatDuration(view.secondsToNext)} to the next tier.`,
     view.finishable
-      ? `Say "finish colony" to lock in ${view.tier}%.`
-      : `Keep building — ${COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT}% is the minimum to finish.`,
+      ? `Say "finish colony", or leave orbit, to lock in ${view.tier}%.`
+      : `Keep building — ${COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT}% is the minimum to finish, and leaving orbit before then loses the build.`,
   ];
   return lines.join(' ');
 }
@@ -161,7 +165,7 @@ function planEstablishColony(
   return actionPlan(state, `Establish mining colony on ${body.name}`, [action], () => ({
     text: `Mining colony established on ${body.name}. It costs ${formatCredits(
       COLONY_CONSTANTS.ESTABLISH_COST_CR
-    )} CR upfront and builds from 0% profit share — finish at ${COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT}% or higher.`,
+    )} CR upfront and builds from 0% profit share while you stay in orbit — leaving locks in the whole percent earned, ${COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT}% at the least.`,
   }));
 }
 

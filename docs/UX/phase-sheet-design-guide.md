@@ -73,9 +73,11 @@ it takes a second tap.
   on the body as Credits every hour: 4 element units an hour at the average element price times the
   share. It builds and pays while the app is closed.
 - **Tiers.** The share rises one whole percent at a time, from 1% to 25%. Tier 1 takes 10 minutes
-  and each tier takes 2× as long as the one before. Tap to accelerate speeds the build. From 1%
-  the player may finish from Colony Status to lock in the share they have earned. Taking off
-  forfeits partial progress; completed tiers are kept.
+  and each tier takes 2× as long as the one before. Tap to accelerate speeds the build. A build
+  runs only while the ship orbits its body. The moment the ship leaves that state (back to the
+  system, a landing, a scan run), the colony is done and locks in the whole percent earned; progress
+  toward the next percent counts for nothing, and leaving before 1% loses the build. From 1% the
+  player may also finish from Colony Status to lock in the share without leaving.
 - **Victory.** The player wins by logging all 118 elements. Colony income is paid first each hour,
   so it keeps Credits above the bankruptcy line, and it pays for the probes that find elements.
 - **Where the proceeds show.** Comms, then the Financials tab, lists each finished colony

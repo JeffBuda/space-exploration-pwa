@@ -73,8 +73,9 @@ export function ColonyGuideSheet({ open, onOpenChange, tiers }: ColonyGuideSheet
           <GuideText>
             Your share builds one whole percent at a time, up to {formatWholeNumber(max)}%. Each
             tier takes {formatWholeNumber(slowdown)}× the time of the one before; tap to accelerate.
-            From {formatWholeNumber(min)}%, finish in Colony Status to lock in your share. Taking
-            off forfeits partial progress; completed tiers are kept.
+            It builds only while you stay in orbit. The moment you leave, the colony locks in at the
+            whole percent you reached, and progress toward the next percent is lost. Leave before{' '}
+            {formatWholeNumber(min)}% and the build is lost.
           </GuideText>
           <FactList facts={tierFacts(tiers)} ariaLabel="Tier schedule" />
         </GuideSection>
