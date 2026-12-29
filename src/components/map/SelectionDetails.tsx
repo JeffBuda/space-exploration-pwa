@@ -1,7 +1,8 @@
 import { FactList } from '@/components/elements/FactList';
-import { StatusBadge } from '@/components/elements/StatusBadge';
 import type { SelectionDetailsView } from '@/lib/selectionSheetView';
+import { ElementBadges } from './ElementBadges';
 import { MapBadgeLines } from './MapBadgeLines';
+import { SystemBodyList } from './SystemBodyList';
 
 type BodyDetails = Extract<SelectionDetailsView, { kind: 'body' }>;
 
@@ -10,25 +11,16 @@ function BodyElements({ elements }: { elements: BodyDetails['elements'] }) {
   if (elements === null) {
     return <p className="text-label text-muted-foreground">Scan to reveal its elements.</p>;
   }
-  return (
-    <div className="flex flex-wrap items-center gap-1 text-label text-muted-foreground">
-      <span>Resources:</span>
-      {elements.length === 0 ? <span>None detected</span> : null}
-      {elements.map(({ symbol, name }) => (
-        <StatusBadge key={symbol} tone="neutral" compact className="h-5 px-1.5" title={name}>
-          {symbol}
-        </StatusBadge>
-      ))}
-    </div>
-  );
+  return <ElementBadges elements={elements} />;
 }
 
-/** The expanded half of the selection sheet: a star's facts and what it carries, or a body's elements. */
+/** The expanded half of the selection sheet: a star's facts, bodies and what it carries, or a body's elements. */
 export function SelectionDetails({ details }: { details: SelectionDetailsView }) {
   if (details.kind === 'body') return <BodyElements elements={details.elements} />;
   return (
     <>
       <FactList facts={details.facts} />
+      <SystemBodyList bodies={details.bodies} />
       <MapBadgeLines badges={details.badges} />
     </>
   );

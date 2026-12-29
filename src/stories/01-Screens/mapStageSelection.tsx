@@ -51,9 +51,11 @@ export const describeStageSelection: DescribeSelection = (selection, options) =>
       kind: 'system',
       facts: [
         { label: 'Status', value: 'Discovered' },
+        { label: 'Visited', value: here ? 'Yes' : 'No' },
         { label: 'Spaceport', value: node.hasSpaceport ? 'Active Port' : 'None' },
         { label: 'Bodies', value: String(node.bodyCount) },
       ],
+      bodies: null,
       badges: [],
     },
   };

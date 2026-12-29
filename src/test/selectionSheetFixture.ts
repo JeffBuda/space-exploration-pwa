@@ -15,9 +15,11 @@ export function systemSheetFixture(
       kind: 'system',
       facts: [
         { label: 'Status', value: 'Discovered' },
+        { label: 'Visited', value: 'No' },
         { label: 'Spaceport', value: 'None' },
         { label: 'Bodies', value: '2' },
       ],
+      bodies: null,
       badges: [],
     },
     ...overrides,

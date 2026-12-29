@@ -26,17 +26,39 @@ export interface SelectionFact {
   readonly value: string;
 }
 
+/** The elements a scanned body can yield, by symbol and name. */
+export type SelectionElements = readonly { readonly symbol: string; readonly name: string }[];
+
+/** One body of a star as its sheet lists it: what it is and, once scanned, what it carries. */
+export interface SelectionBodyLine {
+  readonly id: string;
+  readonly name: string;
+  /** "Planet", or "Moon of Terra". */
+  readonly kind: string;
+  /** Scanned: the elements that can be mined here. Null: not scanned yet. */
+  readonly elements: SelectionElements | null;
+}
+
+/** The bodies of a star the player has been to, or that a probe has charted. */
+export interface SelectionBodiesView {
+  /** "1 of 3 scanned", or "None scanned yet". */
+  readonly summary: string;
+  readonly lines: readonly SelectionBodyLine[];
+}
+
 /** What the expanded sheet lists under the button. */
 export type SelectionDetailsView =
   | {
       readonly kind: 'system';
       readonly facts: readonly SelectionFact[];
+      /** Null while the star is unvisited and no probe has scanned it: its bodies are unknown. */
+      readonly bodies: SelectionBodiesView | null;
       readonly badges: readonly MapBadge[];
     }
   | {
       readonly kind: 'body';
       /** Scanned: the elements that can be mined here. Null: nothing is known yet. */
-      readonly elements: readonly { readonly symbol: string; readonly name: string }[] | null;
+      readonly elements: SelectionElements | null;
     };
 
 /** Everything the selection sheet shows for one target; a plain view model with no React in it. */

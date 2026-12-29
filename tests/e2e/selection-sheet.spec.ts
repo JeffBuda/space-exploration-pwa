@@ -19,6 +19,16 @@ import { panIntoView, pressStarCourseAction, zoomOutToSector } from './helpers/m
 const MIN_TOUCH_PX = 44;
 const noCourse = baseSeed({ gamePhase: 'STAR_SYSTEM_HUB' });
 
+/** The sector with `id` marked as arrived at: known, and no longer a frontier. */
+function nodesAfterVisiting(id: string) {
+  const node = UAT_UNIVERSE.universeNodes[id];
+  if (!node) throw new Error(`no generated system ${id}`);
+  return {
+    ...UAT_UNIVERSE.universeNodes,
+    [id]: { ...node, isDiscovered: true, isFrontier: false },
+  };
+}
+
 async function open(page: Page, state: unknown) {
   await seedGameRun(page, { state, lastTimestampMs: Date.now() });
   await expect(page.getByTestId('star-map-canvas')).toBeVisible();
@@ -134,6 +144,46 @@ test.describe('The selection sheet’s details and geometry', () => {
     await expect(sheet).toContainText('Scan to reveal');
     await sheet.getByRole('button', { name: `Hide details of ${SOL_BODY.name}` }).click();
     await expect(sheet).toHaveAttribute('data-detent', 'peek');
+  });
+
+  test('a star never visited says so and lists no bodies', async ({ page }) => {
+    await open(page, noCourse);
+    await zoomOutToSector(page);
+    const sheet = await tapStar(page, nodeName(N1));
+    await sheet.getByRole('button', { name: `Show details of ${nodeName(N1)}` }).click();
+    await expect(sheet.getByText('Visited')).toBeVisible();
+    await expect(sheet.getByText('No', { exact: true })).toBeVisible();
+    await expect(sheet.getByTestId('system-body-list')).toHaveCount(0);
+  });
+
+  test('a visited star lists its bodies, the scanned one with its elements and the rest unscanned', async ({
+    page,
+  }) => {
+    const bodies = UAT_UNIVERSE.universeBodies[N1] ?? [];
+    const [scanned, ...rest] = bodies;
+    if (!scanned) throw new Error('the first neighbour has no bodies');
+    await open(
+      page,
+      baseSeed({
+        gamePhase: 'STAR_SYSTEM_HUB',
+        universeNodes: nodesAfterVisiting(N1),
+        visitedSystemIds: ['sol', N1],
+        scannedBodyIds: [scanned.id],
+      })
+    );
+    await zoomOutToSector(page);
+    const sheet = await tapStar(page, nodeName(N1));
+    await sheet.getByRole('button', { name: `Show details of ${nodeName(N1)}` }).click();
+    const list = sheet.getByTestId('system-body-list');
+    await expect(sheet.getByText('Yes', { exact: true })).toBeVisible();
+    await expect(list).toContainText(`1 of ${String(bodies.length)} scanned`);
+    await expect(list.getByTestId('system-body-line')).toHaveCount(bodies.length);
+    await expect(list.getByText('Not scanned')).toHaveCount(rest.length);
+    const first = list.getByTestId('system-body-line').first();
+    await expect(first).toContainText(scanned.name);
+    for (const symbol of scanned.minableElements) {
+      await expect(first.getByText(symbol, { exact: true })).toBeVisible();
+    }
   });
 
   test('the sheet sits on the map’s bottom edge, inside the screen, with 44px controls', async ({
