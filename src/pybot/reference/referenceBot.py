@@ -6,7 +6,6 @@ from pybot.v1 import (
     acknowledge_toll,
     back_to_system,
     buy,
-    chart_edge,
     close_discovery,
     codex,
     contracts,
@@ -470,8 +469,6 @@ def navigate():
         memory["target"] = target
     hop = next_hop(target)
     if hop is None:
-        if Verb.CHART_EDGE in legal:
-            return chart_edge(target)
         memory["target"] = ""
         return None
     cost = energy_for(hop)

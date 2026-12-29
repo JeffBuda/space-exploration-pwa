@@ -22,8 +22,10 @@ For full typed signatures and docstrings, see [Typed API Reference — Ship Comm
 | `load_route()`          | `LOAD_ROUTE_SLOT`     | A saved course exists                                               |
 | `warp()`                | `ENGAGE_WARP`         | Route plotted, sufficient drive energy, warp-ready phase            |
 | `scan_system()`         | `SCAN_CURRENT_SYSTEM` | In current system, not yet scanned                                  |
-| `chart_edge(system_id)` | `CHART_FRONTIER_EDGE` | Revealed frontier neighbour edge available to chart                 |
+| `chart_edge(system_id)` | `CHART_FRONTIER_EDGE` | `system_id` is the ship's own system and it is not yet scanned      |
 | `close_discovery()`     | `ACK_DISCOVERY`       | A new-element discovery card is pending (`codex.pending_discovery`) |
+
+A system is scanned only from inside it. `chart_edge(system_id)` is `scan_system()` that names the system, so any `system_id` other than `ship.location` is rejected with `CommandRejected`. To chart a neighbour, `travel(system_id)` there first, then scan on arrival.
 
 ### Celestial Bodies, Mining & Flight
 

@@ -168,6 +168,56 @@ describe('charter S3-2: a refused command is a CommandRejected fault at its line
   });
 });
 
+describe('charter S3-2: chart_edge scans only the system the ship is in', () => {
+  const unscannedAt = (systemId: string): GameState =>
+    make({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentLocationId: systemId,
+      scannedSystemIds: [],
+    });
+  const chart = (target: string): string =>
+    `from pybot.v1 import chart_edge
+def main():
+    return chart_edge("${target}")
+`;
+
+  it('plans CHART_FRONTIER_EDGE for the system the ship is in', () => {
+    const result = runScript(chart(NODE_A), unscannedAt(NODE_A));
+    expect(result.report.outcome.status).toBe('returned');
+    expect(result.actions).toEqual([
+      { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: NODE_A } },
+    ]);
+  });
+
+  it('faults a script that charts another system, and plans no action', () => {
+    const { report, actions } = runScript(chart(NO_PORT_NODE), unscannedAt(NODE_A));
+    expect(actions).toEqual([]);
+    expect(report.outcome.status === 'raised' ? report.outcome.error : undefined).toMatchObject({
+      kind: 'CommandRejected',
+      message: 'chart_edge() can only scan the system the ship is in: fly there first',
+      span: { line: 3 },
+    });
+  });
+
+  it('lets a script ask first: is_legal_action is False for another system and True for its own', () => {
+    const ask = (target: string): string =>
+      `from pybot.v1 import chart_edge, is_legal_action, memory
+def main():
+    memory["ok"] = is_legal_action(chart_edge("${target}"))
+    return None
+`;
+    const state = unscannedAt(NODE_A);
+    expect(memoryEntry(runScript(ask(NODE_A), state).report, 'ok')).toEqual({
+      type: 'bool',
+      value: true,
+    });
+    expect(memoryEntry(runScript(ask(NO_PORT_NODE), state).report, 'ok')).toEqual({
+      type: 'bool',
+      value: false,
+    });
+  });
+});
+
 describe('charter S3-2: the legal list a script reads matches the verbs the game accepts', () => {
   const readLegal = (state: GameState): readonly string[] =>
     entryNames(

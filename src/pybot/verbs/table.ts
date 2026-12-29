@@ -114,6 +114,15 @@ export const VERB_SPECS: readonly VerbSpec[] = Object.freeze([
 /** Names Check reserves as verbs that are not yet runnable in the VM (empty once all v1 verbs are wired). */
 export const DEFERRED_VERBS: readonly string[] = Object.freeze([]);
 
+const HERE_PARAMS: readonly { readonly verb: string; readonly param: string }[] = Object.freeze([
+  { verb: 'chart_edge', param: 'system_id' },
+]);
+
+/** The `str` parameter that must name the ship's own system, for a verb that scans from inside a system only. */
+export function hereParamOf(spec: VerbSpec): string | undefined {
+  return HERE_PARAMS.find((entry) => entry.verb === spec.name)?.param;
+}
+
 export function findVerb(name: string): VerbSpec | undefined {
   return VERB_SPECS.find((spec) => spec.name === name);
 }

@@ -115,13 +115,17 @@ def buy_probe(tier: ProbeTier) -> Command:
 
 
 def chart_edge(system_id: str) -> Command:
-    """Chart a frontier hyperlane edge to a revealed neighbour system.
+    """Scan the ship's own system, naming it. A system is scanned only from inside it.
+
+    Any other `system_id` is refused with `CommandRejected`: fly there first, then
+    scan. `scan_system()` does the same without naming the system.
 
     Args:
-        system_id: Revealed frontier system identifier.
+        system_id: The system the ship is in (`ship.location`).
 
     Example:
-        return chart_edge("alpha-centauri")
+        if not system.scanned:
+            return chart_edge(ship.location)
 
     Returns:
         A command value planned as `CHART_FRONTIER_EDGE`.

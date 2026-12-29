@@ -54,6 +54,13 @@ function messageOf(result: Plan): string {
 const hub = (overrides: Partial<GameState> = {}): GameState =>
   make({ gamePhase: 'STAR_SYSTEM_HUB', ...overrides });
 
+/** A free-flight hub at `systemId` whose system has not been scanned yet. */
+const unscannedHubAt = (systemId: string): GameState =>
+  hub({
+    currentLocationId: systemId,
+    scannedSystemIds: BASE.scannedSystemIds.filter((id) => id !== systemId),
+  });
+
 const welcome = (overrides: Partial<GameState> = {}): GameState =>
   make({ gamePhase: 'SPACEPORT_WELCOME', currentLocationId: PORT_NODE, ...overrides });
 
@@ -106,6 +113,12 @@ const LEGAL: readonly LegalRow[] = [
       scannedSystemIds: BASE.scannedSystemIds.filter((id) => id !== NODE_A),
     }),
     expect: ['SCAN_CURRENT_SYSTEM'],
+  },
+  {
+    verb: 'chart_edge',
+    args: [NODE_A],
+    state: unscannedHubAt(NODE_A),
+    expect: ['CHART_FRONTIER_EDGE'],
   },
   {
     verb: 'orbit',
@@ -234,6 +247,40 @@ describe('charter S3-2: an illegal state gives a refusal that names the verb and
     expect(result.ok).toBe(false);
     expect(messageOf(result)).toMatch(
       new RegExp(`^${verb}\\(\\) (is not legal|would change nothing)`)
+    );
+  });
+});
+
+describe('charter S3-2: chart_edge scans only the system the ship is in', () => {
+  const FLY_THERE_FIRST = 'chart_edge() can only scan the system the ship is in: fly there first';
+  const neighbour = (): string => (NODE_A === 'sol' ? NO_PORT_NODE : 'sol');
+
+  it('plans CHART_FRONTIER_EDGE for the own system of the ship', () => {
+    const result = plan('chart_edge', [NODE_A], unscannedHubAt(NODE_A));
+    expect(actionsOf(result)).toEqual([
+      { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: NODE_A } },
+    ]);
+  });
+
+  it('refuses a revealed neighbour and plans no action, so the engine never sees the request', () => {
+    const state = unscannedHubAt(NODE_A);
+    expect(state.revealedNodeIds).toContain(neighbour());
+    const result = plan('chart_edge', [neighbour()], state);
+    expect(result.ok).toBe(false);
+    expect(messageOf(result)).toBe(FLY_THERE_FIRST);
+    expect(actionsOf(result)).toEqual([]);
+  });
+
+  it('gives a hidden system and a system that does not exist the same refusal', () => {
+    const state = unscannedHubAt(NODE_A);
+    expect(messageOf(plan('chart_edge', [unrevealedNode()], state))).toBe(FLY_THERE_FIRST);
+    expect(messageOf(plan('chart_edge', ['no-such-system'], state))).toBe(FLY_THERE_FIRST);
+  });
+
+  it('refuses the own system of the ship once it is scanned, as an illegal state', () => {
+    const scanned = hub({ currentLocationId: NODE_A, scannedSystemIds: [NODE_A] });
+    expect(messageOf(plan('chart_edge', [NODE_A], scanned))).toBe(
+      'chart_edge() is not legal in this state'
     );
   });
 });
