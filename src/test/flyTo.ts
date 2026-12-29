@@ -4,7 +4,7 @@ import { gameReducer } from '@/game/gameReducer';
 import { winAmbush } from './pirateHelpers';
 
 const run = (state: GameState, ...actions: readonly GameAction[]): GameState =>
-  actions.reduce(gameReducer, state);
+  actions.reduce((current, action) => gameReducer(current, action), state);
 
 /** Plot one adjacent known system, engage, and tick the hop to completion. */
 export function hopTo(state: GameState, nodeId: string): GameState {
