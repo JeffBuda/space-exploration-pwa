@@ -30,6 +30,7 @@ jobs:
       contents: read
       issues: write
     env:
+      NODE_OPTIONS: '--max-old-space-size=4096'
       FUZZ_RUNS_MULTIPLIER: ${{ inputs.multiplier || '5' }}
       RUN_SLOW_TESTS: '1'
     steps:
