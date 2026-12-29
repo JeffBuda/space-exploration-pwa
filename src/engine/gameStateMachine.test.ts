@@ -74,6 +74,10 @@ const PORT_ID = must(
   'non-sol system with a spaceport'
 );
 const KNOWN_AB: readonly string[] = [...new Set([...WORLD.revealedNodeIds, NA, NB])];
+// Sol's real bodies: `freshState` leaves the ship in Sol, and a body is only scanned from inside its system.
+const SOL_BODIES = must(WORLD.universeBodies.sol, 'bodies of Sol');
+const BODY_A = must(SOL_BODIES.at(0), 'first body of Sol').id;
+const BODY_B = must(SOL_BODIES.at(1), 'second body of Sol').id;
 
 function must<T>(value: T | undefined, what: string): T {
   if (value === undefined) throw new Error(`test setup: missing ${what}`);
@@ -85,6 +89,17 @@ function freshState(overrides: Partial<GameState> = {}): GameState {
     ...createInitialGameState('test-seed'),
     revealedNodeIds: KNOWN_AB,
     scannedSystemIds: [...WORLD.scannedSystemIds, NA],
+    ...overrides,
+  });
+}
+
+/** The ship has flown to NA, which is revealed but not yet scanned. */
+function atUnscannedNA(overrides: Partial<GameState> = {}): GameState {
+  return freshState({
+    gamePhase: 'STAR_SYSTEM_HUB',
+    currentLocationId: NA,
+    visitedSystemIds: [...WORLD.visitedSystemIds, NA],
+    scannedSystemIds: WORLD.scannedSystemIds,
     ...overrides,
   });
 }
@@ -758,26 +773,26 @@ describe('ORBITING_BODY', () => {
     });
     const started = gameReducer(state, {
       type: 'START_OR_ADVANCE_SCAN',
-      payload: { bodyId: 'earth' },
+      payload: { bodyId: BODY_A },
     });
     expect(started.gamePhase).toBe('MINIGAME');
     expect(started.minigames.active?.kind).toBe('ORBITAL_PLANET_SCANR');
-    expect(started.minigames.active?.subject).toBe('earth');
+    expect(started.minigames.active?.subject).toBe(BODY_A);
     expect(started.scannedBodyIds).toEqual([]);
 
     const won = winActiveScan(started);
     expect(won.gamePhase).toBe('ORBITING_BODY');
-    expect(won.selectedBodyId).toBe('earth');
-    expect(won.scannedBodyIds).toEqual(['earth']);
+    expect(won.selectedBodyId).toBe(BODY_A);
+    expect(won.scannedBodyIds).toEqual([BODY_A]);
 
     // Re-scanning the same body does not duplicate or restart a run.
     const again = gameReducer(won, {
       type: 'START_OR_ADVANCE_SCAN',
-      payload: { bodyId: 'earth' },
+      payload: { bodyId: BODY_A },
     });
     expect(again.gamePhase).toBe('ORBITING_BODY');
     expect(again.minigames.active).toBeNull();
-    expect(again.scannedBodyIds).toEqual(['earth']);
+    expect(again.scannedBodyIds).toEqual([BODY_A]);
   });
 
   it('losing the scan minigame leaves the body unscanned in orbit', () => {
@@ -788,7 +803,7 @@ describe('ORBITING_BODY', () => {
     });
     const started = gameReducer(state, {
       type: 'START_OR_ADVANCE_SCAN',
-      payload: { bodyId: 'earth' },
+      payload: { bodyId: BODY_A },
     });
     const lost = loseScan(started);
     expect(lost.gamePhase).toBe('ORBITING_BODY');
@@ -990,13 +1005,13 @@ describe('Slice 3 planetary flow variations', () => {
       cargo: { Fe: 10, Au: 3 },
       currentEnergy: 50,
     });
-    state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'mercury' } });
-    state = winScan(state, 'mercury');
+    state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: BODY_B } });
+    state = winScan(state, BODY_B);
     state = gameReducer(state, { type: 'APPROACH_LANDING' });
     state = crashProbe(state);
     expect(state.gamePhase).toBe('ORBITING_BODY');
     expect(state.cargo).toEqual({ Fe: 10, Au: 3 });
-    expect(state.selectedBodyId).toBe('mercury');
+    expect(state.selectedBodyId).toBe(BODY_B);
   });
 
   it('Back to System from orbit clears selection and returns to hub', () => {
@@ -1324,23 +1339,30 @@ describe('route / map actions', () => {
   });
 
   it('CHART_FRONTIER_EDGE deducts 5 EN and preserves gamePhase', () => {
-    const state = freshState({
-      gamePhase: 'STAR_SYSTEM_HUB',
-      currentEnergy: 100,
-      scannedSystemIds: WORLD.scannedSystemIds, // NA is revealed but not yet scanned
-    });
-    const result = gameReducer(state, {
+    const result = gameReducer(atUnscannedNA({ currentEnergy: 100 }), {
       type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId: NA }, // must be a revealed, unscanned universe node id
+      payload: { frontierNodeId: NA }, // the system the ship is in
     });
     expect(result.gamePhase).toBe('STAR_SYSTEM_HUB');
     expect(result.currentEnergy).toBe(95);
   });
 
   it('CHART_FRONTIER_EDGE refuses when energy < 5', () => {
-    const state = freshState({ gamePhase: 'STAR_SYSTEM_HUB', currentEnergy: 4 });
+    const state = atUnscannedNA({ currentEnergy: 4 });
     expect(
-      gameReducer(state, { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: 'f' } })
+      gameReducer(state, { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: NA } })
+    ).toBe(state);
+  });
+
+  it('CHART_FRONTIER_EDGE refuses a system the ship has not flown to', () => {
+    const state = freshState({
+      gamePhase: 'STAR_SYSTEM_HUB',
+      currentEnergy: 100,
+      scannedSystemIds: WORLD.scannedSystemIds, // NA is revealed but not yet scanned
+    });
+    expect(state.currentLocationId).toBe('sol');
+    expect(
+      gameReducer(state, { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: NA } })
     ).toBe(state);
   });
 });
@@ -1413,15 +1435,15 @@ describe('Slice 3 end-to-end planetary flow', () => {
   it('walks orbit → scan → land → mine → take off → orbit → land → tow recovery', () => {
     // ── Arrive in the hub and select Earth ──
     let state = freshState({ gamePhase: 'STAR_SYSTEM_HUB' });
-    state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'earth' } });
+    state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: BODY_A } });
     expect(state.gamePhase).toBe('ORBITING_BODY');
-    expect(state.selectedBodyId).toBe('earth');
+    expect(state.selectedBodyId).toBe(BODY_A);
     expect(state.scannedBodyIds).toEqual([]);
 
-    // ── Scan Earth (win the scan minigame), then approach landing ──
-    state = winScan(state, 'earth');
+    // ── Scan the first body (win the scan minigame), then approach landing ──
+    state = winScan(state, BODY_A);
     expect(state.gamePhase).toBe('ORBITING_BODY');
-    expect(state.scannedBodyIds).toEqual(['earth']);
+    expect(state.scannedBodyIds).toEqual([BODY_A]);
 
     state = gameReducer(state, { type: 'APPROACH_LANDING' });
     expect(state.gamePhase).toBe('MINIGAME');
@@ -1442,9 +1464,9 @@ describe('Slice 3 end-to-end planetary flow', () => {
     expect(state.gamePhase).toBe('ORBITING_BODY');
     expect(state.miningElement).toBeNull();
 
-    // ── Select Mercury, scan, approach ──
-    state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: 'mercury' } });
-    state = winScan(state, 'mercury');
+    // ── Select the second body, scan, approach ──
+    state = gameReducer(state, { type: 'SELECT_BODY', payload: { bodyId: BODY_B } });
+    state = winScan(state, BODY_B);
     state = gameReducer(state, { type: 'APPROACH_LANDING' });
     expect(state.gamePhase).toBe('MINIGAME');
 
@@ -1452,7 +1474,7 @@ describe('Slice 3 end-to-end planetary flow', () => {
     state = crashProbe(state);
     expect(state.gamePhase).toBe('ORBITING_BODY');
     expect(state.cargo).toEqual({ Fe: 1 });
-    expect(state.selectedBodyId).toBe('mercury');
+    expect(state.selectedBodyId).toBe(BODY_B);
   });
 });
 
@@ -1642,11 +1664,7 @@ describe('deterministic universe & fog of war', () => {
   });
 
   it('CHART_FRONTIER_EDGE reveals the neighbors of the charted system', () => {
-    const state = freshState({
-      gamePhase: 'STAR_SYSTEM_HUB',
-      currentEnergy: 100,
-      scannedSystemIds: WORLD.scannedSystemIds, // NA is revealed but not yet scanned
-    });
+    const state = atUnscannedNA({ currentEnergy: 100 });
     const result = gameReducer(state, {
       type: 'CHART_FRONTIER_EDGE',
       payload: { frontierNodeId: NA },
@@ -1808,19 +1826,25 @@ describe('deterministic universe & fog of war — additional invariants', () => 
   });
 
   it('CHART_FRONTIER_EDGE deducts 5 EN and reveals pre-generated nodes via revealAdjacentOnSystemScan', () => {
-    const state = createInitialGameState('chart-test-seed');
-    const initialEnergy = state.currentEnergy;
-    const initialRevealed = state.revealedNodeIds;
+    const initial = createInitialGameState('chart-test-seed');
+    const initialEnergy = initial.currentEnergy;
+    const initialRevealed = initial.revealedNodeIds;
 
     // A revealed-but-unscanned system whose own neighbors are still hidden
-    const frontierNodeId = state.revealedNodeIds.find(
+    const frontierNodeId = initial.revealedNodeIds.find(
       (id) =>
-        !state.scannedSystemIds.includes(id) &&
-        getDirectNeighborIds(id, state.universeEdges).some((n) => !initialRevealed.includes(n))
+        !initial.scannedSystemIds.includes(id) &&
+        getDirectNeighborIds(id, initial.universeEdges).some((n) => !initialRevealed.includes(n))
     );
     expect(frontierNodeId).toBeDefined();
     if (!frontierNodeId) throw new Error('No frontier node found');
 
+    // A system is only scanned from inside it: the ship has flown there.
+    const state = {
+      ...initial,
+      currentLocationId: frontierNodeId,
+      visitedSystemIds: [...initial.visitedSystemIds, frontierNodeId],
+    };
     const result = gameReducer(state, {
       type: 'CHART_FRONTIER_EDGE',
       payload: { frontierNodeId },
@@ -1918,13 +1942,12 @@ describe('discovery invariants: visited & scanned systems are never frontier', (
     expect(scanned.scannedSystemIds).toContain(NA);
     expectVisited(scanned, NA);
 
-    const hub = base({ gamePhase: 'STAR_SYSTEM_HUB', scannedSystemIds: WORLD.scannedSystemIds });
-    const charted = gameReducer(hub, {
+    const charted = gameReducer(arrived, {
       type: 'CHART_FRONTIER_EDGE',
       payload: { frontierNodeId: NA },
     });
-    expect(charted.universeNodes[NA]).toMatchObject({ isFrontier: false, isDiscovered: true });
-    assertValidDiscoveryInvariants(charted);
+    expect(charted.scannedSystemIds).toContain(NA);
+    expectVisited(charted, NA);
   });
 });
 

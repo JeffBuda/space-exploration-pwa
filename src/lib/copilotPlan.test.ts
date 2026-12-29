@@ -34,11 +34,11 @@ describe('proposing a plan', () => {
     const step = send(EMPTY_COPILOT_SESSION, 'What is our next best course of action?', state);
     expect(lastText(step.session)).toBe(
       'Here is a 3-step plan, about 60 seconds of ship time:\n' +
-        '1. Mine Iron (Fe).\n2. Mine Carbon (C).\n3. Scan Tesla.\nProceed?'
+        '1. Mine Iron (Fe).\n2. Mine Carbon (C).\n3. Scan Luna.\nProceed?'
     );
     expect(step.actions).toEqual([]);
     expect(step.effect).toBeNull();
-    expect(step.session.pending?.summary).toBe('plan: mine iron (fe), mine carbon (c), scan tesla');
+    expect(step.session.pending?.summary).toBe('plan: mine iron (fe), mine carbon (c), scan luna');
   });
 
   it('answers every way of asking for the next move with the same plan', () => {
@@ -99,9 +99,11 @@ describe('answering a plan', () => {
     const step = send(proposed().session, 'yes', state);
     const after = applyActions(state, step.actions);
     expect(after.discoveredElementIds).toHaveLength(2);
-    expect(after.scannedSystemIds).toContain('tesla');
+    // Luna is a body of the ship's own system. A plan never scans a system the ship is not in.
+    expect(after.scannedBodyIds).toContain('sol-luna');
+    expect(after.scannedSystemIds).toEqual(state.scannedSystemIds);
     expect(lastText(step.session)).toBe(
-      'Done.\n1. Mined Iron (Fe).\n2. Mined Carbon (C).\n3. Scanned Tesla.\n' +
+      'Done.\n1. Mined Iron (Fe).\n2. Mined Carbon (C).\n3. Scanned Luna.\n' +
         'Codex: 2 of 118 elements. About 60 seconds of ship time passed.'
     );
     expect(step.session.pending).toBeNull();
@@ -137,14 +139,15 @@ describe('answering a plan', () => {
       miningElement: 'Fe',
     });
     const plan = send(EMPTY_COPILOT_SESSION, 'what should I do next', mining);
-    expect(pendingPlanSteps(plan.session).at(-1)).toBe('scan frontier Tesla');
-    const drained = { ...mining, currentEnergy: 0 };
-    const step = send(plan.session, 'yes', drained);
+    expect(pendingPlanSteps(plan.session)).toContain('scan');
+    // Luna gets scanned while the plan waits: its scan step is now stale.
+    const lunaScanned = { ...mining, scannedBodyIds: ['sol-earth', 'sol-luna'] };
+    const step = send(plan.session, 'yes', lunaScanned);
     const text = lastText(step.session);
     expect(text).toContain('Stopped early.');
     expect(text).toContain('1. Mined Iron (Fe).');
     expect(text).toContain('Ask "what should I do next" for a fresh plan.');
-    expect(applyActions(drained, step.actions).discoveredElementIds).toHaveLength(2);
+    expect(applyActions(lunaScanned, step.actions).discoveredElementIds).toHaveLength(2);
   });
 });
 

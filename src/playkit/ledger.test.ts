@@ -326,11 +326,26 @@ describe('plans use observed facts, not caller numbers', () => {
     ]);
     expect(plot.plan(baseObservation(), { nodeId: 'hidden' })).toEqual([]);
     expect(intentOf('TAP_ROUTE_NODE').plan(baseObservation(), { nodeId: 'hidden' })).toEqual([]);
+  });
+
+  it('a system scan plans only the system the ship is in, and only when it can be paid for', () => {
     const chart = intentOf('CHART_FRONTIER_EDGE');
-    expect(chart.plan(baseObservation(), { frontierNodeId: 'alpha' })).toEqual([
-      { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: 'alpha' } },
-    ]);
+    const scanHere = [{ type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: 'sol' } }];
+    expect(chart.plan(baseObservation(), { frontierNodeId: 'sol' })).toEqual(scanHere);
+    expect(chart.plan(baseObservation(), { frontierNodeId: 'alpha' })).toEqual([]);
     expect(chart.plan(baseObservation(), { frontierNodeId: 'hidden' })).toEqual([]);
+    expect(chart.legal(baseObservation())).toBe(true);
+    expect(chart.legal(baseObservation({ scannedSystemIds: ['sol'] }))).toBe(false);
+    expect(chart.legal(baseObservation({ currentEnergy: 4 }))).toBe(false);
+  });
+
+  it('a body scan plans only a body of the ship’s own system', () => {
+    const scan = intentOf('START_OR_ADVANCE_SCAN');
+    const obs = baseObservation({ bodies: [KEPLER] });
+    expect(scan.plan(obs, { bodyId: KEPLER.id })).toEqual([
+      { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: KEPLER.id } },
+    ]);
+    expect(scan.plan(obs, { bodyId: 'alpha:p0' })).toEqual([]);
   });
 
   it('route save and load act on the one saved course', () => {

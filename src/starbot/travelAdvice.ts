@@ -22,7 +22,6 @@ export interface AdviceScene {
   readonly selectedBodyId: string | null;
   readonly miningSymbol: string | null;
   readonly systemScanned: boolean;
-  readonly frontierName: string | null;
   readonly scanAffordable: boolean;
   readonly extractionSeconds: number | null;
 }

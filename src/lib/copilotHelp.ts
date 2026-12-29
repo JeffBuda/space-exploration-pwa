@@ -330,13 +330,14 @@ const SCAN_PHASES: ReadonlySet<GameState['gamePhase']> = new Set([
 
 /**
  * The scan phrase worth suggesting first, when one applies: scan the unscanned system
- * you are on, else the frontier system on your chart. Null where neither applies.
+ * you are on, else set course for the frontier system on your chart (a system is only
+ * scanned from inside it). Null where neither applies.
  */
 function scanSuggestion(state: GameState): string | null {
   if (!SCAN_PHASES.has(state.gamePhase)) return null;
   if (!state.scannedSystemIds.includes(state.currentLocationId)) return 'scan';
   const frontier = frontierCandidateIds(state).at(0);
-  return frontier === undefined ? null : `scan frontier ${systemNameOf(state, frontier)}`;
+  return frontier === undefined ? null : `select ${systemNameOf(state, frontier)}`;
 }
 
 /**

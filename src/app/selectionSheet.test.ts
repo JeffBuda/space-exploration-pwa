@@ -4,6 +4,7 @@ import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
 import { gameReducer } from '@/game/gameReducer';
+import { scanNeighbourAndReturn } from '@/test/flyTo';
 import type { CelestialBody } from '@/lib/game';
 import { buildKnownMapView } from '@/lib/knownMap';
 import type { MapBadges } from '@/lib/mapBadges';
@@ -58,10 +59,7 @@ function setup(state: GameState, overrides: Partial<SelectionSheetContext> = {})
 function chartedTwoStops() {
   const base = hubState();
   const first = getDirectNeighborIds('sol', base.universeEdges)[0];
-  const scanned = gameReducer(base, {
-    type: 'CHART_FRONTIER_EDGE',
-    payload: { frontierNodeId: first },
-  });
+  const scanned = scanNeighbourAndReturn(base, first);
   const second = getDirectNeighborIds(first, base.universeEdges).find((id) => id !== 'sol') ?? '';
   const plotted = [first, second].reduce(
     (state, id) => gameReducer(state, { type: 'PLOT_ROUTE_NODE', payload: { nodeId: id } }),

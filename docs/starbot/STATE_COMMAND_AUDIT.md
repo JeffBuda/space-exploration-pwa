@@ -88,7 +88,8 @@ Engine actions are the only write path (`GameAction` in
 
 Phase-preserving: `PLOT_ROUTE_NODE`, `TAP_ROUTE_NODE`, `CLEAR_ROUTE`,
 `SAVE_ROUTE_SLOT`, `LOAD_ROUTE_SLOT`, `SCAN_CURRENT_SYSTEM` (needs energy, not
-mid-hop-after-arrival), `CHART_FRONTIER_EDGE`, `LAUNCH_PROBE`, `BUY_PROBE`
+mid-hop-after-arrival), `CHART_FRONTIER_EDGE` (only for the system the ship is
+in: a system is scanned from inside it), `LAUNCH_PROBE`, `BUY_PROBE`
 (market-priced), dismissals, toggles.
 
 ### SPACEPORT_WELCOME
@@ -228,7 +229,7 @@ Phrases are the canonical ones from `docs/starbot/COMMANDS.md`.
 | HUB plot/clear/save route (stay)                               | `select <system>`, `deselect`/`undo`, `clear route`, `save route` ✓                                             |
 | HUB load saved course (stay)                                   | `load route` ✓ (fixed, §4); also auto-loads on arrival                                                          |
 | HUB scan system (stay)                                         | `scan` ✓                                                                                                        |
-| HUB chart frontier edge (stay)                                 | `scan frontier` ✓ (direct command; see §5)                                                                      |
+| HUB chart a frontier system                                    | `scan` once the ship is there; `scan frontier` only says how to fly there (see §5)                              |
 | HUB/WELCOME launch probe, buy probe (stay)                     | `probe <tier> <direction>`, `buy <n> <tier> probes` ✓                                                           |
 | any → END_GAME bankruptcy (bills/fees)                         | clock-driven, no command needed ✓                                                                               |
 | END_GAME victory → HUB (`CONTINUE_ENDLESS_MODE`)               | `continue endless` ✓ (fixed, §4)                                                                                |
@@ -278,7 +279,7 @@ Phrases are the canonical ones from `docs/starbot/COMMANDS.md`.
 | Gap                                                                                                                                                                                                 | Severity  | Why deferred / why it does not strand                                                                                                                                                           |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dismiss discovery card (`ACK_DISCOVERY`), retired-probe notice (`DISMISS_PROBE_NOTICE`), expired-contract notices (`DISMISS_EXPIRED_CONTRACT_NOTICE`), financial alerts (`DISMISS_FINANCIAL_ALERT`) | low       | Notices are non-modal overlays; no phase transition depends on them and play continues around them. Playkit intents exist for the autopilot. Follow-up: same whole-line pattern as G1/G3.       |
-| `CHART_FRONTIER_EDGE` (scan a non-current frontier system from the map)                                                                                                                             | closed    | Direct command exists: `scan frontier` (`docs/starbot/COMMANDS.md`), and it runs without confirmation (`scan_frontier` in `DIRECT_CHANGE_KINDS`). Row retained so the closed gap stays visible. |
+| `CHART_FRONTIER_EDGE` (scan a non-current frontier system from the map)                                                                                                                             | removed   | By design the ship scans only where it is: the engine refuses a scan of another system, so there is no remote scan to expose. `scan frontier` names the frontier systems and how to fly to one. |
 | `TAP_ROUTE_NODE` (map edit-mode taps)                                                                                                                                                               | none      | Semantically covered by `select`/`deselect`/`undo`/`clear route`, which plan the same route states.                                                                                             |
 | `TIME_SKIP_CLICK` (⚡ button)                                                                                                                                                                       | none      | Chat uses `wait` (`TICK`), which the planner previews through the same reducer paths (transit arrival, mining cycles, ambush).                                                                  |
 | `MINIGAME_SUBMIT` (playing a minigame by chat)                                                                                                                                                      | by design | Playing is the on-screen game; `roll` (d100) + `acknowledge result` is the supported chat-only path out of every minigame, win or lose.                                                         |

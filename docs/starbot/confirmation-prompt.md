@@ -7,7 +7,7 @@ StarBot asks "Proceed?" only before a bigger order. Everything else runs at once
 - Every read: status, where, cargo, energy, codex, goals, help, probes, "tell me about X", "what's here" and the rest. A read that saves a file (`download transcript`) also runs at once.
 - `mine <element>`.
 - Route planning: `select <system>`, `deselect` and `undo` (they undo each other).
-- Flight steps that cost nothing and can be repeated: `scan`, `scan frontier`, `orbit <body>`, `wait`, `roll`.
+- Flight steps that cost nothing and can be repeated: `scan`, `orbit <body>`, `wait`, `roll`.
 - Docking: `port`, `market`, `undock`.
 - `complete contract`, acknowledging a minigame result, and `clear chat`.
 

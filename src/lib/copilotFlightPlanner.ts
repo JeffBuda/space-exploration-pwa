@@ -107,73 +107,46 @@ function planScan(state: GameState): CopilotPlan {
   );
 }
 
-/**
- * Scan a frontier system (not the one you are in): charting it reveals its adjacent
- * systems. With no name, the one frontier on the chart is charted, several are listed
- * for the player to name, and none means there is nothing to chart.
- */
-function planScanFrontier(state: GameState, systemId: string | undefined): CopilotPlan {
-  const cost = DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST;
-  const intent = 'Scan a frontier system';
-  if (!SYSTEM_SCAN_PHASES.has(state.gamePhase)) {
-    return blockedPlan(
-      intent,
-      wrongScreen(state, 'Charting a frontier works from a star system or a spaceport.')
-    );
-  }
+const FLY_THEN_SCAN = 'A system can only be scanned from inside it.';
+
+function flyThenScan(state: GameState, systemId: string): string {
+  const name = systemNameOf(state, systemId);
+  return `${FLY_THEN_SCAN} Say "select ${name}" and "warp" to fly there, then say "scan".`;
+}
+
+function frontierScanGuidance(state: GameState, systemId: string | undefined): string {
   const candidates = frontierCandidateIds(state);
-  let targetId: string | undefined;
   if (systemId !== undefined) {
     if (!state.revealedNodeIds.includes(systemId)) {
-      return blockedPlan(
-        intent,
-        'That system is not on your chart yet, so there is no frontier to scan there. Say "chart" to see the systems you know.'
-      );
+      return 'That system is not on your chart yet, so there is no frontier to scan there. Say "chart" to see the systems you know.';
     }
-    if (!candidates.includes(systemId)) {
-      const name = systemNameOf(state, systemId);
-      const here = systemId === state.currentLocationId ? ' Say "scan" to scan this system.' : '';
-      return blockedPlan(intent, `${name} is not an unscanned frontier system.${here}`);
+    const name = systemNameOf(state, systemId);
+    if (systemId === state.currentLocationId) {
+      return state.scannedSystemIds.includes(systemId)
+        ? `${name} is already scanned.`
+        : `You are in ${name}. Say "scan" to scan it.`;
     }
-    targetId = systemId;
-  } else if (candidates.length === 1) {
-    targetId = candidates[0];
-  } else if (candidates.length === 0) {
-    const scanCurrent = state.scannedSystemIds.includes(state.currentLocationId)
-      ? ''
-      : ` Say "scan" to scan ${systemNameOf(state, state.currentLocationId)} and reveal its neighbours.`;
-    return blockedPlan(
-      intent,
-      `No unscanned frontier system is on your chart right now.${scanCurrent} Say "chart" to see nearby systems.`
-    );
-  } else {
+    return candidates.includes(systemId)
+      ? flyThenScan(state, systemId)
+      : `${name} is not an unscanned frontier system.`;
+  }
+  if (candidates.length === 1) return flyThenScan(state, candidates[0]);
+  if (candidates.length > 1) {
     const names = candidates.map((id) => systemNameOf(state, id)).join(', ');
-    return blockedPlan(
-      intent,
-      `Frontier systems on your chart: ${names}. Say "scan frontier <system>" to chart one.`
-    );
+    return `Frontier systems on your chart: ${names}. ${FLY_THEN_SCAN} Say "select <system>" and "warp" to fly to one, then say "scan".`;
   }
-  const name = systemNameOf(state, targetId);
-  if (state.currentEnergy < cost) {
-    return blockedPlan(
-      intent,
-      `Scanning frontier ${name} costs ${formatWholeNumber(cost)} EN but you have ${formatWholeNumber(state.currentEnergy)} EN.`
-    );
-  }
-  const summary = `Scan frontier ${name} (${formatWholeNumber(cost)} EN) to chart its lanes`;
-  return actionPlan(
-    state,
-    summary,
-    [{ type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: targetId } }],
-    (next) => {
-      const fresh = next.revealedNodeIds.filter((id) => !state.revealedNodeIds.includes(id));
-      const charted =
-        fresh.length === 0
-          ? 'No new systems beyond it.'
-          : `Newly charted: ${fresh.map((id) => systemNameOf(next, id)).join(', ')}.`;
-      return { text: `${name} scanned. ${charted}` };
-    }
-  );
+  const scanCurrent = state.scannedSystemIds.includes(state.currentLocationId)
+    ? ''
+    : ` Say "scan" to scan ${systemNameOf(state, state.currentLocationId)} and reveal its neighbours.`;
+  return `No unscanned frontier system is on your chart right now.${scanCurrent} Say "chart" to see nearby systems.`;
+}
+
+/**
+ * "scan frontier [system]" never scans: a system is only scanned from inside it, so the ship
+ * has to fly there first. The reply names the frontier systems on the chart and how to reach one.
+ */
+function planScanFrontier(state: GameState, systemId: string | undefined): CopilotPlan {
+  return blockedPlan('Scan a frontier system', frontierScanGuidance(state, systemId));
 }
 
 /** Guidance for a body that is charted but lives in another system than the ship. */

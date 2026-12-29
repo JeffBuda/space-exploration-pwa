@@ -122,8 +122,9 @@ export function handleApproachLanding(env: EngineEnv, state: GameState): GameSta
 
 /**
  * Accepting the scan of a body starts its scan run: the player orbits the body and the
- * registry's scan game begins. An already-scanned body just stays in orbit. Like
- * `SELECT_BODY`, the body id is taken as given; the entry facts fall back gracefully.
+ * registry's scan game begins. An already-scanned body just stays in orbit. A body is scanned
+ * from orbit around it, so one outside the system the ship is in is refused. This is a different
+ * scan from the system scan (`SCAN_CURRENT_SYSTEM`), which charts lanes rather than bodies.
  */
 export function handleStartOrAdvanceScan(
   env: EngineEnv,
@@ -132,6 +133,8 @@ export function handleStartOrAdvanceScan(
 ): GameState {
   const { bodyId } = (action as Extract<GameAction, { type: 'START_OR_ADVANCE_SCAN' }>).payload;
   if (state.gamePhase !== 'STAR_SYSTEM_HUB' && state.gamePhase !== 'ORBITING_BODY') return state;
+  const bodiesHere = lookup(state.universeBodies, state.currentLocationId) ?? [];
+  if (!bodiesHere.some((body) => body.id === bodyId)) return state;
   const orbiting: GameState = { ...state, selectedBodyId: bodyId, gamePhase: 'ORBITING_BODY' };
   if (state.scannedBodyIds.includes(bodyId)) return orbiting;
   return beginForTrigger(env, orbiting, 'BODY_SCAN');
