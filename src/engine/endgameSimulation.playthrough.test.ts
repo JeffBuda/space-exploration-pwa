@@ -75,6 +75,7 @@ import { createAutopilotMemory } from '@/playkit/autopilot/memory';
 import { missingElements } from '@/playkit/autopilot/scoring';
 import { solveNextAction } from '@/playkit/autopilot/solver';
 import { ORACLES } from '@/test/oracles';
+import { scanLocalityProblem } from '@/test/scanLocality';
 import { decide, wait } from '@/playkit/autopilot/decisions';
 import type { Decision } from '@/playkit/autopilot/types';
 import { ELEMENTS } from '@/lib/elements';
@@ -446,6 +447,16 @@ function contractLedgerFailure(
   return problem ? { kind: 'INVARIANT', detail: `contracts: ${problem}` } : null;
 }
 
+/** The bot scans only where the ship is: its system, and bodies of that system. */
+function scanLocalityFailure(
+  before: GameState,
+  after: GameState,
+  action: GameAction
+): Failure | null {
+  const problem = scanLocalityProblem(before, action, after);
+  return problem ? { kind: 'INVARIANT', detail: `scans: ${problem}` } : null;
+}
+
 function tallyContracts(
   stats: ContractStats,
   before: GameState,
@@ -610,7 +621,8 @@ export function runSimulation(options: SimOptions): SimOutcome {
     if (state.colonies.length < before.colonies.length) coloniesRemoved += 1;
     failure =
       (stalls >= STALL_LIMIT ? stallFailure(step, stalls) : invariantFailure(state)) ??
-      contractLedgerFailure(before, state, step.action);
+      contractLedgerFailure(before, state, step.action) ??
+      scanLocalityFailure(before, state, step.action);
   }
 
   const elapsedMs = performance.now() - startedAt;

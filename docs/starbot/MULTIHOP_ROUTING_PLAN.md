@@ -23,9 +23,9 @@ via `useCopilotSession`), the engine (`routeEngine`, `starMapDiscovery`,
   `shipCopilotParser.test.ts` "plots a multi-hop path over the known
   hyperlanes" (Sol → Kepler-186 → Tesla, 2 hops, 7 EN).
 - `scan` scans the current system (5 EN) and reveals its 1–5 adjacent systems.
-- `scan frontier [system]` remotely scans a revealed, unscanned, unvisited
-  system (`CHART_FRONTIER_EDGE`), revealing _its_ neighbours. With no name and
-  several candidates it lists them; with exactly one it picks it.
+- `scan frontier [system]` never scans: a system is only scanned from inside
+  it (the engine refuses `CHART_FRONTIER_EDGE` for any other system). It names
+  the revealed, unscanned, unvisited systems and says how to fly to one.
 - `clear route` / `reset route` (asks "Proceed?"), `undo` and `remove <stop>`
   (instant; removal truncates every later stop), `save route` / `load route`
   (ask "Proceed?"), `info <system>` (hops/EN/LY card + View on Map button).
@@ -42,7 +42,7 @@ via `useCopilotSession`), the engine (`routeEngine`, `starMapDiscovery`,
 | P0-3  | Map Begin Transit uses the first-leg affordability rule    | A route flyable in chat is greyed out on the map                                 |
 | P1-4  | `frontier` list command                                    | Frontier scan exists but its candidates are undiscoverable on demand             |
 | P1-5  | `cancel route` / `cancel course` phrases                   | The first words every user tries do nothing                                      |
-| P1-6  | Frontier-scan button on the map Info card                  | `CHART_FRONTIER_EDGE` is unreachable from the map UI entirely                    |
+| P1-6  | ~~Frontier-scan button on the map Info card~~ withdrawn    | A system is scanned only from inside it, so a remote-scan button is not allowed  |
 | P2-7  | Itinerary grammar: `route via X to Y`, `route X, Y`        | Custom multi-stop courses need one line per stop today                           |
 | P2-8  | Disambiguate `scan` and document phase gating in help      | `scan` means body-scan in orbit; warp/scan phase limits surprise                 |
 | P2-9  | ~~"View on Map" focuses the named system~~ dropped         | The button was removed: the chat lists the map in words (`nav`, `next`, `lanes`) |
@@ -171,8 +171,8 @@ affordable; no surface enables it when the first leg is not.
 ## P1-4 — Add a `frontier` list command
 
 ```
-Add a read-only StarBot command that lists the systems "scan frontier"
-can target, on demand.
+Add a read-only StarBot command that lists the unscanned frontier systems
+that "scan frontier" names, on demand.
 
 Context: frontierCandidateIds (src/lib/copilotPlanSupport.ts) already
 computes revealed + unscanned + unvisited systems, but nothing lists them
@@ -230,7 +230,12 @@ new alias in routed and empty-route states; session test for the
 bare-cancel regression above.
 ```
 
-## P1-6 — Frontier-scan button on the map selection sheet
+## P1-6 — Frontier-scan button on the map selection sheet (withdrawn)
+
+**Withdrawn. Do not build this.** The game rule is that a system is scanned only
+from inside it, and a body only from the system it is in. The engine refuses
+`CHART_FRONTIER_EDGE` for any system but the current one, and `scan frontier`
+in chat only explains how to fly there. The prompt below is kept as history.
 
 ```
 Add a "Scan frontier" action to the star map's system selection sheet so

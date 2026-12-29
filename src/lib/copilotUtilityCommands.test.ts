@@ -489,20 +489,20 @@ describe('colonies: list, status, establish, finish', () => {
   });
 });
 
-describe('scan frontier: chart a frontier system, not the one you are in', () => {
-  it('scans the only frontier on the chart, named or not', () => {
+describe('scan frontier: a system is only scanned from inside it', () => {
+  it('never scans: it names the frontier on the chart and how to fly there', () => {
     for (const line of ['scan frontier', 'scan frontier Tesla']) {
       const plan = planCopilotCommand(
         parseCopilotCommand(line, BASE)?.command ?? { kind: 'scan_frontier' },
         BASE
       );
-      expect(plan.actions).toEqual([
-        { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: 'tesla' } },
-      ]);
-      expect(plan.reply.text).toContain('Tesla scanned.');
+      expect(plan.actions).toEqual([]);
+      expect(plan.blocked).toContain('can only be scanned from inside it');
+      expect(plan.blocked).toContain('select Tesla');
     }
     const step = send(EMPTY_COPILOT_SESSION, 'scan frontier Tesla', BASE);
-    expect(step.actions.map((action) => action.type)).toEqual(['CHART_FRONTIER_EDGE']);
+    expect(step.actions).toEqual([]);
+    expect(step.session.pending).toBeNull();
   });
 
   it('is distinct from scanning the current system', () => {
@@ -517,24 +517,26 @@ describe('scan frontier: chart a frontier system, not the one you are in', () =>
     expect(listed.actions).toEqual([]);
     expect(listed.blocked).toContain('Kepler-186');
     expect(listed.blocked).toContain('Tesla');
+    expect(listed.blocked).toContain('select <system>');
     const none = buildCopilotState({ revealedNodeIds: ['sol'], scannedSystemIds: [] });
     const empty = planCopilotCommand({ kind: 'scan_frontier' }, none);
     expect(empty.blocked).toContain('Say "scan"');
   });
 
-  it('refuses a scanned or unrevealed target, and cannot afford with too little Energy', () => {
+  it('answers the system the ship is in with "scan", and never runs it from here', () => {
+    const unscannedHere = buildCopilotState({ scannedSystemIds: [] });
+    const here = planCopilotCommand({ kind: 'scan_frontier', systemId: 'sol' }, unscannedHere);
+    expect(here.actions).toEqual([]);
+    expect(here.blocked).toContain('You are in Sol. Say "scan"');
+    const done = planCopilotCommand({ kind: 'scan_frontier', systemId: 'sol' }, BASE);
+    expect(done.blocked).toContain('already scanned');
+  });
+
+  it('refuses a scanned or unrevealed target', () => {
     const scanned = planCopilotCommand({ kind: 'scan_frontier', systemId: 'kepler-186' }, BASE);
     expect(scanned.blocked).toContain('not an unscanned frontier');
+    expect(scanned.actions).toEqual([]);
     expect(parseCopilotCommand('scan frontier Ghost', BASE)?.command).toBeNull();
-    const poor = planCopilotCommand(
-      { kind: 'scan_frontier' },
-      buildCopilotState({ currentEnergy: 3 })
-    );
-    expect(poor.blocked).toContain('costs 5 EN');
-    const orbiting = buildCopilotState({ gamePhase: 'ORBITING_BODY', selectedBodyId: 'sol-earth' });
-    expect(planCopilotCommand({ kind: 'scan_frontier' }, orbiting).blocked).toContain(
-      'star system or a spaceport'
-    );
   });
 
   it('a question about it runs nothing', () => {

@@ -11,6 +11,8 @@
  *  - 0 <= currentEnergy <= maxEnergy
  *  - activeRoute is a contiguous lane chain anchored at routeAnchorId (the
  *    destination while underway, else currentLocationId) and never contains its anchor
+ *  - a scan stays relative to the ship: no system or body outside its location is scanned
+ *    (`assertScansStayLocal`; debug cheats and probes in flight are exempt)
  *  - nothing throws, and every input state is `deepFreeze`d so any mutation
  *    throws (this file runs in strict-mode ESM).
  *
@@ -37,6 +39,7 @@ import { INITIAL_PYBOT_SLICE } from './gameStateMachine.pybot';
 import { ELEMENTS } from '@/lib/elements';
 import { deepFreeze } from '@/test/deepFreeze';
 import { quickFleetReducer } from '@/test/quickFleetReducer';
+import { assertScansStayLocal } from '@/test/scanLocality';
 import { fuzzRuns, fuzzSeed, fuzzTimeout } from '@/test/fuzzBudget';
 
 // ── Tunables ─────────────────────────────────────────────────────────────────
@@ -208,6 +211,17 @@ const bodyIdOf = ({ s, i }: Ctx): string =>
         i.a,
         'no-body'
       );
+/** A body of the ship's system, or (when `flag` is set) of any system, to try scanning away from the ship. */
+const scanTargetOf = (c: Ctx): string =>
+  c.i.flag && !c.i.junk
+    ? pick(
+        Object.values(c.s.universeBodies)
+          .flat()
+          .map((b) => b.id),
+        c.i.a,
+        'no-body'
+      )
+    : bodyIdOf(c);
 const elementOf = ({ i }: Ctx): (typeof ELEMENTS)[number] => pick(ELEMENTS, i.a, ELEMENTS[0]);
 const symbolOf = (c: Ctx): string => (c.i.junk ? 'Zz' : elementOf(c).symbol);
 const FALLBACK_CONTRACT: ContractListing = {
@@ -347,7 +361,7 @@ const BUILDERS: { [K in ActionType]: (c: Ctx) => Extract<GameAction, { type: K }
   }),
   START_OR_ADVANCE_SCAN: (c) => ({
     type: 'START_OR_ADVANCE_SCAN',
-    payload: { bodyId: bodyIdOf(c) },
+    payload: { bodyId: scanTargetOf(c) },
   }),
   APPROACH_LANDING: bare('APPROACH_LANDING'),
   BACK_TO_SYSTEM: bare('BACK_TO_SYSTEM'),
@@ -575,7 +589,10 @@ function applyStep(state: GameState, step: Step): GameState {
     expect(Number.isFinite(resolved.elapsedSeconds), 'elapsedSeconds finite').toBe(true);
     return resolved.state;
   }
-  return quickFleetReducer(frozen, deepFreeze(materialize(frozen, step)));
+  const action = deepFreeze(materialize(frozen, step));
+  const next = quickFleetReducer(frozen, action);
+  assertScansStayLocal(frozen, action, next);
+  return next;
 }
 
 function play(seed: string, variant: StartVariant, steps: readonly Step[]): void {

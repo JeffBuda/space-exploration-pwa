@@ -212,16 +212,19 @@ function scanSystem(state: GameState, targetId: string): GameState {
   };
 }
 
-/** Scan the system the ship is currently in (not available mid-hop). */
+/**
+ * Scan the system the ship is currently in (not available mid-hop). A system is only ever scanned
+ * from inside it; only a successful scan advances the Frontier Cartographer counter.
+ */
 export function handleScanCurrentSystem(state: GameState): GameState {
   if (state.activeHop !== null) return state;
-  return scanSystem(state, state.currentLocationId);
-}
-
-/** Chart a frontier edge; only a successful chart advances the Frontier Cartographer counter. */
-export function handleChartFrontierEdge(state: GameState, action: GameAction): GameState {
-  const { frontierNodeId } = (action as { payload: { frontierNodeId: string } }).payload;
-  const next = scanSystem(state, frontierNodeId);
+  const next = scanSystem(state, state.currentLocationId);
   if (next === state) return state;
   return { ...next, milestones: bumpMilestone(next.milestones, 'frontierEdgesChartedCount') };
+}
+
+/** Chart a frontier edge: the same scan as the ship's own system, and refused for any other system. */
+export function handleChartFrontierEdge(state: GameState, action: GameAction): GameState {
+  const { frontierNodeId } = (action as { payload: { frontierNodeId: string } }).payload;
+  return frontierNodeId === state.currentLocationId ? handleScanCurrentSystem(state) : state;
 }

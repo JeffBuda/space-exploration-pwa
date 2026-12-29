@@ -207,39 +207,25 @@ const SCAN_YIELDING_KINDS: ReadonlySet<Objective['kind']> = new Set([
 ]);
 
 /**
- * The scan-first draft: on an unscanned system, scan it; beside an unscanned frontier
- * on the chart, scan that. Only from screens a scan can run on, and only when the ship
- * can pay its Energy cost — there is no reason to travel first.
+ * The scan-first draft: on an unscanned system, scan it. Only from screens a scan can run on,
+ * and only when the ship can pay its Energy cost. A scan only ever charts the system the ship
+ * is in, so reaching a frontier system is the travel objective's advice, not this one's.
  */
-function frontierScanDraft(scene: AdviceScene): Draft | null {
+function scanSystemDraft(scene: AdviceScene): Draft | null {
   const scannable =
     scene.gamePhase === 'STAR_SYSTEM_HUB' || scene.gamePhase === 'SPACEPORT_WELCOME';
-  if (!scannable || !scene.scanAffordable) return null;
-  if (!scene.systemScanned) {
-    return {
-      topic: 'scan-system',
-      gentle: 'The lanes out of this system are still uncharted.',
-      specific: 'Scanning this system will show where you can go next.',
-      explicit: 'Scan this system.',
-      rationale: 'Scanning reveals the lanes out of here.',
-      utterance: 'scan',
-    };
-  }
-  if (scene.frontierName !== null) {
-    const name = scene.frontierName;
-    return {
-      topic: `scan-frontier:${name}`,
-      gentle: 'An unscanned frontier system is on your chart.',
-      specific: `${name} is unscanned — scanning it charts the systems beyond it.`,
-      explicit: `Scan frontier ${name} to reveal the systems past it.`,
-      rationale: 'Scanning a frontier reveals its neighbouring systems.',
-      utterance: `scan frontier ${name}`,
-    };
-  }
-  return null;
+  if (!scannable || !scene.scanAffordable || scene.systemScanned) return null;
+  return {
+    topic: 'scan-system',
+    gentle: 'The lanes out of this system are still uncharted.',
+    specific: 'Scanning this system will show where you can go next.',
+    explicit: 'Scan this system.',
+    rationale: 'Scanning reveals the lanes out of here.',
+    utterance: 'scan',
+  };
 }
 
-/** Advice that outranks the objective's own draft: a minigame roll, or a frontier scan. */
+/** Advice that outranks the objective's own draft: a minigame roll, or a scan of this system. */
 function preemptiveDraft(objective: Objective, scene: AdviceScene): Draft | null {
   // While a minigame is on screen every world objective is paused behind it; the
   // roll is the one move the chat can still make there.
@@ -253,7 +239,7 @@ function preemptiveDraft(objective: Objective, scene: AdviceScene): Draft | null
     );
   }
   if (objective.kind === 'TRAVEL_TO' && objective.reason === 'FINANCE') return null;
-  return SCAN_YIELDING_KINDS.has(objective.kind) ? null : frontierScanDraft(scene);
+  return SCAN_YIELDING_KINDS.has(objective.kind) ? null : scanSystemDraft(scene);
 }
 
 /** The draft advice for an objective, or null when there is nothing to chase. */

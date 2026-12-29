@@ -3,6 +3,7 @@ import { deepFreeze } from '@/test/deepFreeze';
 import { createInitialGameState } from '@/engine/gameStateMachine';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { getDirectNeighborIds } from '@/engine/starMapDiscovery';
+import { scanNeighbourAndReturn } from '@/test/flyTo';
 import { buildKnownMapView, planEditModeTap } from './knownMap';
 import { gameReducer } from '@/game/gameReducer';
 
@@ -29,13 +30,12 @@ describe('buildKnownMapView', () => {
     for (const e of edges) expect(known.has(e.sourceId) && known.has(e.targetId)).toBe(true);
   });
 
-  it('un-marks a system as frontier once it is scanned', () => {
+  it('un-marks a system as frontier once the ship has flown there and scanned it', () => {
     const state = start();
     const target = getDirectNeighborIds('sol', state.universeEdges)[0];
-    const scanned = gameReducer(state, {
-      type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId: target },
-    });
+    const scanned = scanNeighbourAndReturn(state, target);
+    expect(scanned.currentLocationId).toBe('sol');
+    expect(scanned.scannedSystemIds).toContain(target);
     expect(buildKnownMapView(scanned).nodes[target].isFrontier).toBe(false);
   });
 });
@@ -61,10 +61,7 @@ describe('planEditModeTap', () => {
   it('rejects a known but non-adjacent system with a hint and no actions', () => {
     const state = start();
     const first = getDirectNeighborIds('sol', state.universeEdges)[0];
-    const charted = gameReducer(state, {
-      type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId: first },
-    });
+    const charted = scanNeighbourAndReturn(state, first);
     const far = getDirectNeighborIds(first, state.universeEdges).find(
       (id) => id !== 'sol' && !state.revealedNodeIds.includes(id)
     );
@@ -88,10 +85,7 @@ describe('planEditModeTap with autoRoute', () => {
   const scanned = () => {
     const state = start();
     const first = getDirectNeighborIds('sol', state.universeEdges)[0];
-    const charted = gameReducer(state, {
-      type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId: first },
-    });
+    const charted = scanNeighbourAndReturn(state, first);
     const far = getDirectNeighborIds(first, state.universeEdges).find(
       (id) => id !== 'sol' && !state.revealedNodeIds.includes(id)
     );

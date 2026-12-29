@@ -96,7 +96,7 @@ same thing; the first is the canonical form.
 | **abort**<br>`abort` | Aborts the landing run and returns to orbit, losing the probe. | `ABORT_LANDING` | Yes. Asks "Proceed?". | `abort` · `abort landing` · `abandon run` |
 | **give up a minigame**<br>`abort` | Gives up any other minigame run and holds the loss for acknowledgement. | `MINIGAME_ABORT` | Yes. Asks "Proceed?". | `give up` |
 | **scan**<br>`scan` | Scans the system, or speeds up the scan of the body you are orbiting. | `SCAN_CURRENT_SYSTEM` | No. Runs at once. | `scan` · `scan the system` · `scan this system` |
-| **scan frontier**<br>`scan_frontier` | Scans an unscanned frontier system on your chart (a named one, or the only one), revealing its adjacent systems. "scan" alone scans where you are. | `CHART_FRONTIER_EDGE` | No. Runs at once. | `scan frontier` · `scan frontier Tesla` |
+| **scan frontier**<br>`scan_frontier` | Never scans: a system is only scanned from inside it. It names the unscanned frontier systems on your chart and how to fly to one. "scan" scans the system you are in. | — | No. Runs at once. | `scan frontier` · `scan frontier Tesla` |
 | **orbit a body**<br>`orbit` | Flies to orbit a planet or moon of this system. | `SELECT_BODY` | No. Runs at once. | `orbit Earth` · `fly to orbit Earth` |
 | **orbit a located body**<br>`orbit` | A body named with its system ("in Hawking") resolves inside that system; from elsewhere the flight planner explains where it is. | — | No. Runs at once. | `orbit Hawking c-1 in Hawking` |
 | **wait**<br>`wait` | Lets the running timer finish, or recharges to full when nothing is running. | `TICK` | No. Runs at once. | `wait` · `wait for energy` · `wait for recharge` · `recharge` · `advance time` · `fast forward` · `accelerate` |

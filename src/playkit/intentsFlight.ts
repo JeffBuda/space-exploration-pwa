@@ -24,6 +24,12 @@ type FlightKey =
 const canSkipTime = (obs: Observation): boolean =>
   (inPhase(obs, 'IN_TRANSIT') && obs.activeHop !== null) || inPhase(obs, 'LANDED_MINING');
 
+/** A system is scanned from inside it: the ship's own system, unscanned, with Energy to pay for it. */
+const canScanHere = (obs: Observation): boolean =>
+  isFreeFlight(obs) &&
+  !obs.scannedSystemIds.includes(obs.currentLocationId) &&
+  obs.currentEnergy >= DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST;
+
 const ownedProbes = (obs: Observation): number =>
   obs.probes.recon_mk1 + obs.probes.recon_mk2 + obs.probes.recon_mk3;
 
@@ -122,10 +128,7 @@ export const FLIGHT_INTENTS: Readonly<Record<FlightKey, LedgerEntry>> = {
     risk: 'navigate',
     examples: ['scan system', 'scan'],
     speechTemplate: () => speak('Scan the current system for hyperlanes.'),
-    legal: (obs) =>
-      isFreeFlight(obs) &&
-      !obs.scannedSystemIds.includes(obs.currentLocationId) &&
-      obs.currentEnergy >= DISCOVERY_CONSTANTS.SYSTEM_SCAN_ENERGY_COST,
+    legal: canScanHere,
     plan: () => [{ type: 'SCAN_CURRENT_SYSTEM' }],
   },
   CHART_FRONTIER_EDGE: {
@@ -133,10 +136,10 @@ export const FLIGHT_INTENTS: Readonly<Record<FlightKey, LedgerEntry>> = {
     risk: 'navigate',
     examples: ['chart <system>'],
     speechTemplate: (args) => speak(`Chart the route to ${labelArg(args, 'that frontier')}.`),
-    legal: isFreeFlight,
+    legal: canScanHere,
     plan: (obs, args) => {
       const frontierNodeId = strArg(args, 'frontierNodeId');
-      return isRevealed(obs, frontierNodeId)
+      return frontierNodeId === obs.currentLocationId
         ? [{ type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId } }]
         : [];
     },

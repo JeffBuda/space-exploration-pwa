@@ -33,7 +33,7 @@ The code is `src/lib/copilotPlanWalk.ts` (the walk and the beats), `copilotPlanP
 
 ## What a plan never does
 
-- It holds only these orders: scan, scan frontier, orbit, land, takeoff, back, undock, warp, select, mine, wait, roll, acknowledge result. It never buys, sells, borrows, accepts or turns in a contract, or docks.
+- It holds only these orders: scan, orbit, land, takeoff, back, undock, warp, select, mine, wait, roll, acknowledge result. It never buys, sells, borrows, accepts or turns in a contract, or docks.
 - It stops at pirates: no plan is offered while an ambush is on screen (the answer is "roll"), and a step never rolls through one.
 - It names only what the player knows. A world's elements are named only once it is scanned ("Mine something new" before that), and a system only once it is charted ("a new system"). The report after the run may name what the run revealed.
 

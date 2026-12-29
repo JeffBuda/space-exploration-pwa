@@ -10,7 +10,6 @@ const SCENE: AdviceScene = {
   selectedBodyId: 'b',
   miningSymbol: null,
   systemScanned: true,
-  frontierName: null,
   scanAffordable: true,
   extractionSeconds: null,
   names: { node: (id) => `System ${id}`, body: (id) => `Body ${id}` },
@@ -67,13 +66,11 @@ describe('advice beside a frontier', () => {
     energyCost: 4,
   };
 
-  it('suggests scanning the frontier instead of travelling to it', () => {
-    expect(explicit(travel, { frontierName: 'Tesla' })).toMatchObject({
-      suggestedUtterance: 'scan frontier Tesla',
-    });
-    expect(explicit({ kind: 'EXPLORE_FREELY' }, { frontierName: 'Tesla' })).toMatchObject({
-      suggestedUtterance: 'scan frontier Tesla',
-    });
+  it('sends the ship to the frontier: a system is only scanned from inside it', () => {
+    expect(explicit(travel)).toMatchObject({ suggestedUtterance: 'select System t' });
+    for (const objective of [travel, { kind: 'EXPLORE_FREELY' } as const]) {
+      expect(explicit(objective)?.suggestedUtterance ?? '').not.toContain('scan frontier');
+    }
   });
 
   it('suggests scanning this system while standing on an unscanned frontier', () => {
@@ -84,14 +81,14 @@ describe('advice beside a frontier', () => {
   });
 
   it('does not suggest a scan it cannot pay for, off the scannable screens, or over a delivery', () => {
-    expect(explicit(travel, { frontierName: 'Tesla', scanAffordable: false })).toMatchObject({
+    expect(explicit(travel, { scanAffordable: false })).toMatchObject({
       suggestedUtterance: 'select System t',
     });
     expect(
-      explicit(travel, { frontierName: 'Tesla', gamePhase: 'ORBITING_BODY', bodyScanned: true })
+      explicit(travel, { gamePhase: 'ORBITING_BODY', bodyScanned: true, systemScanned: false })
     ).toMatchObject({ suggestedUtterance: 'back' });
     const deliver: Objective = { kind: 'COMPLETE_CONTRACT', contractId: 'c' };
-    expect(explicit(deliver, { frontierName: 'Tesla' })?.suggestedUtterance).toBeUndefined();
+    expect(explicit(deliver, { systemScanned: false })?.suggestedUtterance).toBeUndefined();
   });
 });
 
@@ -285,14 +282,14 @@ describe('advice copy', () => {
     expect(explicit(sell, { gamePhase: 'ORBITING_BODY' })?.suggestedUtterance).toBe('back');
   });
 
-  it('a finance trip is not preempted by a frontier scan', () => {
+  it('a finance trip is not preempted by a scan of this system', () => {
     const finance: Objective = {
       kind: 'TRAVEL_TO',
       nodeId: 'sol',
       reason: 'FINANCE',
       energyCost: 3,
     };
-    expect(explicit(finance, { frontierName: 'Tesla' })).toMatchObject({
+    expect(explicit(finance)).toMatchObject({
       text: 'Chart a course to System sol to sell your cargo, about 3 EN away.',
       suggestedUtterance: 'select System sol',
     });

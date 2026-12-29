@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deepFreeze } from '@/test/deepFreeze';
-import { winAmbush } from '@/test/pirateHelpers';
+import { hopTo, scanNeighbourAndReturn } from '@/test/flyTo';
 import {
   GAME_CONSTANTS,
   SAVED_COURSE_SLOT_ID,
@@ -61,32 +61,6 @@ function hubState(seed = SEED): GameState {
 
 const run = (state: GameState, ...actions: readonly GameAction[]): GameState =>
   actions.reduce(gameReducer, state);
-
-/** Plot one adjacent known system, engage, and tick the hop to completion. */
-function hopTo(state: GameState, nodeId: string): GameState {
-  const hopEdge = state.universeEdges.find(
-    (e) =>
-      (e.sourceId === state.currentLocationId && e.targetId === nodeId) ||
-      (e.targetId === state.currentLocationId && e.sourceId === nodeId)
-  );
-  if (!hopEdge) throw new Error(`test setup: no hyperlane to ${nodeId}`);
-  const metrics = getEdgeTravelMetrics(hopEdge.distanceLY);
-  const tick: GameAction = {
-    type: 'TICK',
-    payload: { deltaMs: 0, deltaSeconds: metrics.durationSeconds + 1 },
-  };
-  const underway = run(
-    state,
-    { type: 'PLOT_ROUTE_NODE', payload: { nodeId } },
-    {
-      type: 'ENGAGE_WARP',
-      payload: { firstLegEnergyCost: metrics.energyCost, firstLegSeconds: metrics.durationSeconds },
-    },
-    tick
-  );
-  // A pirated lane ambushes first: evade, then finish the hop.
-  return underway.gamePhase === 'MINIGAME' ? run(winAmbush(underway), tick) : underway;
-}
 
 /** First Sol neighbor that itself has neighbors beyond what Sol's scan revealed. */
 function pickFrontierNeighbor(state: GameState): string {
@@ -373,15 +347,14 @@ describe('arrival vs scan visibility', () => {
 });
 
 describe('strict known-node pathfinding', () => {
-  /** Sol → A (scanned remotely) so that A's neighbor B is known but not adjacent to Sol. */
+  /** Sol → A, scanned on arrival, then back to Sol: A's neighbor B is known but not adjacent to Sol. */
   function chartedWorld() {
     const start = hubState();
     const a = pickFrontierNeighbor(start);
-    const scanned = run(start, { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: a } });
     const b = getDirectNeighborIds(a, start.universeEdges).find(
       (id) => !start.revealedNodeIds.includes(id)
     ) as string;
-    return { state: scanned, a, b };
+    return { state: scanNeighbourAndReturn(start, a), a, b };
   }
 
   it('plots multi-hop paths hop by hop and backtracks across the known subgraph', () => {
@@ -595,13 +568,25 @@ describe('frontier state & uncharted lanes regression', () => {
     expect(planEditModeTap(scanned, b).error).toBeNull();
   });
 
-  it('CHART_FRONTIER_EDGE on a remote frontier also clears its frontier flag', () => {
+  it('CHART_FRONTIER_EDGE from inside a frontier system also clears its frontier flag', () => {
     const { state, a } = crossLaneWorld();
-    const charted = run(state, { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: a } });
+    const charted = run(hopTo(state, a), {
+      type: 'CHART_FRONTIER_EDGE',
+      payload: { frontierNodeId: a },
+    });
     expect(charted.scannedSystemIds).toContain(a);
     expect(charted.universeNodes[a].isFrontier).toBe(false);
     expect(charted.universeNodes[a].isDiscovered).toBe(true);
     expect(buildKnownMapView(charted).nodes[a].isFrontier).toBe(false);
+  });
+
+  it('CHART_FRONTIER_EDGE refuses a frontier the ship has not flown to', () => {
+    const { state, a, b } = crossLaneWorld();
+    for (const frontierNodeId of [a, b]) {
+      expect(run(state, { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId } })).toBe(state);
+    }
+    expect(state.scannedSystemIds).toEqual(['sol']);
+    expect(state.universeNodes[a].isFrontier).toBe(true);
   });
 
   it('never renders the current system as frontier, even for a stale flag', () => {

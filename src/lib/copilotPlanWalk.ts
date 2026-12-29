@@ -15,7 +15,6 @@ import type { CopilotCommand } from './copilotTypes';
 /** Orders a plan may hold. Spending, loans, contracts and docking stay with the player. */
 const PLAN_KINDS: ReadonlySet<CopilotCommand['kind']> = new Set([
   'scan',
-  'scan_frontier',
   'orbit',
   'land',
   'takeoff',

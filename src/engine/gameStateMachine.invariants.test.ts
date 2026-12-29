@@ -1259,6 +1259,26 @@ describe('START_OR_ADVANCE_SCAN', () => {
     expect(r.minigames.active).toBeNull();
     expect(r.scannedBodyIds).toEqual([SOL_BODY.body.id]);
   });
+
+  it('is independent of the system scan: it charts no lanes and spends no system-scan Energy', () => {
+    const hubState = PHASE_STATES.STAR_SYSTEM_HUB;
+    const r = winActiveScan(run(hubState, scan(SOL_BODY.body.id)));
+    expect(r.scannedSystemIds).toEqual(hubState.scannedSystemIds);
+    expect(r.revealedNodeIds).toEqual(hubState.revealedNodeIds);
+  });
+
+  it('refuses a body of another system, from the hub or from orbit', () => {
+    const hubState = PHASE_STATES.STAR_SYSTEM_HUB;
+    expect(FAR_BODY.systemId).not.toBe(hubState.currentLocationId);
+    expect(run(hubState, scan(FAR_BODY.body.id))).toBe(hubState);
+    const orbit = orbiting();
+    expect(run(orbit, scan(FAR_BODY.body.id))).toBe(orbit);
+  });
+
+  it('refuses a body id that does not exist', () => {
+    const hubState = PHASE_STATES.STAR_SYSTEM_HUB;
+    expect(run(hubState, scan('no-such-body'))).toBe(hubState);
+  });
 });
 
 describe('APPROACH_LANDING', () => {
@@ -1506,6 +1526,9 @@ describe('route / map actions', () => {
     payload: { frontierNodeId },
   });
   const hub = make({ gamePhase: 'STAR_SYSTEM_HUB', ...KNOWN_AB });
+  /** The ship has flown to NODE_A, which is revealed but not yet scanned. */
+  const atA = (o: Partial<GameState> = {}) =>
+    make({ gamePhase: 'STAR_SYSTEM_HUB', currentLocationId: NODE_A, ...o });
 
   describe('PLOT_ROUTE_NODE / CLEAR_ROUTE', () => {
     it('appends in order and ignores duplicates (same reference)', () => {
@@ -1638,9 +1661,9 @@ describe('route / map actions', () => {
     });
   });
 
-  describe('CHART_FRONTIER_EDGE (system scan of a known, unscanned system)', () => {
+  describe('CHART_FRONTIER_EDGE (a system scan, made from inside the system)', () => {
     it('costs 5 EN, marks the system scanned and reveals its neighbours', () => {
-      const state = make({ currentEnergy: 50 });
+      const state = atA({ currentEnergy: 50 });
       const r = run(state, chart(NODE_A));
       expect(GAME_CONSTANTS.FRONTIER_SCAN_ENERGY_COST).toBe(5);
       expect(r.currentEnergy).toBe(45);
@@ -1652,8 +1675,8 @@ describe('route / map actions', () => {
     });
 
     it('can spend exactly the last 5 EN, but not when below the cost', () => {
-      expect(run(make({ currentEnergy: 5 }), chart(NODE_A)).currentEnergy).toBe(0);
-      const poor = make({ currentEnergy: 4.99 });
+      expect(run(atA({ currentEnergy: 5 }), chart(NODE_A)).currentEnergy).toBe(0);
+      const poor = atA({ currentEnergy: 4.99 });
       expect(run(poor, chart(NODE_A))).toBe(poor);
     });
 
@@ -1668,8 +1691,16 @@ describe('route / map actions', () => {
       expect(run(state, chart(UNREVEALED_NODE))).toBe(state);
     });
 
+    it('refuses a revealed system the ship has not flown to: no Energy, no scan, no new lanes', () => {
+      const state = make({ currentEnergy: 50 });
+      expect(state.currentLocationId).toBe('sol');
+      expect(state.revealedNodeIds).toContain(NODE_A);
+      expect(state.scannedSystemIds).not.toContain(NODE_A);
+      expect(run(state, chart(NODE_A))).toBe(state);
+    });
+
     it('is cumulative and preserves gamePhase', () => {
-      const r = runAll(make({ gamePhase: 'SPACEPORT_MARKET', currentEnergy: 20 }), [
+      const r = runAll(atA({ gamePhase: 'SPACEPORT_MARKET', currentEnergy: 20 }), [
         chart(NODE_A),
         chart(NODE_A),
       ]);
@@ -1680,8 +1711,6 @@ describe('route / map actions', () => {
 
   describe('SCAN_CURRENT_SYSTEM', () => {
     const scan: GameAction = { type: 'SCAN_CURRENT_SYSTEM' };
-    const atA = (o: Partial<GameState> = {}) =>
-      make({ gamePhase: 'STAR_SYSTEM_HUB', currentLocationId: NODE_A, ...o });
 
     it('arriving at an unscanned system keeps its neighbours hidden until scanned', () => {
       const arrived = run(transit({ activeHop: hop('sol', NODE_A, 1) }), tick(5));
@@ -1701,6 +1730,23 @@ describe('route / map actions', () => {
       expect(neighbours.length).toBeGreaterThanOrEqual(1);
       expect(neighbours.length).toBeLessThanOrEqual(5);
       for (const n of neighbours) expect(r.revealedNodeIds).toContain(n);
+    });
+
+    it('charts lanes only: no body of the system is scanned by it', () => {
+      const state = atA({ currentEnergy: 50 });
+      expect(run(state, scan).scannedBodyIds).toEqual(state.scannedBodyIds);
+    });
+
+    it('counts once toward Frontier Cartographer, and not when it is refused', () => {
+      const state = atA({ currentEnergy: 50 });
+      const r = run(state, scan);
+      expect(r.milestones.frontierEdgesChartedCount).toBe(
+        state.milestones.frontierEdgesChartedCount + 1
+      );
+      expect(run(r, scan)).toBe(r);
+      expect(run(state, chart(NODE_B)).milestones.frontierEdgesChartedCount).toBe(
+        state.milestones.frontierEdgesChartedCount
+      );
     });
 
     it('is a same-reference no-op when already scanned, unaffordable, or mid-hop', () => {
@@ -2099,11 +2145,11 @@ describe('regression: CHART_FRONTIER_EDGE unknown node id', () => {
     }
   );
 
-  it('a revealed, unscanned id still charts', () => {
-    const r = run(make({ currentEnergy: 50 }), {
-      type: 'CHART_FRONTIER_EDGE',
-      payload: { frontierNodeId: NODE_A },
-    });
+  it('a revealed, unscanned id charts when the ship is in it', () => {
+    const r = run(
+      make({ gamePhase: 'STAR_SYSTEM_HUB', currentLocationId: NODE_A, currentEnergy: 50 }),
+      { type: 'CHART_FRONTIER_EDGE', payload: { frontierNodeId: NODE_A } }
+    );
     expect(r.currentEnergy).toBe(45);
     expect(r.revealedNodeIds).toContain(NODE_B);
   });

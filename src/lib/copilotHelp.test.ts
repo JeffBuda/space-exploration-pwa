@@ -161,15 +161,23 @@ describe('help quick prompts', () => {
     expect(transit.join(' ')).not.toContain('buy');
   });
 
-  it('leads with the scan when the player is on or beside an unscanned frontier', () => {
-    // Fixture hub: Sol scanned, Tesla an unscanned frontier on the chart.
-    expect(helpQuickPrompts(stateAt('STAR_SYSTEM_HUB'), undefined)?.at(0)).toBe(
-      'scan frontier Tesla'
+  it('leads with the scan on an unscanned system, and with the way to a frontier otherwise', () => {
+    // Fixture hub: Sol scanned, Tesla an unscanned frontier on the chart. A system is only
+    // scanned from inside it, so the chip sets course for Tesla instead of scanning it.
+    const hub = stateAt('STAR_SYSTEM_HUB');
+    expect(helpQuickPrompts(hub, undefined)?.at(0)).toBe('select Tesla');
+    const route = planCopilotCommand(
+      parseCopilotCommand('select Tesla', hub)?.command ?? { kind: 'help' },
+      hub
     );
+    expect(route.blocked).toBeNull();
     const onFrontier = buildCopilotState({ scannedSystemIds: [] });
     expect(helpQuickPrompts(onFrontier, undefined)?.at(0)).toBe('scan');
     const charted = buildCopilotState({ scannedSystemIds: ['sol', 'kepler-186', 'tesla'] });
-    expect(helpQuickPrompts(charted, undefined).join(' ')).not.toContain('scan frontier');
+    expect(helpQuickPrompts(charted, undefined).join(' ')).not.toContain('select Tesla');
+    for (const state of [hub, onFrontier, charted]) {
+      expect(helpQuickPrompts(state, undefined).join(' ')).not.toContain('scan frontier');
+    }
   });
 
   it('rides on the help reply so the chat can render chips under it', () => {
