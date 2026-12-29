@@ -5,6 +5,7 @@ import type { ReferenceEntry } from './referenceTypes';
 export const TALK_ENTRIES: readonly ReferenceEntry[] = parseReferenceTable(`
 # group | name | policy | scenario | intentId | engine | expects | after | replyIncludes | result | inputs
 Conversation | greeting | chat-only |  |  |  |  |  | I'm StarBot | A friendly hello. The first one of a chat also names the time of day. | hi;hiya;hello;hey;yo;greetings;hello there;hey starbot;good morning;good afternoon;good evening;good night
+Conversation | call StarBot by name | chat-only |  |  |  |  |  | Ship status | Say StarBot's name first, or last after a comma, and the line is read without it. The ways speech recognition spells it count too, such as "Starbucks" or "Starbell". The name alone is a hello. | starbot, status;hey star bot status;starbucks, status;starbell, status;co-pilot, status;status, starbucks
 Conversation | introduction | chat-only |  |  |  |  |  | I'm StarBot | What StarBot is and how it asks before it acts. | what can you do;what do you do;what can you help with
 Conversation | answer yes | chat-only | routed |  |  |  | warp | Warp engaged | Runs the order or plan StarBot just proposed with "Proceed?". | yes;y;confirm;ok;okay;yep;yeah;sure;proceed;go ahead;do it;go;go for it;sounds good;make it so;engage;affirmative
 Conversation | answer no | chat-only | routed |  |  |  | warp | Cancelled. | Drops the order or plan StarBot just proposed. | no;n;cancel;abort;nope;nevermind;never mind;stop;skip;not now;no thanks

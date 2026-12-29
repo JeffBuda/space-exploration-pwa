@@ -18,11 +18,7 @@ import type {
   CopilotSession,
   PendingProposal,
 } from './copilotTypes';
-import {
-  normalizeCopilotInput,
-  questionSubject,
-  type NormalizedInput,
-} from './copilotNormalization';
+import { normalizeCopilotInput, type NormalizedInput } from './copilotNormalization';
 import type { LocalTimeContext } from './localTime';
 import { detectOnboardingCommand } from './copilotOnboardingIntents';
 import { isLocalInfoCommand } from './copilotLocalInfoPlanner';
@@ -31,15 +27,11 @@ import { describeProposal, entryForLine, speechActEntry, withAudit } from './cop
 import { getCopilotActionPolicy } from './copilotActionPolicy';
 import { greetingReplyFor, matchGreeting, sessionHasTimeGreeting } from './copilotGreeting';
 import { matchExactLine } from './copilotExactLine';
+import { readAddress, withTypedText } from './copilotAddress';
 import { confirmationModeStep, matchConfirmationRequest } from './copilotConfirmationMode';
 import { speechActReply } from './copilotSpeechReplies';
-import {
-  EMPTY_CONVERSATION_CONTEXT,
-  forgetOptions,
-  liveContractList,
-  liveOptions,
-} from './copilotConversation';
-import type { ContractListOrder } from './copilotContractIntents';
+import { EMPTY_CONVERSATION_CONTEXT, forgetOptions, liveOptions } from './copilotConversation';
+import { contractOrderOf, parseQuestion } from './copilotQuestionParse';
 import { openElementAnswer } from './copilotElementAnswer';
 import { debugRouteOf, debugStepOf, isDebugLine } from './copilotDebugStep';
 import { planCompoundRequest } from './copilotCompound';
@@ -121,7 +113,10 @@ export function confirmPending(
   return { session: reply, ...planOutputs(plan) };
 }
 
-/** Handle one typed line; `drawUnit` and the local-time clock are injected for determinism. */
+/**
+ * Handle one typed line; `drawUnit` and the local-time clock are injected for determinism. A
+ * call to StarBot by name ("Starbell, status") is read without the name and shown as typed.
+ */
 export function submitCopilotInput(
   session: CopilotSession,
   rawInput: string,
@@ -131,7 +126,21 @@ export function submitCopilotInput(
   advisor: CopilotAdvisor = NO_ADVISOR,
   localTime: LocalTimeContext | null = null
 ): CopilotStep {
-  const input = rawInput.trim();
+  const typed = rawInput.trim();
+  const { text, addressed } = readAddress(typed);
+  const step = submitLine(session, text, state, nowMs, drawUnit, advisor, localTime);
+  return addressed ? withTypedText(step, session.messages.length, typed) : step;
+}
+
+function submitLine(
+  session: CopilotSession,
+  input: string,
+  state: GameState,
+  nowMs: number,
+  drawUnit: () => number,
+  advisor: CopilotAdvisor,
+  localTime: LocalTimeContext | null
+): CopilotStep {
   if (input === '') return idle(session);
   const flourish = matchFlourish(input);
   if (flourish) {
@@ -301,34 +310,6 @@ function speechActStep(
   const reply = speechActReply(normalized, text, proposal, state);
   const entry = speechActEntry(proposal, input, normalized.speechAct, state, nowMs);
   return withAudit(idle(say(asked, reply + reminder(asked), state, nowMs)), entry);
-}
-
-/**
- * What a question asks. The question as typed is read first, because a contract question ("can I
- * accept contract 1?") is answered as a check. Otherwise the command inside the question
- * ("can I mine iron?" asks about "mine iron") is what the reply says is possible.
- */
-function parseQuestion(
-  question: string,
-  session: CopilotSession,
-  state: GameState
-): ParsedCopilotProposal | null {
-  const order = contractOrderOf(session, state);
-  const asked = parseCopilotCommand(question, state, order);
-  if (asked && isAnswerableNow(asked, state)) return asked;
-  return parseCopilotCommand(questionSubject(question), state, order) ?? asked;
-}
-
-/** The contract lists shown earlier in this scope, for index follow-ups. */
-function contractOrderOf(session: CopilotSession, state: GameState): ContractListOrder | null {
-  const memory = liveContractList(session.context, state);
-  return memory === null
-    ? null
-    : {
-        availableIds: memory.availableIds,
-        activeIds: memory.activeIds,
-        lastKind: memory.lastKind,
-      };
 }
 
 /** Remember what the line named, then answer it, propose it, or refuse it. */
