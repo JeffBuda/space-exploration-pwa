@@ -141,7 +141,7 @@ function StarMapDemo({
   const isScanned = state.scannedSystemIds.includes(state.currentLocationId);
   const stageData = buildMapStageData(state, nodes, edges, summary);
   const chartStar = (id: string) => {
-    const plan = planEditModeTap(state, id);
+    const plan = planEditModeTap(state, id, { autoRoute: true });
     setRouteError(plan.error);
     plan.actions.forEach((action) => dispatch(action));
   };

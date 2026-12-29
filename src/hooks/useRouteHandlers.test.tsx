@@ -182,7 +182,7 @@ describe('useRouteHandlers', () => {
       result.current.handleEditModeNodeTap('alpha');
     });
 
-    expect(planEditModeTap).toHaveBeenCalledWith(expect.any(Object), 'alpha', { autoRoute: false });
+    expect(planEditModeTap).toHaveBeenCalledWith(expect.any(Object), 'alpha', { autoRoute: true });
     expect(mockSetRouteError).toHaveBeenCalledWith(null);
     expect(mockDispatch).toHaveBeenCalledTimes(1);
   });
@@ -375,7 +375,7 @@ describe('useRouteHandlers', () => {
     expect(mockDispatch).not.toHaveBeenCalled();
   });
 
-  it('handleEditModeNodeTap asks the planner to auto-route when enabled', () => {
+  it('handleEditModeNodeTap always asks the planner to auto-route, on a phone as on a desktop', () => {
     (planEditModeTap as ReturnType<typeof vi.fn>).mockReturnValue({ error: null, actions: [] });
     const { result } = renderHook(() =>
       useRouteHandlers({
@@ -385,7 +385,6 @@ describe('useRouteHandlers', () => {
         _mapEdges: [],
         setRouteError: vi.fn(),
         summary: createMockSummary(),
-        autoRoute: true,
       })
     );
     act(() => {
