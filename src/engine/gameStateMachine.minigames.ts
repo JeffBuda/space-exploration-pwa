@@ -239,6 +239,7 @@ function parkResult(
     setup: state.minigames.active ?? undefined,
     finalState: played?.finalState,
     assisted: played?.assisted ?? false,
+    finalMode,
   };
   const practice = state.minigames.active?.practice;
   const pending: PendingMinigameResult = {

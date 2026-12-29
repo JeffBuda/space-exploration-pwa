@@ -4,6 +4,7 @@ import type { GameState } from '../gameStateMachine.types';
 import { bindMinigame } from './bind';
 import type { MinigameSim, SimState } from './minigame.sim.types';
 import { applyOutcome } from './outcome';
+import { deepFreeze } from '@/test/deepFreeze';
 import type { Effect } from './outcome.types';
 import { LANDER_BINDING } from '@/minigames/mining-probe-lander/def';
 import { SIGNAL_JAMMER_BINDING } from '@/minigames/signal-jammer/def';
@@ -31,6 +32,41 @@ describe('applyOutcome', () => {
     const next = apply({ kind: 'MILESTONE', counter: 'piratesEvadedCount' });
     expect(next.milestones.piratesEvadedCount).toBe(base.milestones.piratesEvadedCount + 1);
     expect(next.milestones.tradesCompletedCount).toBe(base.milestones.tradesCompletedCount);
+  });
+
+  it('raises the capital-ship counter from an absent field', () => {
+    expect(base.milestones.capitalShipsDestroyedCount).toBeUndefined();
+    const once = apply({ kind: 'MILESTONE', counter: 'capitalShipsDestroyedCount' });
+    expect(once.milestones.capitalShipsDestroyedCount).toBe(1);
+    const twice = applyOutcome(once, [
+      { kind: 'MILESTONE', counter: 'capitalShipsDestroyedCount' },
+    ]);
+    expect(twice.milestones.capitalShipsDestroyedCount).toBe(2);
+  });
+
+  describe('CARGO_LOSS', () => {
+    const hold: GameState = { ...base, cargo: { Fe: 10, Au: 3, Ag: 1, Cu: 0 } };
+    const lose = (percent: number) => applyOutcome(hold, [{ kind: 'CARGO_LOSS', percent }]);
+
+    it('takes half of every stack, at least one unit from each', () => {
+      expect(lose(50).cargo).toEqual({ Fe: 5, Au: 2 });
+    });
+
+    it('takes the whole hold at 100 and ignores values past it', () => {
+      expect(lose(100).cargo).toEqual({});
+      expect(lose(250).cargo).toEqual({});
+    });
+
+    it('leaves the state untouched for 0 or less, and tolerates an empty hold', () => {
+      expect(lose(0)).toBe(hold);
+      expect(lose(-30)).toBe(hold);
+      expect(applyOutcome(base, [{ kind: 'CARGO_LOSS', percent: 50 }]).cargo).toEqual({});
+    });
+
+    it('does not mutate the cargo it was given', () => {
+      const frozen = deepFreeze({ ...hold, cargo: { Fe: 4 } });
+      expect(applyOutcome(frozen, [{ kind: 'CARGO_LOSS', percent: 50 }]).cargo).toEqual({ Fe: 2 });
+    });
   });
 
   it('moves energy and credits by a whole number', () => {

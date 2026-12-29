@@ -77,6 +77,8 @@ export interface MinigameOutcomeInfo {
   readonly setup?: RunSetup;
   readonly finalState?: unknown;
   readonly assisted?: boolean;
+  /** The sim's last mode, or ASSIST or FAULT when the d100 settled the run; unlike `finalState`, a loss carries it too. */
+  readonly finalMode?: string;
 }
 
 /**

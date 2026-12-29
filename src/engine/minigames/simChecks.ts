@@ -103,6 +103,23 @@ function run<C, S extends SimState, I>(
   return played.states;
 }
 
+/** The state a run ends in, without keeping the history: an idle run of a long game stays linear. */
+function lastOf<C, S extends SimState, I>(
+  sim: MinigameSim<C, S, I>,
+  config: C,
+  events: readonly MinigameInputEvent[]
+): S {
+  const due = groupByStep(events);
+  return Array.from({ length: sim.maxSteps }).reduce<MinigameRun<S>>(
+    (current) => {
+      if (sim.isTerminal(current.state)) return current;
+      const input = due.get(current.state.step);
+      return stepRun(sim, config, input ? inputRun(current, input) : current);
+    },
+    startRun(sim, config)
+  ).state;
+}
+
 function integerViolations(states: readonly SimState[]): readonly Violation[] {
   for (const state of states) {
     const path = nonIntegerPath(state, 'state');
@@ -139,8 +156,7 @@ function terminationViolations<C, S extends SimState, I>(
   config: C,
   expectWin: boolean
 ): readonly Violation[] {
-  const idle = run(sim, config, []);
-  const last = idle[idle.length - 1];
+  const last = lastOf(sim, config, []);
   if (!sim.isTerminal(last))
     return [violation('non-terminating', `no terminal mode in ${String(sim.maxSteps)} steps`)];
   // Playing has no mid-game exit, so doing nothing must still end the run — losing.

@@ -104,6 +104,8 @@ export interface MilestoneCounters {
   readonly tradesCompletedCount: number;
   readonly safeLandingsCount: number;
   readonly frontierEdgesChartedCount: number;
+  /** Absent in older saves, which read as 0 (an optional field keeps them valid). */
+  readonly capitalShipsDestroyedCount?: number;
   readonly multiHopCompleted: boolean;
   readonly minedExoticOrRare: boolean;
   readonly visitedNonSolSystem: boolean;

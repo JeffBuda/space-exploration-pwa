@@ -36,14 +36,18 @@ export function isMultiHopRouteCompletion(
 
 /** Counters that rise by one per discrete event. */
 export type MilestoneCountKey =
-  'piratesEvadedCount' | 'tradesCompletedCount' | 'safeLandingsCount' | 'frontierEdgesChartedCount';
+  | 'piratesEvadedCount'
+  | 'tradesCompletedCount'
+  | 'safeLandingsCount'
+  | 'frontierEdgesChartedCount'
+  | 'capitalShipsDestroyedCount';
 
 /** Copy-on-write +1 for one event counter. */
 export function bumpMilestone(
   counters: MilestoneCounters,
   key: MilestoneCountKey
 ): MilestoneCounters {
-  return { ...counters, [key]: counters[key] + 1 };
+  return { ...counters, [key]: (counters[key] ?? 0) + 1 };
 }
 
 /** Copy-on-write arrival bookkeeping: first non-Sol visit and completed multi-hop routes. */
