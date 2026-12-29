@@ -31,6 +31,8 @@ jobs:
     name: Sync & verify PyBot docs
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      NODE_OPTIONS: '--max-old-space-size=4096'
     steps:
       - name: Checkout main
         uses: actions/checkout@v4

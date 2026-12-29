@@ -314,6 +314,7 @@ jobs:
           - { id: 3, label: 'shard 3/3', args: '--shard=3/3' }
           - { id: slow, label: 'slow suites', args: '.slow.test.ts', slow: true }
     env:
+      NODE_OPTIONS: '--max-old-space-size=4096'
       RUN_ENGINE_TESTS: >-
         ${{ (needs.changes.outputs.application_source == 'true' ||
         needs.changes.outputs.unit_tests == 'true' ||
@@ -352,6 +353,8 @@ jobs:
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      NODE_OPTIONS: '--max-old-space-size=4096'
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
@@ -392,6 +395,8 @@ jobs:
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      NODE_OPTIONS: '--max-old-space-size=4096'
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
@@ -416,6 +421,8 @@ jobs:
     needs: [changes, engine-tests, ui-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      NODE_OPTIONS: '--max-old-space-size=4096'
     steps:
       # Full history: the gate diffs the PR against merge-base(origin/<PR base>, HEAD);
       # scripts/diff-coverage.mjs reads the base from GITHUB_BASE_REF, so a stacked PR is

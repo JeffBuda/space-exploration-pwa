@@ -46,6 +46,7 @@ jobs:
       run:
         shell: bash # adds `pipefail`, so `node … | tee` cannot hide a script failure
     env:
+      NODE_OPTIONS: '--max-old-space-size=4096'
       BASE_REF: ${{ github.base_ref || github.event.repository.default_branch }}
       FILES_INPUT: ${{ inputs.files }}
     steps:
