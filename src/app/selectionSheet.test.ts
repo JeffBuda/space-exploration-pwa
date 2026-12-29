@@ -111,18 +111,41 @@ describe('buildSelectionSheet: a system', () => {
     expect(earlier?.chips).toContainEqual({ label: 'On course', tone: 'success' });
   });
 
-  it('gives the engine’s reason as a note when the star cannot join the course', () => {
+  it('offers Chart course for a star several lanes away, as a desktop click would', () => {
+    const { scanned, second } = chartedTwoStops();
+    const { ctx, view } = setup(scanned);
+    const sheet = buildSelectionSheet(ctx, systemSelection(second));
+    expect(sheet?.action?.label).toBe('Chart course');
+    expect(sheet?.note).toBeUndefined();
+    sheet?.action?.onPress();
+    expect(view.onEditModeNodeTap).toHaveBeenCalledWith(second);
+  });
+
+  it('reads Chart course, not Add stop, when the way to a star would replace the course', () => {
     const { scanned, first } = chartedTwoStops();
-    const far = Object.keys(buildKnownMapView(scanned).nodes).find(
-      (id) =>
-        id !== 'sol' &&
-        id !== first &&
-        !getDirectNeighborIds('sol', scanned.universeEdges).includes(id)
+    const sideways = getDirectNeighborIds('sol', scanned.universeEdges).find(
+      (id) => id !== first && !getDirectNeighborIds(first, scanned.universeEdges).includes(id)
     );
-    const { ctx } = setup(scanned);
-    const sheet = buildSelectionSheet(ctx, systemSelection(far ?? ''));
+    const sheet = buildSelectionSheet(
+      setup({ ...scanned, activeRoute: [first] }).ctx,
+      systemSelection(sideways ?? '')
+    );
+    expect(sheet?.action?.label).toBe('Chart course');
+  });
+
+  it('gives the planner’s reason as a note when no charted lane leads to the star', () => {
+    const { scanned } = chartedTwoStops();
+    const hidden = Object.keys(scanned.universeNodes).find(
+      (id) =>
+        !scanned.revealedNodeIds.includes(id) &&
+        !getDirectNeighborIds(id, scanned.universeEdges).some((n) =>
+          scanned.scannedSystemIds.includes(n)
+        )
+    );
+    const known = { ...scanned, revealedNodeIds: [...scanned.revealedNodeIds, hidden ?? ''] };
+    const sheet = buildSelectionSheet(setup(known).ctx, systemSelection(hidden ?? ''));
     expect(sheet?.action).toBeUndefined();
-    expect(sheet?.note).toMatch(/No direct charted hyperlane/);
+    expect(sheet?.note).toMatch(/No charted route/);
   });
 
   it('marks the destination as locked while the ship is underway', () => {

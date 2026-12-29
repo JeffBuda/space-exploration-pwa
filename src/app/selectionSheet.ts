@@ -5,7 +5,7 @@ import { currentDestinationId } from '@/engine/routeEngine';
 import type { HubView } from '@/app/shellTypes';
 import { formatWholeNumber } from '@/lib/formatNumber';
 import { getElementBySymbol, type CelestialBody } from '@/lib/game';
-import { planEditModeTap } from '@/lib/knownMap';
+import { planEditModeTap, type EditModeTapPlan } from '@/lib/knownMap';
 import { lookup } from '@/lib/records';
 import type { MapBadges } from '@/lib/mapBadges';
 import { selectionKey, type MapSelection } from '@/lib/mapSelection';
@@ -54,10 +54,19 @@ const BODY_KIND_WORDS: Readonly<Record<CelestialBody['type'], string>> = {
   moon: 'Moon',
 };
 
+/** A far star whose path would double back over the course clears it and charts a fresh one. */
+function replacesCourse(plan: EditModeTapPlan): boolean {
+  return plan.actions[0]?.type === 'CLEAR_ROUTE';
+}
+
 /** What tapping the star would do to the course: start it, extend it, drop its tail or cut it short. */
-function courseStepFor(route: readonly string[], systemId: string): CourseStep {
+function courseStepFor(
+  route: readonly string[],
+  systemId: string,
+  plan: EditModeTapPlan
+): CourseStep {
   const at = route.indexOf(systemId);
-  if (at === -1) return route.length === 0 ? 'chart' : 'add';
+  if (at === -1) return route.length === 0 || replacesCourse(plan) ? 'chart' : 'add';
   return at === route.length - 1 ? 'remove' : 'end';
 }
 
@@ -66,8 +75,9 @@ function isShipsOwnSystem(state: GameState, systemId: string): boolean {
 }
 
 /**
- * The course button of a star, from the same rules a tap used to apply: the engine says whether
- * the star can join the course, and when it cannot, why. The ship's own star has nothing to chart.
+ * The course button of a star, from the same plan a desktop click applies: the engine says whether
+ * the star can join the course (over as many charted lanes as it takes), and when it cannot, why.
+ * The ship's own star has nothing to chart.
  */
 function courseControl(
   ctx: SelectionSheetContext,
@@ -75,9 +85,9 @@ function courseControl(
 ): Pick<SelectionSheetView, 'action' | 'note'> {
   const { state, view } = ctx;
   if (isShipsOwnSystem(state, node.id)) return {};
-  const plan = planEditModeTap(state, node.id);
+  const plan = planEditModeTap(state, node.id, { autoRoute: true });
   if (plan.actions.length === 0) return plan.error ? { note: plan.error } : {};
-  const copy = COURSE_STEPS[courseStepFor(state.activeRoute, node.id)];
+  const copy = COURSE_STEPS[courseStepFor(state.activeRoute, node.id, plan)];
   return {
     action: {
       label: copy.label,

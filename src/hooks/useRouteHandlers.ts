@@ -13,8 +13,6 @@ interface UseRouteHandlersParams {
   _mapEdges: unknown[];
   setRouteError: (error: string | null) => void;
   summary: RouteSummary;
-  /** Desktop: a tap on a distant known star charts the whole lane path to it. */
-  autoRoute?: boolean;
 }
 
 function resolveMapNode(currentLocationId: string, nodes: Record<string, StarNode>): StarNode {
@@ -39,15 +37,14 @@ export function useRouteHandlers({
   _mapEdges,
   setRouteError,
   summary,
-  autoRoute = false,
 }: UseRouteHandlersParams) {
   const handleEditModeNodeTap = useCallback(
     (nodeId: string) => {
-      const plan = planEditModeTap(state, nodeId, { autoRoute });
+      const plan = planEditModeTap(state, nodeId, { autoRoute: true });
       setRouteError(plan.error);
       plan.actions.forEach((action) => dispatch(action));
     },
-    [state, dispatch, setRouteError, autoRoute]
+    [state, dispatch, setRouteError]
   );
 
   const handleRemoveStopAtIndex = useCallback(

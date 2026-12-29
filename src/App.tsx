@@ -221,7 +221,6 @@ export const App = () => {
     _mapEdges: mapEdges,
     setRouteError,
     summary,
-    autoRoute: isDesktop,
   });
 
   const { requestEngageWarp, transitConfirmModal } = useConfirm(state, summary, handleEngageWarp);
