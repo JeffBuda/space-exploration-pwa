@@ -56,6 +56,17 @@ describe('Capital Encounter on the host', () => {
     expect(screen.getByRole('button', { name: /^Hull/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('moves every dial up and down within the reactor', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Lower Beam' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Lower Missiles' }));
+    expect(screen.getByText('8 / 10 EN')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Raise Missiles' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Raise Beam' }));
+    expect(screen.getByText('10 / 10 EN')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Raise Shields' })).toBeDisabled();
+  });
+
   it('charges the toggles to the reactor before the dials', async () => {
     setup();
     const pd = screen.getByRole('button', { name: /^Point defense/ });
@@ -91,5 +102,36 @@ describe('Capital Encounter on the host', () => {
     expect(log.events.length).toBeLessThanOrEqual(config.turnCap);
     const verdict = replay(CAPITAL_ENCOUNTER_SIM, config, log);
     expect(verdict.finalMode).not.toBe('ORDERS');
+  });
+});
+
+function Briefing() {
+  const instructions = CAPITAL_ENCOUNTER_UI.useInstructionsFor({
+    runKey: KEY,
+    bodyName: '',
+    stakes: '',
+  });
+  return (
+    <p>{`${instructions.title}: ${instructions.stakes ?? ''} ${instructions.body.join(' ')}`}</p>
+  );
+}
+
+describe('Capital Encounter on the shared screens', () => {
+  it('words the briefing and the Flip a Quark label from the run', () => {
+    render(<Briefing />);
+    expect(screen.getByText(/^Capital Encounter: Win: \d+ credits/)).toBeInTheDocument();
+    expect(CAPITAL_ENCOUNTER_UI.rollText()).toBe('Flip a Quark (71+ wins)');
+    expect(CAPITAL_ENCOUNTER_UI.rollText(50)).toBe('Flip a Quark (50+ wins)');
+  });
+
+  it('sums up a held loss for the results screen', () => {
+    const lines = CAPITAL_ENCOUNTER_UI.summarizeHeld({
+      result: { kind: 'CAPITAL_ENCOUNTER', context: '', won: false, finalMode: 'STRUCK' },
+      outcome: { key: KEY },
+    });
+    expect(lines).toEqual([
+      'Your weapons were silenced and you struck your colours.',
+      'You lost all of your cargo.',
+    ]);
   });
 });

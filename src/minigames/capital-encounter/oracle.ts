@@ -43,37 +43,38 @@ function valueOf(c: Config, s: State): number {
   );
 }
 
-/** A short menu of orders worth trying from `s`. */
-function candidates(c: Config, s: State): readonly Orders[] {
+const arrivingAt = (s: State): boolean => s.missiles.some((m) => m.owner === 1 && m.eta <= 1);
+
+/** First the power split: how much to shields and to a missile salvo, aimed at the hull. */
+function splits(c: Config, s: State): readonly Orders[] {
+  const salvos = canLaunch(s.ships[0], c.player) ? [0, 4, 8] : [0];
+  return [0, 2, 4, 6].flatMap((shield) =>
+    salvos.map((missile) => makeOrders({ shield, beam: REACTOR_EN, missile, target: HULL_TARGET }))
+  );
+}
+
+/** Then, around the best split: what to aim at, and whether to spend EN on defense or a repair. */
+function refinements(s: State, split: Orders): readonly Orders[] {
   const [me, foe] = s.ships;
-  const arriving = s.missiles.some((m) => m.owner === 1 && m.eta <= 1);
   const broken = [BEAM, MISSILES, SHIELDS].find((system) => me.sys[system] === 0);
   const aims = [HULL_TARGET, SHIELDS, BEAM, MISSILES].filter(
     (t) => t === HULL_TARGET || foe.sys[t] > 0
   );
-  const salvos = canLaunch(me, c.player) ? [0, 4, 8] : [0];
-  const pds = arriving ? [0, 1] : [0];
+  const pds = arrivingAt(s) ? [0, 1] : [0];
   const repairs = broken === undefined ? [0] : [0, broken + 1];
   return pds.flatMap((pd) =>
-    repairs.flatMap((repair) =>
-      [0, 2, 4, 6].flatMap((shield) =>
-        salvos.flatMap((missile) =>
-          aims.map((target) =>
-            makeOrders({ shield, beam: REACTOR_EN, missile, pd, repair, target })
-          )
-        )
-      )
-    )
+    repairs.flatMap((repair) => aims.map((target) => makeOrders({ ...split, pd, repair, target })))
   );
 }
 
-function bestMove(c: Config, s: State): Orders {
-  const scored = candidates(c, s).map((orders) => ({
-    orders,
-    value: valueOf(c, sim.step(c, s, orders)),
-  }));
+/** The menu entry that leaves the board best. */
+function bestOf(c: Config, s: State, menu: readonly Orders[]): Orders {
+  const scored = menu.map((orders) => ({ orders, value: valueOf(c, sim.step(c, s, orders)) }));
   return scored.reduce((best, next) => (next.value > best.value ? next : best)).orders;
 }
+
+const bestMove = (c: Config, s: State): Orders =>
+  bestOf(c, s, refinements(s, bestOf(c, s, splits(c, s))));
 
 interface Played {
   readonly state: State;
