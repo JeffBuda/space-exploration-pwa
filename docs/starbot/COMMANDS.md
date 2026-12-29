@@ -245,6 +245,7 @@ same thing; the first is the canonical form.
 | Command | What it does | Engine action | Confirms? | Say any of these (all mean the same) |
 | --- | --- | --- | --- | --- |
 | **greeting**<br>chat | A friendly hello. The first one of a chat also names the time of day. | — | Not a game order. | `hi` · `hiya` · `hello` · `hey` · `yo` · `greetings` · `hello there` · `hey starbot` · `good morning` · `good afternoon` · `good evening` · `good night` |
+| **call StarBot by name**<br>chat | Say StarBot's name first, or last after a comma, and the line is read without it. The ways speech recognition spells it count too, such as "Starbucks" or "Starbell". The name alone is a hello. | — | Not a game order. | `starbot, status` · `hey star bot status` · `starbucks, status` · `starbell, status` · `co-pilot, status` · `status, starbucks` |
 | **introduction**<br>chat | What StarBot is and how it asks before it acts. | — | Not a game order. | `what can you do` · `what do you do` · `what can you help with` |
 | **answer yes**<br>chat | Runs the order or plan StarBot just proposed with "Proceed?". (after `warp`) | — | Not a game order. | `yes` · `y` · `confirm` · `ok` · `okay` · `yep` · `yeah` · `sure` · `proceed` · `go ahead` · `do it` · `go` · `go for it` · `sounds good` · `make it so` · `engage` · `affirmative` |
 | **answer no**<br>chat | Drops the order or plan StarBot just proposed. (after `warp`) | — | Not a game order. | `no` · `n` · `cancel` · `abort` · `nope` · `nevermind` · `never mind` · `stop` · `skip` · `not now` · `no thanks` |
