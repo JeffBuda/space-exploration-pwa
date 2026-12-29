@@ -5,6 +5,8 @@
  * `Math.random` or in-place mutation. Establishment counts up through
  * whole-percentage profit-share tiers on an exponential clock; each additional
  * tier costs `FIRST_TIER_BUILD_SECONDS * TIER_BUILD_TIME_MULTIPLIER^(tier - 1)` seconds.
+ * A build only runs while the ship orbits its body: the moment the ship leaves, the colony is
+ * done and locks in the whole tier earned so far (a partial tier counts for nothing).
  */
 import { lookup } from '@/lib/records';
 import {
@@ -92,12 +94,18 @@ export function progressToNextTier(establishment: ColonyEstablishment): {
 
 // ── Establishment advancement ──────────────────────────────────────────────
 
-/** Advance every build under way by `seconds`, each capped at the final tier. */
+/** True while the ship orbits `bodyId`: the one state in which a colony build runs. */
+export function isOrbitingBody(state: GameState, bodyId: string): boolean {
+  return state.gamePhase === 'ORBITING_BODY' && state.selectedBodyId === bodyId;
+}
+
+/** Advance every build still being established (its body orbited) by `seconds`, capped at the final tier. */
 export function advanceColonyBuild(state: GameState, seconds: number): GameState {
   const builds = state.colonyEstablishments;
   if (builds.length === 0 || seconds <= 0) return state;
   const cap = cumulativeTimeSeconds(COLONY_CONSTANTS.MAX_PROFIT_SHARE_PCT);
   const advanced = builds.map((build) => {
+    if (!isOrbitingBody(state, build.bodyId)) return build;
     const progressSeconds = Math.min(cap, build.progressSeconds + seconds);
     return progressSeconds === build.progressSeconds ? build : { ...build, progressSeconds };
   });
@@ -160,7 +168,7 @@ export function colonyCriteria(state: GameState, bodyId: string): readonly Colon
     criterion(
       'orbiting',
       'Orbiting this body',
-      body !== undefined && state.gamePhase === 'ORBITING_BODY' && state.selectedBodyId === bodyId,
+      body !== undefined && isOrbitingBody(state, bodyId),
       body === undefined
         ? `That body isn't in this system.`
         : 'Establish a colony from the orbit screen — select a body first.'
@@ -295,24 +303,35 @@ export function handleEstablishColony(state: GameState, bodyId: string): GameSta
   };
 }
 
-export function handleFinishColony(state: GameState, bodyId: string): GameState {
-  const establishment = establishmentOf(state, bodyId);
-  if (!establishment) return state;
-  if (state.gamePhase !== 'ORBITING_BODY' || state.selectedBodyId !== bodyId) return state;
-  const profitSharePct = earnedProfitSharePct(establishment.progressSeconds);
-  if (profitSharePct < COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT) return state;
-  const entry: FinancialLedgerEntry = {
+/** A ledger line for a colony milestone, stamped in the system the body belongs to. */
+function colonyLedgerEntry(
+  state: GameState,
+  kind: 'COLONY_ESTABLISH' | 'COLONY_REMOVE',
+  bodyId: string,
+  description: string
+): FinancialLedgerEntry {
+  return {
     id: uniqueLedgerEntryId(
       state,
-      `COLONY_ESTABLISH-${state.financialLedger.length}-${state.elapsedSeconds}`
+      `${kind}-${state.financialLedger.length}-${state.elapsedSeconds}`
     ),
     timestampElapsedSeconds: state.elapsedSeconds,
-    kind: 'COLONY_ESTABLISH',
+    kind,
     deltaCredits: 0,
     balanceAfter: state.credits,
-    systemId: state.currentLocationId,
-    description: `Mining colony active on ${bodyNameOf(state, bodyId)} — ${profitSharePct}% profit share`,
+    systemId: bodySystemId(state, bodyId) ?? state.currentLocationId,
+    description,
   };
+}
+
+/** Turns the build on `bodyId` into an active colony at `profitSharePct`. */
+function activateColony(state: GameState, bodyId: string, profitSharePct: number): GameState {
+  const entry = colonyLedgerEntry(
+    state,
+    'COLONY_ESTABLISH',
+    bodyId,
+    `Mining colony active on ${bodyNameOf(state, bodyId)} — ${profitSharePct}% profit share`
+  );
   return {
     ...state,
     colonyEstablishments: establishmentsWithout(state, bodyId),
@@ -329,10 +348,18 @@ export function handleFinishColony(state: GameState, bodyId: string): GameState 
   };
 }
 
+export function handleFinishColony(state: GameState, bodyId: string): GameState {
+  const establishment = establishmentOf(state, bodyId);
+  if (!establishment || !isOrbitingBody(state, bodyId)) return state;
+  const profitSharePct = earnedProfitSharePct(establishment.progressSeconds);
+  if (profitSharePct < COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT) return state;
+  return activateColony(state, bodyId, profitSharePct);
+}
+
 /**
  * Removes the colony on `bodyId`, or cancels the build under way there. Nothing is refunded:
  * the upfront cost and any earned tier are gone, and the body can be settled again. Allowed
- * wherever the ship is, so a build left behind in another system never blocks a new one.
+ * wherever the ship is.
  */
 export function handleRemoveColony(state: GameState, bodyId: string): GameState {
   if (state.gamePhase === 'END_GAME') return state;
@@ -340,21 +367,14 @@ export function handleRemoveColony(state: GameState, bodyId: string): GameState 
   const establishment = establishmentOf(state, bodyId);
   if (colony === undefined && establishment === undefined) return state;
   const name = bodyNameOf(state, bodyId);
-  const entry: FinancialLedgerEntry = {
-    id: uniqueLedgerEntryId(
-      state,
-      `COLONY_REMOVE-${state.financialLedger.length}-${state.elapsedSeconds}`
-    ),
-    timestampElapsedSeconds: state.elapsedSeconds,
-    kind: 'COLONY_REMOVE',
-    deltaCredits: 0,
-    balanceAfter: state.credits,
-    systemId: bodySystemId(state, bodyId) ?? state.currentLocationId,
-    description:
-      colony === undefined
-        ? `Cancelled the mining colony build on ${name}`
-        : `Removed the mining colony on ${name}`,
-  };
+  const entry = colonyLedgerEntry(
+    state,
+    'COLONY_REMOVE',
+    bodyId,
+    colony === undefined
+      ? `Cancelled the mining colony build on ${name}`
+      : `Removed the mining colony on ${name}`
+  );
   return {
     ...state,
     colonies: state.colonies.filter((candidate) => candidate.bodyId !== bodyId),
@@ -363,20 +383,32 @@ export function handleRemoveColony(state: GameState, bodyId: string): GameState 
   };
 }
 
-/**
- * Takeoff forfeits partial progress toward the next profit-share tier on the landed body:
- * completed tiers are kept, and a build still below 1% is cancelled cleanly.
- */
-export function forfeitPartialBuildProgress(state: GameState, bodyId: string): GameState {
-  const build = establishmentOf(state, bodyId);
-  if (build === undefined) return state;
-  const tier = earnedProfitSharePct(build.progressSeconds);
-  if (tier === 0) return { ...state, colonyEstablishments: establishmentsWithout(state, bodyId) };
-  const kept = { ...build, progressSeconds: cumulativeTimeSeconds(tier) };
+/** Ends a build whose body is no longer orbited: the whole tier earned is locked in, or nothing. */
+function settleBuild(state: GameState, build: ColonyEstablishment): GameState {
+  const profitSharePct = earnedProfitSharePct(build.progressSeconds);
+  if (profitSharePct >= COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT) {
+    return activateColony(state, build.bodyId, profitSharePct);
+  }
+  const entry = colonyLedgerEntry(
+    state,
+    'COLONY_REMOVE',
+    build.bodyId,
+    `Left ${bodyNameOf(state, build.bodyId)} before the colony earned ${COLONY_CONSTANTS.MIN_PROFIT_SHARE_PCT}% — build lost`
+  );
   return {
     ...state,
-    colonyEstablishments: state.colonyEstablishments.map((candidate) =>
-      candidate === build ? kept : candidate
-    ),
+    colonyEstablishments: establishmentsWithout(state, build.bodyId),
+    financialLedger: [...state.financialLedger, entry].slice(-MAX_FINANCIAL_LEDGER_ENTRIES),
   };
+}
+
+/**
+ * Finishes every build whose body the ship no longer orbits. The reducer runs it after every
+ * action, so any way of leaving (back to the system, landing, a scan run, a saved game that was
+ * closed elsewhere) ends the build the same way. Returns `state` itself when nothing ended.
+ */
+export function settleColonyBuilds(state: GameState): GameState {
+  return state.colonyEstablishments
+    .filter((build) => !isOrbitingBody(state, build.bodyId))
+    .reduce((settled, build) => settleBuild(settled, build), state);
 }

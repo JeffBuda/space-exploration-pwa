@@ -113,7 +113,12 @@ import {
   handleChartFrontierEdge,
   handleScanCurrentSystem,
 } from './gameStateMachine.orbits';
-import { handleEstablishColony, handleFinishColony, handleRemoveColony } from './colony';
+import {
+  handleEstablishColony,
+  handleFinishColony,
+  handleRemoveColony,
+  settleColonyBuilds,
+} from './colony';
 import { loadSavedCourse } from './savedCourse';
 import { INITIAL_FINANCIALS, dismissFinancialAlert } from './financials';
 import {
@@ -368,7 +373,7 @@ export function createGameReducer(env: EngineEnv) {
     ) {
       return marked;
     }
-    return resetFlownLegsWhenRouteEmpty(handler(marked, action));
+    return resetFlownLegsWhenRouteEmpty(settleColonyBuilds(handler(marked, action)));
   };
   return function gameReducer(state: GameState, action: GameAction): GameState {
     if (action.type === 'PYBOT_STEP') {

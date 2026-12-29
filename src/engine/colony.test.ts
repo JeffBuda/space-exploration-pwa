@@ -16,11 +16,11 @@ import {
   cumulativeTimeSeconds,
   earnedProfitSharePct,
   establishBlocker,
-  forfeitPartialBuildProgress,
   handleEstablishColony,
   handleFinishColony,
   handleRemoveColony,
   progressToNextTier,
+  settleColonyBuilds,
   staticBaselineElementPrice,
   tierTimeSeconds,
 } from './colony';
@@ -243,40 +243,124 @@ describe('establish, advance and finish', () => {
   });
 });
 
-describe('takeoff forfeits partial progress', () => {
-  it('keeps completed tiers and drops progress toward the next one', () => {
-    const { state, bodyId } = readyToEstablish('colony-takeoff-seed');
-    const established = handleEstablishColony(state, bodyId);
-    // 2500s: tier 2 earned (1800s), 700s toward tier 3.
-    const advanced = advanceColonyBuild(established, 2500);
-    expect(earnedProfitSharePct(advanced.colonyEstablishments[0].progressSeconds)).toBe(2);
-    const landed: GameState = {
-      ...advanced,
-      gamePhase: 'LANDED_MINING',
-      miningElement: 'Fe',
-    };
-    const after = gameReducer(landed, { type: 'TAKE_OFF' });
-    expect(after.gamePhase).toBe('ORBITING_BODY');
-    expect(after.colonyEstablishments).toEqual([
+describe('leaving the establishing state', () => {
+  /** A build under way on a body of Sol, with the ship still orbiting it after `seconds`. */
+  function building(seed: string, seconds: number): { state: GameState; bodyId: string } {
+    const { state, bodyId } = readyToEstablish(seed);
+    const advanced = advanceColonyBuild(handleEstablishColony(state, bodyId), seconds);
+    return { state: deepFreeze(advanced), bodyId };
+  }
+
+  it.each([
+    [COLONY_CONSTANTS.FIRST_TIER_BUILD_SECONDS, 1],
+    [cumulativeTimeSeconds(2) - 1, 1],
+    [cumulativeTimeSeconds(2), 2],
+    [cumulativeTimeSeconds(2) + tierTimeSeconds(3) / 2, 2],
+    [cumulativeTimeSeconds(3) - 1, 2],
+    [cumulativeTimeSeconds(3), 3],
+  ])('leaving after %fs of building locks in %i%, never a partial percent', (seconds, tier) => {
+    const { state, bodyId } = building('colony-leave-seed', seconds);
+    const left = gameReducer(state, { type: 'BACK_TO_SYSTEM' });
+    expect(left.colonyEstablishments).toEqual([]);
+    expect(left.colonies).toEqual([
       {
         bodyId,
-        progressSeconds: cumulativeTimeSeconds(2),
-        establishedAtElapsedSeconds: advanced.colonyEstablishments[0].establishedAtElapsedSeconds,
+        profitSharePct: tier,
+        establishedAtElapsedSeconds: state.elapsedSeconds,
+        totalProfitCr: 0,
       },
+    ]);
+    const note = left.financialLedger[left.financialLedger.length - 1];
+    expect(note.kind).toBe('COLONY_ESTABLISH');
+    expect(note.description).toContain(`${String(tier)}% profit share`);
+  });
+
+  it('loses the build, without a refund, when it leaves before the first tier', () => {
+    const { state } = building(
+      'colony-leave-early-seed',
+      COLONY_CONSTANTS.FIRST_TIER_BUILD_SECONDS - 1
+    );
+    const left = gameReducer(state, { type: 'BACK_TO_SYSTEM' });
+    expect(left.colonyEstablishments).toEqual([]);
+    expect(left.colonies).toEqual([]);
+    expect(left.credits).toBe(state.credits);
+    const note = left.financialLedger[left.financialLedger.length - 1];
+    expect(note.kind).toBe('COLONY_REMOVE');
+    expect(note.description).toContain('before the colony earned 1%');
+  });
+
+  it('keeps building while the ship stays in orbit', () => {
+    const { state } = building('colony-stay-seed', 100);
+    expect(settleColonyBuilds(state)).toBe(state);
+    const ticked = gameReducer(state, {
+      type: 'TICK',
+      payload: { deltaMs: 600_000, deltaSeconds: 600 },
+    });
+    expect(ticked.colonies).toEqual([]);
+    expect(ticked.colonyEstablishments.map((build) => build.progressSeconds)).toEqual([700]);
+  });
+
+  it('only advances a build while its body is orbited', () => {
+    const { state } = building('colony-idle-seed', 100);
+    const hub: GameState = { ...state, gamePhase: 'STAR_SYSTEM_HUB' };
+    expect(advanceColonyBuild(hub, 700)).toBe(hub);
+  });
+
+  it('ends the build when the ship starts a landing', () => {
+    const { state, bodyId } = building('colony-land-seed', 700);
+    const landing = gameReducer(state, { type: 'APPROACH_LANDING' });
+    expect(landing.gamePhase).toBe('MINIGAME');
+    expect(landing.colonyEstablishments).toEqual([]);
+    expect(landing.colonies.map((colony) => [colony.bodyId, colony.profitSharePct])).toEqual([
+      [bodyId, 1],
     ]);
   });
 
-  it('cancels cleanly below 1%', () => {
-    const { state, bodyId } = readyToEstablish('colony-takeoff-seed');
-    const established = handleEstablishColony(state, bodyId);
-    const advanced = advanceColonyBuild(established, 300);
-    const landed: GameState = {
-      ...advanced,
-      gamePhase: 'LANDED_MINING',
-      miningElement: 'Fe',
+  it('ends the build when the ship moves on to orbit another body', () => {
+    const { state, bodyId } = building('colony-switch-seed', 1900);
+    const other = state.universeBodies.sol.find((b) => b.id !== bodyId);
+    if (!other) throw new Error('fixture lacks a second body');
+    const switched = gameReducer(
+      { ...state, scannedBodyIds: [bodyId, other.id] },
+      { type: 'START_OR_ADVANCE_SCAN', payload: { bodyId: other.id } }
+    );
+    expect(switched.selectedBodyId).toBe(other.id);
+    expect(switched.colonyEstablishments).toEqual([]);
+    expect(switched.colonies.map((colony) => [colony.bodyId, colony.profitSharePct])).toEqual([
+      [bodyId, 2],
+    ]);
+  });
+
+  it('finishes a build an older save left running outside orbit on the next action', () => {
+    const { state, bodyId } = building('colony-stranded-seed', 700);
+    const stranded: GameState = { ...state, gamePhase: 'STAR_SYSTEM_HUB', selectedBodyId: null };
+    const next = gameReducer(stranded, {
+      type: 'TICK',
+      payload: { deltaMs: 1000, deltaSeconds: 1 },
+    });
+    expect(next.colonyEstablishments).toEqual([]);
+    expect(next.colonies.map((colony) => [colony.bodyId, colony.profitSharePct])).toEqual([
+      [bodyId, 1],
+    ]);
+  });
+
+  it('lets the next body be settled once the first colony is locked in', () => {
+    const { state, bodyId: first } = building('colony-next-seed', 700);
+    const left = gameReducer(state, { type: 'BACK_TO_SYSTEM' });
+    const other = left.universeBodies.sol.find((b) => b.id !== first);
+    if (!other) throw new Error('fixture lacks a second body');
+    const orbitingOther: GameState = {
+      ...left,
+      gamePhase: 'ORBITING_BODY',
+      selectedBodyId: other.id,
+      credits: COLONY_CONSTANTS.ESTABLISH_COST_CR,
     };
-    const after = gameReducer(landed, { type: 'TAKE_OFF' });
-    expect(after.colonyEstablishments).toEqual([]);
+    const next = gameReducer(orbitingOther, {
+      type: 'ESTABLISH_COLONY',
+      payload: { bodyId: other.id },
+    });
+    expect(next.colonies.map((colony) => colony.bodyId)).toEqual([first]);
+    expect(next.colonyEstablishments.map((build) => build.bodyId)).toEqual([other.id]);
   });
 });
 
@@ -512,82 +596,5 @@ describe('colony economy', () => {
     const perHour = colonyPayoutCreditsPerHour(colonyAt(3), state);
     const hoursToRepay = COLONY_CONSTANTS.ESTABLISH_COST_CR / perHour;
     expect(hoursToRepay).toBeLessThan(24);
-  });
-});
-
-describe('several builds at once', () => {
-  /** Two bodies of Sol, each with a build under way, the second started from its own orbit. */
-  function twoBuilds(seed: string): { state: GameState; first: string; second: string } {
-    const { state, bodyId: first } = readyToEstablish(seed);
-    const other = state.universeBodies.sol.find((b) => b.id !== first);
-    if (!other) throw new Error('fixture lacks a second body');
-    const afterFirst = handleEstablishColony(state, first);
-    const orbitingSecond: GameState = {
-      ...afterFirst,
-      selectedBodyId: other.id,
-      credits: COLONY_CONSTANTS.ESTABLISH_COST_CR,
-    };
-    const both = handleEstablishColony(orbitingSecond, other.id);
-    return { state: deepFreeze(both), first, second: other.id };
-  }
-
-  it('starts a second build while the first runs, charging each one upfront', () => {
-    const { state, first, second } = twoBuilds('colony-many-seed');
-    expect(state.colonyEstablishments.map((build) => build.bodyId)).toEqual([first, second]);
-    expect(state.financialLedger.filter((entry) => entry.kind === 'COLONY_ESTABLISH')).toHaveLength(
-      2
-    );
-  });
-
-  it('counts every build up together on the shared clock', () => {
-    const { state } = twoBuilds('colony-many-seed');
-    const advanced = advanceColonyBuild(state, 700);
-    expect(advanced.colonyEstablishments.map((build) => build.progressSeconds)).toEqual([700, 700]);
-    expect(advanceColonyBuild(state, 0)).toBe(state);
-    const capped = advanceColonyBuild(advanced, Number.MAX_SAFE_INTEGER);
-    expect(advanceColonyBuild(capped, 1)).toBe(capped);
-  });
-
-  it('finishing one build leaves the other running, whichever came first', () => {
-    const { state, first, second } = twoBuilds('colony-many-seed');
-    const advanced = advanceColonyBuild(state, COLONY_CONSTANTS.FIRST_TIER_BUILD_SECONDS);
-    const firstDone = handleFinishColony({ ...advanced, selectedBodyId: first }, first);
-    expect(firstDone.colonies.map((colony) => colony.bodyId)).toEqual([first]);
-    expect(firstDone.colonyEstablishments.map((build) => build.bodyId)).toEqual([second]);
-    const secondDone = handleFinishColony({ ...firstDone, selectedBodyId: second }, second);
-    expect(secondDone.colonyEstablishments).toEqual([]);
-    expect(secondDone.colonies).toHaveLength(2);
-  });
-
-  it('removing one build leaves the other', () => {
-    const { state, first, second } = twoBuilds('colony-many-seed');
-    const withoutSecond = handleRemoveColony(state, second);
-    expect(withoutSecond.colonyEstablishments.map((build) => build.bodyId)).toEqual([first]);
-    const withoutFirst = handleRemoveColony(state, first);
-    expect(withoutFirst.colonyEstablishments.map((build) => build.bodyId)).toEqual([second]);
-  });
-
-  it('takeoff forfeits progress on the landed body only', () => {
-    const { state, first, second } = twoBuilds('colony-many-seed');
-    const advanced = advanceColonyBuild(state, 2500);
-    const landed: GameState = {
-      ...advanced,
-      gamePhase: 'LANDED_MINING',
-      selectedBodyId: second,
-      miningElement: 'Fe',
-    };
-    const after = gameReducer(landed, { type: 'TAKE_OFF' });
-    const progress = Object.fromEntries(
-      after.colonyEstablishments.map((build) => [build.bodyId, build.progressSeconds])
-    );
-    expect(progress).toEqual({ [first]: 2500, [second]: cumulativeTimeSeconds(2) });
-  });
-
-  it('forfeiting below 1% cancels only that body, and a body with no build is untouched', () => {
-    const { state, first, second } = twoBuilds('colony-many-seed');
-    const advanced = advanceColonyBuild(state, 300);
-    const cancelled = forfeitPartialBuildProgress(advanced, first);
-    expect(cancelled.colonyEstablishments.map((build) => build.bodyId)).toEqual([second]);
-    expect(forfeitPartialBuildProgress(advanced, 'no-such-body')).toBe(advanced);
   });
 });

@@ -1,4 +1,3 @@
-import { canDepart } from '@/engine/actionRules';
 import type { GameState } from '@/engine/gameStateMachine.types';
 import { lookup } from '@/lib/records';
 
@@ -22,7 +21,6 @@ type ShipStatusSource = Pick<
   | 'currentLocationId'
   | 'selectedBodyId'
   | 'activeHop'
-  | 'colonyEstablishments'
   | 'universeNodes'
   | 'universeBodies'
   | 'scannedSystemIds'
@@ -86,15 +84,8 @@ function landedStatus(state: ShipStatusSource): ShipStatusView {
     label: 'Landed · mining',
     tone: 'caution',
     place: bodyPlace(state),
-    canDo: [
-      'Pick an element',
-      'Speed up',
-      'Take Off',
-      ...(canDepart(state) ? ['Begin Transit'] : []),
-    ],
-    chartNote: canDepart(state)
-      ? `${CHART_ANYWHERE} Begin Transit takes off for you.`
-      : `${CHART_ANYWHERE} Take off first: leaving now would forfeit the colony build.`,
+    canDo: ['Pick an element', 'Speed up', 'Take Off', 'Begin Transit'],
+    chartNote: `${CHART_ANYWHERE} Begin Transit takes off for you.`,
   };
 }
 

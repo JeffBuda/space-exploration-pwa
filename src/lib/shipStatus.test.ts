@@ -53,27 +53,13 @@ describe('describeShipStatus', () => {
     expect(orbit([])?.place).toContain(solBody.name);
   });
 
-  it('marks mining as a caution and explains a blocked departure', () => {
+  it('marks mining as a caution and offers Begin Transit, which takes off for you', () => {
     const mining = describeShipStatus(
       at({ gamePhase: 'LANDED_MINING', selectedBodyId: solBody.id })
     );
     expect(mining?.tone).toBe('caution');
     expect(mining?.canDo).toContain('Begin Transit');
-    const building = describeShipStatus(
-      at({
-        gamePhase: 'LANDED_MINING',
-        selectedBodyId: solBody.id,
-        colonyEstablishments: [
-          {
-            bodyId: solBody.id,
-            progressSeconds: 5,
-            establishedAtElapsedSeconds: 0,
-          },
-        ],
-      })
-    );
-    expect(building?.canDo).not.toContain('Begin Transit');
-    expect(building?.chartNote).toMatch(/forfeit/);
+    expect(mining?.chartNote).toMatch(/takes off for you/);
   });
 
   it('reports the lane being flown, and an ambush as danger', () => {
