@@ -92,6 +92,10 @@ describe('a held minigame result', () => {
     });
     expectHeld(held, state);
     expect(held.minigames.pendingResult?.result.won).toBe(false);
+    expect(held.minigames.pendingResult?.outcome.finalState).toBeUndefined();
+    expect(held.minigames.pendingResult?.outcome.finalMode).toBe(
+      held.minigames.pendingResult?.result.finalMode
+    );
     const settled = gameReducer(held, ACK);
     expect(settled.gamePhase).toBe('PIRATE_LOSS');
     expect(settled.minigames.lastResult?.won).toBe(false);

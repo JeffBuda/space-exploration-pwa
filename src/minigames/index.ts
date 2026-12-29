@@ -2,6 +2,8 @@
 import type { MinigameBinding } from '@/engine/minigames/bind';
 import type { MinigameKind } from '@/engine/minigames/minigame.types';
 // BEGIN GENERATED: MINIGAME_IMPORTS
+import { CAPITAL_ENCOUNTER_BINDING } from '@/minigames/capital-encounter/def';
+import { CAPITAL_ENCOUNTER_GOLDEN_HASH } from '@/minigames/capital-encounter/golden';
 import { CARGO_SNAG_BINDING } from '@/minigames/cargo-snag/def';
 import { CARGO_SNAG_GOLDEN_HASH } from '@/minigames/cargo-snag/golden';
 import { CORE_IGNITION_BINDING } from '@/minigames/core-ignition/def';
@@ -20,6 +22,7 @@ import { SOLDIERING_CIRCUIT_GOLDEN_HASH } from '@/minigames/soldiering-circuit/g
 
 export const MINIGAME_DEFS: Readonly<Record<MinigameKind, MinigameBinding>> = {
   // BEGIN GENERATED: MINIGAME_DEFS
+  CAPITAL_ENCOUNTER: CAPITAL_ENCOUNTER_BINDING,
   CARGO_SNAG: CARGO_SNAG_BINDING,
   CORE_IGNITION: CORE_IGNITION_BINDING,
   MINING_PROBE_LANDER: LANDER_BINDING,
@@ -32,6 +35,7 @@ export const MINIGAME_DEFS: Readonly<Record<MinigameKind, MinigameBinding>> = {
 
 export const MINIGAME_GOLDEN_HASHES: Readonly<Record<MinigameKind, string>> = {
   // BEGIN GENERATED: MINIGAME_GOLDENS
+  CAPITAL_ENCOUNTER: CAPITAL_ENCOUNTER_GOLDEN_HASH,
   CARGO_SNAG: CARGO_SNAG_GOLDEN_HASH,
   CORE_IGNITION: CORE_IGNITION_GOLDEN_HASH,
   MINING_PROBE_LANDER: MINING_PROBE_LANDER_GOLDEN_HASH,

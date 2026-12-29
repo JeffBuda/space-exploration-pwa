@@ -33,6 +33,19 @@ function markDiscovered(state: GameState, symbols: readonly string[]): GameState
     : { ...state, discoveredElementIds: [...discovered] };
 }
 
+/** Removes `percent` of every stack (at least one unit from each, all of it at 100); emptied stacks leave the hold. */
+function loseCargo(state: GameState, percent: number): GameState {
+  const share = Math.min(100, Math.max(0, Math.trunc(percent)));
+  if (share === 0) return state;
+  const cargo = Object.fromEntries(
+    Object.entries(state.cargo).flatMap(([symbol, quantity]) => {
+      const taken = share === 100 ? quantity : Math.max(1, Math.floor((quantity * share) / 100));
+      return quantity - taken > 0 ? [[symbol, quantity - taken]] : [];
+    })
+  );
+  return { ...state, cargo };
+}
+
 function applyEffect(state: GameState, effect: Effect): GameState {
   switch (effect.kind) {
     case 'RETURN_TO':
@@ -60,6 +73,8 @@ function applyEffect(state: GameState, effect: Effect): GameState {
       return grantCargo(state, effect.items);
     case 'MARK_DISCOVERED':
       return markDiscovered(state, effect.symbols);
+    case 'CARGO_LOSS':
+      return loseCargo(state, effect.percent);
   }
 }
 

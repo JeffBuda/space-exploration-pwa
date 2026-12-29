@@ -3,7 +3,11 @@ import type { GamePhase } from '../gameStateMachine.types';
 
 /** The milestone counters a game may raise by one. */
 export type OutcomeCounter =
-  'piratesEvadedCount' | 'tradesCompletedCount' | 'safeLandingsCount' | 'frontierEdgesChartedCount';
+  | 'piratesEvadedCount'
+  | 'tradesCompletedCount'
+  | 'safeLandingsCount'
+  | 'frontierEdgesChartedCount'
+  | 'capitalShipsDestroyedCount';
 
 /**
  * One change a win or a loss makes. The vocabulary is closed and owned by the engine, so a game
@@ -21,7 +25,9 @@ export type Effect =
   /** Units of named elements added to the cargo hold (the hold is unlimited). */
   | { readonly kind: 'CARGO_GRANT'; readonly items: readonly CargoGrantItem[] }
   /** Elements by symbol become Codex-discovered, as a market buy discovers them. */
-  | { readonly kind: 'MARK_DISCOVERED'; readonly symbols: readonly string[] };
+  | { readonly kind: 'MARK_DISCOVERED'; readonly symbols: readonly string[] }
+  /** Takes `percent` (0 to 100) of every cargo stack, at least one unit from each; 100 empties the hold. */
+  | { readonly kind: 'CARGO_LOSS'; readonly percent: number };
 
 /** One element's granted quantity in a `CARGO_GRANT`; non-positive quantities are ignored. */
 export interface CargoGrantItem {

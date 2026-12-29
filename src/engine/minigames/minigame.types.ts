@@ -3,6 +3,7 @@
 /** Append-only: a saved run stores the value, so renaming or removing one needs a save migration. */
 // BEGIN GENERATED: MINIGAME_KINDS
 export type MinigameKind =
+  | 'CAPITAL_ENCOUNTER'
   | 'CARGO_SNAG'
   | 'CORE_IGNITION'
   | 'MINING_PROBE_LANDER'
@@ -155,6 +156,8 @@ export interface PendingMinigameResult {
     readonly setup?: RunSetup;
     readonly finalState?: unknown;
     readonly assisted?: boolean;
+    /** The sim's last mode (ASSIST or FAULT when the d100 settled it); older held results lack it. */
+    readonly finalMode?: string;
   };
   /** Present on a practice run: acknowledging returns to this origin and applies nothing. */
   readonly practice?: PracticeRun;
