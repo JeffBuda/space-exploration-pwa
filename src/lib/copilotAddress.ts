@@ -15,10 +15,20 @@ import type { CopilotStep } from './copilotChatMessages';
 const HEARD_AS_BOT = 'b[a-z]{1,5}';
 
 const NAME = `(?:star[\\s-]?${HEARD_AS_BOT}|co[\\s-]?pilot)`;
-const OPENERS = '(?:(?:hi|hey|hello|yo|ok|okay|so|um|uh)[\\s,]+)*';
+/**
+ * After "hey" the name may also lose its "b" to the "t" before it: Whisper wrote "Hey, start
+ * about" for "Hey, StarBot". Without an opener that spelling is the order "start", so it is
+ * only read as the name once an opener has called.
+ */
+const NAME_AFTER_OPENER = `(?:star[ts]?[\\s-]?a?${HEARD_AS_BOT}|co[\\s-]?pilot)`;
+const OPENER_WORDS = '(?:hi|hey|hello|yo|ok|okay|so|um|uh)[\\s,]+';
+const OPENERS = `(?:${OPENER_WORDS})*`;
 const BREAK = '[\\s,:;.!?\\u2013\\u2014-]*';
 
-const LEADING = new RegExp(`^${OPENERS}${NAME}\\b${BREAK}`, 'i');
+const CALL = `(?:${OPENERS}${NAME}|(?:${OPENER_WORDS})+${NAME_AFTER_OPENER})\\b${BREAK}`;
+const LEADING = new RegExp(`^${CALL}`, 'i');
+/** A call that opens a later sentence: "Hey, oh no. Hey StarBot. What's our status?". */
+const SENTENCE_CALL = new RegExp(`([.!?;]\\s+)${CALL}`, 'gi');
 /** A closing call needs its comma: "what should we do next, Starbot?". */
 const TRAILING = new RegExp(`,\\s*${NAME}[\\s.!?]*$`, 'i');
 
@@ -33,7 +43,11 @@ export interface AddressedLine {
 }
 
 export function readAddress(input: string): AddressedLine {
-  const withoutCall = input.replace(LEADING, '').replace(TRAILING, '').trim();
+  const withoutCall = input
+    .replace(LEADING, '')
+    .replace(SENTENCE_CALL, '$1')
+    .replace(TRAILING, '')
+    .trim();
   if (withoutCall.length === input.length) return { text: input, addressed: false };
   return { text: withoutCall === '' ? NAME_ALONE_READS_AS : withoutCall, addressed: true };
 }

@@ -19,6 +19,7 @@ import { copyTextToClipboard } from '@/lib/logStorage';
 import { appendStarbotAuditEntries } from '@/lib/starbotDebugLog';
 import { noop } from '@/lib/noop';
 import { secureRandomUnit } from '@/lib/secureRandom';
+import { spokenReplyText } from '@/lib/speechText';
 import { COPILOT_ADVISOR } from '@/starbot';
 import { isDebugLine } from '@/lib/debugLine';
 import { loadDebugShell } from '@/lib/debugShellLoader';
@@ -94,7 +95,7 @@ function newReplies(before: CopilotSession, step: CopilotStep, line: string): st
   return step.session.messages
     .slice(before.messages.length)
     .filter((message) => message.role === 'copilot')
-    .map((message) => message.text);
+    .map(spokenReplyText);
 }
 
 export function useCopilotSession(

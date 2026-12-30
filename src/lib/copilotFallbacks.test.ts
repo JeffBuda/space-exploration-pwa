@@ -149,3 +149,19 @@ describe('replies are deterministic', () => {
     expect(replyTo('take me somewhere', state)).toBe(replyTo('take me somewhere', state));
   });
 });
+
+describe('the phrase StarBot just suggested', () => {
+  const hub = buildCopilotState();
+
+  it('is offered first, once, among the next steps', () => {
+    const reply = unparsedReply('banana hammock', hub, 'port');
+    expect(nextStepsOf(reply)[0]).toBe('port');
+    expect(nextStepsOf(reply).filter((step) => step === 'port')).toHaveLength(1);
+  });
+
+  it('puts docking among the steps of a hub that has a spaceport, and leaves it out of one without', () => {
+    expect(nextStepsOf(replyTo('banana hammock', hub))).toContain('port');
+    const away = buildCopilotState({ currentLocationId: 'kepler-186' });
+    expect(nextStepsOf(replyTo('banana hammock', away))).not.toContain('port');
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { speechChunksFor, speechTextFor } from './speechText';
+import { speechChunksFor, speechTextFor, spokenReplyText, SPOKEN_CARD_ROWS } from './speechText';
 
 describe('speechTextFor', () => {
   it('drops the bold markers StarBot puts around a proposal', () => {
@@ -95,5 +95,51 @@ describe('speechChunksFor', () => {
   it('keeps one long clause with no commas whole rather than cutting a word', () => {
     const sentence = `${'word '.repeat(60).trim()}.`;
     expect(speechChunksFor(sentence)).toEqual([sentence]);
+  });
+});
+
+describe('spokenReplyText', () => {
+  const status = {
+    text: 'Ship status:',
+    card: {
+      title: 'Ship status',
+      rows: [
+        { label: 'Screen', value: 'Star System Hub' },
+        { label: 'Location', value: 'Kepler-186' },
+        { label: 'Credits', value: '16,573 CR' },
+        { label: 'Energy', value: '100 / 100 EN' },
+        { label: 'Route', value: 'None plotted' },
+        { label: 'Cargo', value: 'He × 43' },
+      ],
+    },
+  };
+
+  it('reads the top rows of a card after its text, and leaves the rest on the screen', () => {
+    expect(SPOKEN_CARD_ROWS).toBe(4);
+    expect(speechTextFor(spokenReplyText(status))).toBe(
+      'Ship status: Screen: Star System Hub. Location: Kepler-186. Credits: 16,573 credits. Energy: 100 of 100 energy'
+    );
+  });
+
+  it('reads a short card whole', () => {
+    const short = {
+      text: 'Probe 1:',
+      card: { title: 'Probe 1', rows: status.card.rows.slice(0, 2) },
+    };
+    expect(spokenReplyText(short)).toBe('Probe 1:\nScreen: Star System Hub\nLocation: Kepler-186');
+  });
+
+  it('reads a reply with no card as its text', () => {
+    expect(spokenReplyText({ text: 'Docked at Sol.' })).toBe('Docked at Sol.');
+  });
+});
+
+describe('a slash between two numbers', () => {
+  it.each([
+    ['Energy: 100 / 100 EN', 'Energy: 100 of 100 energy'],
+    ['Codex: 4 / 118', 'Codex: 4 of 118'],
+    ['Codex: 4/118', 'Codex: 4 of 118'],
+  ])('is read as "of" in %j', (written, spoken) => {
+    expect(speechTextFor(written)).toBe(spoken);
   });
 });

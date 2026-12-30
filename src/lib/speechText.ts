@@ -1,4 +1,5 @@
 import { lookup } from '@/lib/records';
+import type { CopilotCard } from './copilotTypes';
 
 /** A rewrite of one written form into the words a voice should say. */
 type Rewrite = readonly [pattern: RegExp, replacement: string];
@@ -17,7 +18,7 @@ const SYMBOL_REWRITES: readonly Rewrite[] = [
   [/\s*[—–·]\s*/g, ', '],
   [/…/g, '.'],
   [/^[ \t]*[•›][ \t]*/gm, ''],
-  [/(\d+)\/(\d+)/g, '$1 of $2'],
+  [/(\d)\s*\/\s*(\d)/g, '$1 of $2'],
 ];
 
 interface SpokenUnit {
@@ -99,6 +100,20 @@ function packClauses(sentence: string): string[] {
     }
     return [...pieces, clause];
   }, []);
+}
+
+/** How many rows of a telemetry card are read aloud: the top of it, never the whole table. */
+export const SPOKEN_CARD_ROWS = 4;
+
+/** What a voice reads for one StarBot reply: its text, then the top rows of its card. */
+export function spokenReplyText(reply: {
+  readonly text: string;
+  readonly card?: CopilotCard;
+}): string {
+  const rows = (reply.card?.rows ?? [])
+    .slice(0, SPOKEN_CARD_ROWS)
+    .map((row) => `${row.label}: ${row.value}`);
+  return [reply.text, ...rows].join('\n');
 }
 
 /** Sentence-sized pieces, each short enough to finish before a browser cuts it off. */

@@ -27,9 +27,18 @@ describe('useStarbotChat', () => {
 
   it('reads the reply to a command aloud through the voice controls', () => {
     const { result } = renderHook(() => useStarbotChat(buildCopilotState(), vi.fn<GameDispatch>()));
-    act(() => result.current.onSend('status'));
+    act(() => result.current.onSend('where'));
     expect(voice.speakReplies).toHaveBeenCalledTimes(1);
     expect(voice.speakReplies).toHaveBeenCalledWith([result.current.messages.at(-1)?.text]);
+  });
+
+  it('reads the top rows of a status card aloud, not just its heading', () => {
+    voice.speakReplies.mockClear();
+    const { result } = renderHook(() => useStarbotChat(buildCopilotState(), vi.fn<GameDispatch>()));
+    act(() => result.current.onSend('status'));
+    expect(voice.speakReplies).toHaveBeenCalledWith([
+      'Ship status:\nScreen: Star System Hub\nLocation: Sol\nCredits: 1,000 CR\nEnergy: 100 / 100 EN',
+    ]);
   });
 
   it('passes the shell hooks on to the session', () => {
