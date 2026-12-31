@@ -77,6 +77,21 @@ describe('useCopilotSession', () => {
     expect(replies[0]).toMatch(/Proceed\?/);
   });
 
+  it('hands the shell the top rows of a card with its text, so a status can be read aloud', () => {
+    const onReplies = vi.fn<(replies: readonly string[]) => void>();
+    const { result } = setup(undefined, { onReplies });
+    act(() => result.current.onSend('status'));
+    const [spoken] = onReplies.mock.calls[0][0];
+    expect(spoken.split('\n').slice(0, 5)).toEqual([
+      'Ship status:',
+      'Screen: Star System Hub',
+      'Location: Sol',
+      'Credits: 1,000 CR',
+      'Energy: 100 / 100 EN',
+    ]);
+    expect(spoken).not.toContain('Codex');
+  });
+
   it('hands over the reply to a confirmation and to a cancellation', () => {
     const onReplies = vi.fn<(replies: readonly string[]) => void>();
     const { result } = setup(ROUTED, { onReplies });

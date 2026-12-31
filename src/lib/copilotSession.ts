@@ -28,6 +28,9 @@ import { getCopilotActionPolicy } from './copilotActionPolicy';
 import { greetingReplyFor, matchGreeting, sessionHasTimeGreeting } from './copilotGreeting';
 import { matchExactLine } from './copilotExactLine';
 import { readAddress, withTypedText } from './copilotAddress';
+import { heardStep } from './copilotHeardStep';
+import { offeredPhrase } from './copilotOffered';
+import { repairSpokenLine } from './copilotSpeechRepair';
 import { confirmationModeStep, matchConfirmationRequest } from './copilotConfirmationMode';
 import { speechActReply } from './copilotSpeechReplies';
 import { EMPTY_CONVERSATION_CONTEXT, forgetOptions, liveOptions } from './copilotConversation';
@@ -127,9 +130,9 @@ export function submitCopilotInput(
   localTime: LocalTimeContext | null = null
 ): CopilotStep {
   const typed = rawInput.trim();
-  const { text, addressed } = readAddress(typed);
+  const text = repairSpokenLine(readAddress(typed).text);
   const step = submitLine(session, text, state, nowMs, drawUnit, advisor, localTime);
-  return addressed ? withTypedText(step, session.messages.length, typed) : step;
+  return text === typed ? step : withTypedText(step, session.messages.length, typed);
 }
 
 function submitLine(
@@ -276,7 +279,11 @@ function runText(
   // Parse the text as typed (the analysis normalizes internally) so replies and the
   // StarBot log can quote the player's words in their original case.
   const proposal = parseCopilotCommand(text, state, contractOrderOf(session, state));
-  return parsedStep(session, input, text, proposal, false, state, nowMs, advisor);
+  const heard =
+    proposal === null
+      ? heardStep(session, input, text, state, nowMs, offeredPhrase(session, state))
+      : null;
+  return heard ?? parsedStep(session, input, text, proposal, false, state, nowMs, advisor);
 }
 
 /** A question is answered at once only when it names a read-only command that changes nothing. */
@@ -332,7 +339,14 @@ function parsedStep(
   const entry = entryForLine(proposal, input, state, nowMs);
   if (!proposal) {
     return withAudit(
-      idle(say(asked, unparsedReply(text, state) + reminder(asked), state, nowMs)),
+      idle(
+        say(
+          asked,
+          unparsedReply(text, state, offeredPhrase(session, state)) + reminder(asked),
+          state,
+          nowMs
+        )
+      ),
       entry
     );
   }

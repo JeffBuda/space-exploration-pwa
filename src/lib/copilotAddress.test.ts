@@ -32,9 +32,20 @@ describe('readAddress', () => {
     ['Copilot status', 'status'],
     ['what should we do next, Starbucks?', 'what should we do next'],
     ['status, StarBot', 'status'],
+    ['Hey, start about. What is our status?', 'What is our status?'],
+    ['Hey start bot, status', 'status'],
+    ["Hey, oh, no. Hey, start about. What's our status?", "Hey, oh, no. What's our status?"],
+    ['Scan. Starbucks, status', 'Scan. status'],
   ])('reads "%s" as "%s"', (input, text) => {
     expect(readAddress(input)).toEqual({ text, addressed: true });
   });
+
+  it.each(['start about', 'start bot', 'start', 'scan. start about', 'Start about the mission'])(
+    'keeps "%s": without an opener, "start" is the order, not the name',
+    (input) => {
+      expect(readAddress(input)).toEqual({ text: input, addressed: false });
+    }
+  );
 
   it.each(['Starbot', 'Hey Starbucks!', 'Star bell?'])(
     'reads the name alone ("%s") as a hello',

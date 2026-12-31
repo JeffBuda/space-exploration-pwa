@@ -13,7 +13,7 @@ import type { CopilotCommand } from './copilotTypes';
 type TemplatedFailure = 'no_match' | 'unsupported_intent' | 'blocked_by_game_state';
 
 const NO_MATCH_LEAD = "Sorry, I didn't catch a command.";
-const MAX_NEXT_STEPS = 4;
+const MAX_NEXT_STEPS = 5;
 
 /** Words that make a name a reference to an earlier list, such as "the other one". */
 const REFERENCE_WORDS: ReadonlySet<string> = new Set([
@@ -53,6 +53,7 @@ const NEXT_STEPS: readonly NextStep[] = [
     screens: ['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME', 'SPACEPORT_JOB_BOARD'],
     command: null,
   },
+  { phrase: 'port', screens: ['STAR_SYSTEM_HUB'], command: { kind: 'port' } },
   { phrase: 'warp', screens: ['STAR_SYSTEM_HUB', 'SPACEPORT_WELCOME'], command: { kind: 'warp' } },
   { phrase: 'save route', screens: ['STAR_SYSTEM_HUB'], command: { kind: 'save_route' } },
   {
@@ -70,32 +71,47 @@ const NEXT_STEPS: readonly NextStep[] = [
   { phrase: 'help', screens: null, command: { kind: 'help' } },
 ];
 
-function nextStepPhrases(state: GameState): readonly string[] {
+function availableSteps(state: GameState): readonly NextStep[] {
   return NEXT_STEPS.filter(
     (step) => step.screens === null || step.screens.includes(state.gamePhase)
-  )
-    .filter(
-      (step) => step.command === null || planCopilotCommand(step.command, state).blocked === null
-    )
-    .slice(0, MAX_NEXT_STEPS)
+  ).filter(
+    (step) => step.command === null || planCopilotCommand(step.command, state).blocked === null
+  );
+}
+
+/** The phrases that would run on this screen right now, with no name or number left to fill in. */
+export function runnablePhrases(state: GameState): readonly string[] {
+  return availableSteps(state)
+    .filter((step) => step.command !== null)
     .map((step) => step.phrase);
 }
 
-function withNextSteps(lead: string, state: GameState): string {
-  return `${lead}\nYou can say: ${nextStepPhrases(state).join(', ')}.`;
+/** The steps to offer, with the phrase StarBot just suggested first so it is not forgotten. */
+function nextStepPhrases(state: GameState, offered: string | null): readonly string[] {
+  const phrases = availableSteps(state).map((step) => step.phrase);
+  return [...new Set(offered === null ? phrases : [offered, ...phrases])].slice(0, MAX_NEXT_STEPS);
+}
+
+function withNextSteps(lead: string, state: GameState, offered: string | null): string {
+  return `${lead}\nYou can say: ${nextStepPhrases(state, offered).join(', ')}.`;
 }
 
 /**
  * The reply for one failure. `detail` is the lead for `no_match`, the unsupported action for
  * `unsupported_intent`, or the planner's message for `blocked_by_game_state`.
  */
-export function failureText(reason: TemplatedFailure, detail: string, state: GameState): string {
+export function failureText(
+  reason: TemplatedFailure,
+  detail: string,
+  state: GameState,
+  offered: string | null = null
+): string {
   switch (reason) {
     case 'no_match':
     case 'blocked_by_game_state':
-      return withNextSteps(detail, state);
+      return withNextSteps(detail, state, offered);
     case 'unsupported_intent':
-      return withNextSteps(`I can't ${detail} yet.`, state);
+      return withNextSteps(`I can't ${detail} yet.`, state, offered);
   }
 }
 
@@ -114,13 +130,19 @@ const GOAL_HINTS: readonly { readonly words: readonly string[]; readonly lead: s
   { words: ['ready', 'prepare', 'expedition'], lead: 'I can help prepare your ship.' },
 ];
 
-/** The reply for a line that no command verb matched. */
-export function unparsedReply(text: string, state: GameState): string {
+/** The reply for a line that no command verb matched. `offered` is the phrase StarBot last suggested. */
+export function unparsedReply(
+  text: string,
+  state: GameState,
+  offered: string | null = null
+): string {
   const words: readonly string[] = text.toLowerCase().match(/[a-z]+/g) ?? [];
   const unsupported = words
     .map((word) => UNSUPPORTED_ACTIONS.get(word))
     .find((action): action is string => action !== undefined);
-  if (unsupported !== undefined) return failureText('unsupported_intent', unsupported, state);
+  if (unsupported !== undefined) {
+    return failureText('unsupported_intent', unsupported, state, offered);
+  }
   const hint = GOAL_HINTS.find((candidate) => candidate.words.some((word) => words.includes(word)));
-  return failureText('no_match', hint?.lead ?? NO_MATCH_LEAD, state);
+  return failureText('no_match', hint?.lead ?? NO_MATCH_LEAD, state, offered);
 }
